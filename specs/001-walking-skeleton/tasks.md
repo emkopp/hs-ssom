@@ -93,8 +93,8 @@ through CI.
 - [ ] T028 [P] Create the monitoring base module (SNS topic, sensitive email subscription, topic policy) in `infra/modules/monitoring/`
 - [ ] T029 Wire the web and monitoring modules with separate backend keys and `use_lockfile` in `infra/envs/dev/` and `infra/envs/prod/`
 - [ ] T030 Write the permissions boundary and all three CI roles for **every resource this feature will create** (including data, auth, API, probe, and scheduler), per plan.md "IAM changes" (including read-only access to bootstrap resources and state for `ci-pr-plan`), with exact trust subjects, the OIDC provider, an inline comment on each wildcard, and dependence on the budget, in `infra/bootstrap/ci.tf`
-- [ ] T031 Wire `npm run infra:check` (`fmt` check, `validate` for bootstrap, dev, and prod without a backend, tflint, Trivy) in `scripts/infra-check.ts` and `.tflint.hcl`
-- [ ] T032 Generate and commit provider locks for `windows_amd64` and `linux_amd64` in `infra/bootstrap/.terraform.lock.hcl`, `infra/envs/dev/.terraform.lock.hcl`, and `infra/envs/prod/.terraform.lock.hcl`
+- [X] T031 Wire `npm run infra:check` (`fmt` check, `validate` for bootstrap, dev, and prod without a backend, tflint, Trivy) in `scripts/infra-check.ts` and `.tflint.hcl`
+- [X] T032 Generate and commit provider locks for `windows_amd64` and `linux_amd64` in `infra/bootstrap/.terraform.lock.hcl`, `infra/envs/dev/.terraform.lock.hcl`, and `infra/envs/prod/.terraform.lock.hcl`
 - [ ] T033 Create the bootstrap script in `scripts/bootstrap.ts`: first-time mode (budget and bootstrap with local state, then migrate state to the bucket) and update mode per "Later bootstrap changes" in `contracts/operations.md`; stop on any error; owner confirmation required. Write tests first in `scripts/tests/bootstrap.test.ts`: first-time mode starts with local state, migrates state only after a successful apply, stops on any error, and needs confirmation (T026 dependencies enforce budget-first); and update mode makes its refusals
 - [ ] T034 Create the web publish script (keep old hashed assets; write `config.json` per "Runtime configuration" in `contracts/web-and-auth.md`: skip it while no sign-in outputs exist and fail if only some do; never upload a copy from the build folder; upload `index.html` last without caching; invalidate) in `scripts/publish-web.ts`
 
@@ -108,8 +108,8 @@ through CI.
 
 - [X] T038 Review all files for private values, and remove the temporary Sync Impact Report comment from `.specify/memory/constitution.md` before the first commit
 - [ ] T039 OWNER Create the public GitHub repository, make the first commit and push (a release run may start and fail before AWS setup exists; approve nothing yet), and record this in `specs/001-walking-skeleton/verification.md`
-- [ ] T040 OWNER Run `scripts/bootstrap.ts` through `npm run infra:bootstrap`; confirm the budget was created first (SC-009) and that the AWS project allowed every resource (V1); record in `specs/001-walking-skeleton/verification.md`
-- [ ] T041 OWNER Following `docs/setup.md`, set branch protection (required `gate`, no bypass), the `dev` environment (`main` only, owner approval, self-review allowed), and the masked settings; record V4 in `specs/001-walking-skeleton/verification.md`
+- [ ] T040 OWNER **First** create the GitHub `dev` environment with its protections (`main` only, owner approval), because the deploy role trusts any job that names it. Then run `scripts/bootstrap.ts` through `npm run infra:bootstrap`; confirm the budget was created first (SC-009) and that the AWS project allowed every resource (V1); record in `specs/001-walking-skeleton/verification.md`
+- [ ] T041 OWNER Following `docs/setup.md`, confirm the `dev` environment protections set before T040, then set branch protection (required `gate`, no bypass), the `dev` environment (`main` only, owner approval, self-review allowed), and the masked settings; record V4 in `specs/001-walking-skeleton/verification.md`
 - [ ] T042 OWNER Open a pull request, confirm the observed token subjects (V3) and a clean dev plan, merge, approve the release, and confirm the SNS email subscription; record in `specs/001-walking-skeleton/verification.md`
 - [ ] T043 Verify with read-only requests that the dev site loads over HTTPS, HTTP redirects, security headers are present, and the bucket is not public; record in `specs/001-walking-skeleton/verification.md`
 
@@ -283,6 +283,7 @@ Setup ─> Foundational ─> US1 ─┬─> US2 ─┐
 
 - Tasks run in ID order unless marked [P]. T003 can happen at any time before it is needed.
 - T025 comes before all other bootstrap resources. T030 must be complete before T040.
+- The `dev` environment's protections (T041) must exist before T040 creates the CI roles.
 - T040 needs T022, T024, T025, T026, and T030–T033. T041–T042 need T035–T037.
 - **US1** needs Foundational. **US2**, **US3**, and **US4** each need US1 to be released
   (US4's page and probe could start after Foundational, but its checks use the API).

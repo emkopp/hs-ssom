@@ -1,0 +1,248 @@
+# Offline checks of the bootstrap rules: "tofu test" with stand-in AWS data. Every run
+# uses "command = plan" and a mock provider, so nothing contacts AWS or is created.
+
+mock_provider "aws" {
+  mock_data "aws_caller_identity" {
+    defaults = {
+      account_id = "000000000000"
+    }
+  }
+
+  # A well-formed stand-in, because attachments check the ARN's shape.
+  mock_resource "aws_iam_policy" {
+    defaults = {
+      arn = "arn:aws:iam::000000000000:policy/stand-in"
+    }
+  }
+}
+
+mock_provider "random" {}
+
+override_resource {
+  target = random_id.state
+  values = {
+    hex = "0123456789"
+  }
+}
+
+variables {
+  alert_email           = "alerts@example.com"
+  github_subject_prefix = "repo:example-owner@1/example-repo@2"
+}
+
+run "budget_measures_cost_before_credits" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_budgets_budget.monthly.limit_amount == "1" &&
+      aws_budgets_budget.monthly.limit_unit == "USD" &&
+      aws_budgets_budget.monthly.time_unit == "MONTHLY"
+    )
+    error_message = "The budget must be USD 1 a month."
+  }
+
+  assert {
+    condition = (
+      aws_budgets_budget.monthly.cost_types[0].include_credit == false &&
+      aws_budgets_budget.monthly.cost_types[0].include_refund == false
+    )
+    error_message = "Credits and refunds must be excluded."
+  }
+
+  assert {
+    condition = toset([
+      for n in aws_budgets_budget.monthly.notification : "${n.notification_type}:${n.threshold}"
+    ]) == toset(["ACTUAL:100", "FORECASTED:100"])
+    error_message = "Alerts must cover actual and forecast cost over 100 percent."
+  }
+}
+
+run "trust_rules_name_one_exact_subject" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for name, doc in local.ci_trust_documents :
+      join(",", keys(jsondecode(doc).Statement[0].Condition)) == "StringEquals" &&
+      jsondecode(doc).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:aud"] == "sts.amazonaws.com" &&
+      !strcontains(jsondecode(doc).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"], "*")
+    ])
+    error_message = "Every trust rule must match the audience and subject exactly."
+  }
+
+  assert {
+    condition = {
+      for name, doc in local.ci_trust_documents :
+      name => jsondecode(doc).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]
+      } == {
+      "ci-pr-plan"   = "repo:example-owner@1/example-repo@2:pull_request"
+      "ci-main-plan" = "repo:example-owner@1/example-repo@2:ref:refs/heads/main"
+      "ci-deploy"    = "repo:example-owner@1/example-repo@2:environment:dev"
+    }
+    error_message = "Each role must trust only its own kind of job."
+  }
+}
+
+run "policies_fit_aws_limits" {
+  command = plan
+
+  assert {
+    condition     = alltrue([for doc in values(local.ci_policy_documents) : length(doc) <= 6144])
+    error_message = "A managed policy may be at most 6,144 characters."
+  }
+
+  assert {
+    condition     = alltrue([for role in values(local.ci_roles) : length(role.policies) <= 10])
+    error_message = "A role may have at most 10 managed policies."
+  }
+
+  assert {
+    condition     = toset(flatten([for role in values(local.ci_roles) : role.policies])) == toset(keys(local.ci_policies))
+    error_message = "Every policy must be attached to a role, and every attachment must exist."
+  }
+}
+
+run "no_role_can_use_a_whole_service" {
+  command = plan
+
+  assert {
+    condition = alltrue(flatten([
+      for statements in values(local.ci_policies) : [
+        for s in statements : [
+          for a in flatten([s.Action]) : a != "*" && !endswith(a, ":*")
+        ] if s.Effect == "Allow"
+      ]
+    ]))
+    error_message = "No Allow may use \"*\" or \"service:*\" as an action."
+  }
+}
+
+run "plan_roles_cannot_change_resources_or_decrypt" {
+  command = plan
+
+  # The pull request role may only read.
+  assert {
+    condition = alltrue(flatten([
+      for policy in local.ci_roles["ci-pr-plan"].policies : [
+        for s in local.ci_policies[policy] : [
+          for a in flatten([s.Action]) :
+          can(regex("^[a-z0-9-]+:(Get|List|Describe|View)", a)) || a == "apigateway:GET"
+        ] if s.Effect == "Allow"
+      ]
+    ]))
+    error_message = "The pull request role may only have read actions."
+  }
+
+  # The main plan role writes only saved plans and the lock file.
+  assert {
+    condition = toset(flatten([
+      for s in local.main_plan_write_statements : [s.Resource]
+      ])) == toset([
+      "arn:aws:s3:::hs-ssom-tfstate-0123456789/plans/dev/*",
+      "arn:aws:s3:::hs-ssom-tfstate-0123456789/envs/dev/terraform.tfstate.tflock",
+    ])
+    error_message = "The main plan role may write only saved plans and the dev lock."
+  }
+
+  assert {
+    condition = alltrue([
+      for role in ["ci-pr-plan", "ci-main-plan"] : contains(local.ci_roles[role].policies, "ci-no-decrypt")
+    ]) && local.no_decrypt_statements[0].Effect == "Deny"
+    error_message = "Plan roles must be denied decryption."
+  }
+
+  assert {
+    condition = alltrue([
+      for role in values(local.ci_roles) : contains(role.policies, "ci-no-user-data")
+    ])
+    error_message = "Every CI role must be denied stored data."
+  }
+}
+
+run "no_ci_role_is_allowed_stored_data" {
+  command = plan
+
+  assert {
+    condition = length(setintersection(
+      toset(flatten([
+        for statements in values(local.ci_policies) : [
+          for s in statements : flatten([s.Action]) if s.Effect == "Allow"
+        ]
+      ])),
+      toset(flatten([for s in local.no_user_data_statements : s.Action])),
+    )) == 0
+    error_message = "An Allow names an action that reads or writes stored data."
+  }
+}
+
+run "no_ci_role_can_switch_to_another_role" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for role in values(local.ci_roles) : anytrue(flatten([
+        for policy in role.policies : [
+          for s in local.ci_policies[policy] :
+          s.Effect == "Deny" && contains(flatten([s.Action]), "sts:AssumeRole") && try(s.Resource == "*", false)
+        ]
+      ]))
+    ])
+    error_message = "Every CI role must be denied sts:AssumeRole."
+  }
+}
+
+run "deploy_creates_roles_only_inside_the_boundary" {
+  command = plan
+
+  # Each statement that can create a role or give it permissions requires the boundary.
+  assert {
+    condition = alltrue([
+      for s in local.deploy_compute_statements :
+      try(s.Condition.StringEquals["iam:PermissionsBoundary"], "") == local.boundary_arn
+      if s.Effect == "Allow" && length(setintersection(
+        toset(flatten([s.Action])),
+        toset(["iam:CreateRole", "iam:PutRolePolicy", "iam:AttachRolePolicy"]),
+      )) > 0
+    ])
+    error_message = "Creating a role or granting it permissions must require the boundary."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in local.deploy_compute_statements :
+      s.Resource == local.dev_role_arns && can(s.Condition.StringEquals["iam:PassedToService"])
+      if s.Effect == "Allow" && contains(flatten([s.Action]), "iam:PassRole")
+    ])
+    error_message = "PassRole must be limited to dev roles and named services."
+  }
+
+  # The boundary itself allows only what the app's functions need.
+  assert {
+    condition = toset(flatten([for s in local.boundary_statements : s.Action])) == toset([
+      "logs:CreateLogStream", "logs:PutLogEvents", "xray:PutTraceSegments",
+      "xray:PutTelemetryRecords", "dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem",
+      "dynamodb:DeleteItem", "lambda:InvokeFunction",
+    ])
+    error_message = "The boundary allows something unexpected."
+  }
+
+  # No dev-scoped pattern can match a CI role, a CI policy, or the state bucket.
+  assert {
+    condition = (
+      !startswith("arn:aws:iam::000000000000:role/hs-ssom-ci-deploy", trimsuffix(local.dev_role_arns, "*")) &&
+      !startswith(local.state_bucket_arn, trimsuffix(local.web_bucket_arns, "*"))
+    )
+    error_message = "A dev pattern reaches CI roles or state storage."
+  }
+}
+
+run "wildcard_subjects_are_refused" {
+  command = plan
+
+  variables {
+    github_subject_prefix = "repo:example-owner/*"
+  }
+
+  expect_failures = [var.github_subject_prefix]
+}

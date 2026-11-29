@@ -10,7 +10,9 @@ implementation", or another stated reason).
 
 | Task | Status | What remains |
 |------|--------|--------------|
-| T018 | Awaiting implementation | Bundling tests pass. Page-path rewrite tests (13) wait for T027, and web publishing tests (12, including 6 added for the web settings rule) wait for T034. **Until then `npm test` fails**: 69 passed and 25 failed at last run |
+| T018 | Awaiting implementation | Bundling and page-path rewrite tests pass. Web publishing tests (12) wait for T034. **Until then `npm test` fails**: 91 passed and 12 failed at last run |
+| T025, T026, T030 | Awaiting plan | Bootstrap code passes validate, offline tests, tflint, and Trivy. **Never planned against AWS** |
+| T027, T028, T029 | Awaiting plan | Web, monitoring, and environment code passes validate, tflint, and Trivy. **Never planned against AWS** |
 
 ## Foundation code checks (T013–T021, 2026-11-28, Node 24.22.3)
 
@@ -37,6 +39,14 @@ implementation", or another stated reason).
 - T027: check whether Zod tries dynamic code evaluation, which a strict Content Security
   Policy would block and report. If so, configure it not to.
 - `apps/api/src/lib/index.ts`, the Setup placeholder, was removed.
+- T033: `infra/bootstrap` declares no backend. After the first apply, the script must add
+  an S3 backend in a Git-ignored `*_override.tf` file (key `bootstrap/terraform.tfstate`,
+  `use_lockfile`), then migrate. It must also pass `TF_VAR_alert_email` and
+  `TF_VAR_github_subject_prefix` without writing them to tracked files.
+- T035: confirm from documentation that pull requests from forks cannot get an OIDC token.
+  The `ci-pr-plan` trust subject does not distinguish forks.
+- T062: adding a random domain suffix adds the `random` provider to the environments, so
+  their lock files must be updated.
 - T030 and V3 ordering: the trust rules are applied at T040, but real token subjects are
   first observed at T042. Make the subject prefix an input to `infra/bootstrap`, and have
   the owner read `sub_claim_prefix` for the repository before T040 instead of guessing it.
@@ -44,6 +54,31 @@ implementation", or another stated reason).
   change.
 - T035: do not rely on GitHub to withhold tokens from fork pull requests. Skip the AWS
   steps for forks in the workflow, and confirm the behavior from documentation then.
+
+## Infrastructure code checks (T025–T032, 2026-11-29)
+
+| Check | Result |
+|-------|--------|
+| `npm run infra:check` | Passed: format, `init -backend=false` with read-only lock files, validate (bootstrap, dev, prod), bootstrap tests, tflint, Trivy |
+| Bootstrap `tofu test` | 9 of 9 passed. Every run uses `command = plan` with stand-in providers, so nothing contacts AWS |
+| Tests can fail | Six deliberately weakened versions were each caught: wildcard trust match, a write action for the pull request role, role creation without the boundary, table item read for a plan role, a service-wide wildcard, and removal of the role-switch denial |
+| Policy sizes (limit 6,144) | Largest is `ci-dev-read`, 4,202, measured with stand-in names |
+| Trivy | With all exceptions removed, 8 findings. Each of the 8 remaining exceptions is needed: removing any one fails the scan. Unneeded exceptions were deleted |
+| tflint | Caught a planted unused variable |
+| Content Security Policy | The built web bundle ran in a simulated browser (jsdom) with code creation blocked: 0 attempts. With the setting removed: 1. **Not checked in a real browser with the real header** |
+
+- **Found in review and fixed**: CI could have created a dev role trusting a CI role and
+  assumed it, escaping the stored-data denial. All CI roles are now denied `sts:AssumeRole`.
+- **Found and fixed**: tasks created the CI roles (T040) before the GitHub `dev` environment
+  was protected (T041). T040 now requires the protection first, as the operations contract
+  already did.
+- **Unproven until real runs (V1)**: whether AWS supports the tag conditions used for
+  CloudFront and Cognito, whether the listed actions are complete, and whether the AWS
+  project's own policies allow them. Expect permission corrections, which are bootstrap
+  changes.
+- **Residual limits**: see [ADR 0011](../../docs/adr/0011-infrastructure-foundations.md).
+- IAM guidance came from the installed `aws-iam` skill. The AWS documentation tools were
+  unavailable.
 
 ## OpenTofu and `aws login` (T022, V2 documentation step, 2026-11-29)
 

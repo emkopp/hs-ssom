@@ -25,6 +25,15 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
+    // CloudFront Functions are plain scripts: CloudFront calls "handler" by name.
+    files: ['infra/**/*.js'],
+    languageOptions: { sourceType: 'script' },
+    rules: {
+      'no-var': 'off',
+      '@typescript-eslint/no-unused-vars': ['error', { varsIgnorePattern: '^handler$' }],
+    },
+  },
+  {
     files: ['apps/web/src/**/*.{ts,tsx}', 'apps/web/tests/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
   },

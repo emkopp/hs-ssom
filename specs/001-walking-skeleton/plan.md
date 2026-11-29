@@ -250,6 +250,10 @@ All roles are new, per function, and limited to named resources.
   `pre-signup`.
 - **Resource policies**: the web bucket allows only this CloudFront distribution. The SNS
   topic accepts publishing only from this account's alarms.
+- **Role switching**: every CI role is denied `sts:AssumeRole`, so a role that CI creates
+  cannot be used to escape CI's denials.
+- **Boundary scope**: the boundary covers dev resources only. Remaining limits are listed in
+  [ADR 0011](../../docs/adr/0011-infrastructure-foundations.md).
 - **Owner and agents**: the `hs-ssom` sign-in has full access. II.6 binds agents by rule, not
   by technical enforcement.
 

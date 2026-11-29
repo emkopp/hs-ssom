@@ -1,3 +1,5 @@
+// First, so it applies before any data is validated.
+import './lib/csp.ts';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App, createQueryClient } from './app.tsx';
