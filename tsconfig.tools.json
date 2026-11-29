@@ -1,0 +1,10 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "types": ["node"],
+    "rootDir": ".",
+    "outDir": "dist/types/tools",
+    "tsBuildInfoFile": "dist/types/tools.tsbuildinfo"
+  },
+  "include": ["scripts/**/*.ts", "tests/e2e/**/*.ts", "*.config.ts"]
+}

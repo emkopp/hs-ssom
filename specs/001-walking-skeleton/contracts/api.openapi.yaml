@@ -1,0 +1,170 @@
+openapi: 3.1.0
+info:
+  title: Walking Skeleton Notes API
+  version: 1.0.0
+  description: >
+    Design contract. During implementation, the Zod schemas in packages/shared become the
+    source of truth for data shapes (constitution IX.2) and contract tests keep both in step.
+    All paths are same-origin under the site's HTTPS address.
+
+security:
+  - accessToken: []
+
+paths:
+  /api/notes:
+    get:
+      summary: List the caller's notes, newest first
+      parameters:
+        - name: limit
+          in: query
+          required: false
+          schema: { type: integer, minimum: 1, maximum: 100, default: 100 }
+        - name: cursor
+          in: query
+          required: false
+          description: Opaque value from nextCursor
+          schema: { type: string, maxLength: 200 }
+      responses:
+        "200":
+          description: One page of notes
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/NoteList" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/Throttled" }
+        "500": { $ref: "#/components/responses/Error" }
+    post:
+      summary: Create a note
+      parameters:
+        - name: Idempotency-Key
+          in: header
+          required: true
+          description: New UUID for each submission; reused only when retrying it
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        description: At most 8 KB
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/CreateNote" }
+      responses:
+        "201":
+          description: Created, or the original result of a repeated request
+          headers:
+            x-correlation-id: { $ref: "#/components/headers/CorrelationId" }
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Note" }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "409":
+          description: idempotency_key_reused (same key, different text)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "413": { $ref: "#/components/responses/Error" }
+        "415": { $ref: "#/components/responses/Error" }
+        "429": { $ref: "#/components/responses/Throttled" }
+        "500": { $ref: "#/components/responses/Error" }
+        "503":
+          description: retry_later (retry with the same key)
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /api/notes/{noteId}:
+    delete:
+      summary: Delete one of the caller's notes
+      description: >
+        Returns 204 whether the note existed, was already deleted, or belongs to someone
+        else. Only a note owned by the caller can ever be removed.
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "204": { description: The caller has no note with this ID }
+        "400": { $ref: "#/components/responses/Error" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "429": { $ref: "#/components/responses/Throttled" }
+        "500": { $ref: "#/components/responses/Error" }
+
+components:
+  securitySchemes:
+    accessToken:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Cognito access token with the openid scope. ID tokens are refused.
+
+  headers:
+    CorrelationId:
+      description: Reference for finding this request in the logs
+      schema: { type: string }
+
+  responses:
+    Error:
+      description: Error from the application
+      content:
+        application/json:
+          schema: { $ref: "#/components/schemas/Error" }
+    Unauthorized:
+      description: >
+        Missing, invalid, or expired token. Usually produced by the gateway, with its own
+        body shape. The web app relies only on the status code.
+    Throttled:
+      description: >
+        Rate limit reached. May be produced by the gateway with its own body shape.
+
+  schemas:
+    CreateNote:
+      type: object
+      additionalProperties: false
+      required: [text]
+      properties:
+        text:
+          type: string
+          description: Trimmed first, then 1 to 500 Unicode code points
+    Note:
+      type: object
+      additionalProperties: false
+      required: [id, text, createdAt]
+      properties:
+        id: { type: string, format: uuid }
+        text: { type: string }
+        createdAt: { type: string, format: date-time }
+    NoteList:
+      type: object
+      additionalProperties: false
+      required: [notes, nextCursor]
+      properties:
+        notes:
+          type: array
+          items: { $ref: "#/components/schemas/Note" }
+        nextCursor:
+          type: [string, "null"]
+    Error:
+      type: object
+      additionalProperties: false
+      required: [error, correlationId]
+      properties:
+        error:
+          type: object
+          additionalProperties: false
+          required: [code, message]
+          properties:
+            code:
+              type: string
+              enum:
+                - invalid_request
+                - idempotency_key_reused
+                - payload_too_large
+                - unsupported_media_type
+                - retry_later
+                - internal_error
+            message: { type: string }
+        correlationId: { type: string }

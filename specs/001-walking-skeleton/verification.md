@@ -1,0 +1,167 @@
+# Verification Record: Walking Skeleton
+
+Checks, measurements, and owner confirmations. **Never record private values here** (emails,
+account IDs, role ARNs, credentials, tokens).
+
+## Task notes
+
+Tasks that are finished but cannot be marked done yet ("awaiting plan", "awaiting
+implementation", or another stated reason).
+
+| Task | Status | What remains |
+|------|--------|--------------|
+| T003 | Owner task, open | OpenTofu, tflint, Trivy, k6, and a container runtime were not found. Node 24.22.3 is installed (see below) |
+| T012 | Awaiting container runtime | `compose.yaml` and `scripts/local-tables.ts` are written. Table keys and the local-only guard have passing tests. **Neither the container nor table creation has been run** |
+
+## Setup checks (2026-11-28, Node 24.22.3, npm 11.19.1)
+
+| Check | Result |
+|-------|--------|
+| `npm install --before=2026-11-22` | 239 packages added, 0 known vulnerabilities reported; lockfile entries resolve to `registry.npmjs.org` |
+| `npm run check` | Format, lint, and typecheck passed |
+| `npm test` | 12 of 12 passed (`scripts/tests/local-tables.test.ts`, which failed before the code existed) |
+| `npm run test:integration` | Exit 0 with **no tests yet** |
+| Web build | Passed |
+| Tool coverage | Temporary tests were found in all four test groups; planted type errors in four projects and planted lint and format errors were caught; temporary files removed |
+| Ignore rules | Sample state, variable, env, build, and local settings paths are ignored; both lock files are not |
+| `scripts/local-tables.ts` | Refused an AWS endpoint |
+| Dev server and `/api` proxy | Not run; no local API exists yet |
+
+Notes:
+
+- Node 24.22.3 was installed automatically by the machine's Node version manager when it
+  read `.nvmrc`. The default outside the project remained 22.23.3.
+- npm reports that the `esbuild` install script is not approved. It was left unapproved;
+  `esbuild --version` works.
+- The test scripts use `--passWithNoTests` while test groups are empty. Remove it once every
+  group has tests, so a broken file pattern cannot pass silently.
+- Scripts such as `npm run build` and `npm run infra:check` point to files that later tasks
+  create, so they fail until then.
+
+## Open items
+
+- A custom domain on CloudFront would need a certificate in us-east-1. `CLAUDE.md` does not
+  list certificates among its us-east-1 exceptions. This does not affect the walking
+  skeleton, which has no custom domain.
+
+## Pre-commit review (T038, 2026-11-28)
+
+Searched the files to be committed (the generated lockfile's matches excluded) for email
+addresses, 12-digit account IDs, AWS ARNs, access key, token, and private key shapes,
+assigned secrets, local user paths, the owner's name, and live AWS or sign-in addresses.
+The only match was a made-up address in a test. This pattern search does not prove that no
+private value exists. State and plan files: none among the files to be committed.
+
+At the owner's request, the AWS account's plan type, credit balance, expiry date, and
+concurrency quota are not recorded in this repository. The owner keeps them in a local
+file that Git ignores.
+
+The temporary Sync Impact Report comment was removed from the constitution.
+
+## Tool and package versions (V11)
+
+Looked up on 2026-11-28 from the npm registry, GitHub releases, nodejs.org, Docker Hub, and
+the OpenTofu registry. Rule: the newest stable release that is **at least 7 days old**, so
+published on or before 2026-11-21
+([ADR 0009](../../docs/adr/0009-version-pinning.md)).
+
+### Tools to install (T003)
+
+| Tool | Version | Notes |
+|------|---------|-------|
+| Node.js | 24.22.3 (security release, 2026-11-10) | Same major version as Lambda `nodejs24.x` |
+| OpenTofu | 1.13.9 | 1.13.10 is newer but too recent |
+| tflint | 0.66.0 | |
+| Trivy | 0.76.2 | Read the warning below first |
+| k6 | 2.4.0 | |
+| Container runtime | Any current Docker-compatible runtime | Needed for DynamoDB Local |
+
+**Trivy warning**: advisory `GHSA-69fq-xp46-6x23` reports a supply-chain compromise in
+March 2026. It lists the 0.69.4 program, `trivy-action` before 0.35.0, and `setup-trivy`
+before 0.2.6 as affected (it also describes compromised 0.69.5 and 0.69.6 container
+images). 0.76.2 is not listed. Verify the download's signature or checksum from the
+official release. In CI, prefer running a verified, exact Trivy binary over using
+`trivy-action`.
+
+### Container image
+
+| Image | Tag and digest |
+|-------|----------------|
+| `amazon/dynamodb-local` | `3.3.2@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86` |
+
+### OpenTofu providers
+
+All three were listed as available in the OpenTofu registry.
+
+| Provider | Version |
+|----------|---------|
+| `hashicorp/aws` | 6.73.0 |
+| `hashicorp/random` | 3.9.1 |
+| `hashicorp/archive` | 2.8.1 |
+
+### GitHub Actions (pin to the commit)
+
+| Action | Version | Commit |
+|--------|---------|--------|
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/setup-node` | v7.1.0 | `949feb2413d6458794dcd2491c4babbbce0c15c1` |
+| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| `aws-actions/configure-aws-credentials` | v6.3.0 | `e1253824e5c10ff9df46874f81ed3ec929e19cfd` |
+| `opentofu/setup-opentofu` | v2.0.2 | `a1320f892987e89d278cc92dc5adc984fb93aca4` |
+| `terraform-linters/setup-tflint` | v6.3.2 | `6ffdbaa3be476b3431f7275c26966ef32ff60337` |
+| `grafana/setup-k6-action` | v1.3.0 | `c47136d33d365efbeb9ae7266908b5dcf98cdece` |
+
+These commit IDs come from each repository's release tag. Their contents have not been
+reviewed.
+
+### npm packages
+
+Exact versions are in the `package.json` files, and the full dependency tree is in
+`package-lock.json`. TypeScript is held at 6.0.3, not 7.x, because `typescript-eslint`
+8.73.0 supports only versions below 6.1.
+
+## Implementation checks (V1–V12)
+
+Descriptions and fallbacks are in [research.md](research.md#to-verify-during-implementation).
+
+| # | Check | Result | Date |
+|---|-------|--------|------|
+| V1 | AWS project policies allow the budget, OIDC provider, and CI roles | Not checked | |
+| V2 | OpenTofu works with `aws login` credentials | Not checked | |
+| V3 | GitHub token subject formats | Not checked | |
+| V4 | Branch protection and environment rules work | Not checked | |
+| V5 | Probe can reach the sign-in pages | Not checked | |
+| V6 | Cognito metrics appear for managed login | Not checked | |
+| V7 | Sign-up refusal message is acceptable | Not checked | |
+| V8 | Secret values stay out of state; plan role needs no decrypt access | Not checked | |
+| V9 | Prices in us-east-2 | Not checked | |
+| V10 | Whether 128 MB meets the speed targets | Not checked | |
+| V11 | Current versions looked up and pinned | Looked up (above). npm packages pinned; provider and CI pins come with those files | 2026-11-28 |
+| V12 | Password reset looks the same for known and unknown addresses | Not checked | |
+
+## Success criteria
+
+| ID | Result | Date |
+|----|--------|------|
+| SC-001 | Not checked | |
+| SC-002 | Not checked | |
+| SC-003 | Not checked | |
+| SC-004 | Not checked | |
+| SC-005 | Not checked | |
+| SC-006 | Not checked | |
+| SC-007 | Not checked | |
+| SC-008 | Not checked | |
+| SC-009 | Not checked | |
+| SC-010 | Not checked | |
+
+## Memory and timeout measurements
+
+None yet.
+
+## Alarm tests
+
+None yet.
+
+## Cost checks
+
+None yet.

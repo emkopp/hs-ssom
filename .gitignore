@@ -1,0 +1,55 @@
+# Dependencies
+node_modules/
+
+# Build output, including Lambda bundles
+dist/
+build/
+*.tsbuildinfo
+coverage/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Env files (secrets and private values never go in the repository)
+.env
+.env.*
+
+# OpenTofu local state, plans, and variable values.
+# .terraform.lock.hcl is deliberately NOT ignored: it must be committed (II.4).
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+tfplan
+tfplan.*
+*.tfvars
+*.tfvars.json
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+crash.log
+crash.*.log
+.terraform.tfstate.lock.info
+
+# Playwright output; traces and saved sign-in state can contain tokens
+playwright-report/
+test-results/
+blob-report/
+playwright/.auth/
+
+# DynamoDB Local data
+.dynamodb/
+
+# Local tool settings
+.claude/settings.local.json
+
+# Private local notes, such as AWS account details. Never commit these.
+*.local.md
+
+# Operating system and editor files
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
