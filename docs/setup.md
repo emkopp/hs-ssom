@@ -1,0 +1,213 @@
+# Setup Guide (owner)
+
+How to set up GitHub and AWS for the first time, and how to change the basic AWS setup
+later. Only the owner runs these steps. Commands are for PowerShell, from the project
+folder.
+
+**Public repository:** code, pull requests, and workflow logs are visible to anyone. Never
+put an email address, account ID, role identifier, or bucket name in a file, commit
+message, or pull request.
+
+## Before you start
+
+- Node.js 24, OpenTofu 1.13.10, Git, the AWS CLI, and the GitHub CLI
+  (`winget install GitHub.cli`)
+- Your `hs-ssom` AWS sign-in, which already passed the OpenTofu test (T024)
+- Your work committed. Run `npm ci`, `npm run check`, `npm test`, and
+  `npm run infra:check`; all must pass.
+
+## First-time setup order
+
+Do the steps in this order. **Step 1 must come before step 3.** The AWS deploy role
+trusts any GitHub job that names the `dev` environment, so the environment's protections
+are what stop an unapproved release.
+
+### 1. Protect the GitHub `dev` environment
+
+In the repository, open **Settings → Environments → New environment** and name it `dev`.
+
+| Setting | Value |
+|---------|-------|
+| **Required reviewers** | On, with yourself |
+| Preventing self-review | **Off**, or you cannot approve your own releases (GitHub's docs describe the option but do not give its exact label) |
+| **Allow administrators to bypass configured protection rules** | **Off.** GitHub turns this on by default, which would let the approval be skipped |
+| **Deployment branches and tags** | **Selected branches and tags**, with one branch rule: `main` |
+
+Save, then reopen the page and check all four.
+
+### 2. Limit what workflows can do
+
+Under **Settings → Actions → General** (labels may differ slightly):
+
+- **Workflow permissions:** read repository contents only. Do not let workflows create or
+  approve pull requests.
+- **Fork pull request workflows:** require approval for **all external contributors**.
+- If you see **Send write tokens to workflows from pull requests**, leave it off.
+
+### 3. Create the basic AWS setup
+
+First read how GitHub identifies this repository's jobs. Do not guess it:
+
+```powershell
+gh auth login
+gh api "repos/{owner}/{repo}/actions/oidc/customization/sub"
+```
+
+`gh` fills in `{owner}` and `{repo}` itself. Copy the value of `sub_claim_prefix`; it
+starts with `repo:`. **Stop and ask for help** if it is missing, or if `use_default` is
+`false` (the subject format has been customized).
+
+Then run, replacing the placeholder:
+
+```powershell
+aws login --profile hs-ssom
+$env:AWS_PROFILE = 'hs-ssom'
+$env:TF_VAR_alert_email = Read-Host 'Alert email'
+$env:TF_VAR_github_subject_prefix = '<sub_claim_prefix>'
+npm run infra:bootstrap -- first-time
+```
+
+The script asks you to confirm step 1, shows a plan, and applies only that plan after you
+type `apply`.
+
+**Read the plan before typing `apply`.** Expect only new resources: one budget, one state
+bucket and its settings, one GitHub identity (OIDC) provider, a permissions boundary,
+three `hs-ssom-ci-*` roles, and their policies and attachments. Nothing is changed or
+destroyed.
+
+| If | Do |
+|----|----|
+| It fails part way | **Keep** the `terraform.tfstate*` files in `infra/bootstrap`. They record what was created. Fix the cause and run the same command again |
+| AWS refuses an action or resource | Stop. This is check V1: the AWS project's own rules may block it |
+| It says the OIDC provider already exists | Stop and ask for help. Do not delete it |
+| Moving the state fails | Keep the local state files and ask for help before rerunning |
+
+When it finishes:
+
+1. Run `tofu -chdir=infra/bootstrap state list`. The budget must be listed.
+2. In the AWS Billing console (view only), check the budget: USD 1 a month, credits
+   excluded, alerts for actual and forecast cost, sent to your address.
+3. Save the state bucket name somewhere private, such as `aws-account.local.md`.
+4. Delete the leftover `terraform.tfstate*` files in `infra/bootstrap`. They contain
+   private values.
+
+The budget is created before everything else because every other resource depends on it.
+
+### 4. Add GitHub secrets
+
+Show the three role identifiers (in your terminal only):
+
+```powershell
+tofu -chdir=infra/bootstrap output -json ci_role_arns
+```
+
+Under **Settings → Secrets and variables → Actions**, add these **repository secrets**:
+
+| Secret | Value |
+|--------|-------|
+| `AWS_ROLE_PR_PLAN` | The `ci-pr-plan` role identifier |
+| `AWS_ROLE_MAIN_PLAN` | The `ci-main-plan` role identifier |
+| `TF_STATE_BUCKET` | The state bucket name |
+| `ALERT_EMAIL` | Your alert email |
+| `OIDC_SUBJECT_PREFIX` | The same `sub_claim_prefix` value as in step 3 |
+
+Under **Settings → Environments → dev → Environment secrets**, add:
+
+| Secret | Value |
+|--------|-------|
+| `AWS_ROLE_DEPLOY` | The `ci-deploy` role identifier |
+
+The deploy role goes **only** in the environment, so only an approved job can read it.
+
+Then clear the values from your terminal:
+
+```powershell
+Remove-Item Env:TF_VAR_alert_email, Env:TF_VAR_github_subject_prefix, Env:AWS_PROFILE
+```
+
+### 5. Open the first pull request
+
+```powershell
+git push -u origin 001-walking-skeleton
+gh pr create --base main --head 001-walking-skeleton
+```
+
+`gh` asks for a title and description. The workflows run: the shared checks, a preview of
+`dev` (and of `infra/bootstrap`, because this pull request adds it), and `gate`.
+
+- If the AWS sign-in step fails, compare the subject prefix with step 3. Correcting a
+  trust rule is a bootstrap change; ask for help first.
+- Read the preview. It should only add resources. Record what you saw for checks V3 and
+  V1.
+
+### 6. Protect `main`
+
+Do this after the first pull request has run, so GitHub offers the `gate` check, and
+**before merging**. Under **Settings → Branches**, add a rule for `main`:
+
+- Require a pull request before merging. Set required approvals to **0**: you cannot
+  approve your own pull request.
+- Require status checks to pass, and select **`gate`**.
+- Do not allow bypassing these settings.
+
+### 7. Merge and release
+
+1. Merge when `gate` passes. The `release` workflow runs checks, makes a plan, and then
+   **waits for you**.
+2. Open the run, read the **Plan dev** step, and approve the `dev` deployment.
+3. The release applies that exact plan, publishes the site, and tests it over HTTPS and
+   HTTP. The first one can take several minutes while CloudFront is created.
+4. **Open the confirmation email from AWS and confirm the subscription**, or alarm email
+   will never arrive.
+
+The placeholder page says sign-in is not available. That is expected until User Story 1.
+
+Later setup steps, such as approved email addresses and test users, arrive with User
+Story 1. See "First-time setup order" in the
+[operations contract](../specs/001-walking-skeleton/contracts/operations.md).
+
+### Expected failed runs
+
+- A release run started by a push to `main` **before steps 3 and 4 are complete** fails,
+  because AWS is not set up. **Approve nothing** until setup is complete.
+- The first release that includes the end-to-end tests (added in User Story 1) fails them
+  until the test users exist.
+
+## Later bootstrap changes
+
+Use this for any change to `infra/bootstrap`, such as a missing CI permission.
+
+1. Open a pull request. CI checks and previews `infra/bootstrap` without applying it.
+2. Read the preview, then merge. **If a release needs the new permission, finish these
+   steps before merging the change that needs it.**
+3. On your computer:
+
+```powershell
+git switch main
+git pull
+aws login --profile hs-ssom
+$env:AWS_PROFILE = 'hs-ssom'
+$env:TF_VAR_alert_email = Read-Host 'Alert email'
+$env:TF_VAR_github_subject_prefix = '<sub_claim_prefix>'
+$env:TF_STATE_BUCKET = Read-Host 'State bucket name'
+npm run infra:bootstrap -- update
+```
+
+4. Read the plan, then type `apply`. Stop if it changes anything you did not expect.
+5. Clear the variables:
+
+```powershell
+Remove-Item Env:TF_VAR_alert_email, Env:TF_VAR_github_subject_prefix, Env:TF_STATE_BUCKET, Env:AWS_PROFILE
+```
+
+The script refuses to run if there are uncommitted or untracked changes, the commit is not
+on `origin/main`, Git-ignored OpenTofu files are present in `infra/bootstrap`, the state
+does not hold this project's budget, or the plan would delete or replace the budget or the
+state storage. It asks again before applying a commit older than the latest `main`.
+
+## Pull requests from other people
+
+Fork pull requests get the checks but no AWS preview, and `gate` fails by design. A fork
+can change the workflow files, so **never treat a passing check on a fork as proof**, and
+read its changes, including `.github/`, before approving its workflows to run. To accept
+such a change, review it and bring it into a branch in this repository.

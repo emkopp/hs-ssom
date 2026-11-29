@@ -16,7 +16,7 @@ not run anything marked "Owner only" (II.6).
 | `npm run test:load` | Anyone with dev test access | k6 against dev; removes its test notes |
 | `npm run build` | Anyone | Web build and Lambda bundles |
 | `npm run infra:check` | Anyone | `fmt` check, `validate`, tflint, Trivy |
-| `npm run infra:bootstrap` | **Owner only** | First-time setup (budget first, then the rest) and later bootstrap changes |
+| `npm run infra:bootstrap -- first-time|update` | **Owner only** | First-time setup (budget first, then the rest) or later bootstrap changes. `update` also needs `TF_STATE_BUCKET`. [Setup guide](../../../docs/setup.md) |
 | `npm run infra:destroy -- dev` | **Owner only** | Single-command teardown with a typed confirmation |
 | `npm run infra:rebuild -- dev` | **Owner only** | Refuses unless the tree is clean and the commit is on `origin/main`; applies, then publishes the web app |
 | `npm run emails -- add\|remove\|list dev [address]` | **Owner only** | Manage approved addresses |
@@ -38,6 +38,7 @@ GitHub). It is never written to a file in the repository.
   read-only access and no state lock.
 - There is no bootstrap preview before first-time setup. `prod` is only validated, since
   this feature does not deploy it.
+- Pull requests and releases run the same checks, from `.github/workflows/checks.yml`.
 - A single `gate` job is the required status check. It fails if any needed job failed **or was
   skipped**, because GitHub treats a skipped required check as passing.
 - `main` requires a pull request and the gate, with no administrator bypass.
@@ -52,8 +53,8 @@ GitHub). It is never written to a file in the repository.
 ## First-time setup order (owner)
 
 1. Create the public repository; set branch protection and the `dev` environment.
-2. Run `npm run infra:bootstrap`. The budget is created first, with local state. State then
-   moves to the new bucket.
+2. Run `npm run infra:bootstrap -- first-time`. The budget is created first, with local
+   state. State then moves to the new bucket.
 3. Confirm the budget's limit and recipient.
 4. Add the masked alert email and role identifiers to GitHub settings.
 5. Merge a pull request and approve the release. This creates dev through CI.
@@ -72,9 +73,9 @@ Two failed runs are expected:
 
 1. Open a pull request. CI validates, scans, and previews `infra/bootstrap` without
    applying it. Review that preview, then merge.
-2. On an unmodified commit that is on `origin/main`, run `npm run infra:bootstrap`. It
-   refuses any other state, uses the remote bootstrap state, shows the plan, and applies
-   that plan only after a typed confirmation.
+2. On an unmodified commit that is on `origin/main`, run
+   `npm run infra:bootstrap -- update`. It refuses any other state, uses the remote
+   bootstrap state, shows the plan, and applies that plan only after a typed confirmation.
 3. Review the plan before confirming. Stop if it would delete or replace the budget or the
    state bucket.
 

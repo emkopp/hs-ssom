@@ -1,0 +1,183 @@
+# Releases dev when a change reaches main:
+#   checks -> plan (saved privately) -> your approval -> apply that exact plan.
+#
+# The approval comes from the "dev" GitHub environment, which must require a reviewer,
+# disallow administrator bypass, and accept only main (docs/setup.md). The AWS deploy
+# role trusts any job that names that environment, so those settings are the real gate.
+#
+# A saved plan can hold sensitive values. It goes to the private state bucket (and expires
+# after 7 days), never to a public workflow artifact. These logs are public.
+name: release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# One release at a time. A release in progress is never cancelled part way.
+concurrency:
+  group: release-dev
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  plan:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      plan_key: ${{ steps.save.outputs.plan_key }}
+      plan_sha256: ${{ steps.save.outputs.plan_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Build
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.10
+          tofu_wrapper: false
+
+      - name: Require the AWS settings
+        env:
+          ROLE: ${{ secrets.AWS_ROLE_MAIN_PLAN }}
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          for name in ROLE STATE_BUCKET ALERT_EMAIL; do
+            if [ -z "${!name}" ]; then
+              echo "A repository secret is missing ($name). See docs/setup.md." >&2
+              exit 1
+            fi
+          done
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_MAIN_PLAN }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+
+      - name: Plan dev
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          set -euo pipefail
+          tofu -chdir=infra/envs/dev init -input=false -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
+          tofu -chdir=infra/envs/dev plan -input=false -no-color -lock-timeout=2m -out=release.tfplan
+
+      # The plan and the build it refers to travel together.
+      - name: Save the plan and build privately
+        id: save
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist/lambda
+          tar -czf "$RUNNER_TEMP/release.tar.gz" infra/envs/dev/release.tfplan dist/lambda apps/web/dist
+          key="plans/dev/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/release.tar.gz"
+          sha256=$(sha256sum "$RUNNER_TEMP/release.tar.gz" | cut -d ' ' -f 1)
+          aws s3 cp "$RUNNER_TEMP/release.tar.gz" "s3://$STATE_BUCKET/$key" --only-show-errors
+          {
+            echo "plan_key=$key"
+            echo "plan_sha256=$sha256"
+          } >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # Waits here for your approval.
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      # The publishing script needs the shared schemas.
+      - name: Install packages
+        run: npm ci --ignore-scripts
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.10
+          tofu_wrapper: false
+
+      - name: Require the AWS settings
+        env:
+          ROLE: ${{ secrets.AWS_ROLE_DEPLOY }}
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: |
+          for name in ROLE STATE_BUCKET; do
+            if [ -z "${!name}" ]; then
+              echo "A secret is missing ($name). See docs/setup.md." >&2
+              exit 1
+            fi
+          done
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_DEPLOY }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+
+      # The checksum comes from the plan job itself, not from the bucket.
+      - name: Fetch the saved plan
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          PLAN_KEY: ${{ needs.plan.outputs.plan_key }}
+          PLAN_SHA256: ${{ needs.plan.outputs.plan_sha256 }}
+        run: |
+          set -euo pipefail
+          aws s3 cp "s3://$STATE_BUCKET/$PLAN_KEY" "$RUNNER_TEMP/release.tar.gz" --only-show-errors
+          echo "$PLAN_SHA256  $RUNNER_TEMP/release.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/release.tar.gz"
+
+      # Applying a saved plan fails if the state changed after it was made.
+      - name: Apply the saved plan
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: |
+          set -euo pipefail
+          tofu -chdir=infra/envs/dev init -input=false -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
+          tofu -chdir=infra/envs/dev apply -input=false -no-color -lock-timeout=2m release.tfplan
+
+      - name: Publish the web app
+        run: node scripts/publish-web.ts dev
+
+      # New CloudFront settings can take a few minutes to reach every location.
+      - name: Smoke test
+        run: |
+          set -euo pipefail
+          url=$(tofu -chdir=infra/envs/dev output -raw site_url)
+          page=$(curl -fsS --retry 10 --retry-delay 15 --retry-all-errors "$url/")
+          echo "$page" | grep -q 'id="root"'
+          echo "home page over HTTPS: ok"
+          read -r status location < <(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' "http://${url#https://}/")
+          [ "$status" = "301" ]
+          case "$location" in https://*) echo "HTTP redirects to HTTPS: ok" ;; *) exit 1 ;; esac

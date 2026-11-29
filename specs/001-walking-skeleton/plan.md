@@ -120,7 +120,7 @@ infra/
 └── envs/{dev,prod}/
 scripts/                  # build, publish, destroy, rebuild, emails
 └── tests/                # unit tests for scripts
-.github/workflows/
+.github/workflows/        # checks (shared), pr, release
 ```
 
 **Structure Decision**: the IX.1 monorepo using npm workspaces. `prod` calls the same

@@ -10,7 +10,6 @@ implementation", or another stated reason).
 
 | Task | Status | What remains |
 |------|--------|--------------|
-| T018 | Awaiting implementation | Bundling and page-path rewrite tests pass. Web publishing tests (12) wait for T034. **Until then `npm test` fails**: 91 passed and 12 failed at last run |
 | T025, T026, T030 | Awaiting plan | Bootstrap code passes validate, offline tests, tflint, and Trivy. **Never planned against AWS** |
 | T027, T028, T029 | Awaiting plan | Web, monitoring, and environment code passes validate, tflint, and Trivy. **Never planned against AWS** |
 
@@ -43,8 +42,8 @@ implementation", or another stated reason).
   an S3 backend in a Git-ignored `*_override.tf` file (key `bootstrap/terraform.tfstate`,
   `use_lockfile`), then migrate. It must also pass `TF_VAR_alert_email` and
   `TF_VAR_github_subject_prefix` without writing them to tracked files.
-- T035: confirm from documentation that pull requests from forks cannot get an OIDC token.
-  The `ci-pr-plan` trust subject does not distinguish forks.
+- T076: verify with a test, or further documentation, that a fork pull request cannot get
+  an OIDC token (see "Scripts and pipeline").
 - T062: adding a random domain suffix adds the `random` provider to the environments, so
   their lock files must be updated.
 - T030 and V3 ordering: the trust rules are applied at T040, but real token subjects are
@@ -54,6 +53,34 @@ implementation", or another stated reason).
   change.
 - T035: do not rely on GitHub to withhold tokens from fork pull requests. Skip the AWS
   steps for forks in the workflow, and confirm the behavior from documentation then.
+
+## Scripts and pipeline (T033–T037, 2026-11-29)
+
+| Check | Result |
+|-------|--------|
+| Windows final run | `npm run check`, 192 of 192 tests, `npm run infra:check`, and `npm run build` passed. `npm test` has no expected failures left, so T018 is done |
+| Linux (`node:24.22.3-bookworm-slim` container, copy of the project) | `npm ci`, `npm run check`, 192 of 192 tests, and `npm run build` passed |
+| Bootstrap script | 48 tests with stand-in commands. Six weakened versions of the script (CI allowed, ignored-file check, merged-commit check, protected deletes, apply confirmation, plan file removal) were each caught. Run without a terminal, it refused. **Never run against AWS** |
+| Publishing | Tests use a stand-in for the AWS CLI. **Never run against AWS** |
+| Workflows | 26 rule tests pass, and `actionlint` 1.7.12 reported nothing. **Never run on GitHub** |
+| Workflow tests can fail | **Not verified.** A step that temporarily weakened the real workflow files, to see whether the tests notice, was blocked by the permission system and not retried |
+| `DynamoDB Local`, tofu, tflint, and Trivy steps in CI | Not run on a GitHub runner |
+
+- **Fork pull requests** (T035): GitHub's docs state that secrets are not passed to
+  workflows from forks, and that write permissions become read-only for fork pull requests
+  unless a "send write tokens" setting is on
+  ([events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows),
+  [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
+  The pages read **do not name `id-token`** in that rule, and do not say which copy of a
+  workflow file a fork pull request runs. The workflow skips AWS steps for forks and the
+  role identifiers are secrets, but a changed workflow could remove the condition. So the
+  protection against forks rests on GitHub withholding the token. **Not verified; T076
+  must check it.** The `ci-pr-plan` trust subject cannot tell forks apart.
+- **Environment defaults**: GitHub lets administrators bypass environment protections by
+  default. The setup guide turns this off. The pages read do not say what happens when a
+  workflow names a missing environment, so the guide creates it first.
+- Action commits were checked to contain an `action.yml` with the inputs used. Their code
+  was not reviewed. The Trivy checksum comes from the release's own checksum file.
 
 ## Infrastructure code checks (T025–T032, 2026-11-29)
 
