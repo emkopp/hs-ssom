@@ -10,9 +10,6 @@ implementation", or another stated reason).
 
 | Task | Status | What remains |
 |------|--------|--------------|
-
-| Task | Status | What remains |
-|------|--------|--------------|
 | T018 | Awaiting implementation | Bundling tests pass. Page-path rewrite tests (13) wait for T027, and web publishing tests (12, including 6 added for the web settings rule) wait for T034. **Until then `npm test` fails**: 69 passed and 25 failed at last run |
 
 ## Foundation code checks (T013–T021, 2026-11-28, Node 24.22.3)
@@ -40,6 +37,67 @@ implementation", or another stated reason).
 - T027: check whether Zod tries dynamic code evaluation, which a strict Content Security
   Policy would block and report. If so, configure it not to.
 - `apps/api/src/lib/index.ts`, the Setup placeholder, was removed.
+- T030 and V3 ordering: the trust rules are applied at T040, but real token subjects are
+  first observed at T042. Make the subject prefix an input to `infra/bootstrap`, and have
+  the owner read `sub_claim_prefix` for the repository before T040 instead of guessing it.
+  Check the full pull request and environment subjects at T042; a correction is a bootstrap
+  change.
+- T035: do not rely on GitHub to withhold tokens from fork pull requests. Skip the AWS
+  steps for forks in the workflow, and confirm the behavior from documentation then.
+
+## OpenTofu and `aws login` (T022, V2 documentation step, 2026-11-29)
+
+| Part | Finding | Basis |
+|------|---------|-------|
+| S3 state backend | Supported from OpenTofu 1.12; installed 1.13.10 | **Stated** in the [S3 backend docs](https://opentofu.org/docs/language/settings/backends/s3/) and the [1.12 changelog](https://github.com/opentofu/opentofu/blob/v1.12/CHANGELOG.md) |
+| AWS provider 6.73.0 | Expected to work | **Inferred.** Its [`go.mod`](https://github.com/hashicorp/terraform-provider-aws/blob/v6.73.0/go.mod) uses AWS SDK for Go `config` 1.33.10, and the SDK changelog added login credentials to the default chain in `config` 1.32.0. The provider docs read do not mention it, and a search of its release notes found no mention |
+
+- The backend docs require no credential settings in the backend configuration and no other
+  credentials in the environment. On this machine, no `AWS_*` environment variable was set
+  and there was no shared credentials file. The `hs-ssom` profile has `login_session` and
+  `region` settings.
+- Select the profile with `AWS_PROFILE`, not in the configuration, so CI can use its own
+  role credentials.
+- AWS docs: the CLI refreshes credentials for up to 12 hours or the role's session limit;
+  then run `aws login` again
+  ([sign-in docs](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)).
+- **Fallback if the provider fails**: the same AWS page describes a second profile whose
+  `credential_process` runs `aws configure export-credentials --profile <name> --format process`.
+  It still uses temporary credentials, with no access keys (III.4).
+- The AWS documentation tools required by `CLAUDE.md` were unavailable, so official web
+  pages were used.
+- The test configuration for T024 passed `tofu init` and `tofu validate` when prepared.
+- **T024, 2026-11-29**: the owner confirmed that the test passed with the `aws login`
+  sign-in, using AWS provider 6.73.0. The fallback was not needed. The output was not
+  reviewed or recorded here.
+- The S3 backend cannot be tested until the state bucket exists (T040).
+
+## GitHub token subjects (T023, V3 documentation step, 2026-11-29)
+
+From GitHub's [OIDC reference](https://docs.github.com/en/actions/reference/security/oidc).
+"Subject" (`sub`) is the part of a job's identity token that says where the job runs.
+
+| Job | Default subject, previous format |
+|-----|----------------------------------|
+| Pull request, no environment | `repo:OWNER/REPO:pull_request` |
+| Branch, no environment, not a pull request event | `repo:OWNER/REPO:ref:refs/heads/BRANCH` |
+| References an environment | `repo:OWNER/REPO:environment:NAME` |
+
+- Repositories created after 2026-07-15 use an **immutable** default with ID numbers:
+  `repo:OWNER@OWNER-ID/REPO@REPO-ID:ref:refs/heads/BRANCH`. Older ones keep the previous
+  format unless they opt in, are renamed, or are transferred.
+- The page shows the immutable form only for a branch. `…:pull_request` and
+  `…:environment:NAME` after the same `repo:` prefix are **an inference**.
+- `GET /repos/{owner}/{repo}/actions/oidc/customization/sub` returns
+  `use_immutable_subject` and `sub_claim_prefix`
+  ([REST docs](https://docs.github.com/en/rest/actions/oidc)). The pages read do not name an
+  endpoint for the ID numbers.
+- For AWS, GitHub's guide uses audience `sts.amazonaws.com` with the official action and
+  conditions on `aud` and `sub`
+  ([guide](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)).
+  Its example uses a wildcard; the plan requires exact subjects.
+- The pages read do **not** state whether fork pull requests can get a token.
+- Whether this project's repository uses the immutable format has **not** been checked.
 
 ## Installed tools (T003)
 
@@ -91,6 +149,15 @@ Notes:
   group has tests, so a broken file pattern cannot pass silently.
 - Scripts such as `npm run build` and `npm run infra:check` point to files that later tasks
   create, so they fail until then.
+
+## Repository setup (T039, in progress)
+
+- 2026-11-29: the owner reported making the GitHub repository public. The visibility was not
+  checked independently.
+- On that date only `main`, at the first commit (README only), was on GitHub. The project
+  code on `001-walking-skeleton` had not been pushed. T039 is not marked done.
+- No workflow files existed yet, so no CI ran. Branch protection and release approval are
+  set up in T041.
 
 ## Open items
 
@@ -189,8 +256,8 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 | # | Check | Result | Date |
 |---|-------|--------|------|
 | V1 | AWS project policies allow the budget, OIDC provider, and CI roles | Not checked | |
-| V2 | OpenTofu works with `aws login` credentials | Not checked | |
-| V3 | GitHub token subject formats | Not checked | |
+| V2 | OpenTofu works with `aws login` credentials | **AWS provider: passed** (owner-confirmed, T024). S3 state backend: documented only, to be proven at T040 | 2026-11-29 |
+| V3 | GitHub token subject formats | Documentation checked (T023). **Observed subjects pending (T042)** | 2026-11-29 |
 | V4 | Branch protection and environment rules work | Not checked | |
 | V5 | Probe can reach the sign-in pages | Not checked | |
 | V6 | Cognito metrics appear for managed login | Not checked | |

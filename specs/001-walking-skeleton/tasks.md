@@ -84,9 +84,9 @@ through CI.
 
 ### Infrastructure groundwork
 
-- [ ] T022 [P] Verify V2 (OpenTofu with `aws login` credentials) from current documentation and record the finding in `specs/001-walking-skeleton/verification.md`
-- [ ] T023 [P] Confirm the current GitHub token subject formats, including owner and repository IDs (V3 documentation step), and record them in `specs/001-walking-skeleton/verification.md`
-- [ ] T024 OWNER Confirm that OpenTofu works with your `aws login` sign-in (V2), before T033, and record it in `specs/001-walking-skeleton/verification.md`
+- [X] T022 [P] Verify V2 (OpenTofu with `aws login` credentials) from current documentation and record the finding in `specs/001-walking-skeleton/verification.md`
+- [X] T023 [P] Confirm the current GitHub token subject formats, including owner and repository IDs (V3 documentation step), and record them in `specs/001-walking-skeleton/verification.md`
+- [X] T024 OWNER Confirm that OpenTofu works with your `aws login` sign-in (V2), before T033, and record it in `specs/001-walking-skeleton/verification.md`
 - [ ] T025 Create bootstrap providers, exact version pins, variables with a sensitive alert email, and the USD 1 budget (credits and refunds excluded; actual and forecast over 100%) in `infra/bootstrap/versions.tf`, `infra/bootstrap/variables.tf`, and `infra/bootstrap/budget.tf`
 - [ ] T026 Add the state bucket with the protections and expiry rules in plan.md "Infra changes", with every resource depending on the budget (I.4), in `infra/bootstrap/state.tf`
 - [ ] T027 Create the web module (private bucket, CloudFront with OAC, page-path function in `infra/modules/web/path-rewrite.js`, security headers, HTTPS redirect, and an `/api/*` behavior that is added only when an API origin is given) in `infra/modules/web/`
