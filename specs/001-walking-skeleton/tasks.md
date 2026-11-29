@@ -52,7 +52,7 @@ dependency on an unfinished task in that group.
 
 - [X] T001 Create `specs/001-walking-skeleton/verification.md` with sections for V1–V12, success criteria SC-001–SC-010, memory measurements, alarm tests, and cost checks
 - [X] T002 Create `.gitignore` covering dependencies, build output, local state, plan files, `*.tfvars`, env files, Playwright output, and `.claude/settings.local.json`, per "Public repository safeguards" in `specs/001-walking-skeleton/plan.md`
-- [ ] T003 OWNER Install Node.js 24, OpenTofu 1.12 or later, tflint, Trivy, k6, and a container runtime; record versions in `specs/001-walking-skeleton/verification.md`
+- [X] T003 OWNER Install Node.js 24, OpenTofu 1.12 or later, tflint, Trivy, k6, and a container runtime; record versions in `specs/001-walking-skeleton/verification.md`
 - [X] T004 Look up current stable versions of every tool, package, provider, and GitHub Action named in the plan (V11) and record the chosen exact versions in `specs/001-walking-skeleton/verification.md`
 - [X] T005 Create the npm workspaces root in `package.json` with `.nvmrc`, exact versions, the script names in `contracts/operations.md`, and a committed `package-lock.json`
 - [X] T006 Create strict shared TypeScript settings in `tsconfig.base.json` and root references in `tsconfig.json`
@@ -61,7 +61,7 @@ dependency on an unfinished task in that group.
 - [X] T009 [P] Scaffold the React and Vite workspace in `apps/web/package.json`, `apps/web/tsconfig.json`, `apps/web/vite.config.ts` (proxy `/api` to the local API), and `apps/web/index.html`
 - [X] T010 Configure lint and format checks in `eslint.config.js` and `.prettierrc`, and wire `npm run check` in `package.json`
 - [X] T011 Configure Vitest projects (unit, contract, integration, including `scripts/tests/`) in `vitest.config.ts` and wire `npm test` and `npm run test:integration` in `package.json`
-- [ ] T012 [P] Define DynamoDB Local in `compose.yaml` and its table setup in `scripts/local-tables.ts`, matching key schemas data-model.md `notes.userId`, `notes.sk`, and `approved-emails.email`
+- [X] T012 [P] Define DynamoDB Local in `compose.yaml` and its table setup in `scripts/local-tables.ts`, matching key schemas data-model.md `notes.userId`, `notes.sk`, and `approved-emails.email`
 
 ---
 
@@ -72,15 +72,15 @@ through CI.
 
 ### Application groundwork
 
-- [ ] T013 [P] Write failing tests for the logger and metric writer, including that tokens, emails, request bodies, and `Authorization` are never output, in `apps/api/tests/unit/logger.test.ts`
-- [ ] T014 Implement the JSON logger and embedded metric writer per "Observability" in plan.md in `apps/api/src/lib/logger.ts` and `apps/api/src/lib/metrics.ts`
-- [ ] T015 [P] Define the shared error body and runtime-config schemas per `contracts/api.openapi.yaml` and `contracts/web-and-auth.md` in `packages/shared/src/errors.ts` and `packages/shared/src/config.ts`, and export them from `packages/shared/src/index.ts`
-- [ ] T016 Write failing tests for correlation IDs, `x-correlation-id`, error mapping, and rejecting requests by default in `apps/api/tests/unit/app.test.ts`
-- [ ] T017 Create the Hono base with correlation ID, `x-correlation-id`, error mapping, and an injected authentication step that rejects by default in `apps/api/src/lib/app.ts` and `apps/api/src/lib/errors.ts`
+- [X] T013 [P] Write failing tests for the logger and metric writer, including that tokens, emails, request bodies, and `Authorization` are never output, in `apps/api/tests/unit/logger.test.ts`
+- [X] T014 Implement the JSON logger and embedded metric writer per "Observability" in plan.md in `apps/api/src/lib/logger.ts` and `apps/api/src/lib/metrics.ts`
+- [X] T015 [P] Define the shared error body and runtime-config schemas per `contracts/api.openapi.yaml` and `contracts/web-and-auth.md` in `packages/shared/src/errors.ts` and `packages/shared/src/config.ts`, and export them from `packages/shared/src/index.ts`
+- [X] T016 Write failing tests for correlation IDs, `x-correlation-id`, error mapping, and rejecting requests by default in `apps/api/tests/unit/app.test.ts`
+- [X] T017 Create the Hono base with correlation ID, `x-correlation-id`, error mapping, and an injected authentication step that rejects by default in `apps/api/src/lib/app.ts` and `apps/api/src/lib/errors.ts`
 - [ ] T018 Write failing tests that local-only code is never bundled, for page-path rewriting in `infra/modules/web/path-rewrite.js`, and for publish upload order and `config.json` output, in `scripts/tests/delivery.test.ts`
-- [ ] T019 Create the ARM64 esbuild bundler with reproducible zips and a check that `apps/api/src/local/` is never bundled in `scripts/build.ts`
-- [ ] T020 Write failing tests for loading valid, invalid, and missing runtime configuration in `apps/web/tests/config.test.ts`
-- [ ] T021 [P] Create the web shell with TanStack Router, TanStack Query, runtime `config.json` loading, a minimal home page, and a not-found page in `apps/web/src/main.tsx` and `apps/web/src/routes/`
+- [X] T019 Create the ARM64 esbuild bundler with reproducible zips and a check that `apps/api/src/local/` is never bundled in `scripts/build.ts`
+- [X] T020 Write failing tests for loading valid, invalid, and missing runtime configuration in `apps/web/tests/config.test.ts`
+- [X] T021 [P] Create the web shell with TanStack Router, TanStack Query, runtime `config.json` loading, a minimal home page, and a not-found page in `apps/web/src/main.tsx` and `apps/web/src/routes/`
 
 ### Infrastructure groundwork
 
@@ -96,12 +96,12 @@ through CI.
 - [ ] T031 Wire `npm run infra:check` (`fmt` check, `validate` for bootstrap, dev, and prod without a backend, tflint, Trivy) in `scripts/infra-check.ts` and `.tflint.hcl`
 - [ ] T032 Generate and commit provider locks for `windows_amd64` and `linux_amd64` in `infra/bootstrap/.terraform.lock.hcl`, `infra/envs/dev/.terraform.lock.hcl`, and `infra/envs/prod/.terraform.lock.hcl`
 - [ ] T033 Create the bootstrap script in `scripts/bootstrap.ts`: first-time mode (budget and bootstrap with local state, then migrate state to the bucket) and update mode per "Later bootstrap changes" in `contracts/operations.md`; stop on any error; owner confirmation required. Write tests first in `scripts/tests/bootstrap.test.ts`: first-time mode starts with local state, migrates state only after a successful apply, stops on any error, and needs confirmation (T026 dependencies enforce budget-first); and update mode makes its refusals
-- [ ] T034 Create the web publish script (keep old hashed assets, write `config.json` from outputs, upload `index.html` last without caching, invalidate) in `scripts/publish-web.ts`
+- [ ] T034 Create the web publish script (keep old hashed assets; write `config.json` per "Runtime configuration" in `contracts/web-and-auth.md`: skip it while no sign-in outputs exist and fail if only some do; never upload a copy from the build folder; upload `index.html` last without caching; invalidate) in `scripts/publish-web.ts`
 
 ### Pipeline
 
 - [ ] T035 Create pull request checks and one PR plan job that always runs: it plans dev, and also `infra/bootstrap` when that folder changes (otherwise it reports "unchanged"), read-only and without a state lock. Add a `gate` job that fails on any failed or skipped needed job, fork PRs getting no AWS access, pinned actions, read-only default permissions, and masked values, per `contracts/operations.md`, in `.github/workflows/pr.yml`
-- [ ] T036 Create the `main` and release workflow (saved plan and bundles to the private state bucket, `dev` environment approval, apply that exact plan, publish web, smoke test (home page loads over HTTPS, HTTP redirects, `config.json` is valid), one release at a time, no public plan artifacts) in `.github/workflows/release.yml`
+- [ ] T036 Create the `main` and release workflow (saved plan and bundles to the private state bucket, `dev` environment approval, apply that exact plan, publish web, smoke test (home page loads over HTTPS and HTTP redirects), one release at a time, no public plan artifacts) in `.github/workflows/release.yml`
 - [ ] T037 [P] Write owner instructions for "First-time setup order" and "Later bootstrap changes", including repository settings, in `docs/setup.md`
 
 ### First deployment
@@ -164,7 +164,7 @@ second user cannot see it.
 - [ ] T063 [US1] Create the API module (HTTP API, JWT authorizer with `openid`, GET and POST routes, throttles, access log, `notes` function with reserved concurrency, least-privilege role, 14-day logs, tracing) per plan.md in `infra/modules/api/`
 - [ ] T064 [US1] Create the probe job with an `auth-pages` check for the sign-in and forgot-password pages (requests run together, each limited to 5 seconds; every run reports `ProbeFailure` 1 or 0 for the check), with tests that include slow requests, in `apps/api/src/jobs/probe/handler.ts` and `apps/api/tests/unit/probe.test.ts`
 - [ ] T065 [US1] Add the probe function, 5-minute schedule, roles, and alarms `auth-pages`, `sign-in-failures`, `sign-up-errors`, `note-add-failures`, `note-list-failures`, and `api-5xx`, as defined in plan.md, in `infra/modules/monitoring/`
-- [ ] T066 [US1] Wire data, auth, API, and monitoring, the `/api/*` origin, Content Security Policy addresses, and runtime-config outputs in `infra/envs/dev/main.tf`, `infra/envs/dev/outputs.tf`, `infra/envs/prod/main.tf`, and `infra/envs/prod/outputs.tf`; add a smoke check in `.github/workflows/release.yml` that `/api/notes` rejects a request without a token; then get a clean dev plan, check that it shows no secret values (first part of V8), and close any "awaiting plan" tasks
+- [ ] T066 [US1] Wire data, auth, API, and monitoring, the `/api/*` origin, Content Security Policy addresses, and runtime-config outputs in `infra/envs/dev/main.tf`, `infra/envs/dev/outputs.tf`, `infra/envs/prod/main.tf`, and `infra/envs/prod/outputs.tf`; add smoke checks in `.github/workflows/release.yml` that `/api/notes` rejects a request without a token and that `config.json` exists and is valid (required from this release on); then get a clean dev plan, check that it shows no secret values (first part of V8), and close any "awaiting plan" tasks
 
 ### End to end, release, and checks
 

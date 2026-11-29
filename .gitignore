@@ -7,6 +7,9 @@ build/
 *.tsbuildinfo
 coverage/
 
+# Local copy of the web runtime configuration; releases generate it from OpenTofu outputs
+apps/web/public/config.json
+
 # Logs
 *.log
 npm-debug.log*

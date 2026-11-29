@@ -1,6 +1,7 @@
-// Placeholder entry so the scaffold builds. The Foundational web shell task replaces it.
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { App, createQueryClient } from './app.tsx';
+import { createAppRouter } from './routes/router.tsx';
 
 const root = document.getElementById('root');
 if (!root) {
@@ -9,6 +10,6 @@ if (!root) {
 
 createRoot(root).render(
   <StrictMode>
-    <main>HS-SSOM Notes</main>
+    <App router={createAppRouter()} queryClient={createQueryClient()} />
   </StrictMode>,
 );

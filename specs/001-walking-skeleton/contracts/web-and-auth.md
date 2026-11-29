@@ -51,6 +51,17 @@ OpenTofu outputs and served without caching. It holds only public values:
 { "region": "…", "userPoolId": "…", "clientId": "…", "authDomain": "https://…" }
 ```
 
+All four values are required in the file. Releases before the sign-in service exists handle
+it by what OpenTofu outputs:
+
+| Sign-in outputs (user pool ID, client ID, sign-in address) | Release |
+|---|---|
+| None | Does not publish `config.json`. The site loads and says sign-in is not available |
+| Only some | Fails |
+| All, with the Region | Publishes the file. A missing or invalid value fails |
+
+From the User Story 1 release on, the release smoke test requires a valid `config.json`.
+
 ## Security headers (set by CloudFront)
 
 HSTS; a Content Security Policy allowing scripts, styles, and images only from the site, and

@@ -201,7 +201,8 @@ All are new.
   native locking. A deploy role can change only its own environment's state. The plan
   roles' wider read access is listed under IAM changes.
 - `/api/*` disables caching and forwards the `Authorization` header and query string.
-- Web files are published by script after apply; it also writes `config.json`.
+- Web files are published by script after apply. It writes `config.json` once the sign-in
+  outputs exist ([rules](contracts/web-and-auth.md#runtime-configuration)).
 - Log groups are declared in OpenTofu so teardown removes them. The web bucket may be
   emptied automatically at teardown.
 - No custom domain, certificate, VPC, or us-east-1 resource is declared. The budget is a
@@ -265,6 +266,8 @@ All roles are new, per function, and limited to named resources.
 - **Custom metrics (6)**: written through structured logs (CloudWatch's embedded metric
   format): `NoteOperationFailure` for add, list, and delete; `ProbeFailure` for landing and
   sign-in pages; `SignUpDenied`.
+  They use namespace `HsSsom` and an `Environment` dimension, which alarms must name.
+  Functions keep Lambda's text log format so these lines are read.
 - **Probe**: every 5 minutes. `landing` checks the home page and that `/api/notes` without a
   token returns 401. `auth-pages` checks the sign-in and forgot-password pages. The requests
   run together with a 5-second limit each, so one slow page cannot stop the other check from

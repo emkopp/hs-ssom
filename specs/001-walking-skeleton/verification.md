@@ -10,10 +10,64 @@ implementation", or another stated reason).
 
 | Task | Status | What remains |
 |------|--------|--------------|
-| T003 | Owner task, open | OpenTofu, tflint, Trivy, k6, and a container runtime were not found. Node 24.22.3 is installed (see below) |
-| T012 | Awaiting container runtime | `compose.yaml` and `scripts/local-tables.ts` are written. Table keys and the local-only guard have passing tests. **Neither the container nor table creation has been run** |
 
-## Setup checks (2026-11-28, Node 24.22.3, npm 11.19.1)
+| Task | Status | What remains |
+|------|--------|--------------|
+| T018 | Awaiting implementation | Bundling tests pass. Page-path rewrite tests (13) wait for T027, and web publishing tests (12, including 6 added for the web settings rule) wait for T034. **Until then `npm test` fails**: 69 passed and 25 failed at last run |
+
+## Foundation code checks (T013–T021, 2026-11-28, Node 24.22.3)
+
+| Check | Result |
+|-------|--------|
+| Tests written first | Logger, app base, and web tests failed on the missing module before the code was written |
+| `npm run check` | Format, lint, and typecheck passed |
+| `npm test` | 69 passed, 19 failed (only the two T018 groups for later tasks) |
+| `npm run build` | Passed; all three Lambda functions skipped because they do not exist yet |
+| Zip format | A zip from `createZip` opened with PowerShell `Expand-Archive` and Python `zipfile` (permissions `0644`) |
+| Real dependencies | A temporary bundle with the app base and AWS SDK loaded in Node and answered a Lambda-shaped request with 401 and the gateway request ID. Not run on Lambda |
+| Dev server | Served the pages and source modules. `/api` returned 502 with no local API. Not viewed in a real browser |
+
+## Notes for later tasks
+
+- **Web settings (decided by the owner, 2026-11-28)**: releases publish `config.json` only
+  once the sign-in outputs exist, and the smoke check for it starts in T066. The schema
+  stays as it was. T034, T036, T066, the web contract, the plan, ADR 0010, and the T018
+  publishing tests were updated.
+- The owner chose to keep the in-repo logger instead of a logging library.
+- T056, T063, and T065: keep Lambda's text log format, or the metric lines may not be read.
+- T054: the installed Hono marks `hono/aws-lambda` as deprecated, to be removed in version 5
+  in favor of `@hono/aws-lambda`. Adding that package follows ADR 0009.
+- T027: check whether Zod tries dynamic code evaluation, which a strict Content Security
+  Policy would block and report. If so, configure it not to.
+- `apps/api/src/lib/index.ts`, the Setup placeholder, was removed.
+
+## Installed tools (T003)
+
+The owner confirmed T003 complete on 2026-11-28. Versions checked that day:
+
+| Tool | Version |
+|------|---------|
+| Node.js | 24.22.3 (npm 11.19.1) |
+| OpenTofu | 1.13.10 |
+| tflint | 0.66.0 |
+| Trivy | 0.76.2 (download signature or checksum not verified in this record) |
+| k6 | 2.4.0 |
+| Docker | Engine 29.9.3 (Linux), Compose v5.7.1 |
+
+## Local database check (T012, 2026-11-28)
+
+| Check | Result |
+|-------|--------|
+| `docker compose ps` | `dynamodb` running the pinned `3.3.2` image, published on `127.0.0.1:8000` only |
+| `node scripts/local-tables.ts` | Reported both tables ready and exited 0, including on a repeat run |
+| `hs-ssom-local-notes` | Active; keys `userId` (partition) and `sk` (sort); no GSI |
+| `hs-ssom-local-approved-emails` | Active; key `email` (partition); no GSI |
+| Plain HTTP request | HTTP 400 `MissingAuthenticationToken`, expected for an unsigned request |
+| `npm run check` and `npm test` | Passed; 12 of 12 tests |
+
+Not covered: integration tests (none exist yet).
+
+## Initial setup checks (2026-11-28, Node 24.22.3, npm 11.19.1)
 
 | Check | Result |
 |-------|--------|
@@ -61,20 +115,28 @@ The temporary Sync Impact Report comment was removed from the constitution.
 ## Tool and package versions (V11)
 
 Looked up on 2026-11-28 from the npm registry, GitHub releases, nodejs.org, Docker Hub, and
-the OpenTofu registry. Rule: the newest stable release that is **at least 7 days old**, so
-published on or before 2026-11-21
-([ADR 0009](../../docs/adr/0009-version-pinning.md)).
+the OpenTofu registry. Rules ([ADR 0009](../../docs/adr/0009-version-pinning.md)):
+
+- **Developer tools**: the newest stable release, with no minimum age.
+- **npm packages, providers, images, and GitHub Actions**: the newest stable release at
+  least 7 days old, so published on or before 2026-11-21.
 
 ### Tools to install (T003)
 
 | Tool | Version | Notes |
 |------|---------|-------|
 | Node.js | 24.22.3 (security release, 2026-11-10) | Same major version as Lambda `nodejs24.x` |
-| OpenTofu | 1.13.9 | 1.13.10 is newer but too recent |
-| tflint | 0.66.0 | |
-| Trivy | 0.76.2 | Read the warning below first |
-| k6 | 2.4.0 | |
-| Container runtime | Any current Docker-compatible runtime | Needed for DynamoDB Local |
+| OpenTofu | 1.13.10 (2026-11-23) | Its release notes list a security fix for a server crash (`GO-2026-6859`) |
+| tflint | 0.66.0 (2026-11-08) | |
+| Trivy | 0.76.2 (2026-11-05) | Read the warning below first |
+| k6 | 2.4.0 (2026-11-12) | |
+| Container runtime | Latest stable Docker-compatible runtime | Needed for DynamoDB Local |
+
+**Re-evaluated 2026-11-28** after removing the waiting period for tools: each version above
+other than the runtime was the latest stable release found (for Node.js, the latest in major
+version 24). The GitHub security advisory lists for OpenTofu, tflint, Trivy, and k6 showed
+no 2026 advisory whose affected range includes the version listed. This check did not cover
+vulnerabilities in the libraries inside those tools, or Node.js advisories.
 
 **Trivy warning**: advisory `GHSA-69fq-xp46-6x23` reports a supply-chain compromise in
 March 2026. It lists the 0.69.4 program, `trivy-action` before 0.35.0, and `setup-trivy`
