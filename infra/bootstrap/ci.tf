@@ -32,13 +32,18 @@ locals {
   boundary_name = "${local.env_prefix}-boundary"
   boundary_arn  = "arn:aws:iam::${local.account_id}:policy/${local.boundary_name}"
 
-  dev_role_arns     = "arn:aws:iam::${local.account_id}:role/${local.env_prefix}-*"
-  ci_role_arns      = "arn:aws:iam::${local.account_id}:role/${local.project}-ci-*"
-  ci_policy_arns    = "arn:aws:iam::${local.account_id}:policy/${local.project}-ci-*"
-  web_bucket_arns   = "arn:aws:s3:::${local.env_prefix}-web-*"
-  table_arns        = "arn:aws:dynamodb:${local.arn_region}:table/${local.env_prefix}-*"
-  topic_arns        = "arn:aws:sns:${local.arn_region}:${local.env_prefix}-*"
-  parameter_arns    = "arn:aws:ssm:${local.arn_region}:${local.ssm_path}/*"
+  dev_role_arns   = "arn:aws:iam::${local.account_id}:role/${local.env_prefix}-*"
+  ci_role_arns    = "arn:aws:iam::${local.account_id}:role/${local.project}-ci-*"
+  ci_policy_arns  = "arn:aws:iam::${local.account_id}:policy/${local.project}-ci-*"
+  web_bucket_arns = "arn:aws:s3:::${local.env_prefix}-web-*"
+  table_arns      = "arn:aws:dynamodb:${local.arn_region}:table/${local.env_prefix}-*"
+  topic_arns      = "arn:aws:sns:${local.arn_region}:${local.env_prefix}-*"
+  parameter_arns  = "arn:aws:ssm:${local.arn_region}:${local.ssm_path}/*"
+  # Must match the names in modules/data.
+  test_user_parameter_arns = [
+    for number in ["1", "2"] :
+    "arn:aws:ssm:${local.arn_region}:${local.ssm_path}/test-users/${number}"
+  ]
   function_arns     = "arn:aws:lambda:${local.arn_region}:function:${local.env_prefix}-*"
   alarm_arns        = "arn:aws:cloudwatch:${local.arn_region}:alarm:${local.env_prefix}-*"
   schedule_arns     = "arn:aws:scheduler:${local.arn_region}:schedule/default/${local.env_prefix}-*"
@@ -173,7 +178,8 @@ locals {
     {
       Sid    = "ReadTestParameters"
       Effect = "Allow"
-      # The values are encrypted. Plan roles are also denied kms:Decrypt (below).
+      # The values are encrypted. Plan roles can decrypt only the two test-user entries
+      # (below).
       Action   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:ListTagsForResource"]
       Resource = local.parameter_arns
     },
@@ -298,13 +304,26 @@ locals {
     },
   ]
 
-  # Plan roles cannot decrypt, so they cannot read the test users' passwords.
+  # Plan roles cannot decrypt anything except the two test-user entries (ADR 0014). The
+  # AWS provider decrypts every parameter it reads, even one whose value it never keeps, so
+  # without this exception every plan would fail once the entries exist. Code in a pull
+  # request from this repository can therefore read the test users' passwords.
+  #
+  # Parameter Store tells KMS which parameter it is decrypting ("encryption context").
+  # Any other decryption, including one that names no parameter, is still denied. This
+  # grants nothing: AWS's own "aws/ssm" key already allows decryption through SSM.
   no_decrypt_statements = [
     {
-      Sid      = "NoDecryption"
-      Effect   = "Deny"
-      Action   = ["kms:Decrypt"]
+      Sid    = "NoDecryption"
+      Effect = "Deny"
+      Action = ["kms:Decrypt"]
+      # "*": the denial applies to every key.
       Resource = "*"
+      Condition = {
+        StringNotEquals = {
+          "kms:EncryptionContext:PARAMETER_ARN" = local.test_user_parameter_arns
+        }
+      }
     },
   ]
 
