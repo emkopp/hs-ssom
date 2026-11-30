@@ -14,7 +14,9 @@ export default defineConfig({
     // In AWS, CloudFront serves /api/* from the same address. Locally, Vite forwards
     // those requests to the Hono server running on Node, so no CORS setup is needed.
     proxy: {
-      '/api': 'http://localhost:3000',
+      // An IP address, because "localhost" can also mean IPv6, where the API is not
+      // listening.
+      '/api': 'http://127.0.0.1:3000',
     },
   },
 });

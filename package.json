@@ -10,7 +10,7 @@
     "node": ">=24 <25"
   },
   "scripts": {
-    "dev": "npm run dev --workspace @hs-ssom/web",
+    "dev": "node scripts/dev.ts",
     "check": "npm run format:check && npm run lint && npm run typecheck",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

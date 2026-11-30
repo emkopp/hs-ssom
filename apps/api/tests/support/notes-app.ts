@@ -1,23 +1,12 @@
-// Test support for the notes API. The interfaces here are what the later tasks must
-// provide: the app (T053) and its storage (T051).
+// Test support for the notes API. The app interface here is what T053 must provide.
 import type { Note } from '@hs-ssom/shared';
 import { vi } from 'vitest';
+import type { NotesStore } from '../../src/data/notes.ts';
 import type { AppOptions } from '../../src/lib/app.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics, type Metrics } from '../../src/lib/metrics.ts';
 
-export interface NotesStore {
-  /**
-   * Saves a note, or returns the original one when the same key is repeated with the same
-   * text. Throws AppError 409 "idempotency_key_reused" or 503 "retry_later".
-   */
-  create(userId: string, input: { idempotencyKey: string; text: string }): Promise<Note>;
-  /** Newest first. "lastNoteId" is set only when more notes follow this page. */
-  list(
-    userId: string,
-    page: { limit: number; afterNoteId?: string | undefined },
-  ): Promise<{ notes: Note[]; lastNoteId?: string | undefined }>;
-}
+export type { NotesStore };
 
 export type NotesAppOptions = AppOptions & { store: NotesStore; metrics: Metrics };
 

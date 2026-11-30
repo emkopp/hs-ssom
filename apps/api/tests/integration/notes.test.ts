@@ -11,19 +11,11 @@ import {
 import { noteSchema } from '@hs-ssom/shared';
 import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createNotesStore, type NotesStore } from '../../src/data/notes.ts';
 import { AppError } from '../../src/lib/errors.ts';
-import type { NotesStore } from '../support/notes-app.ts';
 
 const TABLE = 'hs-ssom-local-notes';
 const ENDPOINT = 'http://127.0.0.1:8000';
-
-interface StoreModule {
-  createNotesStore(options: {
-    client: DynamoDBDocumentClient;
-    tableName: string;
-    now?: () => Date;
-  }): NotesStore;
-}
 
 // A local endpoint and made-up credentials: these tests cannot reach AWS.
 const raw = new DynamoDBClient({
@@ -59,9 +51,6 @@ afterAll(() => raw.destroy());
 async function createStore(
   options: { now?: () => Date; client?: DynamoDBDocumentClient; tableName?: string } = {},
 ) {
-  // A variable keeps the typecheck passing until T051 creates the module.
-  const modulePath = '../../src/data/notes.ts';
-  const { createNotesStore } = (await import(/* @vite-ignore */ modulePath)) as StoreModule;
   return createNotesStore({ client, tableName: TABLE, ...options });
 }
 

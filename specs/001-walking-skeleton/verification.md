@@ -10,9 +10,7 @@ implementation", or another stated reason).
 
 | Task | Status | What remains |
 |------|--------|--------------|
-| T045 | Awaiting implementation | Text rule tests pass. Cursor tests need T053 (`apps/api/src/routes/notes/cursor.ts`); metric tests need T053 |
-| T046 | Awaiting implementation | Agreement tests pass. API tests need T053 (`apps/api/src/routes/notes/app.ts`) |
-| T047 | Awaiting implementation | Needs T051 (`apps/api/src/data/notes.ts`) |
+| T050 | Awaiting plan | Tables and test-user entries are written. The module is wired in, and first planned, at T066. The bootstrap permission change (ADR 0014) must be merged and applied before that release |
 | T048 | Awaiting implementation | Needs T057 (`apps/api/src/triggers/pre-signup/handler.ts`) |
 | T049 | Awaiting implementation | Needs T061 (`apps/web/src/features/notes/notes-page.tsx`) |
 
@@ -38,6 +36,70 @@ implementation", or another stated reason).
 - AWS guidance came from the installed `aws-auth` skill. The AWS documentation tools were
   unavailable.
 
+## Sign-in checks, notes API, and local server (T052–T055, 2026-11-30)
+
+| Check | Result |
+|-------|--------|
+| Sign-in tests (T052) before the code | All 44 failed on missing modules |
+| Local server safety tests before the server | All 14 failed |
+| All four test groups after | 369 passed, 38 failed: 14 need T057 and 24 need T061. No other cause |
+| T045 and T046 tests, written earlier | Passed unchanged on the first run |
+| `npm run check` and `npm run build` | Passed. `notes.zip` is now built (about 269 KB) and holds no local-only code |
+| Built bundle run like Lambda, against DynamoDB Local with made-up credentials | No claims: 401 even with an identity header. With claims: created a note (201) and listed it (200) |
+| `npm run dev` | The API listened only on `127.0.0.1`; the web app loaded; `/api/notes` returned 401 directly and through the Vite proxy; stopping the processes freed both ports. Stopping with Ctrl+C was **not tested** |
+
+- **Not proven**: that API Gateway sends claims in the shape the tests use, and sign-in with
+  a real Cognito token. The dev user pool does not exist yet. The Lambda entry has not run
+  on Lambda; T063 must set `NOTES_TABLE_NAME` and `ENVIRONMENT`.
+- **Local sign-in settings**: `AUTH_ISSUER` and `AUTH_CLIENT_ID` environment variables.
+  Without them the local server refuses every request. The signing keys are fetched on
+  each local request.
+- **New package**: `@hono/aws-lambda` 1.0.2, published 2026-11-22 from the Hono repository,
+  with no dependencies or install scripts. It meets ADR 0009's 7-day rule. `npm` added only
+  this package and reported no known vulnerabilities.
+- The Vite proxy now targets `127.0.0.1`, where the API listens.
+
+## Tables and note storage (T050 part, T051, 2026-11-30)
+
+| Check | Result |
+|-------|--------|
+| DynamoDB Local tests (T047) | 19 of 19 passed on the first run, and in 10 repeat runs |
+| `npm run check`, `npm run build`, `npm run infra:check` | Passed |
+| Other tests | 241 passed, 89 failed, all on modules that later tasks create |
+| `modules/data` | No root uses it yet, so `infra:check` does not validate it. A one-off copy passed `tofu validate` and 2 offline `tofu test` runs (keys, TTL attribute, billing mode, no GSI, deletion protection on unless turned off). **Never planned against AWS** |
+| Trivy exceptions | With them removed, the module raised only AWS-0024 (point-in-time recovery) and AWS-0025 (customer-managed key), twice each |
+
+- Not covered by tests: the "transaction already in progress" answer, and a clash of two
+  new note IDs. DynamoDB Local does not reproduce permissions or throttling.
+- AWS guidance came from the installed `aws-database` skill. The AWS documentation tools
+  were unavailable.
+
+### V8: encrypted test-user entries (predicted to fail; not observed in AWS)
+
+- OpenTofu can create the entry without keeping its value in state, using the write-only
+  `value_wo` argument.
+- But the pinned AWS provider 6.73.0 reads every parameter **with decryption**, including
+  write-only ones
+  ([`resourceParameterRead`](https://github.com/hashicorp/terraform-provider-aws/blob/v6.73.0/internal/service/ssm/parameter.go)).
+- AWS states that decrypting a `SecureString` needs `kms:Decrypt`
+  ([docs](https://docs.aws.amazon.com/systems-manager/latest/userguide/secure-string-parameter-kms-encryption.html)).
+  Both CI plan roles are explicitly denied it.
+- So once the entries exist, every pull request preview and release plan is expected to
+  fail. The first plan, before they exist, would not show this.
+- research.md says: create test credentials another way and raise it. Raised, and **the
+  owner chose to let the plan roles decrypt only the two test-user entries**
+  ([ADR 0014](../../docs/adr/0014-plan-roles-decrypt-test-user-entries.md)).
+
+| Check of that choice (2026-11-30) | Result |
+|-------|--------|
+| New bootstrap test | Failed before the change; 11 of 11 infrastructure tests passed after |
+| IAM policy simulator, with made-up account numbers | With a stand-in Allow, the new Deny let the two test-user entries through and refused another dev entry, a prod test-user entry, and a request naming no parameter |
+| Read-only bootstrap plan, no lock | 0 to add, 1 to change (`ci-no-decrypt`), 0 to destroy. **Not applied** |
+| One-off copy of `modules/data` | `validate` and 3 offline tests passed, including both entry names, `SecureString`, and the write-only value |
+
+- The simulator does not show how KMS treats the real request, or that the `aws/ssm` key
+  allows it without an IAM Allow. Only a plan made after the entries exist can show that.
+
 ## Foundation code checks (T013–T021, 2026-11-28, Node 24.22.3)
 
 | Check | Result |
@@ -58,8 +120,8 @@ implementation", or another stated reason).
   publishing tests were updated.
 - The owner chose to keep the in-repo logger instead of a logging library.
 - T056, T063, and T065: keep Lambda's text log format, or the metric lines may not be read.
-- T054: the installed Hono marks `hono/aws-lambda` as deprecated, to be removed in version 5
-  in favor of `@hono/aws-lambda`. Adding that package follows ADR 0009.
+- T054 (done): Hono marks `hono/aws-lambda` as deprecated, so `@hono/aws-lambda` 1.0.2 was
+  added (see "Sign-in checks, notes API, and local server").
 - T027: check whether Zod tries dynamic code evaluation, which a strict Content Security
   Policy would block and report. If so, configure it not to.
 - `apps/api/src/lib/index.ts`, the Setup placeholder, was removed.
@@ -450,7 +512,7 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 | V5 | Probe can reach the sign-in pages | Not checked | |
 | V6 | Cognito metrics appear for managed login | Not checked | |
 | V7 | Sign-up refusal message is acceptable | Not checked | |
-| V8 | Secret values stay out of state; plan role needs no decrypt access | Not checked | |
+| V8 | Secret values stay out of state; plan roles decrypt only the two test-user entries (ADR 0014) | Design changed; **not yet proven in AWS** (T069). See "V8: encrypted test-user entries" | 2026-11-30 |
 | V9 | Prices in us-east-2 | Not checked | |
 | V10 | Whether 128 MB meets the speed targets | Not checked | |
 | V11 | Current versions looked up and pinned | Looked up (above). npm packages pinned; provider and CI pins come with those files | 2026-11-28 |

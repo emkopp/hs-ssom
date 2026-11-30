@@ -17,8 +17,16 @@ export interface Identity {
 export type Authenticate = (c: Context<AppEnv>) => Identity | null | Promise<Identity | null>;
 
 export interface AppEnv {
-  /** Provided by Hono's Lambda adapter. Absent on the local server and in tests. */
-  Bindings: { requestContext?: { requestId?: string } } | undefined;
+  /** Provided by Hono's Lambda adapter. Absent on the local server and in most tests. */
+  Bindings:
+    | {
+        requestContext?: {
+          requestId?: string;
+          /** Filled in by API Gateway after it has verified the token. */
+          authorizer?: { jwt?: { claims?: unknown } };
+        };
+      }
+    | undefined;
   Variables: {
     correlationId: string;
     logger: Logger;

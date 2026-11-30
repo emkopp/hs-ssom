@@ -131,23 +131,23 @@ second user cannot see it.
 ### Contract first, then tests
 
 - [X] T044 [US1] Define Zod schemas for create and list per `contracts/api.openapi.yaml`, applying data-model.md `Note.text`, `Note.noteId`, and `Note.createdAt`, in `packages/shared/src/notes.ts`, and export them from `packages/shared/src/index.ts`
-- [ ] T045 [P] [US1] Write failing unit tests for text rules (data-model.md `Note.text`, including emoji) and cursor handling in `apps/api/tests/unit/notes-validation.test.ts`, and for the add and list failure metrics in `apps/api/tests/unit/notes-metrics.test.ts`
-- [ ] T046 [P] [US1] Write failing contract tests for GET and POST responses and errors (including 400, 409, 413, 415, 503) and agreement with the OpenAPI file in `apps/api/tests/contract/notes.test.ts`
-- [ ] T047 [P] [US1] Write failing DynamoDB Local tests for order, paging, two-user isolation, repeat and conflicting create, and collision handling in `apps/api/tests/integration/notes.test.ts`
+- [X] T045 [P] [US1] Write failing unit tests for text rules (data-model.md `Note.text`, including emoji) and cursor handling in `apps/api/tests/unit/notes-validation.test.ts`, and for the add and list failure metrics in `apps/api/tests/unit/notes-metrics.test.ts`
+- [X] T046 [P] [US1] Write failing contract tests for GET and POST responses and errors (including 400, 409, 413, 415, 503) and agreement with the OpenAPI file in `apps/api/tests/contract/notes.test.ts`
+- [X] T047 [P] [US1] Write failing DynamoDB Local tests for order, paging, two-user isolation, repeat and conflicting create, and collision handling in `apps/api/tests/integration/notes.test.ts`
 - [ ] T048 [P] [US1] Write failing tests for pre sign-up approval, refusal, email normalizing, refusal metric, unexpected errors, and no email in logs in `apps/api/tests/unit/pre-signup.test.ts`
 - [ ] T049 [P] [US1] Write failing web tests for loading, empty, list error, kept text, retry key, load more, text-only rendering, and 401 handling in `apps/web/tests/notes.test.tsx`
 
 ### Infrastructure
 
 - [ ] T050 [US1] Create both tables and the two test-user SecureString entries in `infra/modules/data/`: keys data-model.md `notes.userId`, `notes.sk`, `approved-emails.email`; TTL on `Idempotency.expiresAt`; dev and prod protection per "Data lifetime"
-- [ ] T051 [US1] Implement notes create and list storage with data-model.md `notes.userId`, `notes.sk`, `Note.noteId`, `Note.text`, `Note.createdAt`, `Idempotency.noteId`, `Idempotency.createdAt`, `Idempotency.textHash`, and `Idempotency.expiresAt` in `apps/api/src/data/notes.ts`
+- [X] T051 [US1] Implement notes create and list storage with data-model.md `notes.userId`, `notes.sk`, `Note.noteId`, `Note.text`, `Note.createdAt`, `Idempotency.noteId`, `Idempotency.createdAt`, `Idempotency.textHash`, and `Idempotency.expiresAt` in `apps/api/src/data/notes.ts`
 
 ### API and sign-up
 
-- [ ] T052 [US1] Write failing tests for bad signatures, expired tokens, wrong app client or token type, and untrusted identity headers in `apps/api/tests/unit/auth.test.ts`
-- [ ] T053 [US1] Implement GET and POST, validation, body limit, caller identity from verified claims only (data-model.md `User.sub`), `token_use` check, timing logs, and failure metrics for add and list in `apps/api/src/routes/notes/app.ts`
-- [ ] T054 [US1] Add the Lambda entry that reads only gateway-verified claims in `apps/api/src/routes/notes/lambda.ts`
-- [ ] T055 [US1] Add the local Node server with JWKS token verification (dev pool, or a throwaway test key in tests) in `apps/api/src/local/server.ts` and `apps/api/src/local/auth.ts`, and wire `npm run dev` in `package.json`
+- [X] T052 [US1] Write failing tests for bad signatures, expired tokens, wrong app client or token type, and untrusted identity headers in `apps/api/tests/unit/auth.test.ts`
+- [X] T053 [US1] Implement GET and POST, validation, body limit, caller identity from verified claims only (data-model.md `User.sub`), `token_use` check, timing logs, and failure metrics for add and list in `apps/api/src/routes/notes/app.ts`
+- [X] T054 [US1] Add the Lambda entry that reads only gateway-verified claims in `apps/api/src/routes/notes/lambda.ts`
+- [X] T055 [US1] Add the local Node server with JWKS token verification (dev pool, or a throwaway test key in tests) in `apps/api/src/local/server.ts` and `apps/api/src/local/auth.ts`, and wire `npm run dev` in `package.json`
 - [ ] T056 [US1] Write failing DynamoDB Local tests for checking, adding, removing, and listing approved emails, including letter case and surrounding spaces, in `apps/api/tests/integration/approved-emails.test.ts`
 - [ ] T057 [US1] Implement shared approved-email data access (check, add, remove, list) in `apps/api/src/data/approved-emails.ts`, and the pre sign-up check using data-model.md `approved-emails.email` and `User.email` in `apps/api/src/triggers/pre-signup/handler.ts`
 - [ ] T058 [US1] Write failing tests for email command input and environment checks in `scripts/tests/emails.test.ts`, and for web sign-in, refresh, protected pages, and clearing cached notes at sign-out in `apps/web/tests/auth.test.tsx`
@@ -170,7 +170,7 @@ second user cannot see it.
 
 - [ ] T067 [US1] Write the Playwright journey (sign in, add, refresh, sign out and in, two-user isolation) reading credentials from Parameter Store with traces and video off in CI in `tests/e2e/notes.spec.ts` and `playwright.config.ts`
 - [ ] T068 [US1] Run Playwright after release, with masked credentials, in `.github/workflows/release.yml`
-- [ ] T069 [US1] OWNER Merge and approve; approve two test addresses, sign up both users, and set their Parameter Store values (the first release tests are expected to fail before these users exist); then rerun the release tests; check that the probe reaches the sign-in pages (V5) and that stored state holds no secret values and the PR plan role needs no decrypt access (rest of V8); record results in `specs/001-walking-skeleton/verification.md`
+- [ ] T069 [US1] OWNER Merge and approve; approve two test addresses, sign up both users, and set their Parameter Store values (the first release tests are expected to fail before these users exist); then rerun the release tests; check that the probe reaches the sign-in pages (V5) and that stored state holds no secret values and the plan roles can decrypt the two test-user entries and no other parameter (rest of V8, ADR 0014); record results in `specs/001-walking-skeleton/verification.md`
 - [ ] T070 [US1] OWNER Run the quickstart.md section C checks for sign up (SC-001 timing waits for T096), not approved, bypass, persist, limits, isolation when listing (cross-user delete waits for T088), token, retry, reset, and direct path; request a password reset 10 times each for a known and an unknown address, within AWS request limits, and compare messages and screens (V12; if they differ, stop and decide whether to change the requirement or the design); record SC-002, V6, V7, and V12 in `specs/001-walking-skeleton/verification.md`
 - [ ] T071 [US1] Compare the planned US1 resources and observed read-only usage with "Cost impact" in `specs/001-walking-skeleton/plan.md`, and update it
 
