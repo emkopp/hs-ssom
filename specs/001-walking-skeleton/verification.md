@@ -8,9 +8,8 @@ account IDs, role ARNs, credentials, tokens).
 Tasks that are finished but cannot be marked done yet ("awaiting plan", "awaiting
 implementation", or another stated reason).
 
-| Task | Status | What remains |
-|------|--------|--------------|
-| T041 | **Not done** | `main` is not protected. The owner reported enabling the rule set, but on 2026-11-30 the API still showed it disabled, with no rules in effect on `main` |
+None at present.
+
 ## Foundation code checks (T013–T021, 2026-11-28, Node 24.22.3)
 
 | Check | Result |
@@ -130,7 +129,7 @@ The agent used read-only commands. Plans ran without a state lock.
 | Release approval | Both release runs that reached `dev` show the owner's approval |
 | Secrets | Five repository secrets and one `dev` environment secret, with the expected names. Values cannot be read |
 | Workflows | Read-only by default; cannot approve pull requests; all external contributors need approval |
-| Branch protection | **Not in effect.** A rule set for `main` requires a pull request (0 approvals) and `gate`, blocks deletion and force pushes, and has no bypass, but it is **disabled** |
+| Branch protection | **Active** (checked after the owner enabled it): a rule set for `main` requires a pull request (0 approvals) and `gate`, blocks deletion and force pushes, and has no bypass. It was disabled at the earlier checks that day |
 | Secret scanning and push protection | Disabled (not required by the plan) |
 
 - **V3**: the trust rules match exact subjects, and AWS sign-in succeeded for a pull request
@@ -146,8 +145,10 @@ The agent used read-only commands. Plans ran without a state lock.
 - **T042**: the owner opened and merged the pull requests, approved the release, and
   confirmed the alert email. The `dev` preview on pull request #3 then showed no changes.
   The token subjects (V3) are shown by the successful sign-ins described above.
-- The owner also reported enabling the `main` rule set. A check right afterward showed it
-  still disabled, so this is not recorded as done.
+- **T041**: the owner first reported enabling the `main` rule set while the API still showed
+  it disabled. The owner then reported making it active, and the API confirmed that its
+  rules apply to `main`. The `dev` environment protections, which the owner confirmed were
+  set before the first-time setup (T040), and the secrets match the settings table above.
 
 ## Scripts and pipeline (T033–T037, 2026-11-29)
 
@@ -417,7 +418,7 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 | V1 | AWS project policies allow the budget, OIDC provider, and CI roles | **Passed**: all exist and the bootstrap plan shows no changes | 2026-11-30 |
 | V2 | OpenTofu works with `aws login` credentials | **Passed**: AWS provider (owner-confirmed, T024) and S3 state backend (plans read the stored state) | 2026-11-30 |
 | V3 | GitHub token subject formats | **Passed**: all three kinds of job signed in under exact trust rules | 2026-11-30 |
-| V4 | Branch protection and environment rules work | **Partly**: environment rules and approval confirmed. **Branch protection is disabled** | 2026-11-30 |
+| V4 | Branch protection and environment rules work | **Passed**: releases waited for the owner's approval; the `main` rules are in effect. A direct push, force push, or deletion of `main` was not attempted | 2026-11-30 |
 | V5 | Probe can reach the sign-in pages | Not checked | |
 | V6 | Cognito metrics appear for managed login | Not checked | |
 | V7 | Sign-up refusal message is acceptable | Not checked | |
