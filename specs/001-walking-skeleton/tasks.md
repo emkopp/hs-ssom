@@ -130,7 +130,7 @@ second user cannot see it.
 
 ### Contract first, then tests
 
-- [ ] T044 [US1] Define Zod schemas for create and list per `contracts/api.openapi.yaml`, applying data-model.md `Note.text`, `Note.noteId`, and `Note.createdAt`, in `packages/shared/src/notes.ts`, and export them from `packages/shared/src/index.ts`
+- [X] T044 [US1] Define Zod schemas for create and list per `contracts/api.openapi.yaml`, applying data-model.md `Note.text`, `Note.noteId`, and `Note.createdAt`, in `packages/shared/src/notes.ts`, and export them from `packages/shared/src/index.ts`
 - [ ] T045 [P] [US1] Write failing unit tests for text rules (data-model.md `Note.text`, including emoji) and cursor handling in `apps/api/tests/unit/notes-validation.test.ts`, and for the add and list failure metrics in `apps/api/tests/unit/notes-metrics.test.ts`
 - [ ] T046 [P] [US1] Write failing contract tests for GET and POST responses and errors (including 400, 409, 413, 415, 503) and agreement with the OpenAPI file in `apps/api/tests/contract/notes.test.ts`
 - [ ] T047 [P] [US1] Write failing DynamoDB Local tests for order, paging, two-user isolation, repeat and conflicting create, and collision handling in `apps/api/tests/integration/notes.test.ts`

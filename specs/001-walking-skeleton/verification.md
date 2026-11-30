@@ -8,7 +8,35 @@ account IDs, role ARNs, credentials, tokens).
 Tasks that are finished but cannot be marked done yet ("awaiting plan", "awaiting
 implementation", or another stated reason).
 
-None at present.
+| Task | Status | What remains |
+|------|--------|--------------|
+| T045 | Awaiting implementation | Text rule tests pass. Cursor tests need T053 (`apps/api/src/routes/notes/cursor.ts`); metric tests need T053 |
+| T046 | Awaiting implementation | Agreement tests pass. API tests need T053 (`apps/api/src/routes/notes/app.ts`) |
+| T047 | Awaiting implementation | Needs T051 (`apps/api/src/data/notes.ts`) |
+| T048 | Awaiting implementation | Needs T057 (`apps/api/src/triggers/pre-signup/handler.ts`) |
+| T049 | Awaiting implementation | Needs T061 (`apps/web/src/features/notes/notes-page.tsx`) |
+
+## User Story 1 shared rules and tests (T044–T049, 2026-11-30)
+
+| Check | Result |
+|-------|--------|
+| Text rule tests before the schemas | All 50 tests in the file failed. After T044, the 41 rule tests passed; the 9 cursor tests still failed |
+| `npm run check` and `npm run build` | Passed |
+| All four test groups, including DynamoDB Local | 241 passed, 108 failed |
+| Why they fail | All 108 report a missing module that a later task creates; no other cause, and no test file failed to load |
+
+- **The failing tests have not run against any implementation**, so some may need
+  correcting when the code is written. A correction must not weaken the rule being tested.
+- **Interfaces the tests fix**: the app and storage in `apps/api/tests/support/notes-app.ts`
+  (T051, T053); the cursor module (T053); `createNotesStore` (T051);
+  `createPreSignUpHandler` (T057); and `NotesPage` with its sign-in interface in
+  `apps/web/tests/notes.test.tsx` (T060, T061).
+- `npm test` and `npm run test:integration` fail until those tasks are done, so a pull
+  request from this branch cannot pass `gate` before then.
+- Decisions made while writing the tests:
+  [ADR 0013](../../docs/adr/0013-notes-rules-from-tests.md) (accepted by the owner).
+- AWS guidance came from the installed `aws-auth` skill. The AWS documentation tools were
+  unavailable.
 
 ## Foundation code checks (T013–T021, 2026-11-28, Node 24.22.3)
 
