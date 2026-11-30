@@ -1,0 +1,23 @@
+{
+  "compilerOptions": {
+    "target": "ES2023",
+    "lib": ["ES2023"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "noImplicitOverride": true,
+    "noFallthroughCasesInSwitch": true,
+    "forceConsistentCasingInFileNames": true,
+    "isolatedModules": true,
+    "verbatimModuleSyntax": true,
+    // Node runs the .ts files in scripts/ directly by removing type annotations,
+    // so only syntax that can be removed is allowed, and imports name the .ts file.
+    "erasableSyntaxOnly": true,
+    "allowImportingTsExtensions": true,
+    // Project references need "composite". Only type declarations are written, to dist/.
+    "composite": true,
+    "emitDeclarationOnly": true,
+    "skipLibCheck": true
+  }
+}

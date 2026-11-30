@@ -37,7 +37,7 @@ documents. Highlights:
 - Cost comes first: a budget exists before any other AWS resource.
 - All AWS resources are defined in code.
 - Releases come from `main` through CI with human approval. Only the owner runs the
-  documented local exceptions: first-time setup, teardown, and rebuild.
+  documented local exceptions: first-time setup, bootstrap updates, teardown, and rebuild.
 - AI agents must not change AWS resources or start or approve releases.
 - No long-lived AWS keys, and no secrets in the repository.
 
@@ -55,8 +55,6 @@ documents. Highlights:
 
 The project is spec-driven, using [Spec Kit](https://github.com/github/spec-kit):
 specify, plan, tasks, then implement. The next step is the task list (`/speckit-tasks`).
-[ADR 0001](docs/adr/0001-supporting-aws-services.md) must be approved before the services it
-proposes are implemented.
 
 Setup and run instructions will be added with the code. Planned tools and commands are in
 the [quickstart](specs/001-walking-skeleton/quickstart.md) and

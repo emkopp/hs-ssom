@@ -1,0 +1,129 @@
+# Pull request checks and a preview of infrastructure changes. The one required status
+# check is "gate".
+#
+# This repository is public:
+#   - Pull requests from forks get the checks only, never AWS. The gate then fails.
+#     (A fork can edit workflow files, so never trust a fork's passing check on its own.)
+#   - Code on a pull request from this repository runs with the read-only plan role. It
+#     could read OpenTofu state, including the alert email (ADR 0007).
+#   - These logs are public.
+name: pull request
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  preview:
+    needs: checks
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      # Lets this job ask GitHub for the identity token that AWS checks.
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          # Full history, to see whether infra/bootstrap changed.
+          fetch-depth: 0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Build
+        run: |
+          npm ci --ignore-scripts
+          npm run build
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.10
+          tofu_wrapper: false
+
+      - name: Require the AWS settings
+        env:
+          ROLE: ${{ secrets.AWS_ROLE_PR_PLAN }}
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+          SUBJECT_PREFIX: ${{ secrets.OIDC_SUBJECT_PREFIX }}
+        run: |
+          for name in ROLE STATE_BUCKET ALERT_EMAIL SUBJECT_PREFIX; do
+            if [ -z "${!name}" ]; then
+              echo "A repository secret is missing ($name). See docs/setup.md." >&2
+              exit 1
+            fi
+          done
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_PR_PLAN }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+
+      # "-lock=false": the role is read-only, so it cannot take the state lock.
+      - name: Preview dev
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          set -euo pipefail
+          tofu -chdir=infra/envs/dev init -input=false -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
+          tofu -chdir=infra/envs/dev plan -input=false -no-color -lock=false
+
+      # One step that always runs, so that "nothing to preview" never looks like a skip.
+      - name: Preview bootstrap
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+          TF_VAR_github_subject_prefix: ${{ secrets.OIDC_SUBJECT_PREFIX }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet "$BASE_SHA" HEAD -- infra/bootstrap; then
+            echo "infra/bootstrap: unchanged"
+            exit 0
+          fi
+          cat > infra/bootstrap/backend_override.tf <<EOF
+          terraform {
+            backend "s3" {
+              bucket       = "$STATE_BUCKET"
+              key          = "bootstrap/terraform.tfstate"
+              region       = "us-east-2"
+              encrypt      = true
+              use_lockfile = true
+            }
+          }
+          EOF
+          tofu -chdir=infra/bootstrap init -input=false -no-color -lockfile=readonly
+          tofu -chdir=infra/bootstrap plan -input=false -no-color -lock=false
+
+  # The single required check. GitHub treats a skipped required check as passing, so this
+  # job always runs and fails unless every job it needs succeeded.
+  gate:
+    needs: [checks, preview]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every job to have succeeded
+        env:
+          CHECKS: ${{ needs.checks.result }}
+          PREVIEW: ${{ needs.preview.result }}
+        run: |
+          echo "checks: $CHECKS, preview: $PREVIEW"
+          [ "$CHECKS" = "success" ] && [ "$PREVIEW" = "success" ]

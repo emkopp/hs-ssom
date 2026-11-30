@@ -1,0 +1,23 @@
+// Error body of the API. Matches the Error schema in
+// specs/001-walking-skeleton/contracts/api.openapi.yaml.
+import { z } from 'zod';
+
+export const errorCodeSchema = z.enum([
+  'invalid_request',
+  'idempotency_key_reused',
+  'payload_too_large',
+  'unsupported_media_type',
+  'retry_later',
+  'internal_error',
+]);
+
+export const errorBodySchema = z.strictObject({
+  error: z.strictObject({
+    code: errorCodeSchema,
+    message: z.string(),
+  }),
+  correlationId: z.string(),
+});
+
+export type ErrorCode = z.infer<typeof errorCodeSchema>;
+export type ErrorBody = z.infer<typeof errorBodySchema>;

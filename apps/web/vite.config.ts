@@ -1,0 +1,20 @@
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    outDir: 'dist',
+    sourcemap: false,
+  },
+  server: {
+    port: 5173,
+    // Fail rather than pick another port: the sign-in callback address is fixed.
+    strictPort: true,
+    // In AWS, CloudFront serves /api/* from the same address. Locally, Vite forwards
+    // those requests to the Hono server running on Node, so no CORS setup is needed.
+    proxy: {
+      '/api': 'http://localhost:3000',
+    },
+  },
+});

@@ -1,0 +1,18 @@
+node_modules/
+dist/
+build/
+coverage/
+.terraform/
+playwright-report/
+test-results/
+blob-report/
+package-lock.json
+
+# Documents and design artifacts are wrapped by hand
+*.md
+specs/
+docs/
+
+# Spec Kit and agent tooling is not project code
+.specify/
+.claude/

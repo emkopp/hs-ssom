@@ -1,0 +1,78 @@
+# Every check that needs no AWS access. Pull requests (pr.yml) and releases (release.yml)
+# both call this, so they run the same checks. It uses no secrets, so it is also safe for
+# pull requests from forks.
+#
+# Actions are pinned to commits (ADR 0009). Versions are listed in
+# specs/001-walking-skeleton/verification.md.
+name: checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install packages
+        run: npm ci
+
+      - name: Format, lint, and typecheck
+        run: npm run check
+
+      - name: Unit, web, and contract tests
+        run: npm test
+
+      - name: Integration tests with DynamoDB Local
+        run: |
+          set -euo pipefail
+          docker compose up -d
+          # The database needs a moment before it accepts requests.
+          for attempt in $(seq 1 30); do
+            if node scripts/local-tables.ts; then break; fi
+            if [ "$attempt" = 30 ]; then echo "DynamoDB Local did not start" >&2; exit 1; fi
+            sleep 2
+          done
+          npm run test:integration
+          docker compose down
+
+      - name: Build
+        run: npm run build
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.10
+          tofu_wrapper: false
+
+      - uses: terraform-linters/setup-tflint@6ffdbaa3be476b3431f7275c26966ef32ff60337 # v6.3.2
+        with:
+          tflint_version: v0.66.0
+
+      # The Trivy program itself, not its GitHub Action: see the March 2026 compromise in
+      # verification.md. The download must match this exact checksum.
+      - name: Install Trivy 0.76.2
+        env:
+          TRIVY_SHA256: bc0fc726e017b8927a62b2d3531d7a84ee01769daf5c99ed866dced54089fdbf
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          curl -fsSLo trivy.tar.gz https://github.com/aquasecurity/trivy/releases/download/v0.76.2/trivy_0.76.2_Linux-64bit.tar.gz
+          echo "$TRIVY_SHA256  trivy.tar.gz" | sha256sum --check
+          mkdir -p bin
+          tar -xzf trivy.tar.gz -C bin trivy
+          echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
+
+      - name: Infrastructure checks
+        run: npm run infra:check

@@ -1,0 +1,241 @@
+// Safety rules for the GitHub Actions workflows. The repository is public, so a mistake
+// here could hand AWS access to a stranger. These tests read the workflow files; they do
+// not prove how GitHub behaves.
+import { readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { parse } from 'yaml';
+
+interface Step {
+  name?: string;
+  uses?: string;
+  run?: string;
+  with?: Record<string, unknown>;
+  env?: Record<string, string>;
+}
+interface Job {
+  uses?: string;
+  needs?: string | string[];
+  if?: string;
+  environment?: string;
+  permissions?: Record<string, string>;
+  steps?: Step[];
+}
+interface Workflow {
+  on: Record<string, unknown>;
+  permissions?: Record<string, string>;
+  concurrency?: { group: string; 'cancel-in-progress': boolean };
+  jobs: Record<string, Job>;
+}
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const folder = join(repoRoot, '.github', 'workflows');
+const read = (file: string) => readFileSync(join(folder, file), 'utf8');
+const load = (file: string) => parse(read(file)) as Workflow;
+
+const files = () => readdirSync(folder).filter((file) => file.endsWith('.yml'));
+const allJobs = () =>
+  files().flatMap((file) =>
+    Object.entries(load(file).jobs).map(([id, job]) => ({ file, id, job })),
+  );
+const allSteps = () =>
+  allJobs().flatMap(({ file, id, job }) => (job.steps ?? []).map((step) => ({ file, id, step })));
+const usesAws = (job: Job) =>
+  (job.steps ?? []).some((s) => s.uses?.startsWith('aws-actions/configure-aws-credentials@'));
+const script = (job: Job) => (job.steps ?? []).map((s) => s.run ?? '').join('\n');
+/** The role secrets a job refers to, each listed once. */
+const roleSecrets = (job: Job) => [
+  ...new Set(JSON.stringify(job).match(/secrets\.AWS_ROLE_[A-Z_]+/g) ?? []),
+];
+
+describe('all workflows', () => {
+  it('are the three expected files', () => {
+    expect(files().sort()).toEqual(['checks.yml', 'pr.yml', 'release.yml']);
+  });
+
+  it('pin every action to a full commit', () => {
+    for (const { step } of allSteps()) {
+      if (step.uses) expect(step.uses).toMatch(/^[\w.-]+\/[\w.-]+@[0-9a-f]{40}$/);
+    }
+  });
+
+  it('use only the action commits recorded in the verification record', () => {
+    const record = readFileSync(
+      join(repoRoot, 'specs/001-walking-skeleton/verification.md'),
+      'utf8',
+    );
+    for (const { step } of allSteps()) {
+      if (!step.uses) continue;
+      const [action, commit] = step.uses.split('@');
+      expect(record).toMatch(new RegExp(`\\\`${action}\\\` \\|[^\\n]*\\\`${commit}\\\``));
+    }
+  });
+
+  it('give read-only repository access by default', () => {
+    for (const file of files()) {
+      expect(load(file).permissions).toEqual({ contents: 'read' });
+    }
+  });
+
+  it('never use pull_request_target', () => {
+    for (const file of files()) {
+      expect(Object.keys(load(file).on)).not.toContain('pull_request_target');
+    }
+  });
+
+  it('never leave the repository token on disk', () => {
+    const checkouts = allSteps().filter((s) => s.step.uses?.startsWith('actions/checkout@'));
+    expect(checkouts.length).toBeGreaterThan(0);
+    for (const { step } of checkouts) expect(step.with?.['persist-credentials']).toBe(false);
+  });
+
+  // Text from a pull request placed inside a script could run as a command.
+  it('never put ${{ }} expressions inside a script', () => {
+    for (const { step } of allSteps()) expect(step.run ?? '').not.toContain('${{');
+  });
+
+  it('never upload files as public workflow artifacts or share caches', () => {
+    for (const { step } of allSteps()) {
+      expect(step.uses ?? '').not.toMatch(/upload-artifact|actions\/cache/);
+      if (step.uses?.startsWith('actions/setup-node@')) {
+        expect(step.with?.['package-manager-cache']).toBe(false);
+      }
+    }
+  });
+
+  it('give an identity token only to jobs that sign in to AWS', () => {
+    for (const { job } of allJobs()) {
+      expect(job.permissions?.['id-token'] === 'write').toBe(usesAws(job));
+    }
+  });
+
+  it('run no install scripts in jobs that can reach AWS', () => {
+    for (const { job } of allJobs().filter((j) => usesAws(j.job))) {
+      expect(script(job)).toContain('npm ci --ignore-scripts');
+    }
+  });
+
+  it('hide the account ID when signing in', () => {
+    for (const { step } of allSteps()) {
+      if (step.uses?.startsWith('aws-actions/')) {
+        expect(step.with).toMatchObject({ 'aws-region': 'us-east-2', 'mask-aws-account-id': true });
+      }
+    }
+  });
+
+  it('never destroy anything or skip the review of a plan', () => {
+    for (const file of files()) {
+      expect(read(file)).not.toMatch(/tofu[^\n]*\bdestroy\b|-auto-approve/);
+    }
+  });
+});
+
+describe('checks.yml', () => {
+  it('can be called by other workflows, with no secrets and no AWS access', () => {
+    const workflow = load('checks.yml');
+    expect(Object.keys(workflow.on)).toEqual(['workflow_call']);
+    expect(read('checks.yml')).not.toContain('secrets.');
+    expect(Object.values(workflow.jobs).some(usesAws)).toBe(false);
+  });
+
+  it('runs every required check', () => {
+    const run = script(load('checks.yml').jobs.checks!);
+    for (const command of [
+      'npm run check',
+      'npm test',
+      'npm run test:integration',
+      'npm run build',
+      'npm run infra:check',
+    ]) {
+      expect(run).toContain(command);
+    }
+  });
+
+  it('uses the tool versions in the verification record and checks the Trivy download', () => {
+    const text = read('checks.yml');
+    expect(text).toContain('tofu_version: 1.13.10');
+    expect(text).toContain('tflint_version: v0.66.0');
+    expect(text).toContain('0.76.2');
+    expect(text).toContain('sha256sum --check');
+  });
+});
+
+describe('pr.yml', () => {
+  const workflow = () => load('pr.yml');
+
+  it('runs for pull requests to main', () => {
+    expect(workflow().on).toEqual({ pull_request: { branches: ['main'] } });
+  });
+
+  it('gives AWS access only to pull requests from this repository', () => {
+    expect(workflow().jobs.preview!.if).toBe(
+      'github.event.pull_request.head.repo.full_name == github.repository',
+    );
+    expect(roleSecrets(workflow().jobs.preview!)).toEqual(['secrets.AWS_ROLE_PR_PLAN']);
+  });
+
+  it('previews dev without a lock, and bootstrap when it changed', () => {
+    const run = script(workflow().jobs.preview!);
+    expect(run).toMatch(/tofu -chdir=infra\/envs\/dev plan [^\n]*-lock=false/);
+    expect(run).toMatch(/tofu -chdir=infra\/bootstrap plan [^\n]*-lock=false/);
+    expect(run).toContain('unchanged');
+    expect(run).not.toMatch(/tofu[^\n]*\bapply\b/);
+  });
+
+  // GitHub counts a skipped required check as passing, so the gate must always run.
+  it('has a gate that always runs and fails unless every job succeeded', () => {
+    const gate = workflow().jobs.gate!;
+    expect(gate.if).toBe('always()');
+    expect(gate.needs).toEqual(['checks', 'preview']);
+    expect(gate.steps![0]!.env).toEqual({
+      CHECKS: '${{ needs.checks.result }}',
+      PREVIEW: '${{ needs.preview.result }}',
+    });
+    expect(script(gate)).toContain('[ "$CHECKS" = "success" ] && [ "$PREVIEW" = "success" ]');
+  });
+});
+
+describe('release.yml', () => {
+  const workflow = () => load('release.yml');
+
+  it('runs only for pushes to main', () => {
+    expect(workflow().on).toEqual({ push: { branches: ['main'] } });
+  });
+
+  it('runs one release at a time and never cancels one part way', () => {
+    expect(workflow().concurrency).toEqual({ group: 'release-dev', 'cancel-in-progress': false });
+  });
+
+  it('checks, then plans, then releases', () => {
+    expect(workflow().jobs.plan!.needs).toBe('checks');
+    expect(workflow().jobs.release!.needs).toBe('plan');
+  });
+
+  it('puts only the release job in the dev environment, with the deploy role', () => {
+    const { plan, release } = workflow().jobs;
+    expect(release!.environment).toBe('dev');
+    expect(plan!.environment).toBeUndefined();
+    expect(roleSecrets(plan!)).toEqual(['secrets.AWS_ROLE_MAIN_PLAN']);
+    expect(roleSecrets(release!)).toEqual(['secrets.AWS_ROLE_DEPLOY']);
+  });
+
+  it('applies exactly the saved plan, after checking it is unchanged', () => {
+    const run = script(workflow().jobs.release!);
+    expect(run.indexOf('sha256sum --check')).toBeGreaterThan(-1);
+    expect(run.indexOf('sha256sum --check')).toBeLessThan(run.indexOf('tar -xzf'));
+    expect(run).toMatch(/tofu -chdir=infra\/envs\/dev apply [^\n]*release\.tfplan/);
+    expect(run).not.toMatch(/tofu[^\n]*\bplan\b/);
+  });
+
+  it('keeps the saved plan in the private state bucket', () => {
+    expect(script(workflow().jobs.plan!)).toMatch(/aws s3 cp [^\n]*s3:\/\/\$STATE_BUCKET\//);
+  });
+
+  it('publishes the web app and smoke tests the site over HTTPS and HTTP', () => {
+    const run = script(workflow().jobs.release!);
+    expect(run).toContain('node scripts/publish-web.ts dev');
+    expect(run).toContain('id="root"');
+    expect(run).toContain('301');
+  });
+});

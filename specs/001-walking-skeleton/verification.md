@@ -1,0 +1,358 @@
+# Verification Record: Walking Skeleton
+
+Checks, measurements, and owner confirmations. **Never record private values here** (emails,
+account IDs, role ARNs, credentials, tokens).
+
+## Task notes
+
+Tasks that are finished but cannot be marked done yet ("awaiting plan", "awaiting
+implementation", or another stated reason).
+
+| Task | Status | What remains |
+|------|--------|--------------|
+| T025, T026, T030 | Awaiting plan | Bootstrap code passes validate, offline tests, tflint, and Trivy. **Never planned against AWS** |
+| T027, T028, T029 | Awaiting plan | Web, monitoring, and environment code passes validate, tflint, and Trivy. **Never planned against AWS** |
+
+## Foundation code checks (T013–T021, 2026-11-28, Node 24.22.3)
+
+| Check | Result |
+|-------|--------|
+| Tests written first | Logger, app base, and web tests failed on the missing module before the code was written |
+| `npm run check` | Format, lint, and typecheck passed |
+| `npm test` | 69 passed, 19 failed (only the two T018 groups for later tasks) |
+| `npm run build` | Passed; all three Lambda functions skipped because they do not exist yet |
+| Zip format | A zip from `createZip` opened with PowerShell `Expand-Archive` and Python `zipfile` (permissions `0644`) |
+| Real dependencies | A temporary bundle with the app base and AWS SDK loaded in Node and answered a Lambda-shaped request with 401 and the gateway request ID. Not run on Lambda |
+| Dev server | Served the pages and source modules. `/api` returned 502 with no local API. Not viewed in a real browser |
+
+## Notes for later tasks
+
+- **Web settings (decided by the owner, 2026-11-28)**: releases publish `config.json` only
+  once the sign-in outputs exist, and the smoke check for it starts in T066. The schema
+  stays as it was. T034, T036, T066, the web contract, the plan, ADR 0010, and the T018
+  publishing tests were updated.
+- The owner chose to keep the in-repo logger instead of a logging library.
+- T056, T063, and T065: keep Lambda's text log format, or the metric lines may not be read.
+- T054: the installed Hono marks `hono/aws-lambda` as deprecated, to be removed in version 5
+  in favor of `@hono/aws-lambda`. Adding that package follows ADR 0009.
+- T027: check whether Zod tries dynamic code evaluation, which a strict Content Security
+  Policy would block and report. If so, configure it not to.
+- `apps/api/src/lib/index.ts`, the Setup placeholder, was removed.
+- T033: `infra/bootstrap` declares no backend. After the first apply, the script must add
+  an S3 backend in a Git-ignored `*_override.tf` file (key `bootstrap/terraform.tfstate`,
+  `use_lockfile`), then migrate. It must also pass `TF_VAR_alert_email` and
+  `TF_VAR_github_subject_prefix` without writing them to tracked files.
+- T076: verify with a test, or further documentation, that a fork pull request cannot get
+  an OIDC token (see "Scripts and pipeline").
+- T062: adding a random domain suffix adds the `random` provider to the environments, so
+  their lock files must be updated.
+- T030 and V3 ordering: the trust rules are applied at T040, but real token subjects are
+  first observed at T042. Make the subject prefix an input to `infra/bootstrap`, and have
+  the owner read `sub_claim_prefix` for the repository before T040 instead of guessing it.
+  Check the full pull request and environment subjects at T042; a correction is a bootstrap
+  change.
+- T035: do not rely on GitHub to withhold tokens from fork pull requests. Skip the AWS
+  steps for forks in the workflow, and confirm the behavior from documentation then.
+
+## Scripts and pipeline (T033–T037, 2026-11-29)
+
+| Check | Result |
+|-------|--------|
+| Windows final run | `npm run check`, 192 of 192 tests, `npm run infra:check`, and `npm run build` passed. `npm test` has no expected failures left, so T018 is done |
+| Linux (`node:24.22.3-bookworm-slim` container, copy of the project) | `npm ci`, `npm run check`, 192 of 192 tests, and `npm run build` passed |
+| Bootstrap script | 48 tests with stand-in commands. Six weakened versions of the script (CI allowed, ignored-file check, merged-commit check, protected deletes, apply confirmation, plan file removal) were each caught. Run without a terminal, it refused. **Never run against AWS** |
+| Publishing | Tests use a stand-in for the AWS CLI. **Never run against AWS** |
+| Workflows | 26 rule tests pass, and `actionlint` 1.7.12 reported nothing. **Never run on GitHub** |
+| Workflow tests can fail | **Not verified.** A step that temporarily weakened the real workflow files, to see whether the tests notice, was blocked by the permission system and not retried |
+| `DynamoDB Local`, tofu, tflint, and Trivy steps in CI | Not run on a GitHub runner |
+
+- **Fork pull requests** (T035): GitHub's docs state that secrets are not passed to
+  workflows from forks, and that write permissions become read-only for fork pull requests
+  unless a "send write tokens" setting is on
+  ([events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows),
+  [workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax)).
+  The pages read **do not name `id-token`** in that rule, and do not say which copy of a
+  workflow file a fork pull request runs. The workflow skips AWS steps for forks and the
+  role identifiers are secrets, but a changed workflow could remove the condition. So the
+  protection against forks rests on GitHub withholding the token. **Not verified; T076
+  must check it.** The `ci-pr-plan` trust subject cannot tell forks apart.
+- **Environment defaults**: GitHub lets administrators bypass environment protections by
+  default. The setup guide turns this off. The pages read do not say what happens when a
+  workflow names a missing environment, so the guide creates it first.
+- Action commits were checked to contain an `action.yml` with the inputs used. Their code
+  was not reviewed. The Trivy checksum comes from the release's own checksum file.
+
+## Infrastructure code checks (T025–T032, 2026-11-29)
+
+| Check | Result |
+|-------|--------|
+| `npm run infra:check` | Passed: format, `init -backend=false` with read-only lock files, validate (bootstrap, dev, prod), bootstrap tests, tflint, Trivy |
+| Bootstrap `tofu test` | 9 of 9 passed. Every run uses `command = plan` with stand-in providers, so nothing contacts AWS |
+| Tests can fail | Six deliberately weakened versions were each caught: wildcard trust match, a write action for the pull request role, role creation without the boundary, table item read for a plan role, a service-wide wildcard, and removal of the role-switch denial |
+| Policy sizes (limit 6,144) | Largest is `ci-dev-read`, 4,202, measured with stand-in names |
+| Trivy | With all exceptions removed, 8 findings. Each of the 8 remaining exceptions is needed: removing any one fails the scan. Unneeded exceptions were deleted |
+| tflint | Caught a planted unused variable |
+| Content Security Policy | The built web bundle ran in a simulated browser (jsdom) with code creation blocked: 0 attempts. With the setting removed: 1. **Not checked in a real browser with the real header** |
+
+- **Found in review and fixed**: CI could have created a dev role trusting a CI role and
+  assumed it, escaping the stored-data denial. All CI roles are now denied `sts:AssumeRole`.
+- **Found and fixed**: tasks created the CI roles (T040) before the GitHub `dev` environment
+  was protected (T041). T040 now requires the protection first, as the operations contract
+  already did.
+- **Unproven until real runs (V1)**: whether AWS supports the tag conditions used for
+  CloudFront and Cognito, whether the listed actions are complete, and whether the AWS
+  project's own policies allow them. Expect permission corrections, which are bootstrap
+  changes.
+- **Residual limits**: see [ADR 0011](../../docs/adr/0011-infrastructure-foundations.md).
+- IAM guidance came from the installed `aws-iam` skill. The AWS documentation tools were
+  unavailable.
+
+## OpenTofu and `aws login` (T022, V2 documentation step, 2026-11-29)
+
+| Part | Finding | Basis |
+|------|---------|-------|
+| S3 state backend | Supported from OpenTofu 1.12; installed 1.13.10 | **Stated** in the [S3 backend docs](https://opentofu.org/docs/language/settings/backends/s3/) and the [1.12 changelog](https://github.com/opentofu/opentofu/blob/v1.12/CHANGELOG.md) |
+| AWS provider 6.73.0 | Expected to work | **Inferred.** Its [`go.mod`](https://github.com/hashicorp/terraform-provider-aws/blob/v6.73.0/go.mod) uses AWS SDK for Go `config` 1.33.10, and the SDK changelog added login credentials to the default chain in `config` 1.32.0. The provider docs read do not mention it, and a search of its release notes found no mention |
+
+- The backend docs require no credential settings in the backend configuration and no other
+  credentials in the environment. On this machine, no `AWS_*` environment variable was set
+  and there was no shared credentials file. The `hs-ssom` profile has `login_session` and
+  `region` settings.
+- Select the profile with `AWS_PROFILE`, not in the configuration, so CI can use its own
+  role credentials.
+- AWS docs: the CLI refreshes credentials for up to 12 hours or the role's session limit;
+  then run `aws login` again
+  ([sign-in docs](https://docs.aws.amazon.com/cli/latest/userguide/cli-configure-sign-in.html)).
+- **Fallback if the provider fails**: the same AWS page describes a second profile whose
+  `credential_process` runs `aws configure export-credentials --profile <name> --format process`.
+  It still uses temporary credentials, with no access keys (III.4).
+- The AWS documentation tools required by `CLAUDE.md` were unavailable, so official web
+  pages were used.
+- The test configuration for T024 passed `tofu init` and `tofu validate` when prepared.
+- **T024, 2026-11-29**: the owner confirmed that the test passed with the `aws login`
+  sign-in, using AWS provider 6.73.0. The fallback was not needed. The output was not
+  reviewed or recorded here.
+- The S3 backend cannot be tested until the state bucket exists (T040).
+
+## GitHub token subjects (T023, V3 documentation step, 2026-11-29)
+
+From GitHub's [OIDC reference](https://docs.github.com/en/actions/reference/security/oidc).
+"Subject" (`sub`) is the part of a job's identity token that says where the job runs.
+
+| Job | Default subject, previous format |
+|-----|----------------------------------|
+| Pull request, no environment | `repo:OWNER/REPO:pull_request` |
+| Branch, no environment, not a pull request event | `repo:OWNER/REPO:ref:refs/heads/BRANCH` |
+| References an environment | `repo:OWNER/REPO:environment:NAME` |
+
+- Repositories created after 2026-07-15 use an **immutable** default with ID numbers:
+  `repo:OWNER@OWNER-ID/REPO@REPO-ID:ref:refs/heads/BRANCH`. Older ones keep the previous
+  format unless they opt in, are renamed, or are transferred.
+- The page shows the immutable form only for a branch. `…:pull_request` and
+  `…:environment:NAME` after the same `repo:` prefix are **an inference**.
+- `GET /repos/{owner}/{repo}/actions/oidc/customization/sub` returns
+  `use_immutable_subject` and `sub_claim_prefix`
+  ([REST docs](https://docs.github.com/en/rest/actions/oidc)). The pages read do not name an
+  endpoint for the ID numbers.
+- For AWS, GitHub's guide uses audience `sts.amazonaws.com` with the official action and
+  conditions on `aud` and `sub`
+  ([guide](https://docs.github.com/en/actions/how-tos/secure-your-work/security-harden-deployments/oidc-in-aws)).
+  Its example uses a wildcard; the plan requires exact subjects.
+- The pages read do **not** state whether fork pull requests can get a token.
+- Whether this project's repository uses the immutable format has **not** been checked.
+
+## Installed tools (T003)
+
+The owner confirmed T003 complete on 2026-11-28. Versions checked that day:
+
+| Tool | Version |
+|------|---------|
+| Node.js | 24.22.3 (npm 11.19.1) |
+| OpenTofu | 1.13.10 |
+| tflint | 0.66.0 |
+| Trivy | 0.76.2 (download signature or checksum not verified in this record) |
+| k6 | 2.4.0 |
+| Docker | Engine 29.9.3 (Linux), Compose v5.7.1 |
+
+## Local database check (T012, 2026-11-28)
+
+| Check | Result |
+|-------|--------|
+| `docker compose ps` | `dynamodb` running the pinned `3.3.2` image, published on `127.0.0.1:8000` only |
+| `node scripts/local-tables.ts` | Reported both tables ready and exited 0, including on a repeat run |
+| `hs-ssom-local-notes` | Active; keys `userId` (partition) and `sk` (sort); no GSI |
+| `hs-ssom-local-approved-emails` | Active; key `email` (partition); no GSI |
+| Plain HTTP request | HTTP 400 `MissingAuthenticationToken`, expected for an unsigned request |
+| `npm run check` and `npm test` | Passed; 12 of 12 tests |
+
+Not covered: integration tests (none exist yet).
+
+## Initial setup checks (2026-11-28, Node 24.22.3, npm 11.19.1)
+
+| Check | Result |
+|-------|--------|
+| `npm install --before=2026-11-22` | 239 packages added, 0 known vulnerabilities reported; lockfile entries resolve to `registry.npmjs.org` |
+| `npm run check` | Format, lint, and typecheck passed |
+| `npm test` | 12 of 12 passed (`scripts/tests/local-tables.test.ts`, which failed before the code existed) |
+| `npm run test:integration` | Exit 0 with **no tests yet** |
+| Web build | Passed |
+| Tool coverage | Temporary tests were found in all four test groups; planted type errors in four projects and planted lint and format errors were caught; temporary files removed |
+| Ignore rules | Sample state, variable, env, build, and local settings paths are ignored; both lock files are not |
+| `scripts/local-tables.ts` | Refused an AWS endpoint |
+| Dev server and `/api` proxy | Not run; no local API exists yet |
+
+Notes:
+
+- Node 24.22.3 was installed automatically by the machine's Node version manager when it
+  read `.nvmrc`. The default outside the project remained 22.23.3.
+- npm reports that the `esbuild` install script is not approved. It was left unapproved;
+  `esbuild --version` works.
+- The test scripts use `--passWithNoTests` while test groups are empty. Remove it once every
+  group has tests, so a broken file pattern cannot pass silently.
+- Scripts such as `npm run build` and `npm run infra:check` point to files that later tasks
+  create, so they fail until then.
+
+## Repository setup (T039, in progress)
+
+- 2026-11-29: the owner reported making the GitHub repository public. The visibility was not
+  checked independently.
+- On that date only `main`, at the first commit (README only), was on GitHub. The project
+  code on `001-walking-skeleton` had not been pushed. T039 is not marked done.
+- No workflow files existed yet, so no CI ran. Branch protection and release approval are
+  set up in T041.
+
+## Open items
+
+- A custom domain on CloudFront would need a certificate in us-east-1. `CLAUDE.md` does not
+  list certificates among its us-east-1 exceptions. This does not affect the walking
+  skeleton, which has no custom domain.
+
+## Pre-commit review (T038, 2026-11-28)
+
+Searched the files to be committed (the generated lockfile's matches excluded) for email
+addresses, 12-digit account IDs, AWS ARNs, access key, token, and private key shapes,
+assigned secrets, local user paths, the owner's name, and live AWS or sign-in addresses.
+The only match was a made-up address in a test. This pattern search does not prove that no
+private value exists. State and plan files: none among the files to be committed.
+
+At the owner's request, the AWS account's plan type, credit balance, expiry date, and
+concurrency quota are not recorded in this repository. The owner keeps them in a local
+file that Git ignores.
+
+The temporary Sync Impact Report comment was removed from the constitution.
+
+## Tool and package versions (V11)
+
+Looked up on 2026-11-28 from the npm registry, GitHub releases, nodejs.org, Docker Hub, and
+the OpenTofu registry. Rules ([ADR 0009](../../docs/adr/0009-version-pinning.md)):
+
+- **Developer tools**: the newest stable release, with no minimum age.
+- **npm packages, providers, images, and GitHub Actions**: the newest stable release at
+  least 7 days old, so published on or before 2026-11-21.
+
+### Tools to install (T003)
+
+| Tool | Version | Notes |
+|------|---------|-------|
+| Node.js | 24.22.3 (security release, 2026-11-10) | Same major version as Lambda `nodejs24.x` |
+| OpenTofu | 1.13.10 (2026-11-23) | Its release notes list a security fix for a server crash (`GO-2026-6859`) |
+| tflint | 0.66.0 (2026-11-08) | |
+| Trivy | 0.76.2 (2026-11-05) | Read the warning below first |
+| k6 | 2.4.0 (2026-11-12) | |
+| Container runtime | Latest stable Docker-compatible runtime | Needed for DynamoDB Local |
+
+**Re-evaluated 2026-11-28** after removing the waiting period for tools: each version above
+other than the runtime was the latest stable release found (for Node.js, the latest in major
+version 24). The GitHub security advisory lists for OpenTofu, tflint, Trivy, and k6 showed
+no 2026 advisory whose affected range includes the version listed. This check did not cover
+vulnerabilities in the libraries inside those tools, or Node.js advisories.
+
+**Trivy warning**: advisory `GHSA-69fq-xp46-6x23` reports a supply-chain compromise in
+March 2026. It lists the 0.69.4 program, `trivy-action` before 0.35.0, and `setup-trivy`
+before 0.2.6 as affected (it also describes compromised 0.69.5 and 0.69.6 container
+images). 0.76.2 is not listed. Verify the download's signature or checksum from the
+official release. In CI, prefer running a verified, exact Trivy binary over using
+`trivy-action`.
+
+### Container image
+
+| Image | Tag and digest |
+|-------|----------------|
+| `amazon/dynamodb-local` | `3.3.2@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86` |
+
+### OpenTofu providers
+
+All three were listed as available in the OpenTofu registry.
+
+| Provider | Version |
+|----------|---------|
+| `hashicorp/aws` | 6.73.0 |
+| `hashicorp/random` | 3.9.1 |
+| `hashicorp/archive` | 2.8.1 |
+
+### GitHub Actions (pin to the commit)
+
+| Action | Version | Commit |
+|--------|---------|--------|
+| `actions/checkout` | v7.0.1 | `3d3c42e5aac5ba805825da76410c181273ba90b1` |
+| `actions/setup-node` | v7.1.0 | `949feb2413d6458794dcd2491c4babbbce0c15c1` |
+| `actions/upload-artifact` | v7.0.2 | `cf430e030ddbb5b0abf93d22962f4752f3646cd9` |
+| `aws-actions/configure-aws-credentials` | v6.3.0 | `e1253824e5c10ff9df46874f81ed3ec929e19cfd` |
+| `opentofu/setup-opentofu` | v2.0.2 | `a1320f892987e89d278cc92dc5adc984fb93aca4` |
+| `terraform-linters/setup-tflint` | v6.3.2 | `6ffdbaa3be476b3431f7275c26966ef32ff60337` |
+| `grafana/setup-k6-action` | v1.3.0 | `c47136d33d365efbeb9ae7266908b5dcf98cdece` |
+
+These commit IDs come from each repository's release tag. Their contents have not been
+reviewed.
+
+### npm packages
+
+Exact versions are in the `package.json` files, and the full dependency tree is in
+`package-lock.json`. TypeScript is held at 6.0.3, not 7.x, because `typescript-eslint`
+8.73.0 supports only versions below 6.1.
+
+## Implementation checks (V1–V12)
+
+Descriptions and fallbacks are in [research.md](research.md#to-verify-during-implementation).
+
+| # | Check | Result | Date |
+|---|-------|--------|------|
+| V1 | AWS project policies allow the budget, OIDC provider, and CI roles | Not checked | |
+| V2 | OpenTofu works with `aws login` credentials | **AWS provider: passed** (owner-confirmed, T024). S3 state backend: documented only, to be proven at T040 | 2026-11-29 |
+| V3 | GitHub token subject formats | Documentation checked (T023). **Observed subjects pending (T042)** | 2026-11-29 |
+| V4 | Branch protection and environment rules work | Not checked | |
+| V5 | Probe can reach the sign-in pages | Not checked | |
+| V6 | Cognito metrics appear for managed login | Not checked | |
+| V7 | Sign-up refusal message is acceptable | Not checked | |
+| V8 | Secret values stay out of state; plan role needs no decrypt access | Not checked | |
+| V9 | Prices in us-east-2 | Not checked | |
+| V10 | Whether 128 MB meets the speed targets | Not checked | |
+| V11 | Current versions looked up and pinned | Looked up (above). npm packages pinned; provider and CI pins come with those files | 2026-11-28 |
+| V12 | Password reset looks the same for known and unknown addresses | Not checked | |
+
+## Success criteria
+
+| ID | Result | Date |
+|----|--------|------|
+| SC-001 | Not checked | |
+| SC-002 | Not checked | |
+| SC-003 | Not checked | |
+| SC-004 | Not checked | |
+| SC-005 | Not checked | |
+| SC-006 | Not checked | |
+| SC-007 | Not checked | |
+| SC-008 | Not checked | |
+| SC-009 | Not checked | |
+| SC-010 | Not checked | |
+
+## Memory and timeout measurements
+
+None yet.
+
+## Alarm tests
+
+None yet.
+
+## Cost checks
+
+None yet.

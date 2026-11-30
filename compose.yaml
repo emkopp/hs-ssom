@@ -1,0 +1,12 @@
+# Local development services. Start with: docker compose up -d
+# Then create the tables with: node scripts/local-tables.ts
+services:
+  dynamodb:
+    # Pinned by digest (ADR 0009). DynamoDB Local does not reproduce IAM or throttling.
+    image: amazon/dynamodb-local:3.3.2@sha256:6ada631ec7aa5fc83446855eb17233e3dad184fec47477e8140c6c569cfe0c86
+    # -inMemory: data is discarded when the container stops.
+    # -sharedDb: every client sees the same tables, whatever credentials or Region it uses.
+    command: ['-jar', 'DynamoDBLocal.jar', '-inMemory', '-sharedDb']
+    ports:
+      # Reachable from this machine only.
+      - '127.0.0.1:8000:8000'
