@@ -135,7 +135,7 @@ second user cannot see it.
 - [X] T046 [P] [US1] Write failing contract tests for GET and POST responses and errors (including 400, 409, 413, 415, 503) and agreement with the OpenAPI file in `apps/api/tests/contract/notes.test.ts`
 - [X] T047 [P] [US1] Write failing DynamoDB Local tests for order, paging, two-user isolation, repeat and conflicting create, and collision handling in `apps/api/tests/integration/notes.test.ts`
 - [X] T048 [P] [US1] Write failing tests for pre sign-up approval, refusal, email normalizing, refusal metric, unexpected errors, and no email in logs in `apps/api/tests/unit/pre-signup.test.ts`
-- [ ] T049 [P] [US1] Write failing web tests for loading, empty, list error, kept text, retry key, load more, text-only rendering, and 401 handling in `apps/web/tests/notes.test.tsx`
+- [X] T049 [P] [US1] Write failing web tests for loading, empty, list error, kept text, retry key, load more, text-only rendering, and 401 handling in `apps/web/tests/notes.test.tsx`
 
 ### Infrastructure
 
@@ -150,13 +150,13 @@ second user cannot see it.
 - [X] T055 [US1] Add the local Node server with JWKS token verification (dev pool, or a throwaway test key in tests) in `apps/api/src/local/server.ts` and `apps/api/src/local/auth.ts`, and wire `npm run dev` in `package.json`
 - [X] T056 [US1] Write failing DynamoDB Local tests for checking, adding, removing, and listing approved emails, including letter case and surrounding spaces, in `apps/api/tests/integration/approved-emails.test.ts`
 - [X] T057 [US1] Implement shared approved-email data access (check, add, remove, list) in `apps/api/src/data/approved-emails.ts`, and the pre sign-up check using data-model.md `approved-emails.email` and `User.email` in `apps/api/src/triggers/pre-signup/handler.ts`
-- [ ] T058 [US1] Write failing tests for email command input and environment checks in `scripts/tests/emails.test.ts`, and for web sign-in, refresh, protected pages, and clearing cached notes at sign-out in `apps/web/tests/auth.test.tsx`
+- [X] T058 [US1] Write failing tests for email command input and environment checks in `scripts/tests/emails.test.ts`, and for web sign-in, refresh, protected pages, and clearing cached notes at sign-out in `apps/web/tests/auth.test.tsx`
 - [X] T059 [US1] Create the owner command to add, remove, and list approved emails, writing data-model.md `approved-emails.email` and `approved-emails.addedAt`, without logging to files, using `apps/api/src/data/approved-emails.ts`, in `scripts/emails.ts`
 
 ### Web
 
-- [ ] T060 [US1] Implement PKCE sign-in, callback, `sessionStorage` tokens, one refresh attempt, protected route, and sign-out (revoke, clear cache, logout) per `contracts/web-and-auth.md` in `apps/web/src/auth/` and `apps/web/src/routes/`
-- [ ] T061 [US1] Implement the notes page with add and list and every state in "Notes page behavior", using shared schemas and data-model.md `Note.text`, in `apps/web/src/features/notes/`
+- [X] T060 [US1] Implement PKCE sign-in, callback, `sessionStorage` tokens, one refresh attempt, protected route, and sign-out (revoke, clear cache, logout) per `contracts/web-and-auth.md` in `apps/web/src/auth/` and `apps/web/src/routes/`
+- [X] T061 [US1] Implement the notes page with add and list and every state in "Notes page behavior", using shared schemas and data-model.md `Note.text`, in `apps/web/src/features/notes/`
 
 ### Wiring and observability
 

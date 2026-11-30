@@ -13,6 +13,7 @@
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createQueryClient } from '../src/app.tsx';
 import { createAppRouter, type AppRouter } from '../src/routes/router.tsx';
@@ -88,6 +89,7 @@ let events: string[] = [];
 let tokenRequests: URLSearchParams[] = [];
 let revokeRequests: URLSearchParams[] = [];
 let apiRequests: string[] = [];
+let apiNotes: unknown[] = [];
 let tokenReplies: (() => Response)[] = [];
 let revokeReply: () => Response | Promise<Response>;
 let configReply: () => Response;
@@ -101,6 +103,7 @@ beforeEach(() => {
   tokenRequests = [];
   revokeRequests = [];
   apiRequests = [];
+  apiNotes = [];
   tokenReplies = [];
   revokeReply = () => new Response('', { status: 200 });
   configReply = () => json(config);
@@ -114,7 +117,7 @@ beforeEach(() => {
       if (url.pathname === '/config.json') return configReply();
       if (url.pathname.startsWith('/api/')) {
         apiRequests.push(url.pathname);
-        return json({ notes: [], nextCursor: null });
+        return json({ notes: apiNotes, nextCursor: null });
       }
       if (url.href === `${config.authDomain}/oauth2/token`) {
         events.push('token');
@@ -259,6 +262,17 @@ describe('finishing sign-in', () => {
     expect(auth.accessToken()).toBeNull();
   });
 
+  // React's development mode runs effects twice, and a code can be used only once.
+  it('swaps the code once when the same callback is handled twice', async () => {
+    const auth = await createAuth();
+    auth.signIn();
+    const callback = callbackFor(await destination());
+    tokenReplies.push(() => json(tokens(1)));
+    await Promise.all([auth.completeSignIn(callback), auth.completeSignIn(callback)]);
+    expect(tokenRequests).toHaveLength(1);
+    expect(auth.accessToken()).toBe(tokens(1).access_token);
+  });
+
   it('refuses a callback that reports an error', async () => {
     const auth = await createAuth();
     auth.signIn();
@@ -282,6 +296,19 @@ describe('refreshing', () => {
       client_id: config.clientId,
     });
     expect(auth.accessToken()).toBe(tokens(2).access_token);
+  });
+
+  // Without rotation, Cognito sends no new refresh token, so the first one is kept.
+  it('keeps the refresh token when the answer has no new one', async () => {
+    const auth = await signedIn();
+    // JSON leaves out a value that is undefined.
+    const withoutRefreshToken = (n: number) => () =>
+      json({ ...tokens(n), refresh_token: undefined });
+    tokenReplies.push(withoutRefreshToken(2), withoutRefreshToken(3));
+    expect(await auth.refresh()).toBe(true);
+    expect(await auth.refresh()).toBe(true);
+    expect(tokenRequests[1]?.get('refresh_token')).toBe('refresh-1');
+    expect(auth.accessToken()).toBe(tokens(3).access_token);
   });
 
   // The list and a save can both be refused at the same moment.
@@ -334,6 +361,24 @@ describe('signing out', () => {
     await expectSignedOut(auth);
   });
 
+  // A late answer must not put the tokens back.
+  it('stays signed out when a refresh is still running', async () => {
+    const auth = await signedIn();
+    let answer: (response: Response) => void = () => {};
+    const slow = new Promise<Response>((resolve) => (answer = resolve));
+    tokenReplies.push(() => slow as unknown as Response);
+    const refreshing = auth.refresh();
+    await vi.waitFor(() => expect(tokenRequests).toHaveLength(1));
+    const signingOut = auth.signOut();
+    answer(json(tokens(2)));
+    await Promise.all([refreshing, signingOut]);
+
+    expect(auth.accessToken()).toBeNull();
+    expect(allStored(sessionStorage)).not.toContain('refresh-');
+    expect(revokeRequests[0]?.get('token')).toBe('refresh-2');
+    expect(await auth.refresh()).toBe(false);
+  });
+
   // The next person at this browser must not see them.
   it('clears cached notes', async () => {
     const queryClient = new QueryClient();
@@ -366,14 +411,15 @@ describe('signing out', () => {
 });
 
 describe('pages that need sign-in', () => {
-  function open(path: string): AppRouter {
+  function open(path: string, strict = false): AppRouter {
     // The second argument is added by T060. Until then the router ignores it.
     const create = createAppRouter as (
       history: ReturnType<typeof createMemoryHistory>,
       options: { navigate(url: string): void },
     ) => AppRouter;
     const router = create(createMemoryHistory({ initialEntries: [path] }), { navigate });
-    render(<App router={router} queryClient={createQueryClient()} />);
+    const app = <App router={router} queryClient={createQueryClient()} />;
+    render(strict ? <StrictMode>{app}</StrictMode> : app);
     return router;
   }
 
@@ -397,6 +443,13 @@ describe('pages that need sign-in', () => {
 
     // Returning from Cognito loads the page again.
     tokenReplies.push(() => json(tokens(1)));
+    apiNotes = [
+      {
+        id: '019a0000-0000-7000-8000-000000000001',
+        text: 'private note',
+        createdAt: '2026-11-30T12:00:00.000Z',
+      },
+    ];
     const back = new URL(callbackFor(authorize));
     const router = open(back.pathname + back.search);
 
@@ -407,9 +460,29 @@ describe('pages that need sign-in', () => {
     expect(tokenRequests).toHaveLength(1);
     expect(navigate).not.toHaveBeenCalled();
 
+    expect(await screen.findByText('private note')).toBeTruthy();
+
     fireEvent.click(signOut);
+    // Gone at once, without waiting for Cognito.
+    expect(screen.queryByText('private note')).toBeNull();
     expect((await destination()).pathname).toBe('/logout');
     expect(revokeRequests).toHaveLength(1);
+  });
+
+  // Development mode runs every effect twice.
+  it('starts and finishes sign-in once in React strict mode', async () => {
+    open('/notes', true);
+    const authorize = await destination();
+    cleanup();
+    navigate.mockClear();
+
+    tokenReplies.push(() => json(tokens(1)));
+    const back = new URL(callbackFor(authorize));
+    open(back.pathname + back.search, true);
+    expect(await screen.findByRole('button', { name: /sign out/i })).toBeTruthy();
+    expect(tokenRequests).toHaveLength(1);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
   });
 
   // Starting sign-in again by itself could loop.

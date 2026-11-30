@@ -80,14 +80,16 @@ function fakeAuth(options: { refreshes?: boolean } = {}) {
   };
 }
 
-async function open(auth: NotesAuth = fakeAuth()) {
+async function open(
+  auth: NotesAuth = fakeAuth(),
+  // No automatic query retries, so each test decides what is sent.
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
   // A variable keeps the typecheck passing until T061 creates the module.
   const modulePath = '../src/features/notes/notes-page.tsx';
   const { NotesPage } = (await import(/* @vite-ignore */ modulePath)) as {
     NotesPage: ComponentType<{ auth: NotesAuth }>;
   };
-  // No automatic query retries, so each test decides what is sent.
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={queryClient}>
       <NotesPage auth={auth} />
@@ -342,6 +344,16 @@ describe('an expired sign-in (401)', () => {
     const api = stubApi(unauthorized);
     await open(fakeAuth({ refreshes: false }));
     expect(await askToSignIn()).toBeTruthy();
+    expect(api.requests).toHaveLength(1);
+  });
+
+  // The app's own query settings retry failures. A refused sign-in must not be retried.
+  it('does not repeat the refresh when the app would retry a failed query', async () => {
+    const api = stubApi(unauthorized);
+    const auth = fakeAuth({ refreshes: false });
+    await open(auth, new QueryClient());
+    expect(await askToSignIn()).toBeTruthy();
+    expect(auth.refresh).toHaveBeenCalledTimes(1);
     expect(api.requests).toHaveLength(1);
   });
 

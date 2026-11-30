@@ -11,8 +11,6 @@ implementation", or another stated reason).
 | Task | Status | What remains |
 |------|--------|--------------|
 | T050 | Awaiting plan | Tables and test-user entries are written. The module is wired in, and first planned, at T066. The bootstrap permission change (ADR 0014) must be merged and applied before that release |
-| T058 | Awaiting implementation | The email command tests pass. The web sign-in tests need T060 (`apps/web/src/auth/auth.ts` and the new routes) |
-| T049 | Awaiting implementation | Needs T061 (`apps/web/src/features/notes/notes-page.tsx`) |
 
 ## User Story 1 shared rules and tests (T044–T049, 2026-11-30)
 
@@ -35,6 +33,34 @@ implementation", or another stated reason).
   [ADR 0013](../../docs/adr/0013-notes-rules-from-tests.md) (accepted by the owner).
 - AWS guidance came from the installed `aws-auth` skill. The AWS documentation tools were
   unavailable.
+
+## Web sign-in and notes page (T060–T061, 2026-11-30)
+
+| Check | Result |
+|-------|--------|
+| Web sign-in and notes tests before the code, including 4 added first | All 45 failed |
+| All four test groups after | 493 passed, none failed (458 without DynamoDB Local, 35 with it). This also completes T049 and T058 |
+| `npm run check` and `npm run build` | Passed. The web script is about 149 KB compressed |
+| Production build in headless Edge, with the CloudFront Content Security Policy and every request faked | Sign-in, adding a note with a line break, emoji and markup, reload, two refreshes, and sign-out worked. No policy violations; the only console errors were the two faked 401 answers. Nothing was left in `localStorage`, or in `sessionStorage` after sign-out |
+
+- Tests added beyond T049 and T058: a refresh that returns no new refresh token (AWS
+  documents that one is sent only with rotation), one callback handled twice, sign-out
+  during a refresh, notes leaving the screen at sign-out, React strict mode, and no
+  repeated refresh under the app's own query retry settings.
+- **Not proven**: real Cognito and CloudFront. The Edge check used a stand-in for
+  Cognito. At T070, check sign-in, refresh, and sign-out, and that revoking works from the
+  browser: AWS documents cross-origin calls for the token address but says nothing about
+  the revoke address, and does not list the `token_type_hint` field the library sends. If
+  revoking failed, the app would still sign out here, but a copied refresh token would
+  keep working until it expired.
+- A refused or interrupted save is sent again, with the same key, when the user presses
+  **Add**. The page does not retry by itself.
+- **Known limit**: when sign-in expires during a save, the typed text stays on screen, but
+  **Sign in again** leaves the page, which loses it. The contract does not require keeping
+  it across sign-in.
+- The Cognito endpoint behavior came from the AWS developer guide pages for the token,
+  revoke, and logout endpoints. The AWS documentation tools were unavailable.
+- The home page now links to `/notes`. The landing page (User Story 4) replaces it.
 
 ## Approved emails and sign-up check (T056–T059, 2026-11-30)
 
