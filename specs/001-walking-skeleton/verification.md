@@ -11,8 +11,6 @@ implementation", or another stated reason).
 | Task | Status | What remains |
 |------|--------|--------------|
 | T041 | **Not done** | `main` is not protected. The owner reported enabling the rule set, but on 2026-11-30 the API still showed it disabled, with no rules in effect on `main` |
-| T042 | Awaiting a clean `dev` preview | Confirmed by the owner except the preview on the records pull request |
-
 ## Foundation code checks (T013–T021, 2026-11-28, Node 24.22.3)
 
 | Check | Result |
@@ -146,7 +144,8 @@ The agent used read-only commands. Plans ran without a state lock.
   setup created the budget first; AWS allowed all the setup resources; and the budget alert
   recipient is correct.
 - **T042**: the owner opened and merged the pull requests, approved the release, and
-  confirmed the alert email.
+  confirmed the alert email. The `dev` preview on pull request #3 then showed no changes.
+  The token subjects (V3) are shown by the successful sign-ins described above.
 - The owner also reported enabling the `main` rule set. A check right afterward showed it
   still disabled, so this is not recorded as done.
 
@@ -417,7 +416,7 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 |---|-------|--------|------|
 | V1 | AWS project policies allow the budget, OIDC provider, and CI roles | **Passed**: all exist and the bootstrap plan shows no changes | 2026-11-30 |
 | V2 | OpenTofu works with `aws login` credentials | **Passed**: AWS provider (owner-confirmed, T024) and S3 state backend (plans read the stored state) | 2026-11-30 |
-| V3 | GitHub token subject formats | All three kinds of job signed in under exact trust rules. **Owner confirmation pending (T042)** | 2026-11-30 |
+| V3 | GitHub token subject formats | **Passed**: all three kinds of job signed in under exact trust rules | 2026-11-30 |
 | V4 | Branch protection and environment rules work | **Partly**: environment rules and approval confirmed. **Branch protection is disabled** | 2026-11-30 |
 | V5 | Probe can reach the sign-in pages | Not checked | |
 | V6 | Cognito metrics appear for managed login | Not checked | |

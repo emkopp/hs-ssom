@@ -110,7 +110,7 @@ through CI.
 - [X] T039 OWNER Create the public GitHub repository, make the first commit and push (a release run may start and fail before AWS setup exists; approve nothing yet), and record this in `specs/001-walking-skeleton/verification.md`
 - [X] T040 OWNER **First** create the GitHub `dev` environment with its protections (`main` only, owner approval), because the deploy role trusts any job that names it. Then run `scripts/bootstrap.ts` through `npm run infra:bootstrap -- first-time`; confirm the budget was created first (SC-009) and that the AWS project allowed every resource (V1); record in `specs/001-walking-skeleton/verification.md`
 - [ ] T041 OWNER Following `docs/setup.md`, confirm the `dev` environment protections set before T040, then set branch protection (required `gate`, no bypass), the `dev` environment (`main` only, owner approval, self-review allowed), and the masked settings; record V4 in `specs/001-walking-skeleton/verification.md`
-- [ ] T042 OWNER Open a pull request, confirm the observed token subjects (V3) and a clean dev plan, merge, approve the release, and confirm the SNS email subscription; record in `specs/001-walking-skeleton/verification.md`
+- [X] T042 OWNER Open a pull request, confirm the observed token subjects (V3) and a clean dev plan, merge, approve the release, and confirm the SNS email subscription; record in `specs/001-walking-skeleton/verification.md`
 - [X] T043 Verify with read-only requests that the dev site loads over HTTPS, HTTP redirects, security headers are present, and the bucket is not public; record in `specs/001-walking-skeleton/verification.md`
 
 **Checkpoint**: A placeholder page is live through CI. If a bootstrap permission must be
