@@ -260,7 +260,7 @@ locals {
     {
       Sid      = "ReadSchedules"
       Effect   = "Allow"
-      Action   = ["scheduler:GetSchedule", "scheduler:ListTagsForResource"]
+      Action   = ["scheduler:GetSchedule"]
       Resource = local.schedule_arns
     },
   ]
@@ -455,12 +455,9 @@ locals {
       Resource = local.alarm_arns
     },
     {
-      Sid    = "ManageSchedules"
-      Effect = "Allow"
-      Action = [
-        "scheduler:CreateSchedule", "scheduler:DeleteSchedule", "scheduler:TagResource",
-        "scheduler:UpdateSchedule",
-      ]
+      Sid      = "ManageSchedules"
+      Effect   = "Allow"
+      Action   = ["scheduler:CreateSchedule", "scheduler:DeleteSchedule", "scheduler:UpdateSchedule"]
       Resource = local.schedule_arns
     },
   ]
@@ -482,10 +479,12 @@ locals {
       Resource = "${local.web_bucket_arns}/*"
     },
     {
-      Sid       = "CreateTaggedDistribution"
-      Effect    = "Allow"
-      Action    = ["cloudfront:CreateDistribution"]
-      Resource  = local.distribution_arns
+      Sid    = "CreateTaggedDistributionAndFunction"
+      Effect = "Allow"
+      Action = ["cloudfront:CreateDistribution", "cloudfront:CreateFunction"]
+      # "*": AWS lists no resource for these actions, so a resource limit would deny
+      # them. The required tags limit what can be created.
+      Resource  = "*"
       Condition = local.dev_request_tags
     },
     {
@@ -515,8 +514,8 @@ locals {
       Sid    = "ManageEdgeFunction"
       Effect = "Allow"
       Action = [
-        "cloudfront:CreateFunction", "cloudfront:DeleteFunction", "cloudfront:PublishFunction",
-        "cloudfront:UpdateFunction",
+        "cloudfront:DeleteFunction", "cloudfront:PublishFunction", "cloudfront:TagResource",
+        "cloudfront:UntagResource", "cloudfront:UpdateFunction",
       ]
       Resource = local.cf_function_arns
     },
