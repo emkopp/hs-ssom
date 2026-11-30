@@ -10,8 +10,8 @@ implementation", or another stated reason).
 
 | Task | Status | What remains |
 |------|--------|--------------|
-| T025, T026, T030 | Awaiting plan | Bootstrap code passes validate, offline tests, tflint, and Trivy. **Never planned against AWS** |
-| T027, T028, T029 | Awaiting plan | Web, monitoring, and environment code passes validate, tflint, and Trivy. **Never planned against AWS** |
+| T041 | **Not done** | `main` is not protected. The owner reported enabling the rule set, but on 2026-11-30 the API still showed it disabled, with no rules in effect on `main` |
+| T042 | Awaiting a clean `dev` preview | Confirmed by the owner except the preview on the records pull request |
 
 ## Foundation code checks (T013–T021, 2026-11-28, Node 24.22.3)
 
@@ -79,6 +79,76 @@ implementation", or another stated reason).
   Only a release can.
 - The audit was a one-off script, not part of `npm run infra:check`. User Story 1 adds
   more resource types, so expect to repeat it.
+
+## First deployment checks (T025–T030, T043, 2026-11-30)
+
+The agent used read-only commands. Plans ran without a state lock.
+
+- **Bootstrap change**: pull request #2 previewed 0 to add, 3 to change, 0 to destroy for
+  `infra/bootstrap` and 3 to add for `dev`. It was merged on 2026-11-30 (UTC). The first
+  release run for it was cancelled during checks. The permission policies were then
+  confirmed updated in AWS, and the rerun, approved by the owner, added 3 resources with 0
+  changes and 0 destroyed. So CloudFront accepted the tag-conditioned create grants.
+
+| Plan | Result |
+|------|--------|
+| `infra/bootstrap` | No changes |
+| `dev`, from an exact copy of the committed files (LF line endings) | No changes |
+| `dev`, from the Windows working copy, before the fix below | 1 change to the CloudFront function. **Line endings only**: the deployed code equals the local file with LF endings, and the Windows checkout had CRLF |
+| `dev`, from the Windows working copy, after the fix | No changes |
+| `prod` | Succeeded: 12 to add. **Never applied** |
+
+- **Line endings, fixed**: `.gitattributes` now checks out `infra/` with LF endings on
+  every computer, so a Windows plan or rebuild uses the same bytes as CI. A new test failed
+  before the fix and passes after it (193 of 193 tests passed). An existing checkout picks
+  up the rule only when its `infra/` files are checked out again.
+- `npm run infra:check` runs the format, validate, bootstrap test, tflint, and Trivy
+  checks. The "Cost impact" section of the plan still covers these resources.
+- **T030**: the roles exist and match the code. Whether they hold every permission later
+  stories need is **not proven**; only their releases can show it.
+- **T043, passed**: the home page and a deep link returned 200 over HTTPS; HTTP returned
+  301 to HTTPS. The home page had HSTS, `nosniff`, `Referrer-Policy: no-referrer`, and a
+  Content Security Policy limited to the site itself with `frame-ancestors 'none'`. The
+  Cognito addresses are not in it yet. The web bucket has all four public access blocks, its
+  policy status is not public, and an anonymous direct read of the home page returned 403.
+  The bucket holds the home page and one script, and no `config.json`, as expected before
+  sign-in exists. The deep link was checked on 2026-11-29 (US time) after the release.
+- **Alarm email**: AWS reports 1 confirmed and 0 pending subscriptions.
+- **Budget**: USD 1 monthly, credits and refunds excluded, with actual and forecast alerts
+  at 100 percent. The bootstrap code makes every other resource depend on it. The owner
+  confirmed the creation order and the recipient (below).
+- **Leftover local state files**: deleted. The ignored backend override remains.
+- **Release log**: the successful rerun had debug logging on. A search found no account ID
+  or state bucket identifier. The only matches for the owner's address pattern were commit
+  author lines, which repeat what is already in public commit history. New commits from the
+  owner's computer are now set to use a GitHub no-reply address.
+
+### GitHub settings (read through the API)
+
+| Setting | Result |
+|---------|--------|
+| Repository visibility | Public |
+| `dev` environment | `main` only, one required reviewer, self-review allowed, administrator bypass off |
+| Release approval | Both release runs that reached `dev` show the owner's approval |
+| Secrets | Five repository secrets and one `dev` environment secret, with the expected names. Values cannot be read |
+| Workflows | Read-only by default; cannot approve pull requests; all external contributors need approval |
+| Branch protection | **Not in effect.** A rule set for `main` requires a pull request (0 approvals) and `gate`, blocks deletion and force pushes, and has no bypass, but it is **disabled** |
+| Secret scanning and push protection | Disabled (not required by the plan) |
+
+- **V3**: the trust rules match exact subjects, and AWS sign-in succeeded for a pull request
+  job, a `main` job, and a `dev` environment job. The subject strings themselves were not
+  read from a token.
+
+### Owner confirmations (2026-11-30)
+
+- **T039**: the owner created the public repository and pushed the first commit.
+- **T040**: the owner protected the `dev` environment before the first-time AWS setup; the
+  setup created the budget first; AWS allowed all the setup resources; and the budget alert
+  recipient is correct.
+- **T042**: the owner opened and merged the pull requests, approved the release, and
+  confirmed the alert email.
+- The owner also reported enabling the `main` rule set. A check right afterward showed it
+  still disabled, so this is not recorded as done.
 
 ## Scripts and pipeline (T033–T037, 2026-11-29)
 
@@ -238,12 +308,14 @@ Notes:
 - Scripts such as `npm run build` and `npm run infra:check` point to files that later tasks
   create, so they fail until then.
 
-## Repository setup (T039, in progress)
+## Repository setup (T039)
+
+Completed; see "Owner confirmations". Earlier state:
 
 - 2026-11-29: the owner reported making the GitHub repository public. The visibility was not
   checked independently.
 - On that date only `main`, at the first commit (README only), was on GitHub. The project
-  code on `001-walking-skeleton` had not been pushed. T039 is not marked done.
+  code on `001-walking-skeleton` had not been pushed.
 - No workflow files existed yet, so no CI ran. Branch protection and release approval are
   set up in T041.
 
@@ -343,10 +415,10 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 
 | # | Check | Result | Date |
 |---|-------|--------|------|
-| V1 | AWS project policies allow the budget, OIDC provider, and CI roles | Not checked | |
-| V2 | OpenTofu works with `aws login` credentials | **AWS provider: passed** (owner-confirmed, T024). S3 state backend: documented only, to be proven at T040 | 2026-11-29 |
-| V3 | GitHub token subject formats | Documentation checked (T023). **Observed subjects pending (T042)** | 2026-11-29 |
-| V4 | Branch protection and environment rules work | Not checked | |
+| V1 | AWS project policies allow the budget, OIDC provider, and CI roles | **Passed**: all exist and the bootstrap plan shows no changes | 2026-11-30 |
+| V2 | OpenTofu works with `aws login` credentials | **Passed**: AWS provider (owner-confirmed, T024) and S3 state backend (plans read the stored state) | 2026-11-30 |
+| V3 | GitHub token subject formats | All three kinds of job signed in under exact trust rules. **Owner confirmation pending (T042)** | 2026-11-30 |
+| V4 | Branch protection and environment rules work | **Partly**: environment rules and approval confirmed. **Branch protection is disabled** | 2026-11-30 |
 | V5 | Probe can reach the sign-in pages | Not checked | |
 | V6 | Cognito metrics appear for managed login | Not checked | |
 | V7 | Sign-up refusal message is acceptable | Not checked | |
@@ -368,7 +440,7 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 | SC-006 | Not checked | |
 | SC-007 | Not checked | |
 | SC-008 | Not checked | |
-| SC-009 | Not checked | |
+| SC-009 | **Passed**: other resources depend on the budget (code), thresholds checked, and the owner confirmed the creation order and recipient | 2026-11-30 |
 | SC-010 | Not checked | |
 
 ## Memory and timeout measurements

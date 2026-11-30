@@ -35,7 +35,7 @@ of the CI permissions found gaps in the planned rules.
 - Some grants are wider than this project because AWS identifiers are random or the action
   takes no resource: every HTTP API in the Region, any SNS subscription (unsubscribe),
   CloudFront access controls and header policies, log delivery and log resource policies.
-- Added 2026-11-29 after the first release (needs the owner's agreement): AWS lists no
+- Added after the first release (approved by the owner on 2026-11-29): AWS lists no
   resource for creating a CloudFront distribution or function, so those two grants use
   `"*"`, limited only by the required `project` and `environment=dev` tags. The new
   function's name is no longer restricted at creation. Changing, publishing, tagging, and
