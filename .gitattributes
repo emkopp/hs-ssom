@@ -1,0 +1,4 @@
+# Check out infrastructure files with LF line endings on every computer, including Windows.
+# OpenTofu uploads some of them byte for byte, so Windows line endings would differ from
+# the release made on Linux and show as a change in every plan.
+infra/** text eol=lf

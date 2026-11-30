@@ -151,6 +151,13 @@ describe('page-path rewrite (CloudFront Function)', () => {
   it.each(['/api', '/api/notes', '/api/notes/123'])('never rewrites the API path %s', (uri) => {
     expect(rewrite(uri)).toBe(uri);
   });
+
+  // OpenTofu uploads this file byte for byte. Windows line endings in a checkout would
+  // differ from the release made on Linux, and show as a change in every plan.
+  it('has the same line endings on every computer', () => {
+    const source = readFileSync(join(repoRoot, 'infra/modules/web/path-rewrite.js'), 'utf8');
+    expect(source.includes('\r')).toBe(false);
+  });
 });
 
 describe('web publishing', () => {
