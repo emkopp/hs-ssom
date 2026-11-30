@@ -54,6 +54,32 @@ implementation", or another stated reason).
 - T035: do not rely on GitHub to withhold tokens from fork pull requests. Skip the AWS
   steps for forks in the workflow, and confirm the behavior from documentation then.
 
+## First release and CI permission fix (2026-11-29, V1)
+
+- Pull request #1's checks and previews passed on the second run, after the secrets were
+  added. Searches of that preview log, the release plan log, and the release apply log
+  found no account ID, alert email, or state bucket name. The pull request was merged
+  while `main` was unprotected.
+- **The first release failed.** 9 of 12 `dev` resources were created and are recorded in
+  state. The CloudFront function, distribution, and web bucket policy were not. AWS denied
+  `cloudfront:TagResource` on the function, which the provider needs to apply tags.
+- **Audit**: every Allow in the live CI policies and boundary was compared with AWS's
+  [service authorization reference](https://servicereference.us-east-1.amazonaws.com/v1/service-list.json)
+  (256 action grants). Faults: `cloudfront:CreateFunction` and
+  `cloudfront:CreateDistribution` take no resource but were limited to one (the second
+  would likely have failed next), and two schedule tag grants apply only to schedule
+  groups. Two flags on the boundary's log rule were false positives of the audit script,
+  confirmed with the IAM policy simulator.
+- **Fix**: the create actions use `"*"` with required dev tags; function tagging is allowed
+  on `hs-ssom-dev-*`; the schedule tag grants are removed. Two new tests failed before the
+  fix. A read-only bootstrap plan showed 0 to add, 3 to change, 0 to destroy.
+- The simulator allowed the new rules with dev tags and refused prod tags and another
+  function's name. **It does not prove that CloudFront supplies those tags to the check**,
+  and neither the audit nor the tests can find a permission that is missing altogether.
+  Only a release can.
+- The audit was a one-off script, not part of `npm run infra:check`. User Story 1 adds
+  more resource types, so expect to repeat it.
+
 ## Scripts and pipeline (T033–T037, 2026-11-29)
 
 | Check | Result |

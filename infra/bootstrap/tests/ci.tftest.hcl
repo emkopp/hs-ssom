@@ -237,6 +237,52 @@ run "deploy_creates_roles_only_inside_the_boundary" {
   }
 }
 
+# Found by the first release: AWS's service authorization reference lists no resource for
+# these create actions, so a resource limit would deny them. The required tags limit them.
+run "deploy_can_create_tagged_cloudfront_resources" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for action in ["cloudfront:CreateDistribution", "cloudfront:CreateFunction"] : anytrue([
+        for s in local.deploy_edge_statements :
+        s.Effect == "Allow" && try(s.Resource == "*", false) &&
+        try(s.Condition.StringEquals["aws:RequestTag/project"], "") == "hs-ssom" &&
+        try(s.Condition.StringEquals["aws:RequestTag/environment"], "") == "dev"
+        if contains(flatten([s.Action]), action)
+      ])
+    ])
+    error_message = "Creating a distribution or function must use \"*\" and require dev's tags."
+  }
+
+  # The provider tags the function as it creates it, which needs its own permission.
+  assert {
+    condition = anytrue([
+      for s in local.deploy_edge_statements :
+      s.Effect == "Allow" && try(s.Resource == local.cf_function_arns, false)
+      if contains(flatten([s.Action]), "cloudfront:TagResource")
+    ])
+    error_message = "The deploy role must be able to tag dev's edge function."
+  }
+}
+
+# Schedules cannot be tagged; only schedule groups can.
+run "no_tag_grants_on_schedules" {
+  command = plan
+
+  assert {
+    condition = !anytrue(flatten([
+      for statements in values(local.ci_policies) : [
+        for s in statements : [
+          for a in flatten([s.Action]) :
+          contains(["scheduler:TagResource", "scheduler:ListTagsForResource"], a)
+        ]
+      ]
+    ]))
+    error_message = "These actions do not apply to schedules."
+  }
+}
+
 run "wildcard_subjects_are_refused" {
   command = plan
 
