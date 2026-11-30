@@ -11,7 +11,7 @@ implementation", or another stated reason).
 | Task | Status | What remains |
 |------|--------|--------------|
 | T050 | Awaiting plan | Tables and test-user entries are written. The module is wired in, and first planned, at T066. The bootstrap permission change (ADR 0014) must be merged and applied before that release |
-| T048 | Awaiting implementation | Needs T057 (`apps/api/src/triggers/pre-signup/handler.ts`) |
+| T058 | Awaiting implementation | The email command tests pass. The web sign-in tests need T060 (`apps/web/src/auth/auth.ts` and the new routes) |
 | T049 | Awaiting implementation | Needs T061 (`apps/web/src/features/notes/notes-page.tsx`) |
 
 ## User Story 1 shared rules and tests (T044–T049, 2026-11-30)
@@ -35,6 +35,29 @@ implementation", or another stated reason).
   [ADR 0013](../../docs/adr/0013-notes-rules-from-tests.md) (accepted by the owner).
 - AWS guidance came from the installed `aws-auth` skill. The AWS documentation tools were
   unavailable.
+
+## Approved emails and sign-up check (T056–T059, 2026-11-30)
+
+| Check | Result |
+|-------|--------|
+| Approved-email tests (T056) before the code | All 16 failed on the missing module |
+| Email command and web sign-in tests (T058) before the code | 45 of 46 command tests and 17 of 19 web tests failed. The 3 others describe behavior that already held |
+| Web sign-in tests against a throwaway implementation, in a copy of the web app | 19 of 19 passed, so T060 has a target that can be met. The copy was deleted |
+| All four test groups after | 447 passed, 41 failed: 17 need T060 and 24 need T061. No other cause |
+| `npm run check` and `npm run build` | Passed. `pre-signup.zip` is now built (about 163 KB) |
+| Built sign-up bundle run like Lambda, against DynamoDB Local | A listed address in other letter case was allowed; after removal it was refused and counted. No address in the log lines |
+| `npm run emails -- list dev` without a terminal | Refused before opening any table |
+| AWS SDK with the `aws login` profile (read-only `DescribeTable`) | Sign-in and Region worked; the table does not exist yet |
+
+- **Not run**: `npm run emails` against AWS. It is the owner's command, and the table does
+  not exist yet.
+- **Not proven**: the pre sign-up function with real Cognito, including how its refusal
+  message looks (V7). The function has not run on Lambda; T062 must set
+  `APPROVED_EMAILS_TABLE_NAME` and `ENVIRONMENT`.
+- The email command also requires `AWS_PROFILE`, so it never uses a default AWS sign-in by
+  accident.
+- `@aws-sdk/lib-dynamodb`, already used by the API, is now also listed at the root for the
+  command. No new package was installed.
 
 ## Sign-in checks, notes API, and local server (T052–T055, 2026-11-30)
 

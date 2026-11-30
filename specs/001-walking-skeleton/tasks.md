@@ -134,7 +134,7 @@ second user cannot see it.
 - [X] T045 [P] [US1] Write failing unit tests for text rules (data-model.md `Note.text`, including emoji) and cursor handling in `apps/api/tests/unit/notes-validation.test.ts`, and for the add and list failure metrics in `apps/api/tests/unit/notes-metrics.test.ts`
 - [X] T046 [P] [US1] Write failing contract tests for GET and POST responses and errors (including 400, 409, 413, 415, 503) and agreement with the OpenAPI file in `apps/api/tests/contract/notes.test.ts`
 - [X] T047 [P] [US1] Write failing DynamoDB Local tests for order, paging, two-user isolation, repeat and conflicting create, and collision handling in `apps/api/tests/integration/notes.test.ts`
-- [ ] T048 [P] [US1] Write failing tests for pre sign-up approval, refusal, email normalizing, refusal metric, unexpected errors, and no email in logs in `apps/api/tests/unit/pre-signup.test.ts`
+- [X] T048 [P] [US1] Write failing tests for pre sign-up approval, refusal, email normalizing, refusal metric, unexpected errors, and no email in logs in `apps/api/tests/unit/pre-signup.test.ts`
 - [ ] T049 [P] [US1] Write failing web tests for loading, empty, list error, kept text, retry key, load more, text-only rendering, and 401 handling in `apps/web/tests/notes.test.tsx`
 
 ### Infrastructure
@@ -148,10 +148,10 @@ second user cannot see it.
 - [X] T053 [US1] Implement GET and POST, validation, body limit, caller identity from verified claims only (data-model.md `User.sub`), `token_use` check, timing logs, and failure metrics for add and list in `apps/api/src/routes/notes/app.ts`
 - [X] T054 [US1] Add the Lambda entry that reads only gateway-verified claims in `apps/api/src/routes/notes/lambda.ts`
 - [X] T055 [US1] Add the local Node server with JWKS token verification (dev pool, or a throwaway test key in tests) in `apps/api/src/local/server.ts` and `apps/api/src/local/auth.ts`, and wire `npm run dev` in `package.json`
-- [ ] T056 [US1] Write failing DynamoDB Local tests for checking, adding, removing, and listing approved emails, including letter case and surrounding spaces, in `apps/api/tests/integration/approved-emails.test.ts`
-- [ ] T057 [US1] Implement shared approved-email data access (check, add, remove, list) in `apps/api/src/data/approved-emails.ts`, and the pre sign-up check using data-model.md `approved-emails.email` and `User.email` in `apps/api/src/triggers/pre-signup/handler.ts`
+- [X] T056 [US1] Write failing DynamoDB Local tests for checking, adding, removing, and listing approved emails, including letter case and surrounding spaces, in `apps/api/tests/integration/approved-emails.test.ts`
+- [X] T057 [US1] Implement shared approved-email data access (check, add, remove, list) in `apps/api/src/data/approved-emails.ts`, and the pre sign-up check using data-model.md `approved-emails.email` and `User.email` in `apps/api/src/triggers/pre-signup/handler.ts`
 - [ ] T058 [US1] Write failing tests for email command input and environment checks in `scripts/tests/emails.test.ts`, and for web sign-in, refresh, protected pages, and clearing cached notes at sign-out in `apps/web/tests/auth.test.tsx`
-- [ ] T059 [US1] Create the owner command to add, remove, and list approved emails, writing data-model.md `approved-emails.email` and `approved-emails.addedAt`, without logging to files, using `apps/api/src/data/approved-emails.ts`, in `scripts/emails.ts`
+- [X] T059 [US1] Create the owner command to add, remove, and list approved emails, writing data-model.md `approved-emails.email` and `approved-emails.addedAt`, without logging to files, using `apps/api/src/data/approved-emails.ts`, in `scripts/emails.ts`
 
 ### Web
 

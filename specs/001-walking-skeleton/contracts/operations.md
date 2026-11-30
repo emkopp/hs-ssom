@@ -21,6 +21,9 @@ not run anything marked "Owner only" (II.6).
 | `npm run infra:rebuild -- dev` | **Owner only** | Refuses unless the tree is clean and the commit is on `origin/main`; applies, then publishes the web app |
 | `npm run emails -- add\|remove\|list dev [address]` | **Owner only** | Manage approved addresses |
 
+`npm run emails` needs `AWS_PROFILE`. It refuses to run in CI or without an interactive
+terminal, so redirecting its output to a file also fails.
+
 The alert email is passed at run time (`TF_VAR_alert_email` locally, a masked CI value in
 GitHub). It is never written to a file in the repository.
 
