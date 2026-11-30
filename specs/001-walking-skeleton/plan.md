@@ -233,7 +233,7 @@ All roles are new, per function, and limited to named resources.
 | `pre-signup` | `GetItem` on approved emails; own logs; traces |
 | `probe` | Own logs; traces. No data access |
 | Scheduler | Invoke the probe only |
-| `ci-pr-plan` | Read what dev and bootstrap plans need, including dev and bootstrap state. No writes, table items, log contents, or secret decryption |
+| `ci-pr-plan` | Read what dev and bootstrap plans need, including dev and bootstrap state. No writes, table items, log contents, or secret decryption, except of the two test-user parameters ([ADR 0014](../../docs/adr/0014-plan-roles-decrypt-test-user-entries.md)) |
 | `ci-main-plan` | Same, plus write saved plans and bundles and take the state lock |
 | `ci-deploy` | Create and change this project's dev resources, its state, and web files; read saved plans and the two test-user parameters (for post-release tests). No table items |
 

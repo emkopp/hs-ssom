@@ -15,6 +15,8 @@ of the CI permissions found gaps in the planned rules.
   escaping its own denial.
 - **Stored data is denied explicitly** to every CI role, and plan roles are also denied
   `kms:Decrypt`, because reading an encrypted parameter would otherwise reveal its value.
+  [ADR 0014](0014-plan-roles-decrypt-test-user-entries.md) later excepted the two
+  test-user entries.
 - **The permissions boundary covers dev only** (`hs-ssom-dev-boundary`), so a dev role can
   never reach another environment's resources. Prod would need its own.
 - **Policies are written as plain data** in `infra/bootstrap/ci.tf` and checked offline by

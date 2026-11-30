@@ -152,6 +152,43 @@ run "plan_roles_cannot_change_resources_or_decrypt" {
     error_message = "Plan roles must be denied decryption."
   }
 
+  # The one exception (ADR 0014): the AWS provider decrypts every parameter it reads, so a
+  # plan must be able to decrypt the two test-user entries. The whole rule is compared,
+  # because a second condition would be combined with "and", which would deny less.
+  assert {
+    condition = jsonencode(local.no_decrypt_statements) == jsonencode([
+      {
+        Sid      = "NoDecryption"
+        Effect   = "Deny"
+        Action   = ["kms:Decrypt"]
+        Resource = "*"
+        Condition = {
+          StringNotEquals = {
+            "kms:EncryptionContext:PARAMETER_ARN" = [
+              "arn:aws:ssm:us-east-2:000000000000:parameter/hs-ssom/dev/test-users/1",
+              "arn:aws:ssm:us-east-2:000000000000:parameter/hs-ssom/dev/test-users/2",
+            ]
+          }
+        }
+      },
+    ])
+    error_message = "Plan roles may decrypt only the two test-user entries."
+  }
+
+  # The exception comes from the deny rule only: no plan role is given a decrypt Allow.
+  assert {
+    condition = !anytrue(flatten([
+      for role in ["ci-pr-plan", "ci-main-plan"] : [
+        for policy in local.ci_roles[role].policies : [
+          for s in local.ci_policies[policy] : [
+            for a in flatten([s.Action]) : startswith(a, "kms:")
+          ] if s.Effect == "Allow"
+        ]
+      ]
+    ]))
+    error_message = "Plan roles must not be allowed any KMS action."
+  }
+
   assert {
     condition = alltrue([
       for role in values(local.ci_roles) : contains(role.policies, "ci-no-user-data")
