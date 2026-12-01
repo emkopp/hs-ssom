@@ -139,7 +139,7 @@ second user cannot see it.
 
 ### Infrastructure
 
-- [ ] T050 [US1] Create both tables and the two test-user SecureString entries in `infra/modules/data/`: keys data-model.md `notes.userId`, `notes.sk`, `approved-emails.email`; TTL on `Idempotency.expiresAt`; dev and prod protection per "Data lifetime"
+- [X] T050 [US1] Create both tables and the two test-user SecureString entries in `infra/modules/data/`: keys data-model.md `notes.userId`, `notes.sk`, `approved-emails.email`; TTL on `Idempotency.expiresAt`; dev and prod protection per "Data lifetime"
 - [X] T051 [US1] Implement notes create and list storage with data-model.md `notes.userId`, `notes.sk`, `Note.noteId`, `Note.text`, `Note.createdAt`, `Idempotency.noteId`, `Idempotency.createdAt`, `Idempotency.textHash`, and `Idempotency.expiresAt` in `apps/api/src/data/notes.ts`
 
 ### API and sign-up
@@ -160,11 +160,11 @@ second user cannot see it.
 
 ### Wiring and observability
 
-- [ ] T062 [US1] Create the auth module (Essentials pool, case-insensitive verified email per data-model.md `User.email`, password rule per `User.Password`, domain, managed login branding, public client without email-change scope, existence-error protection, recovery by email, callbacks with localhost in dev only, trigger, role, invoke permission, log group, tracing) in `infra/modules/auth/`. Verify the trigger time limit
-- [ ] T063 [US1] Create the API module (HTTP API, JWT authorizer with `openid`, GET and POST routes, throttles, access log, `notes` function with reserved concurrency, least-privilege role, 14-day logs, tracing) per plan.md in `infra/modules/api/`
-- [ ] T064 [US1] Create the probe job with an `auth-pages` check for the sign-in and forgot-password pages (requests run together, each limited to 5 seconds; every run reports `ProbeFailure` 1 or 0 for the check), with tests that include slow requests, in `apps/api/src/jobs/probe/handler.ts` and `apps/api/tests/unit/probe.test.ts`
-- [ ] T065 [US1] Add the probe function, 5-minute schedule, roles, and alarms `auth-pages`, `sign-in-failures`, `sign-up-errors`, `note-add-failures`, `note-list-failures`, and `api-5xx`, as defined in plan.md, in `infra/modules/monitoring/`
-- [ ] T066 [US1] Wire data, auth, API, and monitoring, the `/api/*` origin, Content Security Policy addresses, and runtime-config outputs in `infra/envs/dev/main.tf`, `infra/envs/dev/outputs.tf`, `infra/envs/prod/main.tf`, and `infra/envs/prod/outputs.tf`; add smoke checks in `.github/workflows/release.yml` that `/api/notes` rejects a request without a token and that `config.json` exists and is valid (required from this release on); then get a clean dev plan, check that it shows no secret values (first part of V8), and close any "awaiting plan" tasks
+- [X] T062 [US1] Create the auth module (Essentials pool, case-insensitive verified email per data-model.md `User.email`, password rule per `User.Password`, domain, managed login branding, public client without email-change scope, existence-error protection, recovery by email, callbacks with localhost in dev only, trigger, role, invoke permission, log group, tracing) in `infra/modules/auth/`. Verify the trigger time limit
+- [X] T063 [US1] Create the API module (HTTP API, JWT authorizer with `openid`, GET and POST routes, throttles, access log, `notes` function with reserved concurrency, least-privilege role, 14-day logs, tracing) per plan.md in `infra/modules/api/`
+- [X] T064 [US1] Create the probe job with an `auth-pages` check for the sign-in and forgot-password pages (requests run together, each limited to 5 seconds; every run reports `ProbeFailure` 1 or 0 for the check), with tests that include slow requests, in `apps/api/src/jobs/probe/handler.ts` and `apps/api/tests/unit/probe.test.ts`
+- [X] T065 [US1] Add the probe function, 5-minute schedule, roles, and alarms `auth-pages`, `sign-in-failures`, `sign-up-errors`, `note-add-failures`, `note-list-failures`, and `api-5xx`, as defined in plan.md, in `infra/modules/monitoring/`
+- [X] T066 [US1] Wire data, auth, API, and monitoring, the `/api/*` origin, Content Security Policy addresses, and runtime-config outputs in `infra/envs/dev/main.tf`, `infra/envs/dev/outputs.tf`, `infra/envs/prod/main.tf`, and `infra/envs/prod/outputs.tf`; add smoke checks in `.github/workflows/release.yml` that `/api/notes` rejects a request without a token and that `config.json` exists and is valid (required from this release on); then get a clean dev plan, check that it shows no secret values (first part of V8), and close any "awaiting plan" tasks
 
 ### End to end, release, and checks
 

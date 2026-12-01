@@ -1,4 +1,4 @@
-# Alarm notifications (ADR 0001). Alarms and the page checker are added by later tasks.
+# Alarm notifications (ADR 0001). The alarms are in alarms.tf, the page checker in probe.tf.
 #
 # "SNS" is AWS's notification service: alarms publish to a topic, and the topic emails
 # its subscribers.

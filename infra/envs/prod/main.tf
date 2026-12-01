@@ -1,8 +1,29 @@
 # The prod environment, using the same modules as dev (IX.6). CI validates it, but this
-# feature does not plan or apply it.
+# feature does not plan or apply it. Its permissions boundary does not exist yet
+# (ADR 0011).
+
+data "aws_caller_identity" "current" {}
 
 locals {
-  name_prefix = "hs-ssom-prod"
+  environment = "prod"
+  name_prefix = "hs-ssom-${local.environment}"
+
+  # Made by infra/bootstrap. CI can create a role only when it carries this limit. The
+  # name is built here, so no account number is written in the repository.
+  permissions_boundary_arn = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:policy/${local.name_prefix}-boundary"
+
+  # The bundles made by "npm run build". The path is relative, so that a saved plan also
+  # works where the release applies it.
+  lambda_dir = "${path.module}/../../../dist/lambda"
+}
+
+module "data" {
+  source = "../../modules/data"
+
+  name_prefix    = local.name_prefix
+  parameter_path = "/hs-ssom/${local.environment}"
+  # Prod keeps its tables from being deleted.
+  deletion_protection = true
 }
 
 module "web" {
@@ -11,11 +32,51 @@ module "web" {
   name_prefix = local.name_prefix
   # Prod keeps its bucket from being deleted while it holds files.
   force_destroy = false
+  api_origin    = { domain_name = module.api.domain_name }
+  auth_origins  = [module.auth.auth_origin]
+}
+
+# "auth" needs the web address, and "web" needs the sign-in address. This is not a
+# circle: OpenTofu orders the individual resources, not whole modules.
+module "auth" {
+  source = "../../modules/auth"
+
+  name_prefix                = local.name_prefix
+  environment                = local.environment
+  site_url                   = module.web.site_url
+  allow_localhost            = false
+  deletion_protection        = true
+  approved_emails_table_name = module.data.approved_emails_table_name
+  approved_emails_table_arn  = module.data.approved_emails_table_arn
+  pre_signup_zip_path        = "${local.lambda_dir}/pre-signup.zip"
+  permissions_boundary_arn   = local.permissions_boundary_arn
+}
+
+module "api" {
+  source = "../../modules/api"
+
+  name_prefix              = local.name_prefix
+  environment              = local.environment
+  token_issuer             = module.auth.issuer
+  client_id                = module.auth.client_id
+  notes_table_name         = module.data.notes_table_name
+  notes_table_arn          = module.data.notes_table_arn
+  notes_zip_path           = "${local.lambda_dir}/notes.zip"
+  permissions_boundary_arn = local.permissions_boundary_arn
 }
 
 module "monitoring" {
   source = "../../modules/monitoring"
 
-  name_prefix = local.name_prefix
-  alert_email = var.alert_email
+  name_prefix              = local.name_prefix
+  alert_email              = var.alert_email
+  environment              = local.environment
+  probe_zip_path           = "${local.lambda_dir}/probe.zip"
+  permissions_boundary_arn = local.permissions_boundary_arn
+  site_url                 = module.web.site_url
+  auth_origin              = module.auth.auth_origin
+  user_pool_id             = module.auth.user_pool_id
+  client_id                = module.auth.client_id
+  pre_signup_function_name = module.auth.pre_signup_function_name
+  api_id                   = module.api.api_id
 }

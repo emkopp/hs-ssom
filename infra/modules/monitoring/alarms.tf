@@ -1,0 +1,163 @@
+# Alarms that email the owner (specs/001-walking-skeleton/plan.md "Observability").
+#
+# CloudWatch's free allowance is 10 "alarm metrics" in the whole account: an alarm that
+# calculates with two metrics counts as two. These use 8; the landing page and delete
+# alarms add the last 2 in later work.
+#
+# A "period" is the time one data point covers. Unless noted, no data means no problem:
+# these metrics exist only when something happens.
+
+locals {
+  alarm_actions = [aws_sns_topic.alerts.arn]
+
+  # The alarms that watch one of this project's own metrics for any failure.
+  failure_alarms = {
+    note-add-failures = {
+      description = "Adding a note failed with a server error."
+      dimensions  = { Environment = var.environment, Operation = "add" }
+    }
+    note-list-failures = {
+      description = "Listing notes failed with a server error."
+      dimensions  = { Environment = var.environment, Operation = "list" }
+    }
+  }
+}
+
+resource "aws_cloudwatch_metric_alarm" "note_failures" {
+  for_each = local.failure_alarms
+
+  alarm_name        = "${var.name_prefix}-${each.key}"
+  alarm_description = each.value.description
+
+  namespace   = "HsSsom"
+  metric_name = "NoteOperationFailure"
+  dimensions  = each.value.dimensions
+  statistic   = "Sum"
+
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+}
+
+# The gateway counts every server error, including a function that crashed or ran out of
+# time and so reported nothing itself.
+resource "aws_cloudwatch_metric_alarm" "api_5xx" {
+  alarm_name        = "${var.name_prefix}-api-5xx"
+  alarm_description = "The notes API answered with a server error. The logs show which action."
+
+  namespace   = "AWS/ApiGateway"
+  metric_name = "5xx"
+  dimensions  = { ApiId = var.api_id }
+  statistic   = "Sum"
+
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+}
+
+# 2 failures in 3 runs, so that one slow response sends no email. A probe that stops
+# running reports nothing; the landing page alarm (User Story 4) will treat that as
+# failure.
+resource "aws_cloudwatch_metric_alarm" "auth_pages" {
+  alarm_name        = "${var.name_prefix}-auth-pages"
+  alarm_description = "The sign-in or forgot-password page did not load. This does not check reset emails or codes."
+
+  namespace   = "HsSsom"
+  metric_name = "ProbeFailure"
+  dimensions  = { Environment = var.environment, Check = "auth-pages" }
+  statistic   = "Maximum"
+
+  period              = 300
+  evaluation_periods  = 3
+  datapoints_to_alarm = 2
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+}
+
+# Cognito records each sign-in as 1 for success or 0 for failure. So "Sum" is the number
+# of successes and "SampleCount" the number of attempts.
+resource "aws_cloudwatch_metric_alarm" "sign_in_failures" {
+  alarm_name        = "${var.name_prefix}-sign-in-failures"
+  alarm_description = "At least 5 sign-ins failed, and more than half of all attempts, in 15 minutes. Repeated wrong passwords can also cause this."
+
+  evaluation_periods  = 1
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+
+  metric_query {
+    id          = "failing"
+    expression  = "IF((attempts - successes) >= 5 AND (attempts - successes) > attempts / 2, 1, 0)"
+    label       = "Sign-in is failing"
+    return_data = true
+  }
+
+  dynamic "metric_query" {
+    for_each = { attempts = "SampleCount", successes = "Sum" }
+
+    content {
+      id = metric_query.key
+
+      metric {
+        namespace   = "AWS/Cognito"
+        metric_name = "SignInSuccesses"
+        dimensions  = { UserPool = var.user_pool_id, UserPoolClient = var.client_id }
+        period      = 900
+        stat        = metric_query.value
+      }
+    }
+  }
+}
+
+# A refused address also fails the function, on purpose. Only the other errors count:
+# every error minus the refusals the function reported.
+resource "aws_cloudwatch_metric_alarm" "sign_up_errors" {
+  alarm_name        = "${var.name_prefix}-sign-up-errors"
+  alarm_description = "The approved-email check failed for a reason other than refusing an address."
+
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
+
+  metric_query {
+    id          = "unexpected"
+    expression  = "errors - FILL(refusals, 0)"
+    label       = "Unexpected sign-up check errors"
+    return_data = true
+  }
+
+  metric_query {
+    id = "errors"
+
+    metric {
+      namespace   = "AWS/Lambda"
+      metric_name = "Errors"
+      dimensions  = { FunctionName = var.pre_signup_function_name }
+      period      = 300
+      stat        = "Sum"
+    }
+  }
+
+  metric_query {
+    id = "refusals"
+
+    metric {
+      namespace   = "HsSsom"
+      metric_name = "SignUpDenied"
+      dimensions  = { Environment = var.environment }
+      period      = 300
+      stat        = "Sum"
+    }
+  }
+}

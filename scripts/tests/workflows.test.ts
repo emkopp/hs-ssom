@@ -238,4 +238,20 @@ describe('release.yml', () => {
     expect(run).toContain('id="root"');
     expect(run).toContain('301');
   });
+
+  it('checks that the API refuses a request without a token', () => {
+    const run = script(workflow().jobs.release!);
+    expect(run).toContain('"$url/api/notes"');
+    // Exactly 401: a 200, or S3's 403, would mean the request did not reach the API.
+    expect(run).toContain('[ "$status" = "401" ]');
+    expect(run).not.toMatch(/api\/notes[^\n]*(authorization|bearer)/i);
+  });
+
+  it('requires a valid config.json on the released site', () => {
+    const run = script(workflow().jobs.release!);
+    expect(run).toMatch(/curl -fsS [^\n]*"\$url\/config\.json" \| node scripts\/check-config\.ts/);
+    expect(run.indexOf('node scripts/publish-web.ts dev')).toBeLessThan(
+      run.indexOf('scripts/check-config.ts'),
+    );
+  });
 });

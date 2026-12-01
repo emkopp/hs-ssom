@@ -10,7 +10,7 @@ implementation", or another stated reason).
 
 | Task | Status | What remains |
 |------|--------|--------------|
-| T050 | Awaiting plan | Tables and test-user entries are written. The module is wired in, and first planned, at T066. The bootstrap permission change (ADR 0014) must be merged and applied before that release |
+| (none) | | |
 
 ## User Story 1 shared rules and tests (T044–T049, 2026-11-30)
 
@@ -32,6 +32,40 @@ implementation", or another stated reason).
 - Decisions made while writing the tests:
   [ADR 0013](../../docs/adr/0013-notes-rules-from-tests.md) (accepted by the owner).
 - AWS guidance came from the installed `aws-auth` skill. The AWS documentation tools were
+  unavailable.
+
+## Sign-in, API, and monitoring infrastructure (T062–T066, T050, 2026-11-30)
+
+| Check | Result |
+|-------|--------|
+| ADR 0014 permission change live (read-only) | Pull request #4 merged; the `ci-no-decrypt` policy has the two-entry exception |
+| Probe tests (T064) before the code | All 19 failed; all pass now |
+| New smoke test checks before the code | All 9 failed; all pass now |
+| All four test groups, `npm run check`, `npm run build` | 521 passed (486 without DynamoDB Local, 35 with it); checks and build passed. All three bundles are built |
+| `npm run infra:check` | Passed. Trivy exceptions added only for log groups without a customer-managed key (monthly charge) |
+| Read-only dev plan, no lock, with the owner's sign-in | **39 to add, 2 to change** (distribution and security headers), 0 to destroy or replace. Not applied; the saved plan was deleted |
+| Secret values in that plan (first part of V8) | Both test-user entries had no value, including the write-only one. The placeholder appears only in the copy of the source code |
+| Roles in that plan | All four have the dev permissions boundary |
+| New smoke test lines, run in bash against a fake site | Passed for a healthy site; failed for an API answering 403 and for a bad `config.json` |
+| Account Lambda concurrency (read-only) | 400, so reserving 20 for `notes` fits |
+
+- The plan does not show the finished policy texts, because they name resources that do
+  not exist yet. They were reviewed in the code.
+- **Not proven until release** (a plan cannot show these): that the CI roles may create
+  these resources, especially the Cognito actions limited by tag; that AWS accepts the
+  `sign-in-failures` and `sign-up-errors` calculations; that Cognito publishes
+  `SignInSuccesses` for managed login (V6); that managed login works with refresh as the
+  only API flow (ADR 0015); and that the alarms fire.
+- **Risk for V5**: AWS states that it does not support automated access to the managed
+  login pages. The probe requests the sign-in and forgot-password pages and fails on any
+  status but 200 or on Cognito's error page. Whether those pages show a broken setup this
+  way is unknown. If V5 fails, follow its fallback and ask first.
+- A stopped probe is silent until the `landing` alarm exists (User Story 4).
+- `sign-up-errors` compares two metrics in 5-minute periods. A refusal recorded just
+  across a period boundary could raise a false alarm.
+- AWS facts came from public developer guide pages (Lambda triggers: 5 seconds, may be
+  retried; Cognito and HTTP API metrics; app client flows; alarm billing), and compute
+  guidance from the installed `aws-serverless` skill. The AWS documentation tools were
   unavailable.
 
 ## Web sign-in and notes page (T060–T061, 2026-11-30)
@@ -561,7 +595,7 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 | V5 | Probe can reach the sign-in pages | Not checked | |
 | V6 | Cognito metrics appear for managed login | Not checked | |
 | V7 | Sign-up refusal message is acceptable | Not checked | |
-| V8 | Secret values stay out of state; plan roles decrypt only the two test-user entries (ADR 0014) | Design changed; **not yet proven in AWS** (T069). See "V8: encrypted test-user entries" | 2026-11-30 |
+| V8 | Secret values stay out of state; plan roles decrypt only the two test-user entries (ADR 0014) | First part passed: no value in the dev plan. State and role checks **not yet proven** (T069). See "V8: encrypted test-user entries" | 2026-11-30 |
 | V9 | Prices in us-east-2 | Not checked | |
 | V10 | Whether 128 MB meets the speed targets | Not checked | |
 | V11 | Current versions looked up and pinned | Looked up (above). npm packages pinned; provider and CI pins come with those files | 2026-11-28 |

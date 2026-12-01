@@ -181,3 +181,14 @@ jobs:
           read -r status location < <(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' "http://${url#https://}/")
           [ "$status" = "301" ]
           case "$location" in https://*) echo "HTTP redirects to HTTPS: ok" ;; *) exit 1 ;; esac
+          status=""
+          for attempt in $(seq 1 20); do
+            status=$(curl -sS -o /dev/null -w '%{http_code}' "$url/api/notes" || true)
+            if [ "$status" = "401" ]; then break; fi
+            echo "waiting for the API (answer $status, attempt $attempt)"
+            sleep 15
+          done
+          [ "$status" = "401" ]
+          echo "API refuses a request without a token: ok"
+          # Prints only whether the file is valid, not what it holds.
+          curl -fsS --retry 10 --retry-delay 15 --retry-all-errors "$url/config.json" | node scripts/check-config.ts
