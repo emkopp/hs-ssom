@@ -229,7 +229,7 @@ locals {
         "cognito-idp:DescribeManagedLoginBranding",
         "cognito-idp:DescribeManagedLoginBrandingByClient", "cognito-idp:DescribeUserPool",
         "cognito-idp:DescribeUserPoolClient", "cognito-idp:GetUserPoolMfaConfig",
-        "cognito-idp:ListTagsForResource",
+        "cognito-idp:ListTagsForResource", "cognito-idp:ListUserPoolClients",
       ]
       # Pool IDs are random. These read settings, not users.
       Resource = local.user_pool_arns
