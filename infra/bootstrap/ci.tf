@@ -229,7 +229,7 @@ locals {
         "cognito-idp:DescribeManagedLoginBranding",
         "cognito-idp:DescribeManagedLoginBrandingByClient", "cognito-idp:DescribeUserPool",
         "cognito-idp:DescribeUserPoolClient", "cognito-idp:GetUserPoolMfaConfig",
-        "cognito-idp:ListTagsForResource",
+        "cognito-idp:ListTagsForResource", "cognito-idp:ListUserPoolClients",
       ]
       # Pool IDs are random. These read settings, not users.
       Resource = local.user_pool_arns
@@ -554,6 +554,8 @@ locals {
       Effect = "Allow"
       Action = [
         "apigateway:DELETE", "apigateway:PATCH", "apigateway:POST", "apigateway:PUT",
+        # Tagging is checked as its own action, in addition to POST, when a stage is created.
+        "apigateway:TagResource", "apigateway:UntagResource",
       ]
       # API IDs are random, so this covers every HTTP API in the Region. Revisit before
       # prod shares this account.
