@@ -21,6 +21,9 @@ not run anything marked "Owner only" (II.6).
 | `npm run infra:rebuild -- dev` | **Owner only** | Refuses unless the tree is clean and the commit is on `origin/main`; applies, then publishes the web app |
 | `npm run emails -- add\|remove\|list dev [address]` | **Owner only** | Manage approved addresses |
 
+`npm run emails` needs `AWS_PROFILE`. It refuses to run in CI or without an interactive
+terminal, so redirecting its output to a file also fails.
+
 The alert email is passed at run time (`TF_VAR_alert_email` locally, a masked CI value in
 GitHub). It is never written to a file in the repository.
 
@@ -47,7 +50,8 @@ GitHub). It is never written to a file in the repository.
 - Releases run one at a time. A stale saved plan fails and needs a new run.
 - CI fails if a plan would delete or replace the user pool or a table, unless the owner
   starts the release with an explicit override.
-- End-to-end tests run after release, using test users the owner created. Load tests are
+- End-to-end tests run after release, using test users the owner created. They need
+  `E2E_BASE_URL`, and record no traces, videos, screenshots, or reports. Load tests are
   started manually before completion and after performance changes.
 
 ## First-time setup order (owner)
@@ -60,14 +64,16 @@ GitHub). It is never written to a file in the repository.
 5. Merge a pull request and approve the release. This creates dev through CI.
 6. Confirm the SNS email subscription, or alarms will not arrive.
 7. Add approved addresses, sign up two test users, and store their credentials in the
-   Parameter Store entries OpenTofu created.
+   Parameter Store entries OpenTofu created, as JSON with `email` and `password`
+   ([steps](../../../docs/setup.md#test-users)).
 
 Two failed runs are expected:
 
 - The first push in step 1 may start a release run, which fails because AWS setup does not
   exist yet. Approve no release before step 4 is complete.
 - The first release that includes the end-to-end tests fails those tests until the test
-  users from step 7 exist. Rerun the tests after creating them.
+  users from step 7 exist. Rerun the tests after creating them, with "Re-run all jobs": a
+  saved plan cannot be applied twice.
 
 ## Later bootstrap changes (owner)
 

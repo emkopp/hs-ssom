@@ -1,0 +1,82 @@
+// The main journey on a deployed site, with the two test users (spec.md User Story 1):
+// sign in, add a note, refresh, sign out and in, and check that neither user sees the
+// other's notes. It writes test notes only, through the site, as a person would. Until
+// notes can be deleted (User Story 3), each run leaves one note for each user.
+import { expect, test, type Page } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { emailField, signIn } from './sign-in.ts';
+import type { TestUser } from './test-users.ts';
+
+/** Set by global-setup.ts. */
+function testUsers(): [TestUser, TestUser] {
+  return JSON.parse(process.env.E2E_TEST_USERS ?? '') as [TestUser, TestUser];
+}
+
+/** Characters that must come back unchanged, and be shown as text rather than as HTML. */
+const noteText = (owner: string) => `e2e ${owner} ${randomUUID()} <b>not bold</b> 🎉`;
+
+// Not "getByText" on the whole page: the same text is in the box while it is being typed.
+const listed = (page: Page, text: string) => page.getByRole('listitem').filter({ hasText: text });
+
+async function addNote(page: Page, text: string) {
+  const box = page.getByRole('textbox', { name: 'New note' });
+  await box.fill(text);
+  await page.getByRole('button', { name: 'Add', exact: true }).click();
+  // Newest first, so a new note is at the top. The box is emptied only after the save.
+  await expect(page.getByRole('listitem').first()).toContainText(text);
+  await expect(box).toHaveValue('');
+}
+
+test('a user keeps notes across a refresh and a new sign-in, and sees only their own', async ({
+  browser,
+  page,
+}) => {
+  const [first, second] = testUsers();
+  const firstNote = noteText('first');
+  const secondNote = noteText('second');
+
+  await test.step('sign in and add a note', async () => {
+    await signIn(page, first);
+    await addNote(page, firstNote);
+  });
+
+  await test.step('the note stays after a refresh, with no new sign-in', async () => {
+    await page.reload();
+    await expect(listed(page, firstNote)).toBeVisible();
+  });
+
+  await test.step('after sign-out, notes need a new sign-in', async () => {
+    await page.getByRole('button', { name: 'Sign out' }).click();
+    await expect(page.getByRole('link', { name: 'Your notes' })).toBeVisible();
+    await page.goto('/notes');
+    await expect(emailField(page)).toBeVisible();
+    await expect(listed(page, firstNote)).toHaveCount(0);
+  });
+
+  await test.step('the note is still there after signing in again', async () => {
+    await signIn(page, first);
+    await expect(listed(page, firstNote)).toBeVisible();
+  });
+
+  // A separate "context" is like a second browser: nothing is shared with the first.
+  const otherContext = await browser.newContext();
+  try {
+    const otherPage = await otherContext.newPage();
+
+    await test.step('the second user does not see the first note', async () => {
+      await signIn(otherPage, second);
+      // Their own new note shows that their list loaded, so the absence means something.
+      // Newest first, so a leaked note from moments ago would be on this first page.
+      await addNote(otherPage, secondNote);
+      await expect(listed(otherPage, firstNote)).toHaveCount(0);
+    });
+
+    await test.step('the first user does not see the second note', async () => {
+      await page.reload();
+      await expect(listed(page, firstNote)).toBeVisible();
+      await expect(listed(page, secondNote)).toHaveCount(0);
+    });
+  } finally {
+    await otherContext.close();
+  }
+});

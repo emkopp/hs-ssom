@@ -1,0 +1,76 @@
+// LOCAL ONLY. The notes API on Node, for development (constitution IX.5). "npm run dev"
+// starts it. The build refuses to put anything in this folder into a Lambda bundle.
+//
+// Sign-in uses the dev environment's Cognito user pool (ADR 0008). Give the server its two
+// public settings as environment variables:
+//   AUTH_ISSUER     https://cognito-idp.<region>.amazonaws.com/<user pool ID>
+//   AUTH_CLIENT_ID  the web app's client ID
+// Without them the server runs, but refuses every request. Nothing turns the check off.
+import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+// Runs a Hono app on Node's own web server.
+import { serve } from '@hono/node-server';
+import { pathToFileURL } from 'node:url';
+import { createNotesStore } from '../data/notes.ts';
+import { createMetrics } from '../lib/metrics.ts';
+import { createNotesApp } from '../routes/notes/app.ts';
+import { createLocalAuthenticate } from './auth.ts';
+
+/** This computer only. vite.config.ts forwards /api to this address. */
+export const LISTEN_ADDRESS = { hostname: '127.0.0.1', port: 3000 };
+
+const DEFAULT_DATABASE = 'http://127.0.0.1:8000';
+const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+const COGNITO_ISSUER = /^https:\/\/cognito-idp\.[a-z0-9-]+\.amazonaws\.com\/[A-Za-z0-9-]+_\w+$/;
+
+function authenticationFrom(env: Record<string, string | undefined>) {
+  const { AUTH_ISSUER: issuer, AUTH_CLIENT_ID: clientId } = env;
+  if (!issuer && !clientId) return undefined;
+  if (!issuer || !clientId) throw new Error('Set both AUTH_ISSUER and AUTH_CLIENT_ID, or neither.');
+  // The signing keys are fetched from this address, so whoever controls it controls
+  // sign-in.
+  if (!COGNITO_ISSUER.test(issuer)) {
+    throw new Error('AUTH_ISSUER must be the address of a Cognito user pool.');
+  }
+  return createLocalAuthenticate({
+    issuer,
+    clientId,
+    jwksUri: `${issuer}/.well-known/jwks.json`,
+  });
+}
+
+export function createLocalApi(env: Record<string, string | undefined>) {
+  const endpoint = env.DYNAMODB_ENDPOINT ?? DEFAULT_DATABASE;
+  if (!LOCAL_HOSTS.has(new URL(endpoint).hostname)) {
+    throw new Error('DYNAMODB_ENDPOINT: only a local database is allowed.');
+  }
+  const authenticate = authenticationFrom(env);
+
+  const client = new DynamoDBClient({
+    endpoint,
+    region: 'us-east-2',
+    // Made-up values: the local database accepts anything, and AWS would refuse them.
+    credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
+  });
+  const app = createNotesApp({
+    // With no authentication step, the app refuses everyone.
+    ...(authenticate ? { authenticate } : {}),
+    store: createNotesStore({
+      client: DynamoDBDocumentClient.from(client),
+      tableName: 'hs-ssom-local-notes',
+    }),
+    metrics: createMetrics({ environment: 'local' }),
+  });
+  return { app, signInConfigured: authenticate !== undefined };
+}
+
+// Start only when run directly, not when imported by tests.
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const { app, signInConfigured } = createLocalApi(process.env);
+  serve({ fetch: app.fetch, ...LISTEN_ADDRESS }, () => {
+    console.log(`API: http://${LISTEN_ADDRESS.hostname}:${LISTEN_ADDRESS.port}`);
+    if (!signInConfigured) {
+      console.log('API: sign-in is not set up, so every request is refused (see server.ts).');
+    }
+  });
+}

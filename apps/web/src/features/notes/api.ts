@@ -1,0 +1,99 @@
+// Calls to the notes API (contracts/api.openapi.yaml). Locally and in AWS the API is at
+// /api on the site's own address. Every answer is checked against the shared schemas.
+import { errorBodySchema, noteListSchema, noteSchema, type Note } from '@hs-ssom/shared';
+import type { z } from 'zod';
+
+/** What the notes page needs from sign-in. */
+export interface NotesAuth {
+  /** The current access token, or null when signed out. */
+  accessToken(): string | null;
+  /** Tries once to get a new token. */
+  refresh(): Promise<boolean>;
+  /** Starts sign-in again. */
+  signIn(): void;
+}
+
+/** The API refused the sign-in, and one refresh did not help. */
+export class SignInRequiredError extends Error {
+  override name = 'SignInRequiredError';
+}
+
+export class ApiError extends Error {
+  override name = 'ApiError';
+  readonly status: number | undefined;
+  /** Identifies the request in the server's logs. */
+  readonly correlationId: string | undefined;
+
+  constructor(details: { status?: number; correlationId?: string | undefined } = {}) {
+    super('The request failed.');
+    this.status = details.status;
+    this.correlationId = details.correlationId;
+  }
+}
+
+interface RequestOptions {
+  method?: 'POST';
+  headers?: Record<string, string>;
+  body?: string;
+}
+
+async function send(auth: NotesAuth, path: string, options: RequestOptions): Promise<Response> {
+  const attempt = async () => {
+    const token = auth.accessToken();
+    if (token === null) throw new SignInRequiredError();
+    try {
+      return await fetch(path, {
+        ...options,
+        headers: { ...options.headers, authorization: `Bearer ${token}` },
+      });
+    } catch {
+      // No answer, for example when offline.
+      throw new ApiError();
+    }
+  };
+
+  const first = await attempt();
+  if (first.status !== 401) return first;
+  if (!(await auth.refresh())) throw new SignInRequiredError();
+  // The same request, including any idempotency key, with the new token.
+  const second = await attempt();
+  if (second.status === 401) throw new SignInRequiredError();
+  return second;
+}
+
+async function request<T>(
+  auth: NotesAuth,
+  path: string,
+  schema: z.ZodType<T>,
+  options: RequestOptions = {},
+): Promise<T> {
+  const response = await send(auth, path, options);
+  const body: unknown = await response.json().catch(() => undefined);
+  const header = response.headers.get('x-correlation-id') ?? undefined;
+
+  if (!response.ok) {
+    const failure = errorBodySchema.safeParse(body);
+    throw new ApiError({
+      status: response.status,
+      correlationId: failure.success ? failure.data.correlationId : header,
+    });
+  }
+
+  const parsed = schema.safeParse(body);
+  if (!parsed.success) throw new ApiError({ status: response.status, correlationId: header });
+  return parsed.data;
+}
+
+export function listNotes(auth: NotesAuth, cursor: string | null) {
+  const query = cursor === null ? '' : `?${new URLSearchParams({ cursor })}`;
+  return request(auth, `/api/notes${query}`, noteListSchema);
+}
+
+/** Sending the same key and text again returns the first note instead of adding another. */
+export function createNote(auth: NotesAuth, text: string, idempotencyKey: string): Promise<Note> {
+  return request(auth, '/api/notes', noteSchema, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', 'idempotency-key': idempotencyKey },
+    body: JSON.stringify({ text }),
+  });
+}

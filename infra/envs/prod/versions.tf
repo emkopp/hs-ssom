@@ -6,6 +6,11 @@ terraform {
       source  = "hashicorp/aws"
       version = "6.73.0"
     }
+    # Makes the unique part of the sign-in address.
+    random = {
+      source  = "hashicorp/random"
+      version = "3.9.1"
+    }
   }
 
   # Remote state for this environment only (II.3). "use_lockfile" makes S3 itself hold the

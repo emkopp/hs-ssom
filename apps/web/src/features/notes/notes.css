@@ -1,0 +1,6 @@
+/* A separate file, because the Content Security Policy allows no styles inside the page. */
+.note-text {
+  /* Keeps the line breaks the writer typed, and wraps long words. */
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

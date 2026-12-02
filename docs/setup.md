@@ -162,16 +162,66 @@ Do this after the first pull request has run, so GitHub offers the `gate` check,
 
 The placeholder page says sign-in is not available. That is expected until User Story 1.
 
-Later setup steps, such as approved email addresses and test users, arrive with User
-Story 1. See "First-time setup order" in the
-[operations contract](../specs/001-walking-skeleton/contracts/operations.md).
+User Story 1 adds one more step: [set up the two test users](#test-users).
 
 ### Expected failed runs
 
 - A release run started by a push to `main` **before steps 3 and 4 are complete** fails,
   because AWS is not set up. **Approve nothing** until setup is complete.
 - The first release that includes the end-to-end tests (added in User Story 1) fails them
-  until the test users exist.
+  until the [test users](#test-users) exist.
+
+## Test users
+
+After each release, a real browser signs in to dev as two test users. Set them up after the
+first release that includes sign-in. That release is expected to fail at **End-to-end
+tests**, after the site itself is released.
+
+You need two email addresses that you can read. Give each user a password of at least 12
+characters that you use **nowhere else**: code on a pull request from this repository can
+read it ([ADR 0014](adr/0014-plan-roles-decrypt-test-user-entries.md)). Do not use your
+own account.
+
+1. Approve both addresses, running this once for each:
+
+```powershell
+aws login --profile hs-ssom
+$env:AWS_PROFILE = 'hs-ssom'
+npm run emails -- add dev <address>
+Remove-Item Env:AWS_PROFILE
+```
+
+2. For each user, open the site, choose **Your notes**, then sign up from the sign-in page
+   and enter the code sent by email. Sign out before the second one.
+3. In the AWS console, in **us-east-2**, open **Systems Manager → Parameter Store**. Edit
+   `/hs-ssom/dev/test-users/1`, replace the value with this on one line, and save. Do the
+   same with `/hs-ssom/dev/test-users/2` for the second user.
+
+```json
+{"email":"<address>","password":"<password>"}
+```
+
+   Keep the type **SecureString** and the encryption key as they are. Use the console, so
+   the password does not stay in your terminal history.
+
+4. In GitHub, open the failed `release` run, choose **Re-run all jobs**, and approve it.
+   Do not use "Re-run failed jobs": it would try to apply a saved plan a second time, which
+   fails.
+
+To run the same tests from your computer:
+
+```powershell
+npx playwright install --only-shell chromium
+aws login --profile hs-ssom
+$env:AWS_PROFILE = 'hs-ssom'
+$env:E2E_BASE_URL = '<site address>'
+npm run test:e2e
+Remove-Item Env:AWS_PROFILE, Env:E2E_BASE_URL
+```
+
+The tests record no traces, videos, or screenshots. Do not turn them on: they would hold
+passwords and sign-in tokens. Each run leaves one test note for each user, until notes can
+be deleted.
 
 ## Later bootstrap changes
 

@@ -1,0 +1,59 @@
+variable "name_prefix" {
+  description = "Prefix for resource names, such as hs-ssom-dev."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z0-9-]{1,30}$", var.name_prefix))
+    error_message = "name_prefix must be 1 to 30 lower-case letters, digits, or hyphens."
+  }
+
+  validation {
+    # The sign-in address begins with this, and Cognito refuses these words in it.
+    condition     = !can(regex("aws|amazon|cognito", var.name_prefix))
+    error_message = "name_prefix must not contain aws, amazon, or cognito."
+  }
+}
+
+variable "environment" {
+  description = "Environment name, used to label metrics."
+  type        = string
+}
+
+variable "site_url" {
+  description = "The web app's address, without a final slash."
+  type        = string
+
+  validation {
+    condition     = can(regex("^https://[a-z0-9.-]+$", var.site_url))
+    error_message = "site_url must be https://host, with no path."
+  }
+}
+
+variable "allow_localhost" {
+  description = "Also allow sign-in from the local development server. Dev only."
+  type        = bool
+  default     = false
+}
+
+variable "deletion_protection" {
+  description = "Refuse to delete the user pool. On unless an environment turns it off."
+  type        = bool
+  default     = true
+}
+
+variable "approved_emails_table_name" {
+  type = string
+}
+
+variable "approved_emails_table_arn" {
+  type = string
+}
+
+variable "pre_signup_zip_path" {
+  description = "The bundle made by \"npm run build\"."
+  type        = string
+}
+
+variable "permissions_boundary_arn" {
+  type = string
+}

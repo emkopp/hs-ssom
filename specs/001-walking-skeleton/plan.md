@@ -177,7 +177,7 @@ route groups.
 | Function | Memory | Timeout | Why |
 |----------|--------|---------|-----|
 | `notes` | 256 MB | 5 s | Memory also sets CPU share, which affects cold starts. 5 s matches the idle target. Test 128 MB and keep it if SC-004 passes |
-| `pre-signup` | 256 MB | 5 s | Cognito waits only about 5 s for a trigger (confirm), including a cold start. Test 128 MB |
+| `pre-signup` | 256 MB | 5 s | Cognito waits 5 s for a trigger, a limit that cannot be changed (AWS docs, 2026-11-30), including a cold start. Test 128 MB |
 | `probe` | 128 MB | 10 s | Smallest size; up to four requests run together, each limited to 5 s, leaving margin to report results |
 
 These are starting values, **not yet measured**. Record measurements here before the feature
@@ -190,6 +190,7 @@ All are new.
 | Path | Resources |
 |------|-----------|
 | `infra/bootstrap` | Budget (first; all else depends on it), state bucket (private, encrypted, versioned, HTTPS only, old-version and saved-plan expiry), GitHub OIDC provider, three CI roles, permissions boundary |
+| `modules/function` | Used by the three function modules: one function, its role with the permissions boundary, and its log group |
 | `modules/data` | Two tables; Parameter Store SecureString entries for two test users, values set by the owner |
 | `modules/auth` | User pool (Essentials), prefix domain with unique suffix, managed login branding, public app client, pre sign-up function, its role and log group |
 | `modules/api` | HTTP API, JWT authorizer, routes, stage with throttling and access log, `notes` function, role, log groups |
@@ -318,6 +319,13 @@ plan type and credit details are not recorded in this repository.
 | Load and end-to-end tests | None | under 0.05 | Thousands of requests per run |
 | **Total before credits** | **under USD 0.10** | **under USD 0.20** | Target is USD 1 or less |
 
+- **User Story 1 preview (2026-11-30)**: the 39 planned additions add no billable item
+  outside this table. So far 8 of the 10 alarm metrics and 4 of the 6 custom metrics are
+  used. Prices are still unconfirmed (V9, T071).
+- **End-to-end tests (2026-12-01)**: each release reads two Parameter Store entries (two
+  key decryptions), signs in two users, and saves two notes that stay until notes can be
+  deleted. This is far fewer requests than the test row allows for. The repository is
+  public, so GitHub's standard runners are expected to be free.
 - **Paid by the owner**: USD 0 expected only while no-cost allowances or valid credits cover
   the charges. The owner checks the account's plan terms, credits, and expiry dates in AWS
   Settings.

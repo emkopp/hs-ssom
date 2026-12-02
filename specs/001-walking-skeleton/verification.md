@@ -8,7 +8,211 @@ account IDs, role ARNs, credentials, tokens).
 Tasks that are finished but cannot be marked done yet ("awaiting plan", "awaiting
 implementation", or another stated reason).
 
-None at present.
+| Task | Status | What remains |
+|------|--------|--------------|
+| T067 | Written; awaiting release | The journey passes only against a fake site. It must pass against deployed dev with the test users (T069) |
+
+## End-to-end tests (T067, T068, 2026-12-01)
+
+| Check | Result |
+|-------|--------|
+| ADR 0015 | Accepted by the owner |
+| New setup and release tests before the code | 26 failed, as expected. One more, which forbids recording options in the release steps, passed before there was a test step. All 27 pass now |
+| `npm run check` and `npm test` | Passed; 513 tests. The 35 DynamoDB Local tests were not rerun: no code they cover changed |
+| The unchanged journey in headless Edge, against a fake site, fake sign-in pages, and a fake Parameter Store on one computer, with made-up users | Passed with a sign-in page asking for both fields together, and with one asking for the address first |
+| The same, with one user's notes shown to the other | Failed at "the second user does not see the first note" |
+| The same, with a wrong password, and with a password field that cannot be typed in | Failed with a message that did not hold the password |
+| The same, with an entry still holding the placeholder | Stopped before opening a browser, naming the setup guide |
+| Test addresses and passwords in the output of those runs | None outside the commands that tell GitHub to hide them. No failure files were kept |
+| Release role permission (code review) | `ci-deploy` may already read the entries, and the decryption denial applies only to the plan roles. No bootstrap change |
+| `playwright install --dry-run --only-shell chromium` | Downloads the headless browser build |
+
+- **Not proven until release**: that the journey works on Cognito's real pages. AWS does not
+  document their fields. The tests expect a field named `username`, a password field, and
+  submission with the Enter key (`tests/e2e/sign-in.ts`). AWS also states that it does not
+  support automated access to these pages. If T069 shows the tests cannot sign in reliably,
+  ask before changing how they work.
+- Also not proven: reading the entries with the deploy role, GitHub hiding the values, and
+  the Linux browser on GitHub's runner.
+- To rerun the tests after creating the users, use "Re-run all jobs" (T069). Rerunning only
+  the failed job would apply the saved plan again, which fails.
+- The test users' sign-in details are stored as JSON with `email` and `password`
+  (docs/setup.md "Test users").
+- `@aws-sdk/client-ssm` is added for development only, at the other AWS packages' version.
+- `npm audit` reports a critical advisory for `cross-spawn` 7.0.6, which `eslint` already
+  used before this change. It is used only in development; the audit without development
+  packages found nothing. Not changed here.
+
+## User Story 1 shared rules and tests (T044–T049, 2026-11-30)
+
+| Check | Result |
+|-------|--------|
+| Text rule tests before the schemas | All 50 tests in the file failed. After T044, the 41 rule tests passed; the 9 cursor tests still failed |
+| `npm run check` and `npm run build` | Passed |
+| All four test groups, including DynamoDB Local | 241 passed, 108 failed |
+| Why they fail | All 108 report a missing module that a later task creates; no other cause, and no test file failed to load |
+
+- **The failing tests have not run against any implementation**, so some may need
+  correcting when the code is written. A correction must not weaken the rule being tested.
+- **Interfaces the tests fix**: the app and storage in `apps/api/tests/support/notes-app.ts`
+  (T051, T053); the cursor module (T053); `createNotesStore` (T051);
+  `createPreSignUpHandler` (T057); and `NotesPage` with its sign-in interface in
+  `apps/web/tests/notes.test.tsx` (T060, T061).
+- `npm test` and `npm run test:integration` fail until those tasks are done, so a pull
+  request from this branch cannot pass `gate` before then.
+- Decisions made while writing the tests:
+  [ADR 0013](../../docs/adr/0013-notes-rules-from-tests.md) (accepted by the owner).
+- AWS guidance came from the installed `aws-auth` skill. The AWS documentation tools were
+  unavailable.
+
+## Sign-in, API, and monitoring infrastructure (T062–T066, T050, 2026-11-30)
+
+| Check | Result |
+|-------|--------|
+| ADR 0014 permission change live (read-only) | Pull request #4 merged; the `ci-no-decrypt` policy has the two-entry exception |
+| Probe tests (T064) before the code | All 19 failed; all pass now |
+| New smoke test checks before the code | All 9 failed; all pass now |
+| All four test groups, `npm run check`, `npm run build` | 521 passed (486 without DynamoDB Local, 35 with it); checks and build passed. All three bundles are built |
+| `npm run infra:check` | Passed. Trivy exceptions added only for log groups without a customer-managed key (monthly charge) |
+| Read-only dev plan, no lock, with the owner's sign-in | **39 to add, 2 to change** (distribution and security headers), 0 to destroy or replace. Not applied; the saved plan was deleted |
+| Secret values in that plan (first part of V8) | Both test-user entries had no value, including the write-only one. The placeholder appears only in the copy of the source code |
+| Roles in that plan | All four have the dev permissions boundary |
+| New smoke test lines, run in bash against a fake site | Passed for a healthy site; failed for an API answering 403 and for a bad `config.json` |
+| Account Lambda concurrency (read-only) | 400, so reserving 20 for `notes` fits |
+
+- The plan does not show the finished policy texts, because they name resources that do
+  not exist yet. They were reviewed in the code.
+- **Not proven until release** (a plan cannot show these): that the CI roles may create
+  these resources, especially the Cognito actions limited by tag; that AWS accepts the
+  `sign-in-failures` and `sign-up-errors` calculations; that Cognito publishes
+  `SignInSuccesses` for managed login (V6); that managed login works with refresh as the
+  only API flow (ADR 0015); and that the alarms fire.
+- **Risk for V5**: AWS states that it does not support automated access to the managed
+  login pages. The probe requests the sign-in and forgot-password pages and fails on any
+  status but 200 or on Cognito's error page. Whether those pages show a broken setup this
+  way is unknown. If V5 fails, follow its fallback and ask first.
+- A stopped probe is silent until the `landing` alarm exists (User Story 4).
+- `sign-up-errors` compares two metrics in 5-minute periods. A refusal recorded just
+  across a period boundary could raise a false alarm.
+- AWS facts came from public developer guide pages (Lambda triggers: 5 seconds, may be
+  retried; Cognito and HTTP API metrics; app client flows; alarm billing), and compute
+  guidance from the installed `aws-serverless` skill. The AWS documentation tools were
+  unavailable.
+
+## Web sign-in and notes page (T060–T061, 2026-11-30)
+
+| Check | Result |
+|-------|--------|
+| Web sign-in and notes tests before the code, including 4 added first | All 45 failed |
+| All four test groups after | 493 passed, none failed (458 without DynamoDB Local, 35 with it). This also completes T049 and T058 |
+| `npm run check` and `npm run build` | Passed. The web script is about 149 KB compressed |
+| Production build in headless Edge, with the CloudFront Content Security Policy and every request faked | Sign-in, adding a note with a line break, emoji and markup, reload, two refreshes, and sign-out worked. No policy violations; the only console errors were the two faked 401 answers. Nothing was left in `localStorage`, or in `sessionStorage` after sign-out |
+
+- Tests added beyond T049 and T058: a refresh that returns no new refresh token (AWS
+  documents that one is sent only with rotation), one callback handled twice, sign-out
+  during a refresh, notes leaving the screen at sign-out, React strict mode, and no
+  repeated refresh under the app's own query retry settings.
+- **Not proven**: real Cognito and CloudFront. The Edge check used a stand-in for
+  Cognito. At T070, check sign-in, refresh, and sign-out, and that revoking works from the
+  browser: AWS documents cross-origin calls for the token address but says nothing about
+  the revoke address, and does not list the `token_type_hint` field the library sends. If
+  revoking failed, the app would still sign out here, but a copied refresh token would
+  keep working until it expired.
+- A refused or interrupted save is sent again, with the same key, when the user presses
+  **Add**. The page does not retry by itself.
+- **Known limit**: when sign-in expires during a save, the typed text stays on screen, but
+  **Sign in again** leaves the page, which loses it. The contract does not require keeping
+  it across sign-in.
+- The Cognito endpoint behavior came from the AWS developer guide pages for the token,
+  revoke, and logout endpoints. The AWS documentation tools were unavailable.
+- The home page now links to `/notes`. The landing page (User Story 4) replaces it.
+
+## Approved emails and sign-up check (T056–T059, 2026-11-30)
+
+| Check | Result |
+|-------|--------|
+| Approved-email tests (T056) before the code | All 16 failed on the missing module |
+| Email command and web sign-in tests (T058) before the code | 45 of 46 command tests and 17 of 19 web tests failed. The 3 others describe behavior that already held |
+| Web sign-in tests against a throwaway implementation, in a copy of the web app | 19 of 19 passed, so T060 has a target that can be met. The copy was deleted |
+| All four test groups after | 447 passed, 41 failed: 17 need T060 and 24 need T061. No other cause |
+| `npm run check` and `npm run build` | Passed. `pre-signup.zip` is now built (about 163 KB) |
+| Built sign-up bundle run like Lambda, against DynamoDB Local | A listed address in other letter case was allowed; after removal it was refused and counted. No address in the log lines |
+| `npm run emails -- list dev` without a terminal | Refused before opening any table |
+| AWS SDK with the `aws login` profile (read-only `DescribeTable`) | Sign-in and Region worked; the table does not exist yet |
+
+- **Not run**: `npm run emails` against AWS. It is the owner's command, and the table does
+  not exist yet.
+- **Not proven**: the pre sign-up function with real Cognito, including how its refusal
+  message looks (V7). The function has not run on Lambda; T062 must set
+  `APPROVED_EMAILS_TABLE_NAME` and `ENVIRONMENT`.
+- The email command also requires `AWS_PROFILE`, so it never uses a default AWS sign-in by
+  accident.
+- `@aws-sdk/lib-dynamodb`, already used by the API, is now also listed at the root for the
+  command. No new package was installed.
+
+## Sign-in checks, notes API, and local server (T052–T055, 2026-11-30)
+
+| Check | Result |
+|-------|--------|
+| Sign-in tests (T052) before the code | All 44 failed on missing modules |
+| Local server safety tests before the server | All 14 failed |
+| All four test groups after | 369 passed, 38 failed: 14 need T057 and 24 need T061. No other cause |
+| T045 and T046 tests, written earlier | Passed unchanged on the first run |
+| `npm run check` and `npm run build` | Passed. `notes.zip` is now built (about 269 KB) and holds no local-only code |
+| Built bundle run like Lambda, against DynamoDB Local with made-up credentials | No claims: 401 even with an identity header. With claims: created a note (201) and listed it (200) |
+| `npm run dev` | The API listened only on `127.0.0.1`; the web app loaded; `/api/notes` returned 401 directly and through the Vite proxy; stopping the processes freed both ports. Stopping with Ctrl+C was **not tested** |
+
+- **Not proven**: that API Gateway sends claims in the shape the tests use, and sign-in with
+  a real Cognito token. The dev user pool does not exist yet. The Lambda entry has not run
+  on Lambda; T063 must set `NOTES_TABLE_NAME` and `ENVIRONMENT`.
+- **Local sign-in settings**: `AUTH_ISSUER` and `AUTH_CLIENT_ID` environment variables.
+  Without them the local server refuses every request. The signing keys are fetched on
+  each local request.
+- **New package**: `@hono/aws-lambda` 1.0.2, published 2026-11-22 from the Hono repository,
+  with no dependencies or install scripts. It meets ADR 0009's 7-day rule. `npm` added only
+  this package and reported no known vulnerabilities.
+- The Vite proxy now targets `127.0.0.1`, where the API listens.
+
+## Tables and note storage (T050 part, T051, 2026-11-30)
+
+| Check | Result |
+|-------|--------|
+| DynamoDB Local tests (T047) | 19 of 19 passed on the first run, and in 10 repeat runs |
+| `npm run check`, `npm run build`, `npm run infra:check` | Passed |
+| Other tests | 241 passed, 89 failed, all on modules that later tasks create |
+| `modules/data` | No root uses it yet, so `infra:check` does not validate it. A one-off copy passed `tofu validate` and 2 offline `tofu test` runs (keys, TTL attribute, billing mode, no GSI, deletion protection on unless turned off). **Never planned against AWS** |
+| Trivy exceptions | With them removed, the module raised only AWS-0024 (point-in-time recovery) and AWS-0025 (customer-managed key), twice each |
+
+- Not covered by tests: the "transaction already in progress" answer, and a clash of two
+  new note IDs. DynamoDB Local does not reproduce permissions or throttling.
+- AWS guidance came from the installed `aws-database` skill. The AWS documentation tools
+  were unavailable.
+
+### V8: encrypted test-user entries (predicted to fail; not observed in AWS)
+
+- OpenTofu can create the entry without keeping its value in state, using the write-only
+  `value_wo` argument.
+- But the pinned AWS provider 6.73.0 reads every parameter **with decryption**, including
+  write-only ones
+  ([`resourceParameterRead`](https://github.com/hashicorp/terraform-provider-aws/blob/v6.73.0/internal/service/ssm/parameter.go)).
+- AWS states that decrypting a `SecureString` needs `kms:Decrypt`
+  ([docs](https://docs.aws.amazon.com/systems-manager/latest/userguide/secure-string-parameter-kms-encryption.html)).
+  Both CI plan roles are explicitly denied it.
+- So once the entries exist, every pull request preview and release plan is expected to
+  fail. The first plan, before they exist, would not show this.
+- research.md says: create test credentials another way and raise it. Raised, and **the
+  owner chose to let the plan roles decrypt only the two test-user entries**
+  ([ADR 0014](../../docs/adr/0014-plan-roles-decrypt-test-user-entries.md)).
+
+| Check of that choice (2026-11-30) | Result |
+|-------|--------|
+| New bootstrap test | Failed before the change; 11 of 11 infrastructure tests passed after |
+| IAM policy simulator, with made-up account numbers | With a stand-in Allow, the new Deny let the two test-user entries through and refused another dev entry, a prod test-user entry, and a request naming no parameter |
+| Read-only bootstrap plan, no lock | 0 to add, 1 to change (`ci-no-decrypt`), 0 to destroy. **Not applied** |
+| One-off copy of `modules/data` | `validate` and 3 offline tests passed, including both entry names, `SecureString`, and the write-only value |
+
+- The simulator does not show how KMS treats the real request, or that the `aws/ssm` key
+  allows it without an IAM Allow. Only a plan made after the entries exist can show that.
 
 ## Foundation code checks (T013–T021, 2026-11-28, Node 24.22.3)
 
@@ -30,8 +234,8 @@ None at present.
   publishing tests were updated.
 - The owner chose to keep the in-repo logger instead of a logging library.
 - T056, T063, and T065: keep Lambda's text log format, or the metric lines may not be read.
-- T054: the installed Hono marks `hono/aws-lambda` as deprecated, to be removed in version 5
-  in favor of `@hono/aws-lambda`. Adding that package follows ADR 0009.
+- T054 (done): Hono marks `hono/aws-lambda` as deprecated, so `@hono/aws-lambda` 1.0.2 was
+  added (see "Sign-in checks, notes API, and local server").
 - T027: check whether Zod tries dynamic code evaluation, which a strict Content Security
   Policy would block and report. If so, configure it not to.
 - `apps/api/src/lib/index.ts`, the Setup placeholder, was removed.
@@ -422,7 +626,7 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 | V5 | Probe can reach the sign-in pages | Not checked | |
 | V6 | Cognito metrics appear for managed login | Not checked | |
 | V7 | Sign-up refusal message is acceptable | Not checked | |
-| V8 | Secret values stay out of state; plan role needs no decrypt access | Not checked | |
+| V8 | Secret values stay out of state; plan roles decrypt only the two test-user entries (ADR 0014) | First part passed: no value in the dev plan. State and role checks **not yet proven** (T069). See "V8: encrypted test-user entries" | 2026-11-30 |
 | V9 | Prices in us-east-2 | Not checked | |
 | V10 | Whether 128 MB meets the speed targets | Not checked | |
 | V11 | Current versions looked up and pinned | Looked up (above). npm packages pinned; provider and CI pins come with those files | 2026-11-28 |

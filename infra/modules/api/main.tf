@@ -1,0 +1,115 @@
+# The notes API: an API Gateway "HTTP API" in front of one Lambda function. CloudFront
+# serves it at /api/* on the web app's own address, so the browser needs no CORS.
+#
+# The gateway checks each token's signature, expiry, issuer, app client, and scope before
+# the function runs. A request that fails is refused and never reaches the code.
+
+module "notes" {
+  source = "../function"
+
+  name        = "${var.name_prefix}-notes"
+  zip_path    = var.notes_zip_path
+  memory_size = 256
+  timeout     = 5
+  # A cap on cost and load. It also keeps this much of the account's limit for notes.
+  reserved_concurrency = 20
+
+  environment = {
+    NOTES_TABLE_NAME = var.notes_table_name
+    ENVIRONMENT      = var.environment
+  }
+  # A transaction write is allowed by PutItem. DeleteItem is for deleting a note.
+  statements = [{
+    Sid      = "OwnNotesTable"
+    Effect   = "Allow"
+    Action   = ["dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"]
+    Resource = var.notes_table_arn
+  }]
+  permissions_boundary_arn = var.permissions_boundary_arn
+}
+
+resource "aws_apigatewayv2_api" "this" {
+  name          = "${var.name_prefix}-api"
+  protocol_type = "HTTP"
+}
+
+resource "aws_apigatewayv2_authorizer" "jwt" {
+  api_id           = aws_apigatewayv2_api.this.id
+  name             = "cognito"
+  authorizer_type  = "JWT"
+  identity_sources = ["$request.header.Authorization"]
+
+  jwt_configuration {
+    issuer = var.token_issuer
+    # For Cognito access tokens, API Gateway compares this with "client_id".
+    audience = [var.client_id]
+  }
+}
+
+resource "aws_apigatewayv2_integration" "notes" {
+  api_id                 = aws_apigatewayv2_api.this.id
+  integration_type       = "AWS_PROXY"
+  integration_uri        = module.notes.invoke_arn
+  payload_format_version = "2.0"
+}
+
+# Every route needs a token. Other paths and methods do not exist.
+resource "aws_apigatewayv2_route" "notes" {
+  for_each = toset(["GET /api/notes", "POST /api/notes"])
+
+  api_id    = aws_apigatewayv2_api.this.id
+  route_key = each.value
+  target    = "integrations/${aws_apigatewayv2_integration.notes.id}"
+
+  authorization_type = "JWT"
+  authorizer_id      = aws_apigatewayv2_authorizer.jwt.id
+  # An ID token has no scopes, so this accepts access tokens only.
+  authorization_scopes = ["openid"]
+}
+
+# The default encryption: a customer-managed key has a monthly charge.
+#trivy:ignore:AVD-AWS-0017
+resource "aws_cloudwatch_log_group" "access" {
+  name              = "/aws/apigateway/${var.name_prefix}-api"
+  retention_in_days = 14
+}
+
+resource "aws_apigatewayv2_stage" "default" {
+  api_id      = aws_apigatewayv2_api.this.id
+  name        = "$default"
+  auto_deploy = true
+
+  # Requests beyond these get 429. This slows hostile traffic; it does not cap cost.
+  default_route_settings {
+    throttling_rate_limit  = 20
+    throttling_burst_limit = 40
+  }
+
+  # One line per request, including those the gateway refuses. No token, email address,
+  # path, or sender's network address is written. "correlationId" is the one that the app
+  # shows and the function logs.
+  access_log_settings {
+    destination_arn = aws_cloudwatch_log_group.access.arn
+    format = jsonencode({
+      time             = "$context.requestTimeEpoch"
+      correlationId    = "$context.requestId"
+      route            = "$context.routeKey"
+      status           = "$context.status"
+      durationMs       = "$context.responseLatency"
+      integration      = "$context.integration.status"
+      authorizerError  = "$context.authorizer.error"
+      integrationError = "$context.integrationErrorMessage"
+    })
+  }
+
+  depends_on = [aws_apigatewayv2_route.notes]
+}
+
+# Only this API may call the function, and only for the notes path.
+resource "aws_lambda_permission" "api" {
+  statement_id  = "AllowThisApi"
+  action        = "lambda:InvokeFunction"
+  function_name = module.notes.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/notes"
+}

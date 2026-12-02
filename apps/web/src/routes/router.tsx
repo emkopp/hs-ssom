@@ -6,25 +6,53 @@ import {
   createRouter,
   type RouterHistory,
 } from '@tanstack/react-router';
+import { CALLBACK_PATH } from '../auth/auth.ts';
+import { AuthCallbackRoute } from './auth-callback.tsx';
 import { HomePage } from './home.tsx';
+import { NotesRoute } from './notes.tsx';
 import { NotFoundPage } from './not-found.tsx';
 import { RootLayout } from './root.tsx';
 
-const rootRoute = createRootRoute({
-  component: RootLayout,
-  notFoundComponent: NotFoundPage,
-});
-
-const homeRoute = createRoute({
-  getParentRoute: () => rootRoute,
-  path: '/',
-  component: HomePage,
-});
-
-const routeTree = rootRoute.addChildren([homeRoute]);
+export interface RouterOptions {
+  /** Leaves the site, for Cognito's pages. Tests replace it. */
+  navigate?: (url: string) => void;
+}
 
 /** Tests pass an in-memory history; the browser uses its own address bar. */
-export function createAppRouter(history?: RouterHistory) {
+export function createAppRouter(history?: RouterHistory, options: RouterOptions = {}) {
+  const navigate = options.navigate ?? ((url: string) => window.location.assign(url));
+  // Read before the router starts, which can rewrite the query part of the address. The
+  // sign-in library needs it exactly as Cognito sent it.
+  const arrivedAt = history
+    ? history.location.href
+    : window.location.pathname + window.location.search;
+
+  const rootRoute = createRootRoute({
+    component: RootLayout,
+    notFoundComponent: NotFoundPage,
+  });
+
+  const homeRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/',
+    component: HomePage,
+  });
+
+  const notesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/notes',
+    component: () => <NotesRoute navigate={navigate} />,
+  });
+
+  const callbackRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: CALLBACK_PATH,
+    component: () => (
+      <AuthCallbackRoute navigate={navigate} callbackUrl={window.location.origin + arrivedAt} />
+    ),
+  });
+
+  const routeTree = rootRoute.addChildren([homeRoute, notesRoute, callbackRoute]);
   return createRouter({ routeTree, ...(history ? { history } : {}) });
 }
 

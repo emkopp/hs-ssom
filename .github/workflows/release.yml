@@ -128,6 +128,11 @@ jobs:
           tofu_version: 1.13.10
           tofu_wrapper: false
 
+      # For the end-to-end tests. The browser version follows the pinned Playwright
+      # package. Downloaded before this job signs in to AWS.
+      - name: Install the test browser
+        run: npx playwright install --with-deps --only-shell chromium
+
       - name: Require the AWS settings
         env:
           ROLE: ${{ secrets.AWS_ROLE_DEPLOY }}
@@ -181,3 +186,24 @@ jobs:
           read -r status location < <(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}\n' "http://${url#https://}/")
           [ "$status" = "301" ]
           case "$location" in https://*) echo "HTTP redirects to HTTPS: ok" ;; *) exit 1 ;; esac
+          status=""
+          for attempt in $(seq 1 20); do
+            status=$(curl -sS -o /dev/null -w '%{http_code}' "$url/api/notes" || true)
+            if [ "$status" = "401" ]; then break; fi
+            echo "waiting for the API (answer $status, attempt $attempt)"
+            sleep 15
+          done
+          [ "$status" = "401" ]
+          echo "API refuses a request without a token: ok"
+          # Prints only whether the file is valid, not what it holds.
+          curl -fsS --retry 10 --retry-delay 15 --retry-all-errors "$url/config.json" | node scripts/check-config.ts
+
+      # Signs in as the two test users, whose details are read from Parameter Store and
+      # hidden in this log. A failure marks the release failed but does not undo it. To
+      # run it again, use "Re-run all jobs": a saved plan cannot be applied twice.
+      - name: End-to-end tests
+        run: |
+          set -euo pipefail
+          E2E_BASE_URL=$(tofu -chdir=infra/envs/dev output -raw site_url)
+          export E2E_BASE_URL
+          npm run test:e2e

@@ -1,0 +1,36 @@
+variable "name_prefix" {
+  description = "Prefix for resource names, such as hs-ssom-dev."
+  type        = string
+}
+
+variable "environment" {
+  description = "Environment name, used to label metrics."
+  type        = string
+}
+
+variable "token_issuer" {
+  description = "The user pool whose tokens the API accepts."
+  type        = string
+}
+
+variable "client_id" {
+  description = "The app client whose tokens the API accepts."
+  type        = string
+}
+
+variable "notes_table_name" {
+  type = string
+}
+
+variable "notes_table_arn" {
+  type = string
+}
+
+variable "notes_zip_path" {
+  description = "The bundle made by \"npm run build\"."
+  type        = string
+}
+
+variable "permissions_boundary_arn" {
+  type = string
+}
