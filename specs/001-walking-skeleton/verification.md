@@ -10,7 +10,38 @@ implementation", or another stated reason).
 
 | Task | Status | What remains |
 |------|--------|--------------|
-| (none) | | |
+| T067 | Written; awaiting release | The journey passes only against a fake site. It must pass against deployed dev with the test users (T069) |
+
+## End-to-end tests (T067, T068, 2026-12-01)
+
+| Check | Result |
+|-------|--------|
+| ADR 0015 | Accepted by the owner |
+| New setup and release tests before the code | 26 failed, as expected. One more, which forbids recording options in the release steps, passed before there was a test step. All 27 pass now |
+| `npm run check` and `npm test` | Passed; 513 tests. The 35 DynamoDB Local tests were not rerun: no code they cover changed |
+| The unchanged journey in headless Edge, against a fake site, fake sign-in pages, and a fake Parameter Store on one computer, with made-up users | Passed with a sign-in page asking for both fields together, and with one asking for the address first |
+| The same, with one user's notes shown to the other | Failed at "the second user does not see the first note" |
+| The same, with a wrong password, and with a password field that cannot be typed in | Failed with a message that did not hold the password |
+| The same, with an entry still holding the placeholder | Stopped before opening a browser, naming the setup guide |
+| Test addresses and passwords in the output of those runs | None outside the commands that tell GitHub to hide them. No failure files were kept |
+| Release role permission (code review) | `ci-deploy` may already read the entries, and the decryption denial applies only to the plan roles. No bootstrap change |
+| `playwright install --dry-run --only-shell chromium` | Downloads the headless browser build |
+
+- **Not proven until release**: that the journey works on Cognito's real pages. AWS does not
+  document their fields. The tests expect a field named `username`, a password field, and
+  submission with the Enter key (`tests/e2e/sign-in.ts`). AWS also states that it does not
+  support automated access to these pages. If T069 shows the tests cannot sign in reliably,
+  ask before changing how they work.
+- Also not proven: reading the entries with the deploy role, GitHub hiding the values, and
+  the Linux browser on GitHub's runner.
+- To rerun the tests after creating the users, use "Re-run all jobs" (T069). Rerunning only
+  the failed job would apply the saved plan again, which fails.
+- The test users' sign-in details are stored as JSON with `email` and `password`
+  (docs/setup.md "Test users").
+- `@aws-sdk/client-ssm` is added for development only, at the other AWS packages' version.
+- `npm audit` reports a critical advisory for `cross-spawn` 7.0.6, which `eslint` already
+  used before this change. It is used only in development; the audit without development
+  packages found nothing. Not changed here.
 
 ## User Story 1 shared rules and tests (T044–T049, 2026-11-30)
 

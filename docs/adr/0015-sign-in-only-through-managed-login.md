@@ -1,6 +1,6 @@
 # ADR 0015: People sign in only through Cognito's pages
 
-- **Status**: Proposed
+- **Status**: Accepted (approved by the owner on 2026-12-01)
 - **Date**: 2026-11-30
 
 ## Context

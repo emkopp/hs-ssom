@@ -247,6 +247,35 @@ describe('release.yml', () => {
     expect(run).not.toMatch(/api\/notes[^\n]*(authorization|bearer)/i);
   });
 
+  const stepIndex = (job: Job, matches: (step: Step) => boolean) =>
+    (job.steps ?? []).findIndex(matches);
+
+  it('runs the end-to-end tests on the released site, after the smoke test', () => {
+    const job = workflow().jobs.release!;
+    const smoke = stepIndex(job, (s) => s.run?.includes('scripts/check-config.ts') === true);
+    const tests = stepIndex(job, (s) => s.run?.includes('npm run test:e2e') === true);
+    expect(tests).toBeGreaterThan(smoke);
+    expect(job.steps![tests]!.run).toMatch(/E2E_BASE_URL="?\$\([^\n]*output -raw site_url\)/);
+  });
+
+  // A flag on the command line would override the settings that keep recordings off.
+  it('adds no options that could record or report test credentials', () => {
+    const run = script(workflow().jobs.release!);
+    expect(run).not.toMatch(/(test:e2e|playwright test)[^\n]* --/);
+    for (const step of workflow().jobs.release!.steps ?? []) {
+      expect(Object.keys(step.env ?? {}).join()).not.toMatch(/DEBUG|PWDEBUG|E2E_TEST_USERS/);
+    }
+  });
+
+  // The download runs before AWS access exists in the job's environment.
+  it('installs the test browser before signing in to AWS', () => {
+    const job = workflow().jobs.release!;
+    const install = stepIndex(job, (s) => s.run?.includes('playwright install') === true);
+    const signIn = stepIndex(job, (s) => s.uses?.startsWith('aws-actions/') === true);
+    expect(install).toBeGreaterThan(-1);
+    expect(install).toBeLessThan(signIn);
+  });
+
   it('requires a valid config.json on the released site', () => {
     const run = script(workflow().jobs.release!);
     expect(run).toMatch(/curl -fsS [^\n]*"\$url\/config\.json" \| node scripts\/check-config\.ts/);

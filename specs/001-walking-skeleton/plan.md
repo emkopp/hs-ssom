@@ -322,6 +322,10 @@ plan type and credit details are not recorded in this repository.
 - **User Story 1 preview (2026-11-30)**: the 39 planned additions add no billable item
   outside this table. So far 8 of the 10 alarm metrics and 4 of the 6 custom metrics are
   used. Prices are still unconfirmed (V9, T071).
+- **End-to-end tests (2026-12-01)**: each release reads two Parameter Store entries (two
+  key decryptions), signs in two users, and saves two notes that stay until notes can be
+  deleted. This is far fewer requests than the test row allows for. The repository is
+  public, so GitHub's standard runners are expected to be free.
 - **Paid by the owner**: USD 0 expected only while no-cost allowances or valid credits cover
   the charges. The owner checks the account's plan terms, credits, and expiry dates in AWS
   Settings.

@@ -169,7 +169,7 @@ second user cannot see it.
 ### End to end, release, and checks
 
 - [ ] T067 [US1] Write the Playwright journey (sign in, add, refresh, sign out and in, two-user isolation) reading credentials from Parameter Store with traces and video off in CI in `tests/e2e/notes.spec.ts` and `playwright.config.ts`
-- [ ] T068 [US1] Run Playwright after release, with masked credentials, in `.github/workflows/release.yml`
+- [X] T068 [US1] Run Playwright after release, with masked credentials, in `.github/workflows/release.yml`
 - [ ] T069 [US1] OWNER Merge and approve; approve two test addresses, sign up both users, and set their Parameter Store values (the first release tests are expected to fail before these users exist); then rerun the release tests; check that the probe reaches the sign-in pages (V5) and that stored state holds no secret values and the plan roles can decrypt the two test-user entries and no other parameter (rest of V8, ADR 0014); record results in `specs/001-walking-skeleton/verification.md`
 - [ ] T070 [US1] OWNER Run the quickstart.md section C checks for sign up (SC-001 timing waits for T096), not approved, bypass, persist, limits, isolation when listing (cross-user delete waits for T088), token, retry, reset, and direct path; request a password reset 10 times each for a known and an unknown address, within AWS request limits, and compare messages and screens (V12; if they differ, stop and decide whether to change the requirement or the design); record SC-002, V6, V7, and V12 in `specs/001-walking-skeleton/verification.md`
 - [ ] T071 [US1] Compare the planned US1 resources and observed read-only usage with "Cost impact" in `specs/001-walking-skeleton/plan.md`, and update it
