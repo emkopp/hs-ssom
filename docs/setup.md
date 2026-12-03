@@ -171,6 +171,24 @@ User Story 1 adds one more step: [set up the two test users](#test-users).
 - The first release that includes the end-to-end tests (added in User Story 1) fails them
   until the [test users](#test-users) exist.
 
+## Releases that replace data
+
+A release stops at **Protect the user pool and tables** if its plan would delete or replace
+either. Approve nothing; read the plan first. If losing the data is not intended, fix the
+change in a new pull request.
+
+If it is intended, open **Actions → release → Run workflow**, choose `main`, tick **Allow
+deleting or replacing the user pool or a table**, run it, and approve it. All accounts,
+notes, or approved addresses in the replaced resource are lost, so set up the
+[test users](#test-users) again if needed. The tick counts only for you and only on the
+first attempt; to try again, start a new run
+([ADR 0016](adr/0016-owner-override-for-releases-that-lose-data.md)).
+
+## Logs are public
+
+Do not tick **Enable debug logging** when re-running a workflow. Debug logs print more than
+normal ones, including commit author details.
+
 ## Test users
 
 After each release, a real browser signs in to dev as two test users. Set them up after the

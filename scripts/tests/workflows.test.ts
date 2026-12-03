@@ -8,6 +8,8 @@ import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 interface Step {
+  id?: string;
+  if?: string;
   name?: string;
   uses?: string;
   run?: string;
@@ -199,8 +201,18 @@ describe('pr.yml', () => {
 describe('release.yml', () => {
   const workflow = () => load('release.yml');
 
-  it('runs only for pushes to main', () => {
-    expect(workflow().on).toEqual({ push: { branches: ['main'] } });
+  it('runs for pushes to main, or when started by hand', () => {
+    expect(Object.keys(workflow().on).sort()).toEqual(['push', 'workflow_dispatch']);
+    expect(workflow().on.push).toEqual({ branches: ['main'] });
+    expect(workflow().on.workflow_dispatch).toMatchObject({
+      inputs: { allow_data_replacement: { type: 'boolean', default: false } },
+    });
+  });
+
+  // Starting by hand offers every branch.
+  it('releases nothing but main', () => {
+    expect(workflow().jobs.plan!.if).toBe("github.ref == 'refs/heads/main'");
+    expect(workflow().jobs.release!.if).toBeUndefined();
   });
 
   it('runs one release at a time and never cancels one part way', () => {
@@ -226,6 +238,55 @@ describe('release.yml', () => {
     expect(run.indexOf('sha256sum --check')).toBeLessThan(run.indexOf('tar -xzf'));
     expect(run).toMatch(/tofu -chdir=infra\/envs\/dev apply [^\n]*release\.tfplan/);
     expect(run).not.toMatch(/tofu[^\n]*\bplan\b/);
+  });
+
+  const guardStep = () =>
+    workflow().jobs.plan!.steps!.find((s) => s.run?.includes('scripts/plan-guard.ts'))!;
+
+  it('checks the plan for lost data before saving it or asking for approval', () => {
+    const run = script(workflow().jobs.plan!);
+    expect(run.indexOf('scripts/plan-guard.ts')).toBeGreaterThan(
+      run.indexOf('-out=release.tfplan'),
+    );
+    expect(run.indexOf('scripts/plan-guard.ts')).toBeLessThan(run.indexOf('aws s3 cp'));
+  });
+
+  // Plan JSON holds sensitive values in plain text.
+  it('pipes the plan to the guard without writing or printing it', () => {
+    const run = guardStep().run!;
+    expect(run).toContain('set -euo pipefail');
+    expect(run.trim()).toMatch(/show -json release\.tfplan \| node scripts\/plan-guard\.ts$/);
+    expect(script(workflow().jobs.plan!).match(/show -json/g)).toHaveLength(1);
+  });
+
+  it('lets only the owner override the guard, and only on the first attempt', () => {
+    expect(guardStep().env!.ALLOW_DATA_REPLACEMENT).toBe(
+      "${{ github.event_name == 'workflow_dispatch' && inputs.allow_data_replacement && " +
+        'github.actor == github.repository_owner && ' +
+        'github.triggering_actor == github.repository_owner && github.run_attempt == 1 }}',
+    );
+    expect(read('release.yml').match(/inputs\.allow_data_replacement/g)).toHaveLength(1);
+  });
+
+  it('says what to do when the saved plan is stale, and still fails', () => {
+    const run = workflow().jobs.release!.steps!.find(
+      (s) => s.name === 'Apply the saved plan',
+    )!.run!;
+    expect(run).toContain('set -euo pipefail');
+    expect(run).toContain('Saved plan is stale');
+    expect(run).toContain('Re-run all jobs');
+    expect(run).toContain('exit 1');
+  });
+
+  it('ends with a summary of what was released, whatever happened', () => {
+    const last = workflow().jobs.release!.steps!.at(-1)!;
+    expect(last).toMatchObject({ name: 'Release status', if: 'always()' });
+    expect(last.run).toContain('$GITHUB_STEP_SUMMARY');
+    expect(last.run).toContain('$GITHUB_SHA');
+    expect(Object.values(last.env!).join()).not.toContain('secrets.');
+    for (const id of ['apply', 'publish', 'smoke', 'e2e']) {
+      expect(Object.values(last.env!)).toContain('$' + '{{ steps.' + id + '.outcome }}');
+    }
   });
 
   it('keeps the saved plan in the private state bucket', () => {

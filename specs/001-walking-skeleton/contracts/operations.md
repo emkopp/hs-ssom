@@ -49,7 +49,10 @@ GitHub). It is never written to a file in the repository.
   prevention stays off, since the owner is the only reviewer.
 - Releases run one at a time. A stale saved plan fails and needs a new run.
 - CI fails if a plan would delete or replace the user pool or a table, unless the owner
-  starts the release with an explicit override.
+  starts the release with an explicit override: a start by hand on `main` with
+  `allow_data_replacement` ticked
+  ([ADR 0016](../../../docs/adr/0016-owner-override-for-releases-that-lose-data.md)).
+- Each release ends with a summary of its commit and the result of each step.
 - End-to-end tests run after release, using test users the owner created. They need
   `E2E_BASE_URL`, and record no traces, videos, screenshots, or reports. Load tests are
   started manually before completion and after performance changes.

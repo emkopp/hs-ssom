@@ -10,7 +10,59 @@ implementation", or another stated reason).
 
 | Task | Status | What remains |
 |------|--------|--------------|
-| T067 | Written; awaiting release | The journey passes only against a fake site. It must pass against deployed dev with the test users (T069) |
+| T071 | Awaiting a usage read | Compare observed read-only usage with the plan's cost table; needs a current AWS sign-in |
+
+## Release guard (2026-12-03, T072-T074)
+
+| Check | Result |
+|-------|--------|
+| Guard tests before the code | 25 of 29 failed. The other 4 expect a failure, which a missing file also gives |
+| Release workflow tests before the change | 7 failed, as expected |
+| After | All pass |
+| The guard against the JSON of a real OpenTofu 1.13.10 plan (a throwaway local configuration, no AWS) | Read it and passed it |
+
+- **Not proven until used**: the guard step in GitHub, a start by hand, the owner-only
+  condition, the stale-plan message, and the summary. No real plan has tried to replace the
+  user pool or a table.
+- The override is described in ADR 0016 (proposed).
+
+## Delivery and public repository audit (2026-12-03, T075)
+
+Read-only: the workflow files, GitHub settings through its API, all 24 run attempts' logs,
+and the repository with its history.
+
+| Item | Finding |
+|------|---------|
+| `pr.yml`, `checks.yml`, `release.yml` against "Delivery pipeline" | Match, with the data guard added by T074. Load tests do not exist yet |
+| Rule set on `main` | **Found disabled.** Its rules (pull request, `gate`, no deletion or force push, no bypass) are right but not enforced. The owner set it to Active again; confirmed through the API on 2026-12-03 |
+| `dev` environment | One required reviewer, administrator bypass off, `main` only, self-review prevention off: as documented |
+| Actions settings | Read-only default token, workflows cannot approve pull requests, approval for all external contributors. All actions are allowed and pinning is not required by settings; a test requires pinned commits |
+| Forks and `pull_request_target` | Fork pull requests get no AWS job; `pull_request_target` is not used |
+| Artifacts and caches | None stored |
+| Secret scanning and push protection | Off. Both are available to public repositories; turning them on is recommended |
+| Logs: account ID, state bucket name, role ARNs, subject prefix identifiers, tokens, access key IDs | None found. Every masking command shown in debug logs had its value hidden |
+| Logs: resource names | The site address and user pool ID appear. Accepted: names in plan output are assumed public |
+| Logs: personal values | A personal value from early commit metadata is printed by one debug log. Reported to the owner |
+| Repository files and history | No account ID, role ARN, state bucket name, state, plan, or `.tfvars` file. Only example addresses in file contents. Local settings and private notes are ignored |
+
+- Debug logging was on for 7 attempts. The setup guide now says to leave it off.
+- The search covers known values and common shapes. It cannot show that the test users'
+  passwords never appeared, since they were not read.
+
+## First User Story 1 release (2026-12-02, T067)
+
+| Check | Result |
+|-------|--------|
+| First release (pull request #7) | Failed part way through the apply: the deploy role lacked `apigateway:TagResource` for the API stage |
+| Preview of the fix (pull request #8) | Failed: the plan role lacked `cognito-idp:ListUserPoolClients`, needed once the user pool existed. The role could change only after the fix was on `main`, and the owner merged the pull request manually |
+| Bootstrap permission change | Applied by the owner |
+| Release of pull request #8, attempt 6 | Passed: apply, web publish, smoke test, and end-to-end tests |
+| The end-to-end journey on deployed dev, with Cognito's real sign-in pages | Passed (1 test). This completes T067 |
+| That attempt's public log, with debug logging on, searched for the account ID, state bucket name, role ARNs, tokens, access key IDs, and personal email addresses | None found |
+
+- This shows that the deploy role can read the two test-user entries, and that sign-in works
+  with the browser test on a GitHub runner. It does not show that the probe reaches the
+  sign-in pages (V5), or anything else listed for T069 and T070.
 
 ## End-to-end tests (T067, T068, 2026-12-01)
 

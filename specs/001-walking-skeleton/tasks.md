@@ -168,7 +168,7 @@ second user cannot see it.
 
 ### End to end, release, and checks
 
-- [ ] T067 [US1] Write the Playwright journey (sign in, add, refresh, sign out and in, two-user isolation) reading credentials from Parameter Store with traces and video off in CI in `tests/e2e/notes.spec.ts` and `playwright.config.ts`
+- [X] T067 [US1] Write the Playwright journey (sign in, add, refresh, sign out and in, two-user isolation) reading credentials from Parameter Store with traces and video off in CI in `tests/e2e/notes.spec.ts` and `playwright.config.ts`
 - [X] T068 [US1] Run Playwright after release, with masked credentials, in `.github/workflows/release.yml`
 - [ ] T069 [US1] OWNER Merge and approve; approve two test addresses, sign up both users, and set their Parameter Store values (the first release tests are expected to fail before these users exist); then rerun the release tests; check that the probe reaches the sign-in pages (V5) and that stored state holds no secret values and the plan roles can decrypt the two test-user entries and no other parameter (rest of V8, ADR 0014); record results in `specs/001-walking-skeleton/verification.md`
 - [ ] T070 [US1] OWNER Run the quickstart.md section C checks for sign up (SC-001 timing waits for T096), not approved, bypass, persist, limits, isolation when listing (cross-user delete waits for T088), token, retry, reset, and direct path; request a password reset 10 times each for a known and an unknown address, within AWS request limits, and compare messages and screens (V12; if they differ, stop and decide whether to change the requirement or the design); record SC-002, V6, V7, and V12 in `specs/001-walking-skeleton/verification.md`
@@ -185,10 +185,10 @@ Phase 2; this story hardens and proves it.
 
 **Independent Test**: spec.md User Story 2 and quickstart.md section D.
 
-- [ ] T072 [P] [US2] Write failing tests for a plan guard that rejects deleting or replacing the user pool or a table unless overridden, in `scripts/tests/plan-guard.test.ts`
-- [ ] T073 [US2] Implement the guard in `scripts/plan-guard.ts`
-- [ ] T074 [US2] Add the guard, an owner-only manual override, stale-plan failure, and release status to `.github/workflows/release.yml`
-- [ ] T075 [US2] Audit `.github/workflows/pr.yml` and `.github/workflows/release.yml` against "Delivery pipeline" and "Public repository safeguards", including logs for private values; record findings in `specs/001-walking-skeleton/verification.md`
+- [X] T072 [P] [US2] Write failing tests for a plan guard that rejects deleting or replacing the user pool or a table unless overridden, in `scripts/tests/plan-guard.test.ts`
+- [X] T073 [US2] Implement the guard in `scripts/plan-guard.ts`
+- [X] T074 [US2] Add the guard, an owner-only manual override, stale-plan failure, and release status to `.github/workflows/release.yml`
+- [X] T075 [US2] Audit `.github/workflows/pr.yml` and `.github/workflows/release.yml` against "Delivery pipeline" and "Public repository safeguards", including logs for private values; record findings in `specs/001-walking-skeleton/verification.md`
 - [ ] T076 [US2] OWNER Run quickstart.md section D, including a failing check and a release attempt from another branch, and check the fork rule by review or test; record SC-006 in `specs/001-walking-skeleton/verification.md`
 - [ ] T077 [US2] Confirm that pipeline storage and runs add no unexpected AWS cost and update "Cost impact" in `specs/001-walking-skeleton/plan.md`
 
