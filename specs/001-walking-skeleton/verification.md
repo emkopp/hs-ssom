@@ -10,7 +10,33 @@ implementation", or another stated reason).
 
 | Task | Status | What remains |
 |------|--------|--------------|
-| T094 | Written; awaiting release | The landing journey passes only against a fake site. It must pass against deployed dev |
+
+## Teardown and rebuild commands (2026-12-04, T097-T101)
+
+| Check | Result |
+|-------|--------|
+| Command tests before the code | 83 of 84 failed, as expected |
+| The same tests against the first code | Caught a fault: resources in the module named `data` were not counted. Fixed, with a test for lookups |
+| `npm run check`, `npm test` | Passed; 680 tests |
+| `npm run test:integration`, `npm run build`, `npm run infra:check` | Passed |
+| Read-only destroy plan of dev, saved nowhere | 55 to destroy, 0 to add or change. Deletion protection is off and the web bucket empties itself |
+| Dev inventory, us-east-2 | Tagged resources and four declared log groups; no other log group. No log group in us-east-1 |
+
+- No change to `infra/` was needed for T100.
+- **Not proven**: neither command has been run. Only the owner may run them (T103, T105),
+  so the 60-minute target (SC-007) is unmeasured.
+- The tag inventory cannot be read in us-east-1 (an AWS organization rule refuses it). The
+  operations guide lists CloudFront and IAM by their own commands.
+
+## Landing page released (2026-12-04, T094)
+
+The release of pull request #11 added the `landing` alarm and changed 3 functions, with
+nothing destroyed. Its data guard, smoke test, and both browser journeys passed on dev,
+including the landing journey.
+
+As expected for missing data, the `landing` alarm went to ALARM 2 minutes after it was
+created, before the checker had reported, and returned to OK 9 minutes later. Both checks
+then passed on each run seen.
 
 ## Landing page (2026-12-04, T089-T094)
 
