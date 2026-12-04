@@ -50,6 +50,7 @@ playwright/.auth/
 
 # Private local notes, such as AWS account details. Never commit these.
 *.local.md
+*.local.json
 
 # Operating system and editor files
 .DS_Store

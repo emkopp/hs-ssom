@@ -250,9 +250,9 @@ both actions.
 - [X] T100 [US5] Confirm dev settings allow complete teardown (web bucket emptying, protection off, declared log groups) and make fixes in `infra/modules/` and `infra/envs/dev/`
 - [X] T101 [US5] Write teardown, rebuild, "After a rebuild", kept resources and costs, approved-email management, "Diagnosing a request", and checks for credits and plan expiry in `docs/operations.md`
 - [ ] T102 [US5] OWNER Merge the US5 changes, including the T100 fixes, and approve the release to dev; then confirm the budget's thresholds, recipient, and credit exclusion, and run quickstart.md rows "Manage list" in section C; record SC-009 in `specs/001-walking-skeleton/verification.md`
-- [ ] T103 [US5] OWNER Start the timer and tear down dev (quickstart.md section F, steps 1–2); record the start time in `specs/001-walking-skeleton/verification.md`
-- [ ] T104 [US5] Verify with read-only inventory in us-east-2, plus CloudWatch Logs in us-east-1, after the T103 teardown and before the T105 rebuild that only documented items remain, and record in `specs/001-walking-skeleton/verification.md`
-- [ ] T105 [US5] OWNER Rebuild dev and repeat the checks (quickstart.md section F, steps 3–4), including sign-up, persistence, and subscription reconfirmation; record SC-007 with the total time, including the inventory, in `specs/001-walking-skeleton/verification.md`
+- [X] T103 [US5] OWNER Start the timer and tear down dev (quickstart.md section F, steps 1–2); record the start time in `specs/001-walking-skeleton/verification.md`
+- [X] T104 [US5] Verify with read-only inventory in us-east-2, plus CloudWatch Logs in us-east-1, after the T103 teardown and before the T105 rebuild that only documented items remain, and record in `specs/001-walking-skeleton/verification.md`
+- [X] T105 [US5] OWNER Rebuild dev and repeat the checks (quickstart.md section F, steps 3–4), including sign-up, persistence, and subscription reconfirmation; record SC-007 with the total time, including the inventory, in `specs/001-walking-skeleton/verification.md`
 - [ ] T106 [US5] Verify V9 prices in us-east-2, including kept resources, and update "Cost impact" in `specs/001-walking-skeleton/plan.md` and "Kept by teardown" in `specs/001-walking-skeleton/contracts/operations.md`
 
 **Checkpoint**: The environment is disposable and its cost is known.

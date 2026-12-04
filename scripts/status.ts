@@ -1,0 +1,152 @@
+// Writes what dev currently is to a file on this computer, which Git ignores:
+//
+//   npm run status -- dev
+//
+// It only reads: OpenTofu's outputs, this checkout's last commit, and, when the GitHub
+// command is available, the latest release. It also rewrites the settings file that local
+// development uses. Teardown and rebuild run it when they finish. A release runs in
+// GitHub, so run it yourself after one.
+//
+// It holds addresses and IDs, never passwords, tokens, account numbers, or email
+// addresses. Keep it out of the repository all the same: the repository is public.
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { buildRuntimeConfig, type Outputs } from './publish-web.ts';
+
+export const STATUS_FILE = 'dev-status.local.md';
+export const WEB_CONFIG = 'apps/web/public/config.json';
+
+// Only these are written, so an output added later cannot put a secret in the file.
+const SHOWN = [
+  ['Site address', 'site_url'],
+  ['Sign-in address', 'auth_domain'],
+  ['User pool ID', 'user_pool_id'],
+  ['App client ID', 'client_id'],
+  ['Region', 'region'],
+  ['Web bucket', 'web_bucket'],
+  ['CDN distribution ID', 'distribution_id'],
+] as const;
+
+export interface Deps {
+  env: Record<string, string | undefined>;
+  /** Runs a command from the repository root and returns what it prints. */
+  run(command: string, args: string[]): { status: number | null; stdout: string };
+  /** The path is relative to the repository root. */
+  writeFile(path: string, text: string): void;
+  now(): Date;
+  log(line: string): void;
+}
+
+export function parseEnvironment(args: string[]): 'dev' {
+  if (args.length !== 1 || args[0] !== 'dev') {
+    throw new Error('Only dev is supported: npm run status -- dev');
+  }
+  return 'dev';
+}
+
+function latestRelease(deps: Deps): string {
+  const result = deps.run('gh', [
+    'run',
+    'list',
+    '--workflow',
+    'release.yml',
+    '--limit',
+    '1',
+    '--json',
+    'status,conclusion,headSha,updatedAt',
+  ]);
+  if (result.status !== 0)
+    return 'Latest release: not read (is the GitHub command installed and signed in?)';
+  const [run] = JSON.parse(result.stdout) as Record<string, string>[];
+  if (!run) return 'Latest release: none';
+  return `Latest release: ${run.conclusion || run.status}, commit ${run.headSha?.slice(0, 7)}, ${run.updatedAt}`;
+}
+
+export function writeStatus(deps: Deps): void {
+  if (deps.env.CI || deps.env.GITHUB_ACTIONS) {
+    throw new Error('The status file is for your own computer, never CI.');
+  }
+  if (!deps.env.AWS_PROFILE) throw new Error('Set AWS_PROFILE for this run.');
+
+  const read = deps.run('tofu', ['-chdir=infra/envs/dev', 'output', '-json']);
+  if (read.status !== 0) {
+    throw new Error(
+      'Could not read dev. Sign in with "aws login --profile hs-ssom". Nothing was changed.',
+    );
+  }
+  const outputs = JSON.parse(read.stdout) as Outputs;
+  const commit = deps.run('git', ['log', '-1', '--format=%h %s']);
+  const config = outputs.site_url ? buildRuntimeConfig(outputs) : undefined;
+
+  const lines = [
+    '# dev status (private, local only)',
+    '',
+    'Written by `npm run status -- dev`. Git ignores this file. Do not edit it: the next',
+    'run replaces it.',
+    '',
+    `- Written: ${deps.now().toISOString()}`,
+    `- State: ${outputs.site_url ? 'Deployed' : 'Not deployed (torn down, or never built)'}`,
+    `- This checkout: ${commit.status === 0 ? commit.stdout.trim() : 'not read'}`,
+    `- ${latestRelease(deps)}`,
+  ];
+
+  if (outputs.site_url) {
+    lines.push('', '| Item | Value |', '|------|-------|');
+    for (const [label, name] of SHOWN) {
+      const value = outputs[name]?.value;
+      if (typeof value === 'string') lines.push(`| ${label} | \`${value}\` |`);
+    }
+  }
+
+  if (config) {
+    deps.writeFile(WEB_CONFIG, `${JSON.stringify(config, null, 2)}\n`);
+    lines.push(
+      '',
+      `\`${WEB_CONFIG}\` was updated to match. For local sign-in checks in the API:`,
+      '',
+      '```powershell',
+      `$env:AUTH_ISSUER = 'https://cognito-idp.${config.region}.amazonaws.com/${config.userPoolId}'`,
+      `$env:AUTH_CLIENT_ID = '${config.clientId}'`,
+      'npm run dev',
+      '```',
+    );
+  } else {
+    lines.push('', `Any \`${WEB_CONFIG}\` left from before points at resources that are gone.`);
+  }
+
+  deps.writeFile(STATUS_FILE, `${lines.join('\n')}\n`);
+  deps.log(`wrote ${STATUS_FILE}${config ? ` and ${WEB_CONFIG}` : ''}`);
+}
+
+function main(): void {
+  parseEnvironment(process.argv.slice(2));
+  const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+  writeStatus({
+    env: process.env,
+    run(command, args) {
+      const result = spawnSync(command, args, {
+        cwd: root,
+        encoding: 'utf8',
+        stdio: ['ignore', 'pipe', 'inherit'],
+      });
+      return { status: result.status, stdout: result.stdout ?? '' };
+    },
+    writeFile(path, text) {
+      mkdirSync(dirname(join(root, path)), { recursive: true });
+      writeFileSync(join(root, path), text);
+    },
+    now: () => new Date(),
+    log: (line) => console.log(line),
+  });
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  try {
+    main();
+  } catch (error) {
+    console.error((error as Error).message);
+    process.exitCode = 1;
+  }
+}

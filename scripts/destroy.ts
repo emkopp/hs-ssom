@@ -14,6 +14,7 @@ import {
   listState,
   openState,
   parseTarget as parse,
+  recordStatus,
   runAsOwner,
   step,
   tofu,
@@ -84,6 +85,7 @@ export async function destroy(deps: Deps): Promise<void> {
   if (remaining.length > 0) {
     throw new Error(`These are still recorded: ${remaining.join(', ')}. Run the command again.`);
   }
+  recordStatus(deps);
   deps.log(`
 dev is destroyed. Check what is left (docs/operations.md, "Teardown"), and do not approve
 a release until you rebuild: npm run infra:rebuild -- dev`);

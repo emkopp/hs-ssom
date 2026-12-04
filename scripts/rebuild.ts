@@ -14,6 +14,7 @@ import {
   ENVIRONMENT_ROOT,
   openState,
   parseTarget as parse,
+  recordStatus,
   runAsOwner,
   step,
   tofu,
@@ -114,6 +115,7 @@ export async function rebuild(deps: Deps): Promise<void> {
     'scripts/publish-web.ts',
     'dev',
   ]);
+  recordStatus(deps);
   deps.log(`
 dev is rebuilt. Its site address, user pool, and user IDs are new. Continue with
 docs/operations.md, "After a rebuild".`);
