@@ -1,7 +1,7 @@
 // The main journey on a deployed site, with the two test users (spec.md User Story 1):
-// sign in, add a note, refresh, sign out and in, and check that neither user sees the
-// other's notes. It writes test notes only, through the site, as a person would. Until
-// notes can be deleted (User Story 3), each run leaves one note for each user.
+// sign in, add a note, refresh, sign out and in, check that neither user sees or can
+// delete the other's notes, and delete. It writes test notes only, as test users, and
+// removes them when it passes.
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { emailField, signIn } from './sign-in.ts';
@@ -25,6 +25,36 @@ async function addNote(page: Page, text: string) {
   // Newest first, so a new note is at the top. The box is emptied only after the save.
   await expect(page.getByRole('listitem').first()).toContainText(text);
   await expect(box).toHaveValue('');
+}
+
+async function deleteNote(page: Page, text: string) {
+  await listed(page, text).getByRole('button', { name: 'Delete' }).click();
+  await expect(listed(page, text)).toHaveCount(0);
+}
+
+/**
+ * Asks the API, from inside the signed-in page, to act on a note. The token never leaves
+ * the browser, so it cannot reach this test's output.
+ */
+function apiFromPage(page: Page, method: 'GET' | 'DELETE', noteText: string, noteId = '') {
+  return page.evaluate(
+    async ({ method, noteText, noteId }) => {
+      const key = Object.keys(sessionStorage).find((name) => name.startsWith('oidc.user:'));
+      const stored = JSON.parse(sessionStorage.getItem(key ?? '') ?? '{}') as {
+        access_token?: string;
+      };
+      const path = method === 'GET' ? '/api/notes' : `/api/notes/${noteId}`;
+      const response = await fetch(path, {
+        method,
+        headers: { authorization: `Bearer ${stored.access_token}` },
+      });
+      if (method === 'DELETE') return { status: response.status, id: '' };
+      const body = (await response.json()) as { notes?: { id: string; text: string }[] };
+      const found = body.notes?.find((note) => note.text === noteText);
+      return { status: response.status, id: found?.id ?? '' };
+    },
+    { method, noteText, noteId },
+  );
 }
 
 test('a user keeps notes across a refresh and a new sign-in, and sees only their own', async ({
@@ -75,6 +105,24 @@ test('a user keeps notes across a refresh and a new sign-in, and sees only their
       await page.reload();
       await expect(listed(page, firstNote)).toBeVisible();
       await expect(listed(page, secondNote)).toHaveCount(0);
+    });
+
+    await test.step("the second user cannot delete the first user's note", async () => {
+      const { id } = await apiFromPage(page, 'GET', firstNote);
+      expect(id).not.toBe('');
+      // The same answer as for any note the caller does not have.
+      expect((await apiFromPage(otherPage, 'DELETE', firstNote, id)).status).toBe(204);
+      await page.reload();
+      await expect(listed(page, firstNote)).toBeVisible();
+    });
+
+    await test.step('each user deletes their own note, and it stays deleted', async () => {
+      await deleteNote(page, firstNote);
+      await page.reload();
+      // The list has loaded once the add form is there.
+      await expect(page.getByRole('textbox', { name: 'New note' })).toBeVisible();
+      await expect(listed(page, firstNote)).toHaveCount(0);
+      await deleteNote(otherPage, secondNote);
     });
   } finally {
     await otherContext.close();

@@ -5,23 +5,49 @@ import { useState } from 'react';
 import { AddNoteForm } from './add-note-form.tsx';
 import { SignInRequiredError, type NotesAuth } from './api.ts';
 import { referenceOf } from './reference.ts';
-import { useNoteList } from './use-notes.ts';
+import { useDeleteNote, useNoteList } from './use-notes.ts';
 import './notes.css';
 
-function NoteItem({ note }: { note: Note }) {
+function NoteItem(props: { note: Note; auth: NotesAuth; onSignInRequired: () => void }) {
+  const { note } = props;
+  // Each note has its own delete, so waiting for one does not block the others.
+  const remove = useDeleteNote(props.auth);
+  const textId = `note-${note.id}`;
+
   return (
     <li>
-      <p className="note-text">{note.text}</p>
+      <p className="note-text" id={textId}>
+        {note.text}
+      </p>
       {/* Shown in the reader's own date format and time zone. */}
-      <time dateTime={note.createdAt}>{new Date(note.createdAt).toLocaleString()}</time>
+      <time dateTime={note.createdAt}>{new Date(note.createdAt).toLocaleString()}</time>{' '}
+      {/* Takes effect at once, with no undo. "aria-describedby" tells a screen reader
+          which note this button belongs to. */}
+      <button
+        type="button"
+        aria-describedby={textId}
+        disabled={remove.isPending}
+        onClick={() =>
+          remove.mutate(note.id, {
+            onError(error) {
+              if (error instanceof SignInRequiredError) props.onSignInRequired();
+            },
+          })
+        }
+      >
+        {remove.isPending ? 'Deleting…' : 'Delete'}
+      </button>
+      {remove.error && !(remove.error instanceof SignInRequiredError) && (
+        <p role="alert">The note was not deleted. Try again.{referenceOf(remove.error)}</p>
+      )}
     </li>
   );
 }
 
 export function NotesPage({ auth }: { auth: NotesAuth }) {
   const list = useNoteList(auth);
-  const [saveNeedsSignIn, setSaveNeedsSignIn] = useState(false);
-  const signInRequired = saveNeedsSignIn || list.error instanceof SignInRequiredError;
+  const [changeNeedsSignIn, setChangeNeedsSignIn] = useState(false);
+  const signInRequired = changeNeedsSignIn || list.error instanceof SignInRequiredError;
   const notes = list.data?.pages.flatMap((page) => page.notes);
 
   return (
@@ -38,7 +64,7 @@ export function NotesPage({ auth }: { auth: NotesAuth }) {
       )}
 
       {/* Stays in place when sign-in expires, so typed text is not lost from view. */}
-      {notes && <AddNoteForm auth={auth} onSignInRequired={() => setSaveNeedsSignIn(true)} />}
+      {notes && <AddNoteForm auth={auth} onSignInRequired={() => setChangeNeedsSignIn(true)} />}
 
       {list.isPending && <p>Loading notes…</p>}
 
@@ -56,12 +82,18 @@ export function NotesPage({ auth }: { auth: NotesAuth }) {
         </>
       )}
 
-      {notes?.length === 0 && <p>No notes yet</p>}
+      {/* Deleting can empty the pages loaded so far while older notes remain. */}
+      {notes?.length === 0 && !list.hasNextPage && <p>No notes yet</p>}
 
       {notes && notes.length > 0 && (
         <ul>
           {notes.map((note) => (
-            <NoteItem key={note.id} note={note} />
+            <NoteItem
+              key={note.id}
+              note={note}
+              auth={auth}
+              onSignInRequired={() => setChangeNeedsSignIn(true)}
+            />
           ))}
         </ul>
       )}
