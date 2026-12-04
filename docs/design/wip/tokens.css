@@ -1,0 +1,32 @@
+/* Draft design values. See README.md in this folder. */
+:root {
+  --color-flame: #ff7f00; /* logo and thin accents, never text */
+  --color-ember: #a84e00; /* buttons and links */
+  --color-ember-dark: #8a4000; /* hover */
+  --color-ink: #1f1a17;
+  --color-stone: #5c534d;
+  --color-field-line: #8a817a;
+  --color-line: #e6e1dc;
+  --color-mist: #f8f6f4;
+  --color-white: #ffffff;
+  --color-alert: #b3261e;
+
+  --font-heading: 'Montserrat', sans-serif;
+  --font-body: 'Source Sans 3', sans-serif;
+
+  --size-welcome-title: 42px;
+  --size-page-title: 32px;
+  --size-section-title: 22px;
+  --size-note: 18px;
+  --size-body: 17px;
+  --size-detail: 15px;
+  --line-height-body: 1.5;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --height-target: 44px;
+  --height-action: 48px;
+  --width-column: 720px;
+  --space-related: 12px;
+  --space-section: 24px;
+}
