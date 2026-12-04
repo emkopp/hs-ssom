@@ -6,7 +6,7 @@ Commands are defined in [contracts/operations.md](contracts/operations.md).
 ## Prerequisites
 
 - Node.js 24, npm, Git
-- OpenTofu 1.12 or later, tflint, Trivy, k6, GitHub CLI (optional)
+- OpenTofu 1.12 or later, tflint, Trivy, GitHub CLI (optional)
 - A container runtime such as Docker, for DynamoDB Local
 - An AWS sign-in with `aws login` (no access keys)
 - A public GitHub repository, and mailboxes for the owner and two test users
@@ -52,10 +52,6 @@ is released (User Story 4). Run the delete part of "Isolation" once delete is re
 | Reset | Use "Forgot password"; try the old and new passwords; try an unknown address | Only new works; notes unchanged; across 10 tries each, known and unknown addresses look the same | FR-005 |
 | Direct path | Refresh on `/notes`, signed in and signed out | Page, or sign-in, as appropriate | FR-006 |
 | Trace | Force a validation error, then follow its correlation ID | Request found; no passwords, tokens, or note text in records | FR-019 |
-| Load | `npm run test:load` (10 virtual users sharing two accounts, 5 minutes) | 95% within 2 seconds, under 1% failures | SC-004 |
-| Cold start | After 30 minutes idle, time one action, with no recent requests | Within 5 seconds. Confirm the log shows a cold start | SC-004 |
-
-The probe does not call the notes function, so it does not keep it warm.
 
 ## D. Delivery
 

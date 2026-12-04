@@ -338,6 +338,7 @@ locals {
       Resource = local.bootstrap_objects
     },
     {
+      # "GetBucket*" reads the state bucket's settings, never its objects.
       Sid    = "ReadStateBucketSettings"
       Effect = "Allow"
       Action = [
@@ -483,6 +484,7 @@ locals {
 
   deploy_edge_statements = [
     {
+      # "PutBucket*" covers the many bucket settings, on dev's web buckets only.
       Sid    = "ManageWebBucket"
       Effect = "Allow"
       Action = [

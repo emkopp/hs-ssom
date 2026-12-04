@@ -5,7 +5,8 @@ info:
   description: >
     Design contract. During implementation, the Zod schemas in packages/shared become the
     source of truth for data shapes (constitution IX.2) and contract tests keep both in step.
-    All paths are same-origin under the site's HTTPS address.
+    All paths are same-origin under the site's HTTPS address. Every response from the
+  application carries "Cache-Control: no-store".
 
 security:
   - accessToken: []

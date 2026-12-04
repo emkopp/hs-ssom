@@ -314,7 +314,7 @@ estimate**. The plan MUST confirm them against current pricing and the account's
 - Operational records, request tracing, and alarms, including how long records are kept
 - Storage the delivery pipeline and infrastructure tooling need, including infrastructure
   state storage, which remains after the environment is destroyed
-- Extra requests, reads, and writes from load tests and automated tests
+- Extra requests, reads, and writes from automated tests
 
 | Scenario | Target expected cost per month |
 |----------|--------------------------------|
@@ -325,11 +325,14 @@ The goal is USD 0 paid by the owner. Charges covered by credits are acceptable. 
 allowances differ by service: some do not expire, some are time-limited, and some usage is
 billed from the first request, so it relies on credits. The USD 0 goal therefore holds for
 such usage only while valid credits remain. The USD 1 light-load target and alert level are
-measured before credits. Load and automated tests count toward them.
+measured before credits. Automated tests count toward them.
 
 ## Success Criteria *(mandatory)*
 
 ### Measurable Outcomes
+
+SC-004 (speed under load and after idle) was removed on 2026-12-04. Its number is not
+reused.
 
 - **SC-001**: A new visitor can go from the landing page to a saved first note in under 3
   minutes, not counting time waiting for a verification message.
@@ -337,9 +340,6 @@ measured before credits. Load and automated tests count toward them.
   refresh and after signing out and in again.
 - **SC-003**: In tests with two users, neither can see or delete the other's notes by any
   route, with zero exceptions.
-- **SC-004**: With 10 simultaneous test users using the notes list for 5 minutes, at least
-  95% of add, list, and delete actions finish within 2 seconds, and fewer than 1% fail. The
-  first action after a long idle period finishes within 5 seconds.
 - **SC-005**: The dev environment is reachable over HTTPS, and no part of it serves content
   over an unsecured connection.
 - **SC-006**: 100% of releases to the dev environment trace to a merged pull request, apart
@@ -366,8 +366,6 @@ measured before credits. Load and automated tests count toward them.
   not the notes that users create.
 - Merging does not remove the human release step: the constitution (II.5, II.6) has a person
   authorize each release.
-- The 10 simultaneous users in SC-004 may share two test accounts. This does not test 10
-  separate sign-ins, or notes spread across 10 users.
 - Delete takes effect immediately, with no undo.
 - The approved list controls account creation only. Removing an address does not remove or
   disable an account that already exists.

@@ -35,14 +35,14 @@ first task.
 
 **Storage**: DynamoDB on-demand, two tables
 
-**Testing**: Vitest, DynamoDB Local, contract tests, Playwright, k6, tflint, Trivy
+**Testing**: Vitest, DynamoDB Local, contract tests, Playwright, tflint, Trivy
 
 **Target Platform**: current desktop and mobile browsers; AWS us-east-2
 
 **Project Type**: web application in an npm workspaces monorepo
 
-**Performance Goals**: with 10 concurrent users, 95% of note actions within 2 seconds and
-under 1% failures; first action after idle within 5 seconds
+**Performance Goals**: none measured. SC-004 and load testing were removed on 2026-12-04
+(constitution 2.0.0)
 
 **Constraints**: USD 0 paid; USD 1 or less per month before credits; HTTPS only; no always-on
 resources; all regional resources in us-east-2; no long-lived keys
@@ -55,6 +55,7 @@ sign-in pages
 Checked against version 1.4.0. The first checks, before research and after design, used
 1.2.0. The changes since then are VIII.8 (concise README files) and owner-applied
 [later bootstrap changes](contracts/operations.md#later-bootstrap-changes-owner) in II.5.
+Version 2.0.0 (2026-12-04) removed V.6, load testing.
 
 | Rules | Result | How |
 |-------|--------|-----|
@@ -67,12 +68,11 @@ Checked against version 1.4.0. The first checks, before research and after desig
 | IV.1–IV.7 | Pass | Patterns precede design; no GSI, Scan, or PartiQL in request paths. Two tables instead of one (IV.2 SHOULD), for readability and narrower access |
 | V.1 | Pass | Create uses a key; for delete, the note ID is the idempotency key |
 | V.2–V.5 | Pass | See Observability and Scaling; tracing starts at Lambda |
-| V.6 | Pass by design | k6 for add, list, and delete |
 | VI.1–VI.5 | Pass | See IAM changes; two wildcard resources justified |
 | VII.1–VII.5 | Pass by design | See Test strategy |
 | VIII | Pass | Owner decided repository and sign-in pages; decisions in `docs/adr/`; concise README |
 | IX.1–IX.3, IX.5–IX.6 | Pass | Layout below; `prod` defined, not deployed |
-| IX.4 | Pass, provisional | Memory values must be confirmed by measurement before done |
+| IX.4 | Pass, with a limit | Justified from a small log sample; 128 MB not tried for two functions |
 | IX.7 | Pass | All ten sections below |
 
 **Gate**: passed, with no violations. "Pass by design" means nothing has been built or
@@ -113,7 +113,7 @@ apps/
     │   └── local/            # Node server and local token check; never bundled
     └── tests/{unit,contract,integration}/
 packages/shared/          # Zod schemas and types
-tests/{e2e,load}/         # Playwright, k6
+tests/e2e/                # Playwright
 infra/
 ├── bootstrap/
 ├── modules/{data,auth,api,web,monitoring}/
@@ -133,7 +133,7 @@ modules, is validated in CI, and is not planned or applied in this feature.
 3. Thinnest deployed path: a placeholder page through CI over HTTPS.
 4. Auth, approved list, and notes create and list, with their alarms (User Story 1).
 5. One story per release: delivery checks, delete, landing page, then rebuild and cost.
-6. Final load test, measurements, alarm, security, and cost checks.
+6. Final alarm, security, and cost checks.
 
 ## Access patterns
 
@@ -176,12 +176,13 @@ route groups.
 
 | Function | Memory | Timeout | Why |
 |----------|--------|---------|-----|
-| `notes` | 256 MB | 5 s | Memory also sets CPU share, which affects cold starts. 5 s matches the idle target. Test 128 MB and keep it if SC-004 passes |
-| `pre-signup` | 256 MB | 5 s | Cognito waits 5 s for a trigger, a limit that cannot be changed (AWS docs, 2026-11-30), including a cold start. Test 128 MB |
-| `probe` | 128 MB | 10 s | Smallest size; up to four requests run together, each limited to 5 s, leaving margin to report results |
+| `notes` | 256 MB | 5 s | Peak memory 118 MB, too close to 128 MB to lower without a trial. Slowest run 1.3 s, 1.7 s with a cold start |
+| `pre-signup` | 256 MB | 5 s | Cognito waits 5 s for a trigger, a limit that cannot be changed (AWS docs, 2026-11-30). Peak memory 92 MB; slowest cold start 0.6 s. Memory also sets CPU share, so the margin is kept |
+| `probe` | 128 MB | 10 s | Smallest size we use. Peak memory 114 MB. Up to four requests run together, each limited to 5 s; slowest run 3.7 s, 3.8 s with a cold start |
 
-These are starting values, **not yet measured**. Record measurements here before the feature
-is done (IX.4).
+From a small sample of dev logs on 2026-12-04 ([record](verification.md#memory-and-timeout-measurements)).
+128 MB was **not tried** for `notes` or `pre-signup`, so 256 MB is not shown to be the lowest
+that would work (IX.4).
 
 ## Infra changes (OpenTofu modules touched)
 
@@ -300,28 +301,28 @@ these limits on 2026-11-28, and FR-020 records the reset and sign-up exceptions.
 
 ## Cost impact
 
-**Estimate, not a quote.** It uses AWS list prices and allowances seen during planning,
-partly for another Region, plus assumed usage. Confirm us-east-2 prices (V9). The account's
-plan type and credit details are not recorded in this repository.
+**Estimate, not a quote.** Prices and allowances are AWS's published ones for us-east-2,
+checked on 2026-12-04 (V9, [record](verification.md#cost-checks)); usage is assumed. The
+account's plan type and credit details are not recorded in this repository.
 
 | Billable dimension | Idle (probe only) | Light load | Basis |
 |--------------------|-------------------|------------|-------|
-| HTTP API requests (about 9,000 to 15,000) | about 0.01 | about 0.02 | About USD 1 per million; free allowance is time-limited, so assume billed |
-| DynamoDB reads, writes, storage | 0 | under 0.02 | On-demand billed per request; storage in the 25 GB allowance |
-| Lambda requests and time | 0 | 0 | Far inside 1 million requests and 400,000 GB-seconds |
-| CloudFront requests, transfer, Function | 0 | 0 | Expected inside the always-free allowance |
-| S3 web files and state | under 0.03 | under 0.05 | A few MB and few requests |
-| Cognito users and email | 0 | 0 | Under 10,000 monthly users; built-in email |
-| CloudWatch alarms and metrics | 0 | 0 | 10 alarm metrics, 6 custom metrics |
-| CloudWatch Logs | 0 | 0 | Under 5 GB |
-| X-Ray, SNS email, Scheduler (about 8,640 runs) | 0 | 0 | Inside free allowances |
-| Parameter Store standard, Budget | 0 | 0 | No storage charge expected |
-| Load and end-to-end tests | None | under 0.05 | Thousands of requests per run |
+| HTTP API requests (about 9,000 to 15,000) | about 0.01 | about 0.02 | USD 1.00 per million. The free million a month lasts 12 months and is not stated for credit-based plans, so assume billed |
+| DynamoDB reads, writes, storage | 0 | under 0.02 | Per million units: USD 0.625 written, 0.125 read. First 25 GB stored is free |
+| Lambda requests and time | 0 | 0 | Far inside the free 1 million requests and 400,000 GB-seconds a month |
+| CloudFront requests, transfer, Function | 0 | 0 | Inside the always-free 1 TB, 10 million requests, and 2 million function runs a month |
+| S3 web files and state | under 0.03 | under 0.05 | USD 0.023 per GB-month; per 1,000 requests, 0.005 to write or list and 0.0004 to read. A few MB |
+| Cognito users and email | 0 | under 0.01 | 10,000 monthly users free with no expiry (Essentials). Email may be billed at SES rates, USD 0.10 per 1,000 |
+| CloudWatch alarms and metrics | 0 | 0 | 10 alarm metrics and 10 custom metrics free; we use 10 and 6. Then USD 0.10 and 0.30 each a month |
+| CloudWatch Logs | 0 | 0 | First 5 GB free; then USD 0.50 per GB taken in |
+| X-Ray, SNS email, Scheduler (about 8,640 runs) | 0 | 0 | Free: 100,000 traces, 1,000 emails, 14 million scheduled runs a month |
+| Parameter Store standard, KMS, Budget | 0 | 0 | Standard parameters are free; 20,000 KMS requests a month free; a budget without actions is free |
+| End-to-end tests | None | under 0.05 | A few page loads and API calls per release |
 | **Total before credits** | **under USD 0.10** | **under USD 0.20** | Target is USD 1 or less |
 
 - **User Story 1 preview (2026-11-30)**: the 39 planned additions add no billable item
   outside this table. So far 8 of the 10 alarm metrics and 4 of the 6 custom metrics are
-  used. Prices are still unconfirmed (V9, T106).
+  used. Prices were confirmed on 2026-12-04.
 - **End-to-end tests (2026-12-01)**: each release reads two Parameter Store entries (two
   key decryptions), signs in two users, and saves two notes that stay until notes can be
   deleted. This is far fewer requests than the test row allows for. The repository is
@@ -355,9 +356,9 @@ plan type and credit details are not recorded in this repository.
 
 | Area | Limit or failure | Handling |
 |------|------------------|----------|
-| API rate | Stage throttle: 20 requests a second, burst 40 | 429; the app backs off. The load test must stay inside it |
+| API rate | Stage throttle: 20 requests a second, burst 40 | 429; the app backs off |
 | Lambda concurrency | The account quota applies; reserve 20 for `notes` | Excess requests fail; alarmed through 5xx or visible as throttles. Raise after measuring |
-| Cold starts | First request after idle is slower | Small bundles; measure against 5 s. No paid always-warm capacity |
+| Cold starts | First request after idle is slower | Small bundles. No paid always-warm capacity. Not measured against a target |
 | Pre sign-up timeout | Slow start can fail a sign-up | Small bundle; user retries; alarm |
 | DynamoDB throttling | On-demand adapts, but sharp jumps or one very busy user key can throttle | SDK retries with backoff; then error and alarm; same-key retry is safe |
 | Transaction collision | Duplicate in flight | 503 `retry_later`; retry with same key |
@@ -381,7 +382,6 @@ plan type and credit details are not recorded in this repository.
 | Integration | Vitest + DynamoDB Local | Ordering, paging, isolation between two users, repeat and conflicting creates, repeat delete; checking, adding, removing, and listing approved emails | Every PR |
 | Infrastructure | `fmt`, `validate`, tflint, Trivy, `plan` | All OpenTofu; plans cover dev, and bootstrap when changed | Every PR |
 | End to end | Playwright | Critical journey with two pre-made users: sign in, add, refresh, delete, sign out, isolation | After release |
-| Load | k6 | Add, list, delete: 10 simultaneous virtual users sharing two accounts, 5 minutes; cleans up. Does not test 10 sign-ins or data spread across 10 users | Before done and after performance changes |
 | Manual | [quickstart.md](quickstart.md) | Sign-up, email codes, password reset, alarms, rebuild, cost | Before done |
 
 DynamoDB Local does not reproduce IAM or throttling, so the deployed tests are still needed.

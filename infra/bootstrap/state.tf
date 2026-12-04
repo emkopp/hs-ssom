@@ -123,6 +123,7 @@ resource "aws_s3_bucket_policy" "state" {
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [{
+      # "s3:*" in a denial: every action is refused over plain HTTP.
       Sid       = "HttpsOnly"
       Effect    = "Deny"
       Principal = "*"

@@ -35,6 +35,7 @@ describe('DELETE /api/notes/{noteId}', () => {
     expect(Object.keys(operation.responses)).toContain('204');
     expect(await response.text()).toBe('');
     expect(response.headers.get('x-correlation-id')).toBeTruthy();
+    expect(response.headers.get('cache-control')).toBe('no-store');
     expect(t.store.delete).toHaveBeenCalledExactlyOnceWith('user-1', SAMPLE_NOTE.id);
   });
 

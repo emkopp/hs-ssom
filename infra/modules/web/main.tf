@@ -215,6 +215,7 @@ resource "aws_s3_bucket_policy" "web" {
         Condition = { StringEquals = { "AWS:SourceArn" = aws_cloudfront_distribution.web.arn } }
       },
       {
+        # "s3:*" in a denial: every action is refused over plain HTTP.
         Sid       = "HttpsOnly"
         Effect    = "Deny"
         Principal = "*"

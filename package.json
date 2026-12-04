@@ -19,7 +19,6 @@
     "test": "vitest run --project unit --project web --project contract --passWithNoTests",
     "test:integration": "vitest run --project integration --passWithNoTests",
     "test:e2e": "playwright test",
-    "test:load": "node scripts/load-test.ts",
     "build": "node scripts/build.ts && npm run build --workspace @hs-ssom/web",
     "infra:check": "node scripts/infra-check.ts",
     "infra:bootstrap": "node scripts/bootstrap.ts",

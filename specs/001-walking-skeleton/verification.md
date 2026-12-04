@@ -3,6 +3,84 @@
 Checks, measurements, and owner confirmations. **Never record private values here** (emails,
 account IDs, role ARNs, credentials, tokens).
 
+## Final checks (2026-12-04, T112-T114, parts of T069 and T076)
+
+Read-only, apart from the browser tests, which write and remove test notes on dev.
+
+### Full check run (T114)
+
+| Check | Result |
+|-------|--------|
+| `npm run check` | Passed |
+| `npm test` | 716 passed |
+| `npm run test:integration` | 40 passed |
+| `npm run build`, `npm run infra:check` | Passed |
+| `npm run test:e2e` against dev | 2 passed (landing, and the notes journey), after installing Playwright's headless browser on this computer |
+| Dev and bootstrap plans, no lock, from this branch's working copy | No changes in either |
+
+After the `no-store` fix, later the same day: `check`, `build`, `infra:check`, 721 tests,
+and 40 integration tests passed. The dev plan then showed 1 change, the `notes` function
+code, and nothing added or destroyed. The browser tests were not rerun: dev does not have
+the fix until the release.
+
+### Security review (T112)
+
+| Area | Result |
+|------|--------|
+| Function roles | `notes`, `pre-signup`, `probe`, and the scheduler each carry the dev boundary, have no attached managed policy, and are limited to named resources. Only X-Ray uses `"*"` |
+| Wildcard comments (VI.1) | Four wildcard actions lacked a comment beside them (two bootstrap grants, two HTTPS-only denials). Comments added |
+| Buckets | Web and state: all four public access blocks, not public, plain HTTP denied, encrypted; anonymous reads refused |
+| Pages and API | HSTS, `nosniff`, `no-referrer`, `DENY` framing, and a Content Security Policy limited to the site and sign-in. All three note routes need a token with the `openid` scope; throttle 20, burst 40 |
+| Sign-in | Code flow only, plus refresh; no client secret; token revocation and hidden user existence on; users can write only `email`, and no scope lets a token change it |
+| Functions | No public function URL |
+| Dev logs since the rebuild | 406 events, also after the browser tests: no token, `Authorization` value, the word "password", email address, or test note text. Passwords themselves were not read, so not searched for |
+| Parameters and state | Two `SecureString` entries; state holds no value and no test address |
+| Repository and history (34 commits) | No account ID, state bucket name, subject prefix, personal address in files or messages, key, or token. ARNs in history use a made-up account number. No state, plan, `.tfvars`, or local file is tracked |
+| Pull requests and run logs since 2026-12-03 (11 attempts) | No private value |
+| GitHub | `main` rules active with no bypass; `dev` needs a reviewer, `main` only, no administrator bypass; read-only default token; approval for all external contributors; no artifacts or caches |
+| Dependencies | `npm audit` without development packages: none |
+
+Open findings, except where marked:
+
+1. Secret scanning and push protection are off. Both are free for public repositories.
+2. `cross-spawn` 7.0.6, used by `eslint` only, has critical advisories (command injection on
+   Windows). A fixed version is available.
+3. **Fixed in code on 2026-12-04, not yet released**: API responses set no
+   `Cache-Control`. The application now sends `no-store` on every response (tests failed
+   first: 32). Gateway refusals do not pass through the application and carry no note data.
+4. Six author or committer fields in early commits hold a personal address (already known).
+5. GitHub allows any action and does not require pinning; a test requires pinned commits.
+
+### Plan roles and test users (part of T069)
+
+- IAM policy simulator, both plan roles, `kms:Decrypt`: the two dev test-user entries are
+  not denied (AWS's own key then allows them); another dev entry, a prod test-user entry,
+  and a request naming no parameter are explicitly denied. CI previews and release plans
+  have run with the entries present.
+- The page checker on the rebuilt dev: `auth-pages` 142 runs with no failure; all 8 alarms
+  OK at about 20:36 UTC.
+
+### Delivery (part of T076)
+
+- All 12 release runs were from `main`, and each commit belongs to a merged pull request
+  (#1-#4, #7-#13); 11 started by a merge and 1 by hand.
+- Fork rule, by review. GitHub's documentation says a fork's pull request gets no secrets
+  and has write permissions lowered to read
+  ([events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request),
+  [permissions](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions)).
+  It does not name `id-token` in that rule, nor say which copy of a workflow file runs. In
+  this repository: the preview is skipped for forks and `gate` then fails; the role
+  identifiers are secrets; and every external contributor's run needs the owner's approval.
+- **Remaining risk**: a fork could edit a workflow, so read workflow changes before
+  approving a fork's run. Not tested with a real fork.
+
+## Constitution 2.0.0 and removed requirements (2026-12-04)
+
+The owner approved removing V.6 ("Critical flows MUST be load-tested with k6 before the
+feature is done") because load testing is not needed: version 1.4.0 to 2.0.0, a major
+change since a rule was removed. Removed with it: tasks T107 to T109, success criterion
+SC-004, check V10, the load and cold start checks, and the `test:load` command.
+
 ## Task notes
 
 Tasks that are finished but cannot be marked done yet ("awaiting plan", "awaiting
@@ -793,9 +871,9 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 | V5 | Probe can reach the sign-in pages | **Passed**: 315 probe runs in 26 hours reported no failure; alarm `auth-pages` OK | 2026-12-03 |
 | V6 | Cognito metrics appear for managed login | **Passed**: `SignInSuccesses` appears with the user pool and app client dimensions that the alarm uses | 2026-12-03 |
 | V7 | Sign-up refusal message is acceptable | Not checked | |
-| V8 | Secret values stay out of state; plan roles decrypt only the two test-user entries (ADR 0014) | No value in the dev plan or the dev state. The plan roles' limit is **not yet proven** (T069) | 2026-12-03 |
-| V9 | Prices in us-east-2 | Not checked | |
-| V10 | Whether 128 MB meets the speed targets | Not checked | |
+| V8 | Secret values stay out of state; plan roles decrypt only the two test-user entries (ADR 0014) | **Passed**: no value in state; CI plans run with the entries present; a policy simulation of both plan roles denies every other decryption ([record](#final-checks-2026-12-04-t112-t114-parts-of-t069-and-t076)) | 2026-12-04 |
+| V9 | Prices in us-east-2 | **Checked**: the estimate holds ([figures](#cost-checks)) | 2026-12-04 |
+| V10 | Whether 128 MB meets the speed targets | Removed by the owner with load testing. 128 MB was not tried | 2026-12-04 |
 | V11 | Current versions looked up and pinned | Looked up (above). npm packages pinned; provider and CI pins come with those files | 2026-11-28 |
 | V12 | Password reset looks the same for known and unknown addresses | Not checked | |
 
@@ -806,9 +884,9 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 | SC-001 | Not checked | |
 | SC-002 | Not checked | |
 | SC-003 | Not checked | |
-| SC-004 | Not checked | |
+| SC-004 | Removed by the owner. Never measured | 2026-12-04 |
 | SC-005 | Not checked | |
-| SC-006 | Not checked | |
+| SC-006 | Releases traced to merged pull requests ([record](#final-checks-2026-12-04-t112-t114-parts-of-t069-and-t076)). Owner checks open (T076) | 2026-12-04 |
 | SC-007 | **Passed, accepted by the owner**: about 63 minutes elapsed from teardown to the release tests that showed notes persisting again, including a phone call of about 30 minutes; about 33 without it. Rebuilt in 19, test users signed up by 39 (T105) | 2026-12-04 |
 | SC-008 | Not checked | |
 | SC-009 | **Passed**: other resources depend on the budget (code), thresholds checked, and the owner confirmed the creation order and recipient | 2026-11-30 |
@@ -816,7 +894,14 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 
 ## Memory and timeout measurements
 
-None yet.
+Read from dev's function logs on 2026-12-04, all since that day's rebuild. A small sample,
+with no load and no 128 MB trial.
+
+| Function (memory) | Runs | Median | Slowest | Cold starts | Slowest with a cold start | Peak memory |
+|-------------------|------|--------|---------|-------------|---------------------------|-------------|
+| `notes` (256 MB) | 29 | 36 ms | 1,307 ms | 3 | 1,685 ms | 118 MB |
+| `pre-signup` (256 MB) | 3 | 65 ms | 405 ms | 1 | 595 ms | 92 MB |
+| `probe` (128 MB) | 15 | 922 ms | 3,708 ms | 3 | 3,814 ms | 114 MB |
 
 ## Alarm tests
 
@@ -824,4 +909,21 @@ None yet.
 
 ## Cost checks
 
-None yet.
+### Prices (V9, T106, 2026-12-04)
+
+From AWS's public price list files for us-east-2, published 2026-11-19 to 2026-11-29
+(CloudFront 2026-10-19), and these pricing pages read the same day:
+[Budgets](https://aws.amazon.com/aws-cost-management/aws-budgets/pricing/),
+[CloudFront](https://aws.amazon.com/cloudfront/pricing/pay-as-you-go/),
+[API Gateway](https://aws.amazon.com/api-gateway/pricing/),
+[Parameter Store](https://aws.amazon.com/systems-manager/pricing/), and
+[Cognito](https://aws.amazon.com/cognito/pricing/).
+
+- The unit prices and allowances are in the plan's "Cost impact" table. The totals did not
+  change: under USD 0.10 idle and under USD 0.20 at light load, before credits.
+- Kept by teardown: the budget is free without actions, IAM roles and policies and the
+  GitHub sign-in provider have no charge, and the state bucket costs well under USD 0.05.
+- **Not settled**: whether the free HTTP API calls apply to credit-based plans (the estimate
+  assumes they do not), and whether Cognito's built-in email is billed (the Cognito page
+  says SES pricing applies; at USD 0.10 per 1,000 it would be under USD 0.01).
+- A price list is not a bill. SC-008 (T115) checks what was actually charged.

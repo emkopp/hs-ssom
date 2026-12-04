@@ -3,16 +3,11 @@
 A hands-on cloud practice project: a dynamic website on AWS, built to practice running a
 scalable service at very low cost.
 
-> **Status: planning.** The first feature is specified and planned. No application or
-> infrastructure code exists yet.
+> **Status (2026-12-04): the first feature runs in a dev environment.** Approved users sign
+> up, then add, list, and delete private notes. Some final checks by the owner are still
+> open ([tasks](specs/001-walking-skeleton/tasks.md)). There is no production environment.
 
-## First feature: walking skeleton
-
-The smallest version that connects every layer. Approved users sign up, then add, list, and
-delete private notes. Its purpose is to prove the path from browser to database and back,
-deployed through CI.
-
-## Planned architecture
+## Architecture
 
 ```text
 Browser ─> CloudFront ─┬─> S3 (React app)
@@ -27,7 +22,23 @@ Sign-in: Cognito
 | Data and sign-in | DynamoDB (on-demand), Cognito |
 | Infrastructure | OpenTofu, AWS `us-east-2` |
 | Delivery | GitHub Actions with short-lived AWS credentials (OIDC) |
-| Testing | Vitest, DynamoDB Local, Playwright, k6 |
+| Testing | Vitest, DynamoDB Local, Playwright |
+
+## Working locally
+
+Needs Node.js 24 and a container runtime such as Docker.
+
+```sh
+npm ci
+npm run check
+npm test
+docker compose up -d
+npm run test:integration
+npm run dev            # http://localhost:5173
+```
+
+Signing in locally needs a deployed dev environment
+([how](docs/operations.md#current-dev-status)).
 
 ## Ground rules
 
@@ -45,17 +56,12 @@ documents. Highlights:
 
 | Document | Contents |
 |----------|----------|
-| [Spec](specs/001-walking-skeleton/spec.md) | What the feature does and why |
-| [Plan](specs/001-walking-skeleton/plan.md) | Design, cost, risks, tests, rollback |
-| [Contracts](specs/001-walking-skeleton/contracts/) | API, sign-in, and operations |
-| [Quickstart](specs/001-walking-skeleton/quickstart.md) | How to validate the feature once built |
-| [Decision records](docs/adr/) | Notable decisions and their approval status |
-
-## Workflow
+| [Setup](docs/setup.md) | First-time GitHub and AWS setup (owner) |
+| [Operations](docs/operations.md) | Status, teardown, rebuild, addresses, diagnosis, cost |
+| [Spec](specs/001-walking-skeleton/spec.md) and [plan](specs/001-walking-skeleton/plan.md) | What the first feature does, its design and cost |
+| [Contracts](specs/001-walking-skeleton/contracts/) | API, sign-in, and commands |
+| [Verification record](specs/001-walking-skeleton/verification.md) | What has been checked, and what has not |
+| [Decision records](docs/adr/) | Notable decisions |
 
 The project is spec-driven, using [Spec Kit](https://github.com/github/spec-kit):
-specify, plan, tasks, then implement. The next step is the task list (`/speckit-tasks`).
-
-Setup and run instructions will be added with the code. Planned tools and commands are in
-the [quickstart](specs/001-walking-skeleton/quickstart.md) and
-[operations contract](specs/001-walking-skeleton/contracts/operations.md).
+specify, plan, tasks, then implement.

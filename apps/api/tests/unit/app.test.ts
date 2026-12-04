@@ -103,6 +103,22 @@ describe('correlation ID', () => {
   });
 });
 
+describe('browser caching', () => {
+  // Responses hold a user's own data, so a browser must not keep a copy.
+  it.each([
+    ['successful', signedIn, '/api/things/1', 200],
+    ['unauthenticated', undefined, '/api/things/1', 401],
+    ['unknown route', signedIn, '/api/nothing', 404],
+    ['application error', signedIn, '/api/app-error', 409],
+    ['crash', signedIn, '/api/crash', 500],
+  ] as const)('is forbidden on a %s response', async (_name, authenticate, path, status) => {
+    const t = setup(authenticate);
+    const response = await t.app.request(path);
+    expect(response.status).toBe(status);
+    expect(response.headers.get('cache-control')).toBe('no-store');
+  });
+});
+
 describe('error mapping', () => {
   const call = async (path: string) => {
     const t = setup(signedIn);

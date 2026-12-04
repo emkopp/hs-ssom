@@ -162,6 +162,5 @@ listed under "To verify" and must not be treated as fact.
 | V7 | The pre sign-up refusal message shown to users is acceptable | Auth module | Adjust the message |
 | V8 | A write-only Parameter Store value stays out of state, and plan roles need to decrypt only the two test-user entries (changed by [ADR 0014](../../docs/adr/0014-plan-roles-decrypt-test-user-entries.md)) | Plan check when wired; state and role check after release | Create test credentials another way and raise it |
 | V9 | Current prices in us-east-2 for the Cost impact table | Cost-check task | Update the estimate |
-| V10 | Whether 128 MB meets the speed targets | Load test | Keep the lowest size that passes |
 | V11 | Exact current versions of OpenTofu, the AWS provider, and packages; pin them | First task | None |
 | V12 | Password reset looks the same for known and unknown addresses. AWS's general guidance and its `ForgotPassword` details appear to differ | After the first User Story 1 release | Stop and ask the owner to change the requirement or the design |
