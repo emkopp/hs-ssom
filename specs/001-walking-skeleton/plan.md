@@ -337,6 +337,11 @@ plan type and credit details are not recorded in this repository.
   or database cost. It adds one alarm metric (9 of 10 free) and one custom metric series
   (5 of 6), and no other billable item. Each release's tests add two deletions and now
   remove their notes.
+- **Landing page (2026-12-04)**: the dev plan shows 8 alarms using 10 alarm metrics and 6
+  custom metric series, both within the plan: all 10 free alarm metrics are now used. The
+  page checker's two new requests every 5 minutes (about 8,640 API and 8,640 page requests
+  a month) are what the idle estimate already assumes. Each release's tests add a few page
+  loads. No other billable item.
 - **Paid by the owner**: USD 0 expected only while no-cost allowances or valid credits cover
   the charges. The owner checks the account's plan terms, credits, and expiry dates in AWS
   Settings.

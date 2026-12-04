@@ -11,6 +11,7 @@ module "probe" {
   memory_size = 128
 
   environment = {
+    SITE_URL     = var.site_url
     AUTH_DOMAIN  = var.auth_origin
     CLIENT_ID    = var.client_id
     REDIRECT_URI = "${var.site_url}/auth/callback"

@@ -25,6 +25,8 @@ export interface Auth {
   refresh(): Promise<boolean>;
   /** Leaves for the sign-in page. */
   signIn(): void;
+  /** Leaves for the sign-up page. A new user comes back signed in. */
+  signUp(): void;
   /** Takes the full address Cognito returned to. */
   completeSignIn(callbackUrl: string): Promise<void>;
   signOut(): Promise<void>;
@@ -57,33 +59,40 @@ export function createAuth(options: AuthOptions): Auth {
     callback: async () => {},
   };
 
-  const manager = new UserManager(
-    {
-      authority: issuer,
-      // Given here, so the library does not download them. The browser then talks only
-      // to the sign-in address, which keeps the Content Security Policy short.
-      metadata: {
-        issuer,
-        authorization_endpoint: `${authDomain}/oauth2/authorize`,
-        token_endpoint: `${authDomain}/oauth2/token`,
-        revocation_endpoint: `${authDomain}/oauth2/revoke`,
+  /** "startAt" is the page of the sign-in service that a visitor is sent to first. */
+  const managerFor = (startAt: '/oauth2/authorize' | '/signup') =>
+    new UserManager(
+      {
+        authority: issuer,
+        // Given here, so the library does not download them. The browser then talks only
+        // to the sign-in address, which keeps the Content Security Policy short.
+        metadata: {
+          issuer,
+          authorization_endpoint: `${authDomain}${startAt}`,
+          token_endpoint: `${authDomain}/oauth2/token`,
+          revocation_endpoint: `${authDomain}/oauth2/revoke`,
+        },
+        client_id: config.clientId,
+        redirect_uri: `${siteOrigin}${CALLBACK_PATH}`,
+        response_type: 'code',
+        scope: 'openid email',
+        userStore: store,
+        // The library's default for the one-time secret is localStorage.
+        stateStore: store,
+        loadUserInfo: false,
+        // Tokens are refreshed only when the API refuses one.
+        automaticSilentRenew: false,
+        monitorSession: false,
+        requestTimeoutInSeconds: REQUEST_TIMEOUT_SECONDS,
+        silentRequestTimeoutInSeconds: REQUEST_TIMEOUT_SECONDS,
       },
-      client_id: config.clientId,
-      redirect_uri: `${siteOrigin}${CALLBACK_PATH}`,
-      response_type: 'code',
-      scope: 'openid email',
-      userStore: store,
-      // The library's default for the one-time secret is localStorage.
-      stateStore: store,
-      loadUserInfo: false,
-      // Tokens are refreshed only when the API refuses one.
-      automaticSilentRenew: false,
-      monitorSession: false,
-      requestTimeoutInSeconds: REQUEST_TIMEOUT_SECONDS,
-      silentRequestTimeoutInSeconds: REQUEST_TIMEOUT_SECONDS,
-    },
-    redirect,
-  );
+      redirect,
+    );
+
+  const manager = managerFor('/oauth2/authorize');
+  // AWS's sign-up page takes the same settings as the sign-in address, and sends the new
+  // user back the same way. Both share one store, so "manager" can finish either.
+  const signUpManager = managerFor('/signup');
 
   let user: User | null = null;
   let refreshing: Promise<boolean> | undefined;
@@ -125,6 +134,11 @@ export function createAuth(options: AuthOptions): Auth {
     signIn() {
       signingOut = false;
       void manager.signinRedirect();
+    },
+
+    signUp() {
+      signingOut = false;
+      void signUpManager.signinRedirect();
     },
 
     completeSignIn(callbackUrl) {

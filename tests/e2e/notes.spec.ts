@@ -77,7 +77,8 @@ test('a user keeps notes across a refresh and a new sign-in, and sees only their
 
   await test.step('after sign-out, notes need a new sign-in', async () => {
     await page.getByRole('button', { name: 'Sign out' }).click();
-    await expect(page.getByRole('link', { name: 'Your notes' })).toBeVisible();
+    // Back on the landing page, which offers sign-in again.
+    await expect(page.getByRole('button', { name: 'Sign in' })).toBeVisible();
     await page.goto('/notes');
     await expect(emailField(page)).toBeVisible();
     await expect(listed(page, firstNote)).toHaveCount(0);

@@ -210,7 +210,7 @@ Phase 2; this story hardens and proves it.
 - [X] T083 [US3] Implement the DELETE route and its failure metric in `apps/api/src/routes/notes/app.ts`
 - [X] T084 [US3] Add the delete control and states in `apps/web/src/features/notes/`
 - [X] T085 [US3] Add the DELETE route in `infra/modules/api/` and the `note-delete-failures` alarm in `infra/modules/monitoring/`
-- [ ] T086 [US3] Extend the journey with delete and cross-user delete attempts in `tests/e2e/notes.spec.ts`
+- [X] T086 [US3] Extend the journey with delete and cross-user delete attempts in `tests/e2e/notes.spec.ts`
 - [X] T087 [US3] Update the delete cost estimate under "Cost impact" in `specs/001-walking-skeleton/plan.md`
 - [ ] T088 [US3] OWNER Merge, approve, check delete in two tabs, and run the cross-user delete part of the quickstart.md Isolation check; record SC-003, covering listing and delete, and the results in `specs/001-walking-skeleton/verification.md`
 
@@ -225,13 +225,13 @@ Phase 2; this story hardens and proves it.
 **Independent Test**: Open the site in a private window; it loads without sign-in and offers
 both actions.
 
-- [ ] T089 [P] [US4] Write failing tests that the landing page needs no sign-in, calls no API, and offers both actions in `apps/web/tests/landing.test.tsx`
-- [ ] T090 [P] [US4] Write failing tests for the probe `landing` check (home page succeeds; `/api/notes` without a token returns 401), including reporting 0 on success, 1 on failure or a slow request, and both checks finishing within the function timeout, in `apps/api/tests/unit/probe-landing.test.ts`
-- [ ] T091 [US4] Build the landing page per `contracts/web-and-auth.md` in `apps/web/src/routes/`
-- [ ] T092 [US4] Add the `landing` check, running all probe requests together with a 5-second limit each and reporting 1 or 0 for each check on every run, to `apps/api/src/jobs/probe/handler.ts`
-- [ ] T093 [US4] Add the `landing` alarm, treating missing data as failure, in `infra/modules/monitoring/`
+- [X] T089 [P] [US4] Write failing tests that the landing page needs no sign-in, calls no API, and offers both actions in `apps/web/tests/landing.test.tsx`
+- [X] T090 [P] [US4] Write failing tests for the probe `landing` check (home page succeeds; `/api/notes` without a token returns 401), including reporting 0 on success, 1 on failure or a slow request, and both checks finishing within the function timeout, in `apps/api/tests/unit/probe-landing.test.ts`
+- [X] T091 [US4] Build the landing page per `contracts/web-and-auth.md` in `apps/web/src/routes/`
+- [X] T092 [US4] Add the `landing` check, running all probe requests together with a 5-second limit each and reporting 1 or 0 for each check on every run, to `apps/api/src/jobs/probe/handler.ts`
+- [X] T093 [US4] Add the `landing` alarm, treating missing data as failure, in `infra/modules/monitoring/`
 - [ ] T094 [US4] Add the signed-out landing check to `tests/e2e/landing.spec.ts`
-- [ ] T095 [US4] After T085, confirm 10 alarm metrics and 6 custom metrics in the dev plan, and update "Cost impact" in `specs/001-walking-skeleton/plan.md`
+- [X] T095 [US4] After T085, confirm 10 alarm metrics and 6 custom metrics in the dev plan, and update "Cost impact" in `specs/001-walking-skeleton/plan.md`
 - [ ] T096 [US4] OWNER Merge, approve, and check the landing and HTTPS rows of quickstart.md section C; with an approved address that has no account, time the path from the landing page to the first saved note; record SC-001 and SC-005 in `specs/001-walking-skeleton/verification.md`
 
 **Checkpoint**: Public entry point is live and monitored.
