@@ -272,6 +272,9 @@ npm run infra:bootstrap -- update
 Remove-Item Env:TF_VAR_alert_email, Env:TF_VAR_github_subject_prefix, Env:TF_STATE_BUCKET, Env:AWS_PROFILE
 ```
 
+The certificate for the site's own name is also made this way; its records at the domain
+company are in the [operations guide](operations.md#own-domain).
+
 The script refuses to run if there are uncommitted or untracked changes, the commit is not
 on `origin/main`, Git-ignored OpenTofu files are present in `infra/bootstrap`, the state
 does not hold this project's budget, or the plan would delete or replace the budget or the

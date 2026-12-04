@@ -329,3 +329,52 @@ run "wildcard_subjects_are_refused" {
 
   expect_failures = [var.github_subject_prefix]
 }
+
+# ADR 0017: one certificate, for dev's name, in the only Region CloudFront accepts.
+run "certificate_is_for_dev_only" {
+  command = plan
+
+  assert {
+    condition = (
+      aws_acm_certificate.dev.domain_name == "dev.hs-ssom.org" &&
+      aws_acm_certificate.dev.validation_method == "DNS" &&
+      aws_acm_certificate.dev.region == "us-east-1"
+    )
+    error_message = "The certificate must be for dev.hs-ssom.org, proven by DNS, in us-east-1."
+  }
+}
+
+# Dev's plans look the certificate up. Only the owner can request, change, or delete one.
+run "ci_roles_only_read_certificates" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for role in values(local.ci_roles) : toset(flatten([
+        for policy in role.policies : [
+          for s in local.ci_policies[policy] : [
+            for a in flatten([s.Action]) : a if startswith(a, "acm:")
+          ] if s.Effect == "Allow"
+        ]
+        ])) == toset([
+        "acm:DescribeCertificate", "acm:GetCertificate", "acm:ListCertificates",
+        "acm:ListTagsForCertificate",
+      ])
+    ])
+    error_message = "Every CI role must have exactly these certificate read actions."
+  }
+
+  # Only the list call may name every resource.
+  assert {
+    condition = alltrue(flatten([
+      for statements in values(local.ci_policies) : [
+        for s in statements : (
+          flatten([s.Action]) == ["acm:ListCertificates"] ?
+          flatten([s.Resource]) == ["*"] :
+          flatten([s.Resource]) == ["arn:aws:acm:us-east-1:000000000000:certificate/*"]
+        ) if s.Effect == "Allow" && anytrue([for a in flatten([s.Action]) : startswith(a, "acm:")])
+      ]
+    ]))
+    error_message = "Certificate reads must be limited to certificates in us-east-1."
+  }
+}

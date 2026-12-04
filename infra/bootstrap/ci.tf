@@ -62,6 +62,9 @@ locals {
     "arn:aws:apigateway:${local.region}::/tags/*",
   ]
 
+  # The only certificates the project has (ADR 0017). Their IDs are random.
+  certificate_arns = "arn:aws:acm:us-east-1:${local.account_id}:certificate/*"
+
   dev_state_object  = "${local.state_bucket_arn}/envs/dev/terraform.tfstate"
   dev_lock_object   = "${local.state_bucket_arn}/envs/dev/terraform.tfstate.tflock"
   bootstrap_objects = "${local.state_bucket_arn}/bootstrap/*"
@@ -154,6 +157,22 @@ locals {
       ]
       # "*": CloudFront IDs are random, and several of these actions are list calls.
       Resource = "*"
+    },
+    {
+      Sid    = "ListCertificates"
+      Effect = "Allow"
+      Action = ["acm:ListCertificates"]
+      # "*": a list call, which takes no resource. It returns names and settings.
+      Resource = "*"
+    },
+    {
+      Sid    = "ReadCertificates"
+      Effect = "Allow"
+      # Reads only. A certificate is public; its private key never leaves AWS.
+      Action = [
+        "acm:DescribeCertificate", "acm:GetCertificate", "acm:ListTagsForCertificate",
+      ]
+      Resource = local.certificate_arns
     },
     {
       Sid    = "ReadTopics"
