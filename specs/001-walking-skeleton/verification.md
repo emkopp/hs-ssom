@@ -37,6 +37,9 @@ After the rebuild (T105). The owner reported that the rebuild and tests worked.
 - **SC-007**: counted from the teardown plan at 18:54:52, the release tests passed after
   about 63 minutes. That includes the inventory and writing the `test-users` command
   during the run, which was not yet merged.
+- The owner reports that a phone call of about 30 minutes fell inside that time and that
+  the run was not pushed for speed. Without the call it is about 33 minutes. On
+  2026-12-04 the owner accepted SC-007 as passed.
 - No note was saved by hand between the rebuild and the release tests, so persistence
   rests on the browser journeys, and SC-001 was not timed.
 - The alarm subscription was confirmed. The `landing` alarm fired twice in the first 7
@@ -806,7 +809,7 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 | SC-004 | Not checked | |
 | SC-005 | Not checked | |
 | SC-006 | Not checked | |
-| SC-007 | **Not met on this run**: about 63 minutes from teardown to the release tests that showed notes persisting again. Rebuilt in 19, test users signed up by 39 (T105) | 2026-12-04 |
+| SC-007 | **Passed, accepted by the owner**: about 63 minutes elapsed from teardown to the release tests that showed notes persisting again, including a phone call of about 30 minutes; about 33 without it. Rebuilt in 19, test users signed up by 39 (T105) | 2026-12-04 |
 | SC-008 | Not checked | |
 | SC-009 | **Passed**: other resources depend on the budget (code), thresholds checked, and the owner confirmed the creation order and recipient | 2026-11-30 |
 | SC-010 | Not checked | |
