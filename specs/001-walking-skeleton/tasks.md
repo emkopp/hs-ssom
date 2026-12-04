@@ -172,7 +172,7 @@ second user cannot see it.
 - [X] T068 [US1] Run Playwright after release, with masked credentials, in `.github/workflows/release.yml`
 - [ ] T069 [US1] OWNER Merge and approve; approve two test addresses, sign up both users, and set their Parameter Store values (the first release tests are expected to fail before these users exist); then rerun the release tests; check that the probe reaches the sign-in pages (V5) and that stored state holds no secret values and the plan roles can decrypt the two test-user entries and no other parameter (rest of V8, ADR 0014); record results in `specs/001-walking-skeleton/verification.md`
 - [ ] T070 [US1] OWNER Run the quickstart.md section C checks for sign up (SC-001 timing waits for T096), not approved, bypass, persist, limits, isolation when listing (cross-user delete waits for T088), token, retry, reset, and direct path; request a password reset 10 times each for a known and an unknown address, within AWS request limits, and compare messages and screens (V12; if they differ, stop and decide whether to change the requirement or the design); record SC-002, V6, V7, and V12 in `specs/001-walking-skeleton/verification.md`
-- [ ] T071 [US1] Compare the planned US1 resources and observed read-only usage with "Cost impact" in `specs/001-walking-skeleton/plan.md`, and update it
+- [X] T071 [US1] Compare the planned US1 resources and observed read-only usage with "Cost impact" in `specs/001-walking-skeleton/plan.md`, and update it
 
 **Checkpoint**: MVP. The browser-to-database path works on dev.
 
@@ -190,7 +190,7 @@ Phase 2; this story hardens and proves it.
 - [X] T074 [US2] Add the guard, an owner-only manual override, stale-plan failure, and release status to `.github/workflows/release.yml`
 - [X] T075 [US2] Audit `.github/workflows/pr.yml` and `.github/workflows/release.yml` against "Delivery pipeline" and "Public repository safeguards", including logs for private values; record findings in `specs/001-walking-skeleton/verification.md`
 - [ ] T076 [US2] OWNER Run quickstart.md section D, including a failing check and a release attempt from another branch, and check the fork rule by review or test; record SC-006 in `specs/001-walking-skeleton/verification.md`
-- [ ] T077 [US2] Confirm that pipeline storage and runs add no unexpected AWS cost and update "Cost impact" in `specs/001-walking-skeleton/plan.md`
+- [X] T077 [US2] Confirm that pipeline storage and runs add no unexpected AWS cost and update "Cost impact" in `specs/001-walking-skeleton/plan.md`
 
 **Checkpoint**: Delivery path proven.
 
@@ -202,16 +202,16 @@ Phase 2; this story hardens and proves it.
 
 **Independent Test**: Add two notes, delete one, refresh, and only the other remains.
 
-- [ ] T078 [US3] Add the note ID path schema (data-model.md `Note.noteId`) to `packages/shared/src/notes.ts`
-- [ ] T079 [P] [US3] Add failing contract tests for 204 and invalid IDs in `apps/api/tests/contract/notes-delete.test.ts`, and a failing unit test for the delete failure metric in `apps/api/tests/unit/notes-delete-metrics.test.ts`
-- [ ] T080 [P] [US3] Add failing integration tests for delete, repeat delete, another user's ID, and a repeat create after delete in `apps/api/tests/integration/notes-delete.test.ts`
-- [ ] T081 [P] [US3] Add failing web tests for delete success, failure, and already-deleted in `apps/web/tests/notes-delete.test.tsx`
-- [ ] T082 [US3] Implement delete storage using data-model.md `notes.userId`, `notes.sk`, and `Note.noteId` in `apps/api/src/data/notes.ts`
-- [ ] T083 [US3] Implement the DELETE route and its failure metric in `apps/api/src/routes/notes/app.ts`
-- [ ] T084 [US3] Add the delete control and states in `apps/web/src/features/notes/`
-- [ ] T085 [US3] Add the DELETE route in `infra/modules/api/` and the `note-delete-failures` alarm in `infra/modules/monitoring/`
+- [X] T078 [US3] Add the note ID path schema (data-model.md `Note.noteId`) to `packages/shared/src/notes.ts`
+- [X] T079 [P] [US3] Add failing contract tests for 204 and invalid IDs in `apps/api/tests/contract/notes-delete.test.ts`, and a failing unit test for the delete failure metric in `apps/api/tests/unit/notes-delete-metrics.test.ts`
+- [X] T080 [P] [US3] Add failing integration tests for delete, repeat delete, another user's ID, and a repeat create after delete in `apps/api/tests/integration/notes-delete.test.ts`
+- [X] T081 [P] [US3] Add failing web tests for delete success, failure, and already-deleted in `apps/web/tests/notes-delete.test.tsx`
+- [X] T082 [US3] Implement delete storage using data-model.md `notes.userId`, `notes.sk`, and `Note.noteId` in `apps/api/src/data/notes.ts`
+- [X] T083 [US3] Implement the DELETE route and its failure metric in `apps/api/src/routes/notes/app.ts`
+- [X] T084 [US3] Add the delete control and states in `apps/web/src/features/notes/`
+- [X] T085 [US3] Add the DELETE route in `infra/modules/api/` and the `note-delete-failures` alarm in `infra/modules/monitoring/`
 - [ ] T086 [US3] Extend the journey with delete and cross-user delete attempts in `tests/e2e/notes.spec.ts`
-- [ ] T087 [US3] Update the delete cost estimate under "Cost impact" in `specs/001-walking-skeleton/plan.md`
+- [X] T087 [US3] Update the delete cost estimate under "Cost impact" in `specs/001-walking-skeleton/plan.md`
 - [ ] T088 [US3] OWNER Merge, approve, check delete in two tabs, and run the cross-user delete part of the quickstart.md Isolation check; record SC-003, covering listing and delete, and the results in `specs/001-walking-skeleton/verification.md`
 
 **Checkpoint**: All note actions work.

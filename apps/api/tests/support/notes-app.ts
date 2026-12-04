@@ -28,6 +28,7 @@ export function fakeStore(overrides: Partial<NotesStore> = {}) {
       overrides.create ?? (async (_userId, { text }) => ({ ...SAMPLE_NOTE, text })),
     ),
     list: vi.fn<NotesStore['list']>(overrides.list ?? (async () => ({ notes: [SAMPLE_NOTE] }))),
+    delete: vi.fn<NotesStore['delete']>(overrides.delete ?? (async () => {})),
   };
 }
 

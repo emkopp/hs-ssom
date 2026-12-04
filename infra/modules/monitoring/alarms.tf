@@ -1,8 +1,8 @@
 # Alarms that email the owner (specs/001-walking-skeleton/plan.md "Observability").
 #
 # CloudWatch's free allowance is 10 "alarm metrics" in the whole account: an alarm that
-# calculates with two metrics counts as two. These use 8; the landing page and delete
-# alarms add the last 2 in later work.
+# calculates with two metrics counts as two. These use 9; the landing page alarm adds the
+# last 1 in later work.
 #
 # A "period" is the time one data point covers. Unless noted, no data means no problem:
 # these metrics exist only when something happens.
@@ -19,6 +19,10 @@ locals {
     note-list-failures = {
       description = "Listing notes failed with a server error."
       dimensions  = { Environment = var.environment, Operation = "list" }
+    }
+    note-delete-failures = {
+      description = "Deleting a note failed with a server error."
+      dimensions  = { Environment = var.environment, Operation = "delete" }
     }
   }
 }

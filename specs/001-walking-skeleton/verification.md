@@ -10,7 +10,33 @@ implementation", or another stated reason).
 
 | Task | Status | What remains |
 |------|--------|--------------|
-| T071 | Awaiting a usage read | Compare observed read-only usage with the plan's cost table; needs a current AWS sign-in |
+| T086 | Written; awaiting release | The extended journey passes only against a fake site. It must pass against deployed dev |
+
+## Delete a note (2026-12-03, T078-T087)
+
+| Check | Result |
+|-------|--------|
+| Delete tests before the code (API contract, metric, web, storage) | Failed, as expected: 24 of 26 in the first run, and the storage tests in the integration run |
+| `npm run check`, `npm test` | Passed; 569 tests |
+| `npm run test:integration` | Passed; 40 tests |
+| `npm run build`, `npm run infra:check` | Passed |
+| Read-only dev plan | 3 to add (delete route, its invoke permission, `note-delete-failures` alarm), 1 to change (`notes` function code), 0 to destroy. The data guard passed it |
+| The extended journey in headless Edge against a fake site | Passed with both sign-in page shapes. Failed when the fake let one user delete the other's note, and when it showed it. No credentials in the output |
+
+- A second invoke permission lets the API call `notes` for `/api/notes/*`.
+- **Not proven until release**: delete on AWS, the new alarm, and the extended journey on
+  dev (T086, T088).
+
+## Read-only checks on dev (2026-12-03, T071, T077, parts of T069)
+
+| Check | Result |
+|-------|--------|
+| Dev state searched for test-user values, without printing any | Both entries hold only the placeholder in state |
+| Alarms | Six exist, using 8 alarm metrics; all OK |
+| Log groups | Four in us-east-2, 14-day retention, under 50 KB in total; none in us-east-1 |
+| Requests, 2026-12-01 to 2026-12-03 | API 28 (4xx 5, 5xx 0); `notes` 23 calls, no errors; `pre-signup` 5 calls, 2 errors, matching 2 refusals; `probe` 327 runs, no errors |
+| State bucket, including saved plans and old versions | Under 5 MB |
+| Budget | Credits excluded; month-to-date spend well under USD 0.01. Billing data is delayed |
 
 ## Release guard (2026-12-03, T072-T074)
 
@@ -24,7 +50,10 @@ implementation", or another stated reason).
 - **Not proven until used**: the guard step in GitHub, a start by hand, the owner-only
   condition, the stale-plan message, and the summary. No real plan has tried to replace the
   user pool or a table.
-- The override is described in ADR 0016 (proposed).
+- The override is described in ADR 0016 (accepted by the owner on 2026-12-04).
+- **Later on 2026-12-03**: in the release of pull request #9, the guard step, the
+  end-to-end tests, and the summary step passed. The override, the owner-only condition,
+  and the stale-plan message are still unused.
 
 ## Delivery and public repository audit (2026-12-03, T075)
 
@@ -675,10 +704,10 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 | V2 | OpenTofu works with `aws login` credentials | **Passed**: AWS provider (owner-confirmed, T024) and S3 state backend (plans read the stored state) | 2026-11-30 |
 | V3 | GitHub token subject formats | **Passed**: all three kinds of job signed in under exact trust rules | 2026-11-30 |
 | V4 | Branch protection and environment rules work | **Passed**: releases waited for the owner's approval; the `main` rules are in effect. A direct push, force push, or deletion of `main` was not attempted | 2026-11-30 |
-| V5 | Probe can reach the sign-in pages | Not checked | |
-| V6 | Cognito metrics appear for managed login | Not checked | |
+| V5 | Probe can reach the sign-in pages | **Passed**: 315 probe runs in 26 hours reported no failure; alarm `auth-pages` OK | 2026-12-03 |
+| V6 | Cognito metrics appear for managed login | **Passed**: `SignInSuccesses` appears with the user pool and app client dimensions that the alarm uses | 2026-12-03 |
 | V7 | Sign-up refusal message is acceptable | Not checked | |
-| V8 | Secret values stay out of state; plan roles decrypt only the two test-user entries (ADR 0014) | First part passed: no value in the dev plan. State and role checks **not yet proven** (T069). See "V8: encrypted test-user entries" | 2026-11-30 |
+| V8 | Secret values stay out of state; plan roles decrypt only the two test-user entries (ADR 0014) | No value in the dev plan or the dev state. The plan roles' limit is **not yet proven** (T069) | 2026-12-03 |
 | V9 | Prices in us-east-2 | Not checked | |
 | V10 | Whether 128 MB meets the speed targets | Not checked | |
 | V11 | Current versions looked up and pinned | Looked up (above). npm packages pinned; provider and CI pins come with those files | 2026-11-28 |

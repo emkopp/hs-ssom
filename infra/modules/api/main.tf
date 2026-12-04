@@ -55,7 +55,7 @@ resource "aws_apigatewayv2_integration" "notes" {
 
 # Every route needs a token. Other paths and methods do not exist.
 resource "aws_apigatewayv2_route" "notes" {
-  for_each = toset(["GET /api/notes", "POST /api/notes"])
+  for_each = toset(["GET /api/notes", "POST /api/notes", "DELETE /api/notes/{noteId}"])
 
   api_id    = aws_apigatewayv2_api.this.id
   route_key = each.value
@@ -105,11 +105,19 @@ resource "aws_apigatewayv2_stage" "default" {
   depends_on = [aws_apigatewayv2_route.notes]
 }
 
-# Only this API may call the function, and only for the notes path.
+# Only this API may call the function, and only for the notes paths.
 resource "aws_lambda_permission" "api" {
   statement_id  = "AllowThisApi"
   action        = "lambda:InvokeFunction"
   function_name = module.notes.name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/notes"
+}
+
+resource "aws_lambda_permission" "api_note" {
+  statement_id  = "AllowThisApiOneNote"
+  action        = "lambda:InvokeFunction"
+  function_name = module.notes.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/notes/*"
 }

@@ -7,6 +7,7 @@
 // Every key starts with the caller's user ID, so one user cannot address another's items.
 import { TransactionCanceledException } from '@aws-sdk/client-dynamodb';
 import {
+  DeleteCommand,
   GetCommand,
   QueryCommand,
   TransactWriteCommand,
@@ -40,6 +41,8 @@ export interface NotesStore {
     userId: string,
     page: { limit: number; afterNoteId?: string | undefined },
   ): Promise<NotesPage>;
+  /** Succeeds whether or not the user has the note. */
+  delete(userId: string, noteId: string): Promise<void>;
 }
 
 const retryLater = () => new AppError(503, 'retry_later', 'Please try again.');
@@ -139,6 +142,14 @@ export function createNotesStore(options: NotesStoreOptions): NotesStore {
         }
         throw error;
       }
+    },
+
+    async delete(userId, noteId) {
+      // The key starts with the caller's ID, so another user's note cannot be reached. The
+      // idempotency record stays, so repeating the create does not bring the note back.
+      await client.send(
+        new DeleteCommand({ TableName: tableName, Key: { userId, sk: `${NOTE_PREFIX}${noteId}` } }),
+      );
     },
 
     async list(userId, { limit, afterNoteId }) {

@@ -1,6 +1,6 @@
 # ADR 0016: The owner overrides the data guard by starting a release by hand
 
-- **Status**: Proposed
+- **Status**: Accepted (approved by the owner on 2026-12-04)
 - **Date**: 2026-12-03
 
 ## Context

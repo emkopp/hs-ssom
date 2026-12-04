@@ -30,9 +30,11 @@ export const noteTextSchema = z
 // "Strict" objects refuse unknown fields, such as an owner chosen by the client.
 export const createNoteSchema = z.strictObject({ text: noteTextSchema });
 
+/** UUIDv7: an ID that sorts by creation time. Also the ID in a note's path. */
+export const noteIdSchema = z.uuidv7();
+
 export const noteSchema = z.strictObject({
-  /** UUIDv7: an ID that sorts by creation time. */
-  id: z.uuidv7(),
+  id: noteIdSchema,
   text: z.string(),
   /** UTC only: offsets and missing zones are refused. */
   createdAt: z.iso.datetime(),

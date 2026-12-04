@@ -32,7 +32,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: 'POST';
+  method?: 'POST' | 'DELETE';
   headers?: Record<string, string>;
   body?: string;
 }
@@ -61,6 +61,17 @@ async function send(auth: NotesAuth, path: string, options: RequestOptions): Pro
   return second;
 }
 
+/** Turns a refusal into an error that carries the reference for the server's logs. */
+function failureOf(response: Response, body: unknown): ApiError {
+  const failure = errorBodySchema.safeParse(body);
+  return new ApiError({
+    status: response.status,
+    correlationId: failure.success
+      ? failure.data.correlationId
+      : (response.headers.get('x-correlation-id') ?? undefined),
+  });
+}
+
 async function request<T>(
   auth: NotesAuth,
   path: string,
@@ -71,13 +82,7 @@ async function request<T>(
   const body: unknown = await response.json().catch(() => undefined);
   const header = response.headers.get('x-correlation-id') ?? undefined;
 
-  if (!response.ok) {
-    const failure = errorBodySchema.safeParse(body);
-    throw new ApiError({
-      status: response.status,
-      correlationId: failure.success ? failure.data.correlationId : header,
-    });
-  }
+  if (!response.ok) throw failureOf(response, body);
 
   const parsed = schema.safeParse(body);
   if (!parsed.success) throw new ApiError({ status: response.status, correlationId: header });
@@ -87,6 +92,14 @@ async function request<T>(
 export function listNotes(auth: NotesAuth, cursor: string | null) {
   const query = cursor === null ? '' : `?${new URLSearchParams({ cursor })}`;
   return request(auth, `/api/notes${query}`, noteListSchema);
+}
+
+/** Succeeds also when the note is already gone, for example deleted in another tab. */
+export async function deleteNote(auth: NotesAuth, id: string): Promise<void> {
+  const response = await send(auth, `/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
+  // Exactly 204: another success, such as a web page, would not mean the note is gone.
+  if (response.status === 204) return;
+  throw failureOf(response, await response.json().catch(() => undefined));
 }
 
 /** Sending the same key and text again returns the first note instead of adding another. */

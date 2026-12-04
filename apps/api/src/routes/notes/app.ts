@@ -1,10 +1,11 @@
-// The notes routes: list and create. Delete arrives with User Story 3.
+// The notes routes: list, create, and delete.
 // Contract: specs/001-walking-skeleton/contracts/api.openapi.yaml.
 import {
   createNoteSchema,
   idempotencyKeySchema,
   listNotesQuerySchema,
   NOTE_BODY_MAX_BYTES,
+  noteIdSchema,
   noteListSchema,
   noteSchema,
 } from '@hs-ssom/shared';
@@ -98,6 +99,14 @@ export function createNotesApp(options: NotesAppOptions) {
       store.create(c.get('userId'), { idempotencyKey, text }),
     );
     return c.json(checked(noteSchema, note), 201);
+  });
+
+  // The same answer whether the note existed, was already deleted, or is someone else's,
+  // so repeating a delete is safe and nothing is revealed.
+  app.delete('/api/notes/:noteId', countFailures('delete'), async (c) => {
+    const noteId = noteIdSchema.parse(c.req.param('noteId'));
+    await timed(c, 'delete', () => store.delete(c.get('userId'), noteId));
+    return c.body(null, 204);
   });
 
   return app;

@@ -321,11 +321,22 @@ plan type and credit details are not recorded in this repository.
 
 - **User Story 1 preview (2026-11-30)**: the 39 planned additions add no billable item
   outside this table. So far 8 of the 10 alarm metrics and 4 of the 6 custom metrics are
-  used. Prices are still unconfirmed (V9, T071).
+  used. Prices are still unconfirmed (V9, T106).
 - **End-to-end tests (2026-12-01)**: each release reads two Parameter Store entries (two
   key decryptions), signs in two users, and saves two notes that stay until notes can be
   deleted. This is far fewer requests than the test row allows for. The repository is
   public, so GitHub's standard runners are expected to be free.
+- **Observed (2026-12-03, US1 on dev for about a day)**: request counts are far below the
+  light-load assumptions, logs are under 50 KB, 8 alarm metrics exist, and the budget shows
+  well under USD 0.01 month to date before credits. Billing data is delayed, so this does
+  not yet prove the estimate (SC-008, T115). Figures: verification.md.
+- **Pipeline (2026-12-03)**: GitHub's standard runners are expected to be free for a public
+  repository, and no artifacts or caches are stored. The state bucket, with saved plans
+  (removed after 7 days) and old versions, holds under 5 MB: under USD 0.01 a month.
+- **Delete (2026-12-03)**: about 30 deletions a month add no measurable request, function,
+  or database cost. It adds one alarm metric (9 of 10 free) and one custom metric series
+  (5 of 6), and no other billable item. Each release's tests add two deletions and now
+  remove their notes.
 - **Paid by the owner**: USD 0 expected only while no-cost allowances or valid credits cover
   the charges. The owner checks the account's plan terms, credits, and expiry dates in AWS
   Settings.
