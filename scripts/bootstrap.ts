@@ -3,6 +3,9 @@
 //
 //   npm run infra:bootstrap -- first-time   once, to create the account-level setup
 //   npm run infra:bootstrap -- update       later changes, from a commit on origin/main
+//   npm run infra:bootstrap -- replace-certificate
+//                                           as update, and requests the certificate again
+//                                           after a request timed out unvalidated
 //
 // It refuses to run in CI or without a terminal, shows the plan, and applies only that
 // saved plan after you type a confirmation.
@@ -12,7 +15,7 @@ import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export type Mode = 'first-time' | 'update';
+export type Mode = 'first-time' | 'update' | 'replace-certificate';
 
 export interface Deps {
   env: Record<string, string | undefined>;
@@ -37,6 +40,7 @@ const PLAN_NAME = 'bootstrap.tfplan';
 const PLAN_FILE = `${ROOT}/${PLAN_NAME}`;
 const BUCKET_NAME = /^hs-ssom-tfstate-[0-9a-f]{10}$/;
 const BUDGET = 'aws_budgets_budget.monthly';
+const CERTIFICATE = 'aws_acm_certificate.dev';
 const PROTECTED = new Set([BUDGET, 'aws_s3_bucket.state', 'random_id.state']);
 const ALLOWED_VARIABLES = new Set(['TF_VAR_alert_email', 'TF_VAR_github_subject_prefix']);
 
@@ -51,8 +55,11 @@ const HARMLESS_IGNORED = [
 
 export function parseMode(args: string[]): Mode {
   const [mode, ...rest] = args;
-  if ((mode === 'first-time' || mode === 'update') && rest.length === 0) return mode;
-  throw new Error('Say which mode: npm run infra:bootstrap -- first-time | update');
+  const known = mode === 'first-time' || mode === 'update' || mode === 'replace-certificate';
+  if (known && rest.length === 0) return mode;
+  throw new Error(
+    'Say which mode: npm run infra:bootstrap -- first-time | update | replace-certificate',
+  );
 }
 
 /** Protected resources that a plan (as JSON) would delete or replace. */
@@ -71,6 +78,16 @@ function deletions(planJson: string): string[] {
   return plan.resource_changes
     .filter((item) => item.change.actions.includes('delete'))
     .map((item) => item.address);
+}
+
+/** Whether a plan (as JSON) would replace a certificate that has already been issued. */
+function replacesIssuedCertificate(planJson: string): boolean {
+  const plan = JSON.parse(planJson) as {
+    resource_changes?: { address: string; change: { before?: { status?: string } | null } }[];
+  };
+  return (plan.resource_changes ?? []).some(
+    (item) => item.address === CERTIFICATE && item.change.before?.status === 'ISSUED',
+  );
 }
 
 function backendConfig(bucket: string): string {
@@ -181,6 +198,7 @@ export async function bootstrap(mode: Mode, deps: Deps): Promise<void> {
       '-input=false',
       '-detailed-exitcode',
       `-out=${PLAN_NAME}`,
+      ...(mode === 'replace-certificate' ? [`-replace=${CERTIFICATE}`] : []),
     ]);
     if (planned.status === 0) {
       deps.log('No changes. Nothing was applied.');
@@ -191,6 +209,9 @@ export async function bootstrap(mode: Mode, deps: Deps): Promise<void> {
       const refused = mode === 'first-time' ? deletions(planJson) : protectedChanges(planJson);
       if (refused.length > 0) {
         throw new Error(`Refusing a plan that would delete or replace: ${refused.join(', ')}`);
+      }
+      if (mode === 'replace-certificate' && replacesIssuedCertificate(planJson)) {
+        throw new Error('The certificate is issued, and the site may use it. Nothing was applied.');
       }
 
       await confirm(

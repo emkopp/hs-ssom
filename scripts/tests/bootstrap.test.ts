@@ -82,7 +82,7 @@ function setup(options: Options = {}) {
 }
 
 describe('parseMode', () => {
-  it.each(['first-time', 'update'] as const)('accepts %s', (mode) => {
+  it.each(['first-time', 'update', 'replace-certificate'] as const)('accepts %s', (mode) => {
     expect(parseMode([mode])).toBe(mode);
   });
 
@@ -304,6 +304,82 @@ describe('later bootstrap changes (update mode)', () => {
 
   it('applies nothing without the typed confirmation', async () => {
     await refused({ answers: [''] }, /not confirmed/);
+  });
+});
+
+// For a certificate request that timed out before its validation record was added.
+describe('replacing the certificate (replace-certificate mode)', () => {
+  const CERTIFICATE = 'aws_acm_certificate.dev';
+  const replacing = (status: string) =>
+    JSON.stringify({
+      resource_changes: [
+        { address: CERTIFICATE, change: { actions: ['create', 'delete'], before: { status } } },
+      ],
+    });
+  const replace = (options: Options = {}) =>
+    setup({
+      answers: ['apply'],
+      ...options,
+      env: { TF_STATE_BUCKET: BUCKET, ...options.env },
+      results: {
+        'tofu show': { status: 0, stdout: replacing('VALIDATION_TIMED_OUT') },
+        ...options.results,
+      },
+    });
+  const refused = async (options: Options, message: RegExp) => {
+    const t = replace(options);
+    await expect(bootstrap('replace-certificate', t.deps)).rejects.toThrow(message);
+    expect(t.ran('tofu apply')).toBe(false);
+    return t;
+  };
+
+  it('plans a replacement of only the certificate, and applies it after confirmation', async () => {
+    const t = replace();
+    await bootstrap('replace-certificate', t.deps);
+    const plan = t.calls.find((c) => c.includes(' plan '));
+    expect(plan).toContain(`-replace=${CERTIFICATE}`);
+    expect(plan?.match(/-replace=/g)).toHaveLength(1);
+    expect(t.ran('tofu apply')).toBe(true);
+    expect(t.files.has(PLAN_FILE)).toBe(false);
+  });
+
+  it('does not replace anything in update mode', async () => {
+    const t = setup({ answers: ['apply'], env: { TF_STATE_BUCKET: BUCKET } });
+    await bootstrap('update', t.deps);
+    expect(t.calls.some((c) => c.includes('-replace'))).toBe(false);
+  });
+
+  it('refuses to replace an issued certificate, which the site may be using', async () => {
+    await refused(
+      { results: { 'tofu show': { status: 0, stdout: replacing('ISSUED') } } },
+      /issued/i,
+    );
+  });
+
+  it('refuses uncommitted or untracked changes', async () => {
+    const t = await refused(
+      { results: { 'git status': { status: 0, stdout: ' M infra/bootstrap/ci.tf\n' } } },
+      /uncommitted/,
+    );
+    expect(t.ran('tofu init')).toBe(false);
+  });
+
+  it('refuses a commit that is not on origin/main', async () => {
+    await refused({ results: { 'git merge-base': { status: 1 } } }, /origin\/main/);
+  });
+
+  it('refuses a plan that would also delete a protected resource', async () => {
+    const plan = planJson(change('aws_budgets_budget.monthly', ['delete']));
+    await refused({ results: { 'tofu show': { status: 0, stdout: plan } } }, /delete or replace/);
+  });
+
+  it('applies nothing without the typed confirmation', async () => {
+    await refused({ answers: [''] }, /not confirmed/);
+  });
+
+  it('never runs in CI', async () => {
+    const t = await refused({ env: { CI: 'true' } }, /CI/);
+    expect(t.calls).toEqual([]);
   });
 });
 

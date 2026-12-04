@@ -101,8 +101,67 @@ These belong to `infra/bootstrap` and have no teardown command.
 | Budget | Cost warnings | USD 0 |
 | State bucket, with old versions and saved plans | OpenTofu state; saved plans expire after 7 days | Under USD 0.05 |
 | GitHub sign-in provider, CI roles, permissions boundary | So CI works after a rebuild | USD 0 |
+| Certificate for `dev.hs-ssom.org`, in `us-east-1` ([own domain](#own-domain)) | So a rebuild need not request it again | USD 0 |
+| Its validation record, at Squarespace | The certificate renews only while it exists | No AWS charge |
 
 Anything else left after teardown is a defect.
+
+## Own domain
+
+Dev is being moved to `dev.hs-ssom.org`
+([plan](../specs/002-custom-domain/plan.md#rollout)). The domain's records stay at
+Squarespace, and you edit them by hand. **Add only the two records below.** Leave the
+records for `hs-ssom.org` and `www`, and the text record that says the domain sends no
+mail, as they are. Never copy a record's value or the assigned address into the
+repository.
+
+| Record | Type | Points at | Keep it |
+|--------|------|-----------|---------|
+| Validation record | CNAME | The value that bootstrap prints | **For good.** The certificate renews only while it exists |
+| `dev` | CNAME | The site's assigned address, without `https://` | Until a teardown |
+
+### 1. Request the certificate
+
+Follow [Later bootstrap changes](setup.md#later-bootstrap-changes). **Expect** the plan to
+add one certificate and change only CI policies. Then show what to add:
+
+```powershell
+tofu -chdir=infra/bootstrap output dev_certificate_validation
+```
+
+### 2. Add the validation record (within 72 hours)
+
+In Squarespace, open the domain's **DNS** settings and add a custom record with type
+**CNAME**. As the host, enter the printed name **without** the `.hs-ssom.org.` ending; as
+the data, enter the printed value. Then check both:
+
+```powershell
+Resolve-DnsName -Name '<printed name>' -Type CNAME -Server 8.8.8.8
+aws acm list-certificates --region us-east-1 `
+  --query "CertificateSummaryList[?DomainName=='dev.hs-ssom.org'].Status"
+```
+
+The first should show the printed value. If it shows nothing after an hour, check the host
+field: a repeated `hs-ssom.org.hs-ssom.org` ending is the usual mistake. The second shows
+`ISSUED`, usually soon after the record appears.
+
+If 72 hours passed without that, the request timed out. Request it again, with the same
+terminal values as a bootstrap update, then use the newly printed record:
+
+```powershell
+npm run infra:bootstrap -- replace-certificate
+```
+
+### 3. Add the `dev` record
+
+Add a **CNAME** with host `dev`, pointing at the host part of the site address in
+`dev-status.local.md` ([status](#current-dev-status)). Check it:
+
+```powershell
+Resolve-DnsName -Name dev.hs-ssom.org -Type CNAME -Server 8.8.8.8
+```
+
+Until the next release attaches the name, opening it shows an error. That is expected.
 
 ## Approved addresses
 

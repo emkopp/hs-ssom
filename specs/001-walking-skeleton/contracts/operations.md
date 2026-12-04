@@ -15,7 +15,7 @@ marked "Owner only" (II.6). How to use them: [operations guide](../../../docs/op
 | `npm run test:e2e` | Anyone with dev test access | Playwright against deployed dev |
 | `npm run build` | Anyone | Web build and Lambda bundles |
 | `npm run infra:check` | Anyone | `fmt` check, `validate`, tflint, Trivy |
-| `npm run infra:bootstrap -- first-time|update` | **Owner only** | First-time setup (budget first, then the rest) or later bootstrap changes. `update` also needs `TF_STATE_BUCKET`. [Setup guide](../../../docs/setup.md) |
+| `npm run infra:bootstrap -- first-time|update|replace-certificate` | **Owner only** | First-time setup (budget first, then the rest) or later bootstrap changes. `replace-certificate` requests the domain certificate again ([feature 002](../../002-custom-domain/contracts/domain.md)). Both later modes need `TF_STATE_BUCKET`. [Setup guide](../../../docs/setup.md) |
 | `npm run infra:destroy -- dev` | **Owner only** | Single-command teardown with a typed confirmation |
 | `npm run infra:rebuild -- dev` | **Owner only** | Refuses unless the tree is clean and the commit is on `origin/main`; applies, then publishes the web app |
 | `npm run test-users -- dev` | **Owner only** | Asks for the test users' passwords without showing them, and stores them in Parameter Store |
