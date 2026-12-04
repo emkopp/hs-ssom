@@ -4,6 +4,19 @@ Day-to-day commands for dev. First-time setup is in the [setup guide](setup.md).
 owner runs anything here that changes AWS. Never save account details, addresses, or
 passwords in the repository.
 
+## Current dev status
+
+```powershell
+aws login --profile hs-ssom
+$env:AWS_PROFILE = 'hs-ssom'
+npm run status -- dev
+```
+
+This only reads AWS. It writes `dev-status.local.md` in the project folder, with the
+current site address and IDs and the latest release, and updates the settings that
+`npm run dev` uses. Git ignores both files. Teardown and rebuild run it when they finish.
+Releases run in GitHub, so run it yourself after one.
+
 ## Before a teardown or rebuild
 
 Both need a terminal on your computer and these values, which are set for one terminal only:
@@ -64,14 +77,14 @@ through a pull request.
 The site address, user pool, and user IDs are all new.
 
 1. Open the AWS email and **confirm the alarm subscription**, or no alarm will arrive.
-2. Find the new address: `tofu -chdir=infra/envs/dev output -raw site_url`
+2. Find the new address in `dev-status.local.md` ([status](#current-dev-status)).
 3. [Set up the two test users](setup.md#test-users) again, steps 1–3.
 4. Add any other [approved addresses](#approved-addresses).
 5. Run the end-to-end tests: **Actions → release → Run workflow** on `main`, leaving the box
    unticked, and approve it.
 
-A `landing` alarm email can arrive just after a rebuild, before the page checker first
-reports. It should clear within a few minutes.
+One or two `landing` alarm emails can arrive in the first minutes after a rebuild, while
+the page checker starts reporting. The alarm should be OK within about 10 minutes.
 
 When you have finished, clear the values:
 

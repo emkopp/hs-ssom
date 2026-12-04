@@ -25,7 +25,9 @@
     "infra:bootstrap": "node scripts/bootstrap.ts",
     "infra:destroy": "node scripts/destroy.ts",
     "infra:rebuild": "node scripts/rebuild.ts",
-    "emails": "node scripts/emails.ts"
+    "emails": "node scripts/emails.ts",
+    "status": "node scripts/status.ts",
+    "test-users": "node scripts/test-users.ts"
   },
   "devDependencies": {
     "@aws-sdk/client-dynamodb": "3.1175.0",

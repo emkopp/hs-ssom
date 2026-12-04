@@ -211,16 +211,18 @@ Remove-Item Env:AWS_PROFILE
 
 2. For each user, open the site, choose **Sign up**, and enter the code sent by email.
    Sign out before the second one.
-3. In the AWS console, in **us-east-2**, open **Systems Manager → Parameter Store**. Edit
-   `/hs-ssom/dev/test-users/1`, replace the value with this on one line, and save. Do the
-   same with `/hs-ssom/dev/test-users/2` for the second user.
+3. Store their sign-in details in Parameter Store:
 
-```json
-{"email":"<address>","password":"<password>"}
+```powershell
+$env:AWS_PROFILE = 'hs-ssom'
+npm run test-users -- dev
+Remove-Item Env:AWS_PROFILE
 ```
 
-   Keep the type **SecureString** and the encryption key as they are. Use the console, so
-   the password does not stay in your terminal history.
+   It asks for the two addresses the first time and remembers them in
+   `test-users.local.json`, which Git ignores. It asks for the passwords every time,
+   without showing them; press Enter at the second one to reuse the first. Use the passwords
+   the users signed up with.
 
 4. In GitHub, open the failed `release` run, choose **Re-run all jobs**, and approve it.
    Do not use "Re-run failed jobs": it would try to apply a saved plan a second time, which

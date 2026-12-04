@@ -167,6 +167,27 @@ describe.each([
   });
 });
 
+describe.each(commands)('%s: the status file', (_name, make, start) => {
+  it('is rewritten once the work is done', async () => {
+    const t = make();
+    await start(t.deps);
+    expect(t.commands).toContain('node scripts/status.ts dev');
+    expect(t.events.indexOf('tofu apply')).toBeLessThan(t.events.indexOf('node status.ts'));
+  });
+
+  it('failing to write it does not fail the command, and says how to retry', async () => {
+    const t = make({ results: { 'node status.ts': { status: 1 } } });
+    await expect(start(t.deps)).resolves.toBeUndefined();
+    expect(t.logs.join('\n')).toMatch(/npm run status -- dev/);
+  });
+
+  it('is left alone when nothing was confirmed', async () => {
+    const t = make({ answers: ['no'] });
+    await expect(start(t.deps)).rejects.toThrow(/not confirmed/);
+    expect(t.ran('node status.ts')).toBe(false);
+  });
+});
+
 describe.each(commands)('%s: who may run it', (_name, make, start) => {
   it.each([
     ['in CI', { env: { CI: 'true' } }, /CI/],

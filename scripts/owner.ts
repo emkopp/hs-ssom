@@ -160,6 +160,13 @@ export async function withPlanFile(
   }
 }
 
+/** Rewrites the local status file. The work is already done, so a failure only warns. */
+export function recordStatus(deps: Deps): void {
+  if (deps.run('node', ['scripts/status.ts', 'dev']).status !== 0) {
+    deps.log('The status file was not updated. Try: npm run status -- dev');
+  }
+}
+
 /** Runs an owner command with the real terminal, files, and programs. */
 export async function runAsOwner(work: (deps: Deps) => Promise<void>): Promise<void> {
   const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..');

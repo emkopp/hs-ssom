@@ -11,6 +11,41 @@ implementation", or another stated reason).
 | Task | Status | What remains |
 |------|--------|--------------|
 
+## First teardown and rebuild of dev (2026-12-04, T103-T105)
+
+Times are UTC, from the state bucket. The owner ran both commands.
+
+| Step | Result |
+|------|--------|
+| Teardown | Planned 18:54:52, applying 18:55:14, state empty 18:58:42. The owner's own start time was not recorded |
+| Read-only inventory afterwards, about 19:04 (T104) | Passed: nothing of dev left in us-east-2, and no log group or alarm in us-east-1; no CloudFront distribution, function, access control, or custom header policy |
+| Kept, as documented | Budget, state bucket with bootstrap state and saved plans, GitHub sign-in provider, 3 CI roles, their policies, the permissions boundary |
+| Rebuild | Planned 19:09:54, applying 19:10:09, applied 19:13:29; the web app was then published |
+| Read-only checks after the rebuild, about 19:27 | Home page 200, HTTP 301, API without a token 401, new settings file, all 8 alarms OK, alarm subscription confirmed |
+
+- The tag search still listed the old user pool for a while; asking for the pool directly
+  answered that it does not exist.
+
+After the rebuild (T105). The owner reported that the rebuild and tests worked.
+
+| Time | What the records show |
+|------|-----------------------|
+| 19:31 to 19:34 | Three accounts signed up and confirmed; each then listed notes |
+| 19:55:18 | Both test user entries stored with `npm run test-users` |
+| 19:57:48 | A release started by hand passed, including both browser journeys: notes persisted across a refresh and a new sign-in, stayed private, and were deleted |
+
+- **SC-007**: counted from the teardown plan at 18:54:52, the release tests passed after
+  about 63 minutes. That includes the inventory and writing the `test-users` command
+  during the run, which was not yet merged.
+- The owner reports that a phone call of about 30 minutes fell inside that time and that
+  the run was not pushed for speed. Without the call it is about 33 minutes. On
+  2026-12-04 the owner accepted SC-007 as passed.
+- No note was saved by hand between the rebuild and the release tests, so persistence
+  rests on the browser journeys, and SC-001 was not timed.
+- The alarm subscription was confirmed. The `landing` alarm fired twice in the first 7
+  minutes (19:13:54 and 19:16:54) and cleared by 19:20:54. Every checker result seen in
+  that time passed, so this was missing data while the checker started.
+
 ## Teardown and rebuild commands (2026-12-04, T097-T101)
 
 | Check | Result |
@@ -774,7 +809,7 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 | SC-004 | Not checked | |
 | SC-005 | Not checked | |
 | SC-006 | Not checked | |
-| SC-007 | Not checked | |
+| SC-007 | **Passed, accepted by the owner**: about 63 minutes elapsed from teardown to the release tests that showed notes persisting again, including a phone call of about 30 minutes; about 33 without it. Rebuilt in 19, test users signed up by 39 (T105) | 2026-12-04 |
 | SC-008 | Not checked | |
 | SC-009 | **Passed**: other resources depend on the budget (code), thresholds checked, and the owner confirmed the creation order and recipient | 2026-11-30 |
 | SC-010 | Not checked | |

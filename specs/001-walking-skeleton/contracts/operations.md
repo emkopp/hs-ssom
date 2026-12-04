@@ -19,6 +19,8 @@ marked "Owner only" (II.6). How to use them: [operations guide](../../../docs/op
 | `npm run infra:bootstrap -- first-time|update` | **Owner only** | First-time setup (budget first, then the rest) or later bootstrap changes. `update` also needs `TF_STATE_BUCKET`. [Setup guide](../../../docs/setup.md) |
 | `npm run infra:destroy -- dev` | **Owner only** | Single-command teardown with a typed confirmation |
 | `npm run infra:rebuild -- dev` | **Owner only** | Refuses unless the tree is clean and the commit is on `origin/main`; applies, then publishes the web app |
+| `npm run test-users -- dev` | **Owner only** | Asks for the test users' passwords without showing them, and stores them in Parameter Store |
+| `npm run status -- dev` | Anyone with dev read access | Writes dev's current addresses and IDs to a Git-ignored file. Only reads AWS |
 | `npm run emails -- add\|remove\|list dev [address]` | **Owner only** | Manage approved addresses |
 
 `npm run emails` needs `AWS_PROFILE`. It refuses to run in CI or without an interactive
