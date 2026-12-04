@@ -1,7 +1,7 @@
 # Contract: Owner Commands and Delivery
 
-These are the interfaces the implementation must provide. **None exists yet.** Agents must
-not run anything marked "Owner only" (II.6).
+These are the interfaces the implementation must provide. Agents must not run anything
+marked "Owner only" (II.6). How to use them: [operations guide](../../../docs/operations.md).
 
 ## Commands
 

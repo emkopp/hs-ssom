@@ -230,7 +230,7 @@ both actions.
 - [X] T091 [US4] Build the landing page per `contracts/web-and-auth.md` in `apps/web/src/routes/`
 - [X] T092 [US4] Add the `landing` check, running all probe requests together with a 5-second limit each and reporting 1 or 0 for each check on every run, to `apps/api/src/jobs/probe/handler.ts`
 - [X] T093 [US4] Add the `landing` alarm, treating missing data as failure, in `infra/modules/monitoring/`
-- [ ] T094 [US4] Add the signed-out landing check to `tests/e2e/landing.spec.ts`
+- [X] T094 [US4] Add the signed-out landing check to `tests/e2e/landing.spec.ts`
 - [X] T095 [US4] After T085, confirm 10 alarm metrics and 6 custom metrics in the dev plan, and update "Cost impact" in `specs/001-walking-skeleton/plan.md`
 - [ ] T096 [US4] OWNER Merge, approve, and check the landing and HTTPS rows of quickstart.md section C; with an approved address that has no account, time the path from the landing page to the first saved note; record SC-001 and SC-005 in `specs/001-walking-skeleton/verification.md`
 
@@ -244,11 +244,11 @@ both actions.
 
 **Independent Test**: quickstart.md sections F and G.
 
-- [ ] T097 [P] [US5] Write failing tests that teardown rejects unknown environments, prod, bootstrap, and missing typed confirmation, and that rebuild rejects a changed tree or a commit not on `origin/main`, in `scripts/tests/destroy-rebuild.test.ts`
-- [ ] T098 [US5] Implement single-command dev teardown in `scripts/destroy.ts`
-- [ ] T099 [US5] Implement guarded rebuild (build, apply, publish web) in `scripts/rebuild.ts`, reusing `scripts/publish-web.ts`
-- [ ] T100 [US5] Confirm dev settings allow complete teardown (web bucket emptying, protection off, declared log groups) and make fixes in `infra/modules/` and `infra/envs/dev/`
-- [ ] T101 [US5] Write teardown, rebuild, "After a rebuild", kept resources and costs, approved-email management, "Diagnosing a request", and checks for credits and plan expiry in `docs/operations.md`
+- [X] T097 [P] [US5] Write failing tests that teardown rejects unknown environments, prod, bootstrap, and missing typed confirmation, and that rebuild rejects a changed tree or a commit not on `origin/main`, in `scripts/tests/destroy-rebuild.test.ts`
+- [X] T098 [US5] Implement single-command dev teardown in `scripts/destroy.ts`
+- [X] T099 [US5] Implement guarded rebuild (build, apply, publish web) in `scripts/rebuild.ts`, reusing `scripts/publish-web.ts`
+- [X] T100 [US5] Confirm dev settings allow complete teardown (web bucket emptying, protection off, declared log groups) and make fixes in `infra/modules/` and `infra/envs/dev/`
+- [X] T101 [US5] Write teardown, rebuild, "After a rebuild", kept resources and costs, approved-email management, "Diagnosing a request", and checks for credits and plan expiry in `docs/operations.md`
 - [ ] T102 [US5] OWNER Merge the US5 changes, including the T100 fixes, and approve the release to dev; then confirm the budget's thresholds, recipient, and credit exclusion, and run quickstart.md rows "Manage list" in section C; record SC-009 in `specs/001-walking-skeleton/verification.md`
 - [ ] T103 [US5] OWNER Start the timer and tear down dev (quickstart.md section F, steps 1–2); record the start time in `specs/001-walking-skeleton/verification.md`
 - [ ] T104 [US5] Verify with read-only inventory in us-east-2, plus CloudWatch Logs in us-east-1, after the T103 teardown and before the T105 rebuild that only documented items remain, and record in `specs/001-walking-skeleton/verification.md`

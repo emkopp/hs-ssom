@@ -209,8 +209,8 @@ npm run emails -- add dev <address>
 Remove-Item Env:AWS_PROFILE
 ```
 
-2. For each user, open the site, choose **Your notes**, then sign up from the sign-in page
-   and enter the code sent by email. Sign out before the second one.
+2. For each user, open the site, choose **Sign up**, and enter the code sent by email.
+   Sign out before the second one.
 3. In the AWS console, in **us-east-2**, open **Systems Manager → Parameter Store**. Edit
    `/hs-ssom/dev/test-users/1`, replace the value with this on one line, and save. Do the
    same with `/hs-ssom/dev/test-users/2` for the second user.
@@ -238,8 +238,10 @@ Remove-Item Env:AWS_PROFILE, Env:E2E_BASE_URL
 ```
 
 The tests record no traces, videos, or screenshots. Do not turn them on: they would hold
-passwords and sign-in tokens. Each run leaves one test note for each user, until notes can
-be deleted.
+passwords and sign-in tokens. A run that passes removes the notes it added.
+
+For teardown, rebuild, approved addresses, and finding a request, see the
+[operations guide](operations.md).
 
 ## Later bootstrap changes
 
