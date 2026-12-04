@@ -23,6 +23,7 @@ entered only on Cognito's managed login pages.
 - Browser tests (Playwright) sign in through the pages, as people do.
 - The load test (k6) cannot get a token by sending a password to the API. It will need a
   token from a browser sign-in. Settle this when the load test is written (T107).
+  Update, 2026-12-04: load testing was removed (constitution 2.0.0), so this is moot.
 - **Not yet proven**: that managed login sign-in works with only this flow. The AWS pages
   checked do not say. Confirm it with the first sign-in after release (T070).
 

@@ -13,7 +13,6 @@ marked "Owner only" (II.6). How to use them: [operations guide](../../../docs/op
 | `npm test` | Anyone | Unit and contract tests |
 | `npm run test:integration` | Anyone | Tests against DynamoDB Local |
 | `npm run test:e2e` | Anyone with dev test access | Playwright against deployed dev |
-| `npm run test:load` | Anyone with dev test access | k6 against dev; removes its test notes |
 | `npm run build` | Anyone | Web build and Lambda bundles |
 | `npm run infra:check` | Anyone | `fmt` check, `validate`, tflint, Trivy |
 | `npm run infra:bootstrap -- first-time|update` | **Owner only** | First-time setup (budget first, then the rest) or later bootstrap changes. `update` also needs `TF_STATE_BUCKET`. [Setup guide](../../../docs/setup.md) |
@@ -56,8 +55,7 @@ GitHub). It is never written to a file in the repository.
   ([ADR 0016](../../../docs/adr/0016-owner-override-for-releases-that-lose-data.md)).
 - Each release ends with a summary of its commit and the result of each step.
 - End-to-end tests run after release, using test users the owner created. They need
-  `E2E_BASE_URL`, and record no traces, videos, screenshots, or reports. Load tests are
-  started manually before completion and after performance changes.
+  `E2E_BASE_URL`, and record no traces, videos, screenshots, or reports.
 
 ## First-time setup order (owner)
 
@@ -103,8 +101,8 @@ copied by hand.
 
 | Kept | Why | Expected monthly cost |
 |------|-----|-----------------------|
-| Budget | Cost warnings (I.5) | USD 0 expected for a budget without actions (verify, V9) |
-| State bucket, including old versions and saved plans | State (I.5); saved plans expire after 7 days | Under USD 0.05 |
+| Budget | Cost warnings (I.5) | USD 0: a budget without actions is free (checked 2026-12-04) |
+| State bucket, including old versions and saved plans | State (I.5); saved plans expire after 7 days | Under USD 0.05 (USD 0.023 per GB-month; under 5 MB on 2026-12-03) |
 | GitHub OIDC provider, CI roles, permissions boundary | So CI works after a rebuild | USD 0 |
 
 Anything else left after teardown is a defect.

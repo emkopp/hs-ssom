@@ -138,7 +138,6 @@ SQL-like query syntax.
 - **V.5** Each feature plan MUST state its expected scaling limits and failure modes
   (including Lambda concurrency, DynamoDB throttling, and cold starts) and how each is
   handled.
-- **V.6** Critical flows MUST be load-tested with k6 before the feature is done.
 
 Note: an idempotent write has the same effect when retried; the client sends a key that
 the server records to detect repeats. A correlation ID links the log lines for one
@@ -263,4 +262,4 @@ dependency must support it.
   document, before merge. An ADR alone does not waive a rule unless that rule
   provides for it.
 
-**Version**: 1.4.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-11-28
+**Version**: 2.0.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-04

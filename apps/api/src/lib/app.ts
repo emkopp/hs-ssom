@@ -1,5 +1,5 @@
 // The base every API route group builds on: correlation ID, request log, authentication,
-// and error mapping.
+// error mapping, and no browser caching.
 //
 // Authentication is passed in ("injected") because it differs by where the code runs: in
 // AWS the API Gateway has already verified the token, while the local server verifies it
@@ -64,6 +64,9 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
     await next();
 
     c.res.headers.set('x-correlation-id', correlationId);
+    // Responses hold the caller's own data. CloudFront does not cache the API; this tells
+    // the browser not to keep a copy either.
+    c.res.headers.set('cache-control', 'no-store');
     const matched = routePath(c, -1);
     c.get('logger').info('request.completed', {
       method: c.req.method,

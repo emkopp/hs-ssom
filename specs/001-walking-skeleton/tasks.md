@@ -253,7 +253,7 @@ both actions.
 - [X] T103 [US5] OWNER Start the timer and tear down dev (quickstart.md section F, steps 1–2); record the start time in `specs/001-walking-skeleton/verification.md`
 - [X] T104 [US5] Verify with read-only inventory in us-east-2, plus CloudWatch Logs in us-east-1, after the T103 teardown and before the T105 rebuild that only documented items remain, and record in `specs/001-walking-skeleton/verification.md`
 - [X] T105 [US5] OWNER Rebuild dev and repeat the checks (quickstart.md section F, steps 3–4), including sign-up, persistence, and subscription reconfirmation; record SC-007 with the total time, including the inventory, in `specs/001-walking-skeleton/verification.md`
-- [ ] T106 [US5] Verify V9 prices in us-east-2, including kept resources, and update "Cost impact" in `specs/001-walking-skeleton/plan.md` and "Kept by teardown" in `specs/001-walking-skeleton/contracts/operations.md`
+- [X] T106 [US5] Verify V9 prices in us-east-2, including kept resources, and update "Cost impact" in `specs/001-walking-skeleton/plan.md` and "Kept by teardown" in `specs/001-walking-skeleton/contracts/operations.md`
 
 **Checkpoint**: The environment is disposable and its cost is known.
 
@@ -261,14 +261,14 @@ both actions.
 
 ## Phase 8: Polish and cross-cutting checks
 
-- [ ] T107 [P] Create the k6 test (10 simultaneous virtual users sharing the two test accounts, 5 minutes; add, list, delete; thresholds from SC-004; stays within the throttle; removes only its own notes) in `tests/load/notes.js`, with token setup in `scripts/load-test.ts`
-- [ ] T108 Run `npm run test:load` against dev with the test users and record SC-004 results in `specs/001-walking-skeleton/verification.md`
-- [ ] T109 Measure the cold start after 30 idle minutes and compare 256 MB with 128 MB for `notes` and `pre-signup` (V10); for all three functions, record durations including the slowest runs and justify each memory and timeout value, with any change going through a pull request and an owner-approved release; record measurements and final values in `specs/001-walking-skeleton/plan.md` (IX.4), and make any value change in `infra/modules/api/`, `infra/modules/auth/`, and `infra/modules/monitoring/`
+T107–T109 (load test and speed and memory measurements) were removed by the owner on
+2026-12-04. Their numbers are not reused.
+
 - [ ] T110 OWNER Trace one failed request per quickstart.md, and confirm records hold no passwords, tokens, or note text; record FR-019 in `specs/001-walking-skeleton/verification.md`
 - [ ] T111 OWNER Force each of the eight alarms per quickstart.md section E and confirm each email; record SC-010 in `specs/001-walking-skeleton/verification.md`
-- [ ] T112 [P] Review IAM, wildcard comments, bucket privacy, headers, logging, and repository history for secrets or private values; record in `specs/001-walking-skeleton/verification.md`
-- [ ] T113 [P] Update `README.md` with status and short links to `docs/setup.md` and `docs/operations.md`, keeping it concise (VIII.8)
-- [ ] T114 Run `npm run check`, all test commands, `npm run build`, `npm run infra:check`, and a clean dev plan; record results in `specs/001-walking-skeleton/verification.md`
+- [X] T112 [P] Review IAM, wildcard comments, bucket privacy, headers, logging, and repository history for secrets or private values; record in `specs/001-walking-skeleton/verification.md`
+- [X] T113 [P] Update `README.md` with status and short links to `docs/setup.md` and `docs/operations.md`, keeping it concise (VIII.8)
+- [X] T114 Run `npm run check`, all test commands, `npm run build`, `npm run infra:check`, and a clean dev plan; record results in `specs/001-walking-skeleton/verification.md`
 - [ ] T115 OWNER At least a day after use, complete quickstart.md section G and record SC-008, remaining credits, and plan expiry in `specs/001-walking-skeleton/verification.md`
 
 ---
@@ -288,8 +288,7 @@ Setup ─> Foundational ─> US1 ─┬─> US2 ─┐
 - **US1** needs Foundational. **US2**, **US3**, and **US4** each need US1 to be released
   (US4's page and probe could start after Foundational, but its checks use the API).
 - **US5** needs US1–US4, so the rebuild covers everything.
-- **Polish**: T107–T108 need US3. T109 needs US1. T111 needs all alarms (through US4).
-  T114 and T115 come last. If T109 changes a value, rerun T108.
+- **Polish**: T111 needs all alarms (through US4). T114 and T115 come last.
 - T095 needs T085, because the total includes the delete alarm.
 - T103 needs the T102 release: rebuild uses only merged code, and teardown needs the T100
   fixes applied to dev.

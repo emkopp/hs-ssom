@@ -79,6 +79,7 @@ async function bodyOf(response: Response, operation: Operation, status: number) 
   expect(response.status).toBe(status);
   expect(Object.keys(operation.responses)).toContain(String(status));
   expect(response.headers.get('x-correlation-id')).toBeTruthy();
+  expect(response.headers.get('cache-control')).toBe('no-store');
   expect(response.headers.get('content-type')).toContain('application/json');
   return (await response.json()) as unknown;
 }
