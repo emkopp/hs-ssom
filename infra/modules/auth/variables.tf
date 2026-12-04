@@ -57,3 +57,17 @@ variable "pre_signup_zip_path" {
 variable "permissions_boundary_arn" {
   type = string
 }
+
+variable "additional_sites" {
+  description = <<-EOT
+    Other addresses of the web app, without a final slash, whose sign-in and sign-out
+    return addresses are also accepted.
+  EOT
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for site in var.additional_sites : can(regex("^https://[a-z0-9.-]+$", site))])
+    error_message = "Each additional site must be https://host, with no path or wildcard."
+  }
+}

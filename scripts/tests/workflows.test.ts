@@ -300,6 +300,20 @@ describe('release.yml', () => {
     expect(run).toContain('301');
   });
 
+  const smokeTest = () => workflow().jobs.release!.steps!.find((s) => s.id === 'smoke')!.run!;
+
+  // contracts/domain.md: "domain_url" is empty while dev uses no domain.
+  it('also smoke tests the own domain, over HTTPS and HTTP, when dev has one', () => {
+    const run = smokeTest();
+    expect(run).toMatch(/domain=\$\(tofu -chdir=infra\/envs\/dev output -raw domain_url\)/);
+    const part = run.slice(run.indexOf('if [ -n "$domain" ]'));
+    expect(part).toMatch(/curl -fsS [^\n]*--retry-all-errors "\$domain\/"/);
+    expect(part).toContain('id="root"');
+    expect(part).toContain('"http://${domain#https://}/"');
+    expect(part).toContain('[ "$status" = "301" ]');
+    expect(part).toContain('"https://${domain#https://}/"');
+  });
+
   it('checks that the API refuses a request without a token', () => {
     const run = script(workflow().jobs.release!);
     expect(run).toContain('"$url/api/notes"');

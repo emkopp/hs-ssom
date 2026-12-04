@@ -39,3 +39,26 @@ variable "force_destroy" {
   type        = bool
   default     = false
 }
+
+variable "domain" {
+  description = <<-EOT
+    A name of the site's own, and an issued certificate for it from us-east-1. Leave null
+    to use only the address that CloudFront assigns.
+  EOT
+  type = object({
+    name            = string
+    certificate_arn = string
+  })
+  default = null
+
+  validation {
+    condition     = var.domain == null ? true : can(regex("^[a-z0-9-]+([.][a-z0-9-]+)+$", var.domain.name))
+    error_message = "domain.name must be a host name, such as dev.example.org."
+  }
+}
+
+variable "domain_is_main" {
+  description = "Make the domain the site's main address, instead of the assigned one."
+  type        = bool
+  default     = false
+}
