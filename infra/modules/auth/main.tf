@@ -17,7 +17,7 @@ locals {
   # distribution, which must allow this address, does not have to wait for the pool.
   auth_origin = "https://${local.domain_prefix}.auth.${data.aws_region.current.region}.amazoncognito.com"
 
-  sites = concat([var.site_url], var.allow_localhost ? ["http://localhost:5173"] : [])
+  sites = concat([var.site_url], var.additional_sites, var.allow_localhost ? ["http://localhost:5173"] : [])
 }
 
 module "pre_signup" {

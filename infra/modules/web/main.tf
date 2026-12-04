@@ -8,6 +8,10 @@ locals {
   s3_origin_id  = "web-files"
   api_origin_id = "api"
 
+  # The address CloudFront assigns, and the project's own name when one is attached.
+  assigned_url = "https://${aws_cloudfront_distribution.web.domain_name}"
+  domain_url   = var.domain == null ? "" : "https://${var.domain.name}"
+
   # The app loads only its own files. Connections may also go to the sign-in service.
   content_security_policy = join("; ", [
     "default-src 'none'",
@@ -82,8 +86,9 @@ resource "aws_cloudfront_response_headers_policy" "security" {
   security_headers_config {
     strict_transport_security {
       access_control_max_age_sec = 31536000
-      include_subdomains         = true
-      override                   = true
+      # The rule is for this site only: names below its own are left alone (FR-008).
+      include_subdomains = false
+      override           = true
     }
 
     content_security_policy {
@@ -122,8 +127,8 @@ data "aws_cloudfront_origin_request_policy" "all_viewer_except_host" {
   name = "Managed-AllViewerExceptHostHeader"
 }
 
-# No AWS WAF (monthly charge) and no access logs (storage cost). Without a custom domain,
-# CloudFront uses its default certificate, whose minimum TLS version cannot be raised.
+# No AWS WAF (monthly charge) and no access logs (storage cost). Without a name of its
+# own, CloudFront uses its default certificate, whose minimum TLS version cannot be raised.
 #trivy:ignore:AVD-AWS-0010
 #trivy:ignore:AVD-AWS-0011
 resource "aws_cloudfront_distribution" "web" {
@@ -134,6 +139,8 @@ resource "aws_cloudfront_distribution" "web" {
   is_ipv6_enabled     = true
   # The cheapest set of edge locations: North America and Europe.
   price_class = "PriceClass_100"
+  # "Alternate domain names": other names this distribution answers to.
+  aliases = var.domain == null ? [] : [var.domain.name]
 
   origin {
     origin_id                = local.s3_origin_id
@@ -196,8 +203,21 @@ resource "aws_cloudfront_distribution" "web" {
     }
   }
 
+  # With a name of its own, the matching certificate is needed. "SNI" lets browsers say
+  # which name they want, which every current browser does; the alternative, dedicated IP
+  # addresses, has a monthly charge.
   viewer_certificate {
-    cloudfront_default_certificate = true
+    cloudfront_default_certificate = var.domain == null
+    acm_certificate_arn            = var.domain == null ? null : var.domain.certificate_arn
+    ssl_support_method             = var.domain == null ? null : "sni-only"
+    minimum_protocol_version       = var.domain == null ? null : "TLSv1.2_2021"
+  }
+
+  lifecycle {
+    precondition {
+      condition     = !var.domain_is_main || var.domain != null
+      error_message = "A domain can be the main address only when one is given."
+    }
   }
 }
 

@@ -13,6 +13,26 @@ locals {
   # The bundles made by "npm run build". The path is relative, so that a saved plan also
   # works where the release applies it.
   lambda_dir = "${path.module}/../../../dist/lambda"
+
+  # Dev's own name (specs/002-custom-domain), and how far the move to it has gone:
+  #   "none"      only the address that CloudFront assigns
+  #   "attached"  the name also serves the site, and sign-in works at both
+  #   "main"      the name is the site's address
+  # Change it one step at a time, through a pull request.
+  domain_name  = "dev.hs-ssom.org"
+  domain_stage = "attached"
+}
+
+# The certificate that infra/bootstrap requested. Looked up by name, because its
+# identifier holds the account number. Only an issued one is accepted, so a plan fails
+# clearly until the owner has added its validation record.
+data "aws_acm_certificate" "dev" {
+  count = local.domain_stage == "none" ? 0 : 1
+
+  region      = "us-east-1"
+  domain      = local.domain_name
+  statuses    = ["ISSUED"]
+  most_recent = true
 }
 
 module "data" {
@@ -32,6 +52,11 @@ module "web" {
   force_destroy = true
   api_origin    = { domain_name = module.api.domain_name }
   auth_origins  = [module.auth.auth_origin]
+  domain = local.domain_stage == "none" ? null : {
+    name            = local.domain_name
+    certificate_arn = data.aws_acm_certificate.dev[0].arn
+  }
+  domain_is_main = local.domain_stage == "main"
 }
 
 # "auth" needs the web address, and "web" needs the sign-in address. This is not a
@@ -42,6 +67,8 @@ module "auth" {
   name_prefix = local.name_prefix
   environment = local.environment
   site_url    = module.web.site_url
+  # While the name is only attached, people sign in at either address.
+  additional_sites = local.domain_stage == "attached" ? ["https://${local.domain_name}"] : []
   # For "npm run dev", which signs in with this user pool.
   allow_localhost            = true
   deletion_protection        = false

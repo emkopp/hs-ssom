@@ -21,6 +21,9 @@ export const WEB_CONFIG = 'apps/web/public/config.json';
 // Only these are written, so an output added later cannot put a secret in the file.
 const SHOWN = [
   ['Site address', 'site_url'],
+  ['Assigned address', 'assigned_url'],
+  ['Own domain address', 'domain_url'],
+  ['Domain record target', 'domain_target'],
   ['Sign-in address', 'auth_domain'],
   ['User pool ID', 'user_pool_id'],
   ['App client ID', 'client_id'],
@@ -96,7 +99,8 @@ export function writeStatus(deps: Deps): void {
     lines.push('', '| Item | Value |', '|------|-------|');
     for (const [label, name] of SHOWN) {
       const value = outputs[name]?.value;
-      if (typeof value === 'string') lines.push(`| ${label} | \`${value}\` |`);
+      // An empty value means dev does not use that item.
+      if (typeof value === 'string' && value !== '') lines.push(`| ${label} | \`${value}\` |`);
     }
   }
 

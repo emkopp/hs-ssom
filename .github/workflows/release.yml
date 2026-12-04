@@ -224,6 +224,18 @@ jobs:
           done
           [ "$status" = "401" ]
           echo "API refuses a request without a token: ok"
+          # Dev's own name, when it has one. It needs the owner's record at the domain
+          # company (docs/operations.md, "Own domain").
+          domain=$(tofu -chdir=infra/envs/dev output -raw domain_url)
+          if [ -n "$domain" ]; then
+            page=$(curl -fsS --retry 10 --retry-delay 15 --retry-all-errors "$domain/")
+            echo "$page" | grep -q 'id="root"'
+            echo "own domain over HTTPS: ok"
+            read -r status location < <(curl -sS --retry 10 --retry-delay 15 --retry-all-errors -o /dev/null -w '%{http_code} %{redirect_url}\n' "http://${domain#https://}/")
+            [ "$status" = "301" ]
+            [ "$location" = "https://${domain#https://}/" ]
+            echo "own domain redirects HTTP to HTTPS: ok"
+          fi
           # Prints only whether the file is valid, not what it holds.
           curl -fsS --retry 10 --retry-delay 15 --retry-all-errors "$url/config.json" | node scripts/check-config.ts
 

@@ -33,6 +33,9 @@ const outputs = {
   client_id: { value: 'example-client' },
   distribution_id: { value: 'EXAMPLEDIST' },
   web_bucket: { value: 'example-web-bucket' },
+  assigned_url: { value: 'https://assigned.example' },
+  domain_url: { value: 'https://own.example' },
+  domain_target: { value: 'target.example' },
 };
 
 const release = [
@@ -85,6 +88,20 @@ describe('the status file', () => {
     expect(t.status).toContain('2026-01-02T03:04:05');
     expect(t.status).toContain('Deployed');
     for (const { value } of Object.values(outputs)) expect(t.status).toContain(value);
+  });
+
+  it('names the main address, the assigned address, and the record target', async () => {
+    const t = await run();
+    expect(t.status).toContain('| Site address | `https://site.example` |');
+    expect(t.status).toContain('| Assigned address | `https://assigned.example` |');
+    expect(t.status).toContain('| Own domain address | `https://own.example` |');
+    expect(t.status).toContain('| Domain record target | `target.example` |');
+  });
+
+  it('leaves the own domain out while dev uses none', async () => {
+    const none = { ...outputs, domain_url: { value: '' } };
+    const t = await run({ results: { tofu: { status: 0, stdout: JSON.stringify(none) } } });
+    expect(t.status).not.toContain('Own domain address');
   });
 
   it("shows this checkout's commit and the latest release", async () => {

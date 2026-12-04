@@ -65,9 +65,9 @@ change.
 - [X] T006 Implement the `replace-certificate` mode in `scripts/bootstrap.ts`, for a request that timed out before validation (R2 in `research.md`)
 - [X] T007 Add an "Own domain" section to `docs/operations.md` (setup, and a pointer from `docs/setup.md`): rollout steps 1–3 of `plan.md`, the two Squarespace CNAME records of data-model.md `Records at Squarespace`, the 72-hour limit, `replace-certificate`, public lookups that confirm each record, leaving the apex, `www`, and TXT records alone (FR-013), and adding the certificate and validation record to "What teardown keeps"
 - [X] T008 Run `npm run check`, `npm test`, and `npm run infra:check`; make a read-only bootstrap plan and confirm it only adds the certificate and changes CI policies; record results in `specs/002-custom-domain/verification.md`
-- [ ] T009 OWNER Merge pull request A (add `[skip ci]` to the merge message to skip the release)
-- [ ] T010 OWNER From `main`, run `npm run infra:bootstrap -- update`, then add the validation record at Squarespace within 72 hours
-- [ ] T011 Confirm with a public DNS lookup and a read of ACM in `us-east-1` that the record resolves and the certificate is Issued; record U1 and U4 in `specs/002-custom-domain/verification.md`, without values
+- [X] T009 OWNER Merge pull request A (add `[skip ci]` to the merge message to skip the release)
+- [X] T010 OWNER From `main`, run `npm run infra:bootstrap -- update`, then add the validation record at Squarespace within 72 hours
+- [X] T011 Confirm with a public DNS lookup and a read of ACM in `us-east-1` that the record resolves and the certificate is Issued; record U1 and U4 in `specs/002-custom-domain/verification.md`, without values
 
 **Checkpoint**: certificate Issued.
 
@@ -80,15 +80,15 @@ change.
 
 **Independent Test**: [quickstart.md](quickstart.md) step 2.
 
-- [ ] T012 [P] [US1] Create `scripts/tests/domain.test.ts`, reading the OpenTofu files: dev's `domain_stage` is one of data-model.md `Domain stage`; the web module's HSTS has `include_subdomains = false` (FR-008); the certificate lookup is skipped at `none`
-- [ ] T013 [P] [US1] Add tests to `scripts/tests/workflows.test.ts` (the release smoke test checks that `domain_url`, when not empty, serves the app over HTTPS and redirects HTTP) and to `scripts/tests/status.test.ts` (shows the main address, assigned address, and record target from `contracts/domain.md`)
-- [ ] T014 [US1] In `infra/modules/web/main.tf`, `variables.tf`, and `outputs.tf`: add inputs `domain` and `domain_is_main` and a precondition per `contracts/domain.md`; the alternate domain name with SNI and `TLSv1.2_2021`; HSTS without subdomains; outputs `site_url` (by stage), `assigned_url`, `domain_url`, `domain_target`; update the Trivy comment about the default certificate
-- [ ] T015 [P] [US1] In `infra/modules/auth/main.tf` and `variables.tf`, add `additional_sites` (HTTPS origins, empty by default) whose callback and sign-out addresses are registered beside those of `site_url`
-- [ ] T016 [US1] In `infra/envs/dev/main.tf` and `outputs.tf`: locals for the domain name and `domain_stage = "attached"`; look up the Issued certificate (`region = "us-east-1"`) only when the stage is not `none`; wire the web inputs; pass the domain to auth `additional_sites` only at `attached` (`contracts/domain.md` "Sign-in settings"); add the new outputs
-- [ ] T017 [US1] Add the `domain_url` checks to the smoke test in `.github/workflows/release.yml`, with the same retries as the existing checks
-- [ ] T018 [US1] Show the new outputs in `scripts/status.ts`
-- [ ] T019 [US1] Run `npm run check`, `npm test`, `npm run infra:check`, and a read-only dev plan: only in-place updates to the distribution, response headers policy, and user pool client; nothing replaced. Record in `specs/002-custom-domain/verification.md`
-- [ ] T020 OWNER Add the `dev` CNAME record at Squarespace, pointing at the current assigned name; the agent confirms it with a public lookup
+- [X] T012 [P] [US1] Create `scripts/tests/domain.test.ts`, reading the OpenTofu files: dev's `domain_stage` is one of data-model.md `Domain stage`; the web module's HSTS has `include_subdomains = false` (FR-008); the certificate lookup is skipped at `none`
+- [X] T013 [P] [US1] Add tests to `scripts/tests/workflows.test.ts` (the release smoke test checks that `domain_url`, when not empty, serves the app over HTTPS and redirects HTTP) and to `scripts/tests/status.test.ts` (shows the main address, assigned address, and record target from `contracts/domain.md`)
+- [X] T014 [US1] In `infra/modules/web/main.tf`, `variables.tf`, and `outputs.tf`: add inputs `domain` and `domain_is_main` and a precondition per `contracts/domain.md`; the alternate domain name with SNI and `TLSv1.2_2021`; HSTS without subdomains; outputs `site_url` (by stage), `assigned_url`, `domain_url`, `domain_target`; update the Trivy comment about the default certificate
+- [X] T015 [P] [US1] In `infra/modules/auth/main.tf` and `variables.tf`, add `additional_sites` (HTTPS origins, empty by default) whose callback and sign-out addresses are registered beside those of `site_url`
+- [X] T016 [US1] In `infra/envs/dev/main.tf` and `outputs.tf`: locals for the domain name and `domain_stage = "attached"`; look up the Issued certificate (`region = "us-east-1"`) only when the stage is not `none`; wire the web inputs; pass the domain to auth `additional_sites` only at `attached` (`contracts/domain.md` "Sign-in settings"); add the new outputs
+- [X] T017 [US1] Add the `domain_url` checks to the smoke test in `.github/workflows/release.yml`, with the same retries as the existing checks
+- [X] T018 [US1] Show the new outputs in `scripts/status.ts`
+- [X] T019 [US1] Run `npm run check`, `npm test`, `npm run infra:check`, and a read-only dev plan: only in-place updates to the distribution, response headers policy, and user pool client; nothing replaced. Record in `specs/002-custom-domain/verification.md`
+- [X] T020 OWNER Add the `dev` CNAME record at Squarespace, pointing at the current assigned name; the agent confirms it with a public lookup
 - [ ] T021 OWNER Merge pull request B and approve the release
 - [ ] T022 OWNER Run quickstart step 2, including sign-in, an earlier note, add, refresh, delete, and sign-out at the domain, and a phone check (SC-001, FR-006); record U2 and U3 in `specs/002-custom-domain/verification.md`
 
