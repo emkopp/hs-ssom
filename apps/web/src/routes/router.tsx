@@ -35,7 +35,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
   const homeRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/',
-    component: HomePage,
+    component: () => <HomePage navigate={navigate} />,
   });
 
   const notesRoute = createRoute({

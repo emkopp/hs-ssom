@@ -47,6 +47,19 @@ export function authPagesCheck(settings: AuthPagesSettings): Check {
   };
 }
 
+/**
+ * The home page loads, and the notes API is reachable through the same address. A request
+ * with no token must be refused with 401: any other answer means something is wrong.
+ */
+export function landingCheck(settings: { siteUrl: string }): Check {
+  const expecting = (path: string, status: number) => ({
+    url: new URL(path, settings.siteUrl).href,
+    passes: (response: Response) => response.status === status,
+  });
+
+  return { name: 'landing', requests: [expecting('/', 200), expecting('/api/notes', 401)] };
+}
+
 export interface ProbeOptions {
   checks: Check[];
   metrics: Metrics;
@@ -113,6 +126,7 @@ let cached: ReturnType<typeof createProbeHandler> | undefined;
 export const handler = (event: unknown, context: { awsRequestId: string }) => {
   cached ??= createProbeHandler({
     checks: [
+      landingCheck({ siteUrl: requiredEnv('SITE_URL') }),
       authPagesCheck({
         authDomain: requiredEnv('AUTH_DOMAIN'),
         clientId: requiredEnv('CLIENT_ID'),

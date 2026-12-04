@@ -34,7 +34,7 @@ until it succeeds or the text changes. The add button is disabled while saving.
 | Scopes | `openid email` |
 | Callback | `https://<site>/auth/callback`; dev pool also `http://localhost:5173/auth/callback` |
 | Sign-out return | `https://<site>/`; dev pool also `http://localhost:5173/` |
-| Sign-up | Managed login sign-up page; requires an approved email |
+| Sign-up | Managed login sign-up page, opened at `/signup` with the sign-in settings; requires an approved email |
 | Forgot password | Managed login "Forgot password" link |
 | Token storage | `sessionStorage` |
 | Lifetimes | Access and ID 60 minutes; refresh 7 days |

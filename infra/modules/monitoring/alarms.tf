@@ -1,8 +1,8 @@
 # Alarms that email the owner (specs/001-walking-skeleton/plan.md "Observability").
 #
 # CloudWatch's free allowance is 10 "alarm metrics" in the whole account: an alarm that
-# calculates with two metrics counts as two. These use 9; the landing page alarm adds the
-# last 1 in later work.
+# calculates with two metrics counts as two. These use all 10, so another alarm, or a
+# second environment, would be charged.
 #
 # A "period" is the time one data point covers. Unless noted, no data means no problem:
 # these metrics exist only when something happens.
@@ -65,9 +65,33 @@ resource "aws_cloudwatch_metric_alarm" "api_5xx" {
   alarm_actions       = local.alarm_actions
 }
 
-# 2 failures in 3 runs, so that one slow response sends no email. A probe that stops
-# running reports nothing; the landing page alarm (User Story 4) will treat that as
-# failure.
+# 2 failures in 3 runs, so that one slow response sends no email. Unlike the other alarms,
+# no data counts as failure: a probe that stops running reports nothing, and this alarm is
+# how the owner finds out. It can also fire once just after it is first created, until the
+# probe has reported.
+resource "aws_cloudwatch_metric_alarm" "landing" {
+  alarm_name        = "${var.name_prefix}-landing"
+  alarm_description = "The home page did not load, the API did not answer as expected, or the page checker stopped reporting."
+
+  namespace   = "HsSsom"
+  metric_name = "ProbeFailure"
+  dimensions  = { Environment = var.environment, Check = "landing" }
+  statistic   = "Maximum"
+
+  period              = 300
+  evaluation_periods  = 3
+  datapoints_to_alarm = 2
+  threshold           = 1
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  treat_missing_data  = "breaching"
+  alarm_actions       = local.alarm_actions
+
+  # So that on first creation the checker is already running its new code.
+  depends_on = [aws_scheduler_schedule.probe]
+}
+
+# 2 failures in 3 runs, as above. Here no data means no problem: the landing page alarm
+# already reports a checker that stopped.
 resource "aws_cloudwatch_metric_alarm" "auth_pages" {
   alarm_name        = "${var.name_prefix}-auth-pages"
   alarm_description = "The sign-in or forgot-password page did not load. This does not check reset emails or codes."

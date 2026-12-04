@@ -10,7 +10,32 @@ implementation", or another stated reason).
 
 | Task | Status | What remains |
 |------|--------|--------------|
-| T086 | Written; awaiting release | The extended journey passes only against a fake site. It must pass against deployed dev |
+| T094 | Written; awaiting release | The landing journey passes only against a fake site. It must pass against deployed dev |
+
+## Landing page (2026-12-04, T089-T094)
+
+| Check | Result |
+|-------|--------|
+| Landing page and probe tests before the code | 24 of 26 failed, as expected |
+| `npm run check`, `npm test` | Passed; 595 tests |
+| `npm run test:integration`, `npm run build`, `npm run infra:check` | Passed |
+| Dev sign-up page opened directly with the app's settings, nothing typed or sent | Loaded at `/signup` with email and password fields |
+| Both browser journeys in headless Edge against a fake site | Passed with both sign-in page shapes. The landing journey failed when the fake had no sign-up page. No credentials in the output |
+| Read-only dev plan | 1 to add (`landing` alarm), 1 to change (`probe` code and its `SITE_URL` setting), 0 to destroy. The data guard passed it |
+| Alarms and metrics in that plan | 8 alarms using 10 alarm metrics, reading 6 custom metric series |
+
+- "Sign up" opens the sign-up page directly. AWS documents that it takes the same settings
+  as the sign-in address.
+- **Not proven until release**: a real sign-up that starts there and returns signed in
+  (T096), the `landing` check and alarm, and the landing journey on dev (T094).
+- The `landing` alarm counts missing data as failure, so it can send one email just
+  after it is first created.
+
+## Delete released (2026-12-04, T086)
+
+The release of pull request #10 applied 3 additions and 3 changes with nothing destroyed.
+Its data guard, smoke test, and end-to-end tests passed, including the extended journey
+with deletion on dev. Delete in two tabs and SC-003 remain for the owner (T088).
 
 ## Delete a note (2026-12-03, T078-T087)
 
