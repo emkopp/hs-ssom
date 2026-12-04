@@ -160,6 +160,86 @@ describe('page-path rewrite (CloudFront Function)', () => {
   });
 });
 
+// specs/002-custom-domain, contracts/domain.md, "Address behavior at stage main". The HTTP to
+// HTTPS redirects in that table are CloudFront settings, so they are not tested here.
+describe('redirect to the main address (CloudFront Function)', () => {
+  const MAIN = 'dev.hs-ssom.org';
+  const ASSIGNED = 'assigned.example.net';
+  type Query = Record<string, { value: string; multiValue?: { value: string }[] }>;
+  interface Answer {
+    uri?: string;
+    statusCode?: number;
+    headers?: { location?: { value: string } };
+  }
+
+  // infra/modules/web/main.tf puts the MAIN_HOST line ahead of the file.
+  function run(mainHost: string | undefined, host: string, uri: string, querystring: Query = {}) {
+    const file = readFileSync(join(repoRoot, 'infra/modules/web/path-rewrite.js'), 'utf8');
+    const line = mainHost === undefined ? '' : `var MAIN_HOST = ${JSON.stringify(mainHost)};\n`;
+    const handler = new Function(`${line}${file}\nreturn handler;`)() as (event: {
+      request: { uri: string; querystring: Query; headers: { host: { value: string } } };
+    }) => Answer;
+    return handler({ request: { uri, querystring, headers: { host: { value: host } } } });
+  }
+
+  it.each(['/', '/notes', '/auth/callback', '/config.json', '/assets/index-abc123.js'])(
+    'sends %s on the assigned address to the same path on the main address, for now only',
+    (uri) => {
+      const answer = run(MAIN, ASSIGNED, uri);
+      expect(answer.statusCode).toBe(302);
+      expect(answer.headers?.location?.value).toBe(`https://${MAIN}${uri}`);
+    },
+  );
+
+  it.each<[string, Query, string]>([
+    ['one parameter', { a: { value: '1' } }, '?a=1'],
+    ['two parameters', { a: { value: '1' }, b: { value: '2' } }, '?a=1&b=2'],
+    [
+      'a repeated parameter',
+      { tag: { value: 'x', multiValue: [{ value: 'x' }, { value: 'y' }] } },
+      '?tag=x&tag=y',
+    ],
+    ['a parameter without a value', { flag: { value: '' }, a: { value: '1' } }, '?flag&a=1'],
+    ['an encoded value, left as it is', { q: { value: 'a%20b%26c' } }, '?q=a%20b%26c'],
+  ])('keeps the query string: %s', (_case, query, expected) => {
+    expect(run(MAIN, ASSIGNED, '/notes', query).headers?.location?.value).toBe(
+      `https://${MAIN}/notes${expected}`,
+    );
+  });
+
+  it('does not redirect the main address, and still serves the app there', () => {
+    const answer = run(MAIN, MAIN, '/notes');
+    expect(answer.statusCode).toBeUndefined();
+    expect(answer.uri).toBe('/index.html');
+  });
+
+  it.each(['/api', '/api/notes'])('never redirects the API path %s', (uri) => {
+    const answer = run(MAIN, ASSIGNED, uri);
+    expect(answer.statusCode).toBeUndefined();
+    expect(answer.uri).toBe(uri);
+  });
+
+  // Stages "none" and "attached".
+  it.each([
+    ['empty', ''],
+    ['missing', undefined],
+  ])('redirects no address while the main host is %s', (_case, mainHost) => {
+    for (const host of [ASSIGNED, MAIN]) {
+      const answer = run(mainHost, host, '/notes');
+      expect(answer.statusCode).toBeUndefined();
+      expect(answer.uri).toBe('/index.html');
+    }
+  });
+
+  it('is given the main host by OpenTofu only when the domain is the main address', () => {
+    const web = readFileSync(join(repoRoot, 'infra/modules/web/main.tf'), 'utf8');
+    expect(web).toContain(
+      'var MAIN_HOST = ${jsonencode(var.domain_is_main ? var.domain.name : "")};',
+    );
+    expect(web).toContain('file("${path.module}/path-rewrite.js")');
+  });
+});
+
 describe('web publishing', () => {
   const modulePath = '../publish-web.ts';
   const load = async () => (await import(/* @vite-ignore */ modulePath)) as PublishModule;

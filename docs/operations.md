@@ -108,9 +108,12 @@ Anything else left after teardown is a defect.
 
 ## Own domain
 
-Dev is being moved to `dev.hs-ssom.org`
-([plan](../specs/002-custom-domain/plan.md#rollout)). The domain's records stay at
-Squarespace, and you edit them by hand. **Add only the two records below.** Leave the
+Dev's address is `https://dev.hs-ssom.org`
+([plan](../specs/002-custom-domain/plan.md#rollout)). The address that AWS assigned sends
+visitors there, and sign-in works only at `dev.hs-ssom.org`. This is set by
+`domain_stage` in `infra/envs/dev/main.tf`; changing it back to `attached`, through a pull
+request, makes both addresses work again. The domain's records stay at Squarespace, and
+you edit them by hand. **Add only the two records below.** Leave the
 records for `hs-ssom.org` and `www`, and the text record that says the domain sends no
 mail, as they are. Never copy a record's value or the assigned address into the
 repository.
@@ -154,7 +157,7 @@ npm run infra:bootstrap -- replace-certificate
 
 ### 3. Add the `dev` record
 
-Add a **CNAME** with host `dev`, pointing at the host part of the site address in
+Add a **CNAME** with host `dev`, pointing at the host part of the **assigned address** in
 `dev-status.local.md` ([status](#current-dev-status)). Check it:
 
 ```powershell

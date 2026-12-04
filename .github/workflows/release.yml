@@ -236,6 +236,21 @@ jobs:
             [ "$location" = "https://${domain#https://}/" ]
             echo "own domain redirects HTTP to HTTPS: ok"
           fi
+          # Once dev's own name is the site's address, the assigned one sends visitors
+          # there. The assigned address and the answer are not printed.
+          assigned=$(tofu -chdir=infra/envs/dev output -raw assigned_url)
+          if [ "$assigned" != "$url" ]; then
+            want="302 $url/notes?check=1"
+            answer=""
+            for attempt in $(seq 1 20); do
+              answer=$(curl -sS -o /dev/null -w '%{http_code} %{redirect_url}' "$assigned/notes?check=1" || true)
+              if [ "$answer" = "$want" ]; then break; fi
+              echo "waiting for the redirect (attempt $attempt)"
+              sleep 15
+            done
+            [ "$answer" = "$want" ]
+            echo "assigned address redirects to the main one: ok"
+          fi
           # Prints only whether the file is valid, not what it holds.
           curl -fsS --retry 10 --retry-delay 15 --retry-all-errors "$url/config.json" | node scripts/check-config.ts
 
