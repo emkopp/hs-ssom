@@ -150,10 +150,28 @@ resource "aws_cognito_user_pool_client" "web" {
   write_attributes = ["email"]
 }
 
-# Gives the managed login pages Cognito's default look. A client without a style has no
-# working sign-in pages.
+# The school's look for the managed login pages: colors and shapes in branding/settings.json,
+# which only states what differs from Cognito's default, and the two image files beside it.
+# The wording and the font cannot be changed. A client without a style has no working
+# sign-in pages.
 resource "aws_cognito_managed_login_branding" "web" {
-  user_pool_id                = aws_cognito_user_pool.this.id
-  client_id                   = aws_cognito_user_pool_client.web.id
-  use_cognito_provided_values = true
+  user_pool_id = aws_cognito_user_pool.this.id
+  client_id    = aws_cognito_user_pool_client.web.id
+  # Read and written again, so that spacing in the file never shows as a change.
+  settings = jsonencode(jsondecode(file("${path.module}/branding/settings.json")))
+
+  asset {
+    category   = "FORM_LOGO"
+    color_mode = "LIGHT"
+    extension  = "SVG"
+    bytes      = filebase64("${path.module}/branding/logo-full.svg")
+  }
+
+  # The browser tab's icon on those pages.
+  asset {
+    category   = "FAVICON_SVG"
+    color_mode = "LIGHT"
+    extension  = "SVG"
+    bytes      = filebase64("${path.module}/branding/favicon.svg")
+  }
 }

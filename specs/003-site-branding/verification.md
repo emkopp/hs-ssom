@@ -6,7 +6,7 @@ Results and owner confirmations for this feature. No private values.
 
 | ID | Item | Result |
 |----|------|--------|
-| U1 | The sign-in style changes in place, both ways | Not yet checked (change C) |
+| U1 | The sign-in style changes in place, both ways | **Failed** 2026-12-05: adding the image files replaces it. The owner accepted the replacement (below) |
 | U2 | Partly stated settings do not show as changes in every later plan | Not yet checked (change C) |
 | U3 | CI needs no new permission | Not yet checked (change C) |
 | U4 | The logo and colors look right on the sign-in pages, and release tests still sign in | Not yet checked (change C) |
@@ -60,8 +60,31 @@ and no billable resource is added.
 
 Cost note: unchanged.
 
+### Change C: other screens and sign-in pages (2026-12-05, T023-T028)
+
+| Check | Result |
+|-------|--------|
+| New tests before the code | Failed as expected: 5 web tests and the 38 sign-in style tests |
+| `npm run check`, `npm run build`, `npm run infra:check` | Passed |
+| `npm test` | 867 passed |
+| Read-only dev plan with settings and both image files | **U1 failed**: the sign-in style would be replaced (1 to add, 1 to destroy), nothing else changes |
+| The same plan with the image files left out (temporary local edit, then restored) | Updated in place (1 to change), so adding an `asset` block is what forces replacement |
+| Brand style moved to `docs/design/` | Done; the draft's `tokens.css` was removed, so values are set only in the app's token file |
+
+T026 and T027 were completed once the owner accepted the replacement.
+
+The files use only the `svg`, `title`, and `path` elements. The AWS list of allowed SVG
+attributes writes `viewbox` in lowercase, while the files use `viewBox`; whether Cognito
+accepts them is part of U4.
+
+Cost note: unchanged.
+
 ## Owner confirmations
 
+- 2026-12-05: chose to replace the sign-in style (option A), accepting that sign-in and
+  sign-up pages do not work for a short time during that release, and stay broken until a
+  fix or revert if Cognito rejects the new style. Chose to release the home and notes pages
+  first (pull request #22).
 - 2026-12-05: approved the home page text and ADR 0018.
 - 2026-12-05: asked for the home page logo without its card or border. Done: the logo file was
   already a transparent vector (SVG), so only the card was removed. 822 tests and the 7 local

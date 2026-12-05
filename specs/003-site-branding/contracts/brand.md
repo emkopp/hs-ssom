@@ -1,7 +1,7 @@
 # Contract: Pages and Brand Rules
 
 Colors, type, spacing, and components are as in the
-[draft brand style](../../../docs/design/wip/README.md). This lists what the build must keep.
+[brand style](../../../docs/design/README.md). This lists what the build must keep.
 
 ## Page frame
 
@@ -50,3 +50,5 @@ Buttons and fields: "Sign in", "Sign up", "Sign out", "New note", "Add", "Delete
 | Button and field corners | 8 px |
 | Field border | Field line |
 | Tab icon | The dove favicon (SVG) |
+| Text | Ink; help text Stone |
+| Selected checkboxes | Ember |

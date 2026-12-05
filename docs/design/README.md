@@ -1,28 +1,29 @@
-# Design specification (work in progress)
+# Brand style
 
-A proposed brand style for HS-SSOM Notes. It is a **draft**: nothing here is approved or
-applied to the app, and the project's main documents do not link to it yet.
+The school's brand style for this site. Follow it for new pages. The build's rules are in
+[spec 003's brand contract](../../specs/003-site-branding/contracts/brand.md), and the
+colors, fonts, and sizes the site uses are set in one place:
+[tokens.css](../../apps/web/src/styles/tokens.css). The values below explain them; if the
+two ever differ, that file is right.
 
 ## Contents
 
 | Path | What it is |
 |------|------------|
-| [tokens.css](tokens.css) | Colors, fonts, and sizes as CSS variables |
 | [mockups/brand-style.html](mockups/brand-style.html) | Brand sheet |
-| [mockups/welcome.html](mockups/welcome.html) | Welcome page |
+| [mockups/welcome.html](mockups/welcome.html) | Welcome page, as first drawn |
 | [mockups/sign-in.html](mockups/sign-in.html) | Sign-in page (approximates Cognito's) |
 | [mockups/notes.html](mockups/notes.html) | Notes page, desktop |
 | [mockups/notes-phone.html](mockups/notes-phone.html) | Notes page, 390 px phone |
 | [assets/](assets/) | Logo files (SVG) and the original image |
 
-Open the mockups in a browser from your computer. They are static pictures of the design:
-most buttons do nothing. They load fonts from Google Fonts, and their styles are written
-inline, so do not copy their markup into the app. They do not read `tokens.css`: a change
-there does not change them.
+The mockups are the first drawings, kept for reference. The built site differs: the home
+page replaced the welcome page, the logo has no card around it, and some wording changed.
+They are static pictures that load fonts from Google Fonts and write styles inline, so do
+not copy their markup into the app.
 
-A copy is also on a private
-[design canvas](https://claude.ai/artifact/4cuDTf7hy9sb5BfgiSKFM2). The two are not kept
-in step.
+A copy of the first drawings is also on a private
+[design canvas](https://claude.ai/artifact/4cuDTf7hy9sb5BfgiSKFM2). It is not kept in step.
 
 ## Direction: warm, clear, focused
 
@@ -33,7 +34,7 @@ one main orange action on each screen.
 
 | File | Use |
 |------|-----|
-| `assets/logo-full.svg` | The full logo; white or very light backgrounds. Welcome and sign-in |
+| `assets/logo-full.svg` | The full logo; white or very light backgrounds, with no box around it. Home and sign-in |
 | `assets/logo-horizontal.svg` | Dove beside the name on two lines, for wide, short spaces |
 | `assets/dove.svg` | The dove alone, in Flame; header mark |
 | `assets/dove-white.svg` | The dove alone, in white, for dark or orange backgrounds |
@@ -41,6 +42,8 @@ one main orange action on each screen.
 | `assets/logo-original.png` | The image supplied by the owner, unchanged, for comparison |
 
 - Backgrounds are transparent. Scale the files freely, but do not stretch or recolor them.
+- The site uses copies in `apps/web/src/assets/`, `apps/web/public/`, and
+  `infra/modules/auth/branding/`. Replace them together.
 - Use the full logo only where its lettering stays readable.
 - In headers, pair the dove with the name set as text: "Holy Spirit Supernatural" over
   "SCHOOL OF MINISTRY". On phones, use "HS-SSOM".
@@ -96,7 +99,7 @@ the "SCHOOL OF MINISTRY" line.
 - Buttons and fields: at least 44 px tall; main actions 48 px (52 px on the welcome page).
 - Header: white, 4 px Flame line on top, 1 px Line border below.
 - Notes column: one column, at most 720 px wide.
-- Gaps: 12 to 14 px between related items, 24 px between sections (16 px on phones).
+- Gaps: 12 px between related items, 24 px between sections.
 
 ## Components
 
@@ -112,8 +115,8 @@ the "SCHOOL OF MINISTRY" line.
 
 ## Structure rules
 
-These follow WCAG 2.2 level AA, Universal Design for Learning, and cognitive load ideas.
-They come from general knowledge and have not been checked against those sources.
+Pages must meet WCAG 2.2 level AA. These rules also draw on Universal Design for Learning
+and cognitive load ideas, from general knowledge not checked against those sources.
 
 - One main task on each screen.
 - The same order everywhere: header, title, main action, content.
@@ -124,32 +127,19 @@ They come from general knowledge and have not been checked against those sources
 
 ## Screens
 
-### Welcome
+### Home
 
-Header, then the title, one line of purpose, **Sign in** (primary), **Sign up**
-(secondary), and the note about approved email addresses. The full logo sits in a card
-beside them, and below them on narrow screens.
-
-Wording change proposed: drop "A small cloud practice project."
-
-### Sign-in
-
-Cognito's managed login page, with the full logo, Mist background, Ember primary button,
-and 8 px and 12 px corners.
-
-- Cognito does not let its wording be changed, apart from choosing a language
-  ([AWS documentation](https://docs.aws.amazon.com/cognito/latest/developerguide/managed-login-branding.html)).
-- No font setting was found in the branding editor's documentation. Expect Cognito's font.
-  The mockup uses Open Sans as a stand-in.
-- The mockup's layout and wording are an approximation, not a capture of the real page.
+Header, then the school's name, one line of purpose, **Sign in** (primary), **Sign up**
+(secondary), and the note about approved email addresses. The full logo sits beside them,
+and below them on narrow screens, with no card or border. Short headed sections follow. The
+words are fixed by the
+[approved home page text](../../specs/003-site-branding/contracts/home-page.md).
 
 ### Notes
 
-Header with **Sign out**. Title "Your notes", the new line "Only you can see these.", the
+Header with **Sign out**. Title "Your notes", "Other students cannot see your notes.", the
 new-note card with **Add**, then notes newest first. Each note shows its text, date, and
 **Delete**. **Load more** follows when there are older notes.
-
-The mockups show only the filled state. The others keep the app's current wording:
 
 | State | Wording | Treatment |
 |-------|---------|-----------|
@@ -160,31 +150,28 @@ The mockups show only the filled state. The others keep the app's current wordin
 | List failed | "Your notes could not be loaded." | Alert text, then **Retry** |
 | Save failed | "The note was not saved. Try again." | Alert text under the field |
 | Delete failed | "The note was not deleted. Try again." | Alert text in that note's card |
-| Sign-in expired | "Your sign-in has expired." | Alert text, then **Sign in again** |
+| Sign-in expired | "Your sign-in has expired." | Alert text, then **Sign in again** as the main action |
 
-## Notes for building it
+### Other screens
 
-- The site's Content Security Policy does not allow styles inside the page: put styles in
-  CSS files.
-- Host the fonts with the site instead of loading them from Google, and keep their license
-  files with them.
-- The sign-in style lives in `aws_cognito_managed_login_branding` in
-  `infra/modules/auth/main.tf`, which now uses Cognito's default look. It would take
-  settings and image assets instead, released through CI with the usual approval.
+Unknown addresses, signing in, and failures use the same header, one title, a written
+message, and the way forward where there is one.
 
-## Open questions
+### Sign-in pages
 
-- [ ] Is there an original vector logo file? If not, is the reconstruction approved?
-- [x] Publish the school's logo in this public repository? The owner decided yes on
-      2026-12-04: the school is open to all.
-- [ ] Should Delete get an undo or a confirmation step?
-- [ ] Approve the two wording changes (welcome and notes)?
-- [ ] Is a dark mode wanted? None is designed.
+Cognito's managed login pages carry the full logo, the dove as the tab icon, Mist
+background, Ember buttons and links, and 8 px and 12 px corners, in a light appearance only.
+The settings and image files are in
+[infra/modules/auth/branding](../../infra/modules/auth/branding/).
 
-## Moving out of this folder
+What those pages cannot show:
 
-When the design is settled:
+- **Wording.** Cognito does not let it be changed, apart from choosing a language
+  ([AWS documentation](https://docs.aws.amazon.com/cognito/latest/developerguide/managed-login-branding.html)).
+- **Fonts.** No font setting was found, so the pages keep Cognito's own.
 
-1. Move the specification to `docs/design/` and link it from the main `README.md`.
-2. Record any decision that needs approval in a [decision record](../../adr/).
-3. Specify and plan the build as its own feature before changing the app.
+## Not decided
+
+- An original vector logo file. Until one exists, the reconstruction is used.
+- An undo or confirmation step for **Delete**.
+- A dark appearance. None is designed.

@@ -10,7 +10,7 @@ description: "Task list for school branding"
 [data-model.md](data-model.md), [contracts/brand.md](contracts/brand.md),
 [contracts/home-page.md](contracts/home-page.md), [quickstart.md](quickstart.md),
 [ADR 0018](../../docs/adr/0018-site-styling.md), the
-[draft brand style](../../docs/design/wip/README.md), and the
+[brand style](../../docs/design/README.md), and the
 [constitution](../../.specify/memory/constitution.md)
 
 **Tests**: Required by the constitution (VII). Write each test first and see it fail.
@@ -50,6 +50,9 @@ description: "Task list for school branding"
 | B: notes page | T018–T022 | Owner approves |
 | C: the rest and sign-in pages | T023–T032 | Owner approves |
 | Close-out | T033–T036 | Documents only |
+
+A and B are released together in pull request #22 (owner, 2026-12-05), so T016 and T021 are
+one merge and release.
 
 ---
 
@@ -144,15 +147,15 @@ not exist.
 
 ### Tests
 
-- [ ] T023 [P] [US3] Add failing tests to `apps/web/tests/shell.test.tsx` and `apps/web/tests/auth.test.tsx`: not-found, "Signing in", "Sign-in did not finish.", loading, signing-out, and sign-in-failed screens keep the frame, have one `h1`, say their state in words, and offer the way forward where there is one (FR-012)
-- [ ] T024 [P] [US3] Write failing tests in `scripts/tests/sign-in-style.test.ts`: the settings in `infra/modules/auth/branding/settings.json` match the [sign-in page settings](contracts/brand.md#sign-in-page-settings); their colors equal those in `apps/web/src/styles/tokens.css` (as `rrggbbaa`); the logo and favicon beside them equal the web app's copies, ignoring line endings, and are under 1 MB (FR-003, FR-013)
+- [X] T023 [P] [US3] Add failing tests to `apps/web/tests/shell.test.tsx` and `apps/web/tests/auth.test.tsx`: not-found, "Signing in", "Sign-in did not finish.", loading, signing-out, and sign-in-failed screens keep the frame, have one `h1`, say their state in words, and offer the way forward where there is one (FR-012)
+- [X] T024 [P] [US3] Write failing tests in `scripts/tests/sign-in-style.test.ts`: the settings in `infra/modules/auth/branding/settings.json` match the [sign-in page settings](contracts/brand.md#sign-in-page-settings); their colors equal those in `apps/web/src/styles/tokens.css` (as `rrggbbaa`); the logo and favicon beside them equal the web app's copies, ignoring line endings, and are under 1 MB (FR-003, FR-013)
 
 ### Implementation
 
-- [ ] T025 [US3] Style the screens in `apps/web/src/routes/not-found.tsx`, `auth-callback.tsx`, `auth-status.tsx`, and `notes.tsx` using the page frame, with shared rules in `apps/web/src/styles/base.css` (FR-012)
-- [ ] T026 [US3] Add `infra/modules/auth/branding/` with `settings.json`, `logo-full.svg`, and `favicon.svg`, and in `infra/modules/auth/main.tf` replace `use_cognito_provided_values` in `aws_cognito_managed_login_branding.web` with `settings` and `asset` blocks; update the comment. Take setting names from the dev pool's current style, read with `aws cognito-idp describe-managed-login-branding-by-client --return-merged-resources` (read-only) ([research R5](research.md#r5-sign-in-pages))
-- [ ] T027 [US3] Run `npm run check`, `npm test`, `npm run build`, and `npm run infra:check`, then a read-only dev plan: the sign-in style changes in place, nothing is replaced or destroyed, and no new permission is evident (U1, U3). If it would be replaced, stop and ask. Record the result, without private values, in `specs/003-site-branding/verification.md`
-- [ ] T028 [P] [US3] Move `docs/design/wip/` to `docs/design/` with `git mv`; rewrite `docs/design/README.md` as the settled style, naming `apps/web/src/styles/tokens.css` as the source of values, recording what the sign-in pages cannot show (fonts, wording) and that the logo is a reconstruction; fix links in `specs/003-site-branding/` (FR-020)
+- [X] T025 [US3] Style the screens in `apps/web/src/routes/not-found.tsx`, `auth-callback.tsx`, `auth-status.tsx`, and `notes.tsx` using the page frame, with shared rules in `apps/web/src/styles/base.css` (FR-012)
+- [X] T026 [US3] Add `infra/modules/auth/branding/` with `settings.json`, `logo-full.svg`, and `favicon.svg`, and in `infra/modules/auth/main.tf` replace `use_cognito_provided_values` in `aws_cognito_managed_login_branding.web` with `settings` and `asset` blocks; update the comment. Take setting names from the dev pool's current style, read with `aws cognito-idp describe-managed-login-branding-by-client --return-merged-resources` (read-only) ([research R5](research.md#r5-sign-in-pages))
+- [X] T027 [US3] Run `npm run check`, `npm test`, `npm run build`, and `npm run infra:check`, then a read-only dev plan: the sign-in style changes in place, nothing is replaced or destroyed, and no new permission is evident (U1, U3). If it would be replaced, stop and ask. Record the result, without private values, in `specs/003-site-branding/verification.md`
+- [X] T028 [P] [US3] Move `docs/design/wip/` to `docs/design/` with `git mv`; rewrite `docs/design/README.md` as the settled style, naming `apps/web/src/styles/tokens.css` as the source of values, recording what the sign-in pages cannot show (fonts, wording) and that the logo is a reconstruction; fix links in `specs/003-site-branding/` (FR-020)
 
 ### Release
 
