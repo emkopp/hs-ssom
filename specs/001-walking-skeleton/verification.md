@@ -858,6 +858,13 @@ Exact versions are in the `package.json` files, and the full dependency tree is 
 `package-lock.json`. TypeScript is held at 6.0.3, not 7.x, because `typescript-eslint`
 8.73.0 supports only versions below 6.1.
 
+## Close (2026-12-05)
+
+The owner closed the remaining owner tasks (T069, T070, T076, T088, T096, T102, T110, T111,
+T115), stating that each had been done in full or in part and that a full reconciliation was
+not needed. Which parts were done was not recorded. A task marked done here is therefore not
+evidence that a check passed: only results recorded elsewhere in this file are.
+
 ## Implementation checks (V1–V12)
 
 Descriptions and fallbacks are in [research.md](research.md#to-verify-during-implementation).
@@ -870,27 +877,27 @@ Descriptions and fallbacks are in [research.md](research.md#to-verify-during-imp
 | V4 | Branch protection and environment rules work | **Passed**: releases waited for the owner's approval; the `main` rules are in effect. A direct push, force push, or deletion of `main` was not attempted | 2026-11-30 |
 | V5 | Probe can reach the sign-in pages | **Passed**: 315 probe runs in 26 hours reported no failure; alarm `auth-pages` OK | 2026-12-03 |
 | V6 | Cognito metrics appear for managed login | **Passed**: `SignInSuccesses` appears with the user pool and app client dimensions that the alarm uses | 2026-12-03 |
-| V7 | Sign-up refusal message is acceptable | Not checked | |
+| V7 | Sign-up refusal message is acceptable | Not verified. Closed by the owner without a recorded result ([close](#close-2026-12-05)) | 2026-12-05 |
 | V8 | Secret values stay out of state; plan roles decrypt only the two test-user entries (ADR 0014) | **Passed**: no value in state; CI plans run with the entries present; a policy simulation of both plan roles denies every other decryption ([record](#final-checks-2026-12-04-t112-t114-parts-of-t069-and-t076)) | 2026-12-04 |
 | V9 | Prices in us-east-2 | **Checked**: the estimate holds ([figures](#cost-checks)) | 2026-12-04 |
 | V10 | Whether 128 MB meets the speed targets | Removed by the owner with load testing. 128 MB was not tried | 2026-12-04 |
 | V11 | Current versions looked up and pinned | Looked up (above). npm packages pinned; provider and CI pins come with those files | 2026-11-28 |
-| V12 | Password reset looks the same for known and unknown addresses | Not checked | |
+| V12 | Password reset looks the same for known and unknown addresses | Not verified. Closed by the owner without a recorded result ([close](#close-2026-12-05)) | 2026-12-05 |
 
 ## Success criteria
 
 | ID | Result | Date |
 |----|--------|------|
-| SC-001 | Not checked | |
-| SC-002 | Not checked | |
-| SC-003 | Not checked | |
+| SC-001 | Closed by the owner without a recorded result ([close](#close-2026-12-05)) | 2026-12-05 |
+| SC-002 | Closed by the owner without a recorded result ([close](#close-2026-12-05)) | 2026-12-05 |
+| SC-003 | Closed by the owner without a recorded result ([close](#close-2026-12-05)) | 2026-12-05 |
 | SC-004 | Removed by the owner. Never measured | 2026-12-04 |
-| SC-005 | Not checked | |
-| SC-006 | Releases traced to merged pull requests ([record](#final-checks-2026-12-04-t112-t114-parts-of-t069-and-t076)). Owner checks open (T076) | 2026-12-04 |
+| SC-005 | Closed by the owner without a recorded result ([close](#close-2026-12-05)) | 2026-12-05 |
+| SC-006 | Releases traced to merged pull requests ([record](#final-checks-2026-12-04-t112-t114-parts-of-t069-and-t076)). Owner checks (T076) closed without a recorded result ([close](#close-2026-12-05)) | 2026-12-05 |
 | SC-007 | **Passed, accepted by the owner**: about 63 minutes elapsed from teardown to the release tests that showed notes persisting again, including a phone call of about 30 minutes; about 33 without it. Rebuilt in 19, test users signed up by 39 (T105) | 2026-12-04 |
-| SC-008 | Not checked | |
+| SC-008 | Closed by the owner without a recorded result ([close](#close-2026-12-05)) | 2026-12-05 |
 | SC-009 | **Passed**: other resources depend on the budget (code), thresholds checked, and the owner confirmed the creation order and recipient | 2026-11-30 |
-| SC-010 | Not checked | |
+| SC-010 | Closed by the owner without a recorded result ([close](#close-2026-12-05)) | 2026-12-05 |
 
 ## Memory and timeout measurements
 
@@ -905,7 +912,9 @@ with no load and no 128 MB trial.
 
 ## Alarm tests
 
-None yet.
+Only the `landing` alarm was forced and recorded
+([spec 002](../002-custom-domain/verification.md#alert-test-2026-12-05-t036-read-only)). No
+record exists for the other seven.
 
 ## Cost checks
 

@@ -4,7 +4,8 @@
 
 **Created**: 2026-11-28
 
-**Status**: Draft (clarifications resolved)
+**Status**: Closed by the owner on 2026-12-05. Some checks have no recorded result
+([record](verification.md#close-2026-12-05))
 
 **Input**: User description: "Specify the walking skeleton feature. Goal: prove the full path
 from a user's browser to the database and back, deployed through CI, with the smallest

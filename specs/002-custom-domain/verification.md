@@ -14,7 +14,7 @@ The items are described in [plan.md](plan.md#unproven-items).
 | U3 | CloudFront accepts the name, also after a rebuild | First part passed 2026-12-04: accepted while the `dev` record already pointed at the distribution. Rebuild not checked: the owner dropped the rebuild test (2026-12-05) |
 | U4 | Squarespace host field format | Passed 2026-12-04: enter the name without the `.hs-ssom.org` ending |
 | U5 | Query strings survive the redirect | Passed 2026-12-04 with one limit: every name and value arrives unchanged, including repeated, valueless, and encoded ones, but the order of different names can change |
-| U6 | No charge appears | Early reading only ([cost checks](#cost-checks)) |
+| U6 | No charge appears | Not finally confirmed: closed on an early reading ([cost checks](#cost-checks)) |
 
 ## Success criteria
 
@@ -23,8 +23,8 @@ The items are described in [plan.md](plan.md#unproven-items).
 | SC-001 | Landing page at the domain with no warning, desktop and phone | Passed 2026-12-04 (owner, T022) |
 | SC-002 | Every address form ends on the main address and page | Passed 2026-12-04 (owner, T030; also read-only checks) |
 | SC-003 | Full journey passes at the main address after a release | Passed 2026-12-04: release browser tests, and the owner (T030) |
-| SC-005 | A failure of the main address raises an alert | Not checked |
-| SC-006 | Cost before credits at or below USD 1 for the month | Early reading: USD 0.002 to date ([cost checks](#cost-checks)); the month is not over |
+| SC-005 | A failure of the main address raises an alert | Passed 2026-12-05: the owner forced the `landing` alarm (T036) |
+| SC-006 | Cost before credits at or below USD 1 for the month | Not finally confirmed: USD 0.002 to date on an early reading, accepted by the owner at close ([cost checks](#cost-checks)) |
 
 ## Check runs
 
@@ -145,6 +145,9 @@ reminders, and the guides stay.
 | 2026-12-04 | T022 | Quickstart step 2 verified, including sign-in and notes at the domain and the phone check |
 | 2026-12-04 | T029 | Pull request #18 merged and its release approved |
 | 2026-12-04 | T030 | Quickstart step 3: all tests passed |
+| 2026-12-05 | T035 | Pull request #19 merged and its release approved; the domain served the new version with no manual step |
+| 2026-12-05 | T036 | Quickstart step 4 passed, including the forced alarm and its email |
+| 2026-12-05 | T038 | Nothing billed or paid so far. Closed on the early cost reading, without waiting a day after the release of #18 |
 
 ### Certificate (2026-12-04, T011, read-only)
 
@@ -155,8 +158,24 @@ reminders, and the guides stay.
 - The apex address and text records and `www` still match the spec's starting point, and
   there is still no mail record.
 
+### Alert test (2026-12-05, T036, read-only)
+
+The alarm history shows `landing` changing from OK to ALARM, the action to the alert topic
+succeeding, and the alarm returning to OK about 20 seconds later. All eight alarms were OK
+afterwards.
+
+### Release of pull request #20 (2026-12-05, read-only)
+
+| Check | Result |
+|-------|--------|
+| Release | Succeeded: 0 added, 3 changed (the three functions' settings), 0 destroyed |
+| Smoke test and browser tests, on the domain | Passed; 2 browser tests |
+
 ## Cost checks
 
 | Read on | Cost before credits, December to date | Budget | Note |
 |---------|----------------------------------------|--------|------|
-| 2026-12-05 (read-only, T038) | USD 0.002 | USD 1, healthy | The budget was last updated before the release of #18, and billing data is delayed a day or more, so read it again later. Amount paid was not read |
+| 2026-12-05 (read-only, T038) | USD 0.002 | USD 1, healthy | The budget was last updated before the release of #18, and billing data is delayed a day or more, so read it again later. Amount paid: nothing, as the owner reported |
+
+Spec 002 was closed on 2026-12-05. To confirm SC-006 and U6 later, read the budget again
+once the month ends. The budget emails the owner if cost passes USD 1.

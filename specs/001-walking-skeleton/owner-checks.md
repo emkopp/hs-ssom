@@ -1,4 +1,7 @@
-# Owner Checks Still Open
+# Owner Checks
+
+**Closed by the owner on 2026-12-05** ([record](verification.md#close-2026-12-05)). Kept for
+running any check again; the site is now at `https://dev.hs-ssom.org`.
 
 One pass through T069, T070, T076, T088, T096, T102, T110, T111, and T115. Only you run
 these (constitution II.6). What each check proves: [quickstart.md](quickstart.md).

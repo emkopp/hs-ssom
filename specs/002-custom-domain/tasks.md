@@ -127,14 +127,14 @@ and the owner is told when it fails.
 - [X] T032 [US3] Add those messages in `scripts/destroy.ts` and `scripts/rebuild.ts`, with any shared output reading in `scripts/owner.ts`
 - [X] T033 [US3] Extend `docs/operations.md`: removing the record before teardown, adding it after rebuild (before the release tests), the way back from `main` and `attached` (`plan.md` "Rollback"), what the `landing` alarm means for the domain, looking for certificates in `us-east-1` in inventories, and where the domain registration is renewed
 - [X] T034 [US3] Reorder "After a rebuild" in `docs/operations.md`: alarm subscription, `dev` record, public lookup, test users, approved addresses, release tests
-- [ ] T035 OWNER Merge pull request D and approve the release; confirm the domain served the new version with no manual step (FR-011)
-- [ ] T036 OWNER Run quickstart step 4: confirm the page checker targets the domain, force the `landing` alarm, and confirm the email (SC-005, FR-010)
+- [X] T035 OWNER Merge pull request D and approve the release; confirm the domain served the new version with no manual step (FR-011)
+- [X] T036 OWNER Run quickstart step 4: confirm the page checker targets the domain, force the `landing` alarm, and confirm the email (SC-005, FR-010)
 
 ---
 
 ## Phase 6: Polish
 
-- [ ] T038 OWNER A day or more after pull request C, check cost before credits and amount paid (SC-006, U6)
+- [X] T038 OWNER A day or more after pull request C, check cost before credits and amount paid (SC-006, U6)
 - [X] T039 [P] Update `README.md` (status, address, link to the operations section, concise per VIII.8) and the cost note in `specs/002-custom-domain/plan.md`
 - [X] T040 Confirm by public lookup that the apex, `www`, and TXT records are as in the spec's "Starting Point" (FR-001, FR-013), and that no private value is in tracked files or pull requests (FR-014); record in `specs/002-custom-domain/verification.md`
 
