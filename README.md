@@ -4,9 +4,10 @@ A hands-on cloud practice project: a dynamic website on AWS, built to practice r
 scalable service at very low cost.
 
 > **Status (2026-12-05): dev runs at <https://dev.hs-ssom.org>.** Approved users sign up,
-> then add, list, and delete private notes. Some final checks by the owner are still open
-> for the [first feature](specs/001-walking-skeleton/tasks.md) and the
-> [domain](specs/002-custom-domain/tasks.md). There is no production environment.
+> then add, list, and delete private notes. The
+> [first feature](specs/001-walking-skeleton/verification.md) and the
+> [domain work](specs/002-custom-domain/verification.md) are closed; each record says what
+> was not verified. There is no production environment.
 
 ## Architecture
 

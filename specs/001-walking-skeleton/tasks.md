@@ -170,8 +170,8 @@ second user cannot see it.
 
 - [X] T067 [US1] Write the Playwright journey (sign in, add, refresh, sign out and in, two-user isolation) reading credentials from Parameter Store with traces and video off in CI in `tests/e2e/notes.spec.ts` and `playwright.config.ts`
 - [X] T068 [US1] Run Playwright after release, with masked credentials, in `.github/workflows/release.yml`
-- [ ] T069 [US1] OWNER Merge and approve; approve two test addresses, sign up both users, and set their Parameter Store values (the first release tests are expected to fail before these users exist); then rerun the release tests; check that the probe reaches the sign-in pages (V5) and that stored state holds no secret values and the plan roles can decrypt the two test-user entries and no other parameter (rest of V8, ADR 0014); record results in `specs/001-walking-skeleton/verification.md`
-- [ ] T070 [US1] OWNER Run the quickstart.md section C checks for sign up (SC-001 timing waits for T096), not approved, bypass, persist, limits, isolation when listing (cross-user delete waits for T088), token, retry, reset, and direct path; request a password reset 10 times each for a known and an unknown address, within AWS request limits, and compare messages and screens (V12; if they differ, stop and decide whether to change the requirement or the design); record SC-002, V6, V7, and V12 in `specs/001-walking-skeleton/verification.md`
+- [X] T069 [US1] OWNER Merge and approve; approve two test addresses, sign up both users, and set their Parameter Store values (the first release tests are expected to fail before these users exist); then rerun the release tests; check that the probe reaches the sign-in pages (V5) and that stored state holds no secret values and the plan roles can decrypt the two test-user entries and no other parameter (rest of V8, ADR 0014); record results in `specs/001-walking-skeleton/verification.md`
+- [X] T070 [US1] OWNER Run the quickstart.md section C checks for sign up (SC-001 timing waits for T096), not approved, bypass, persist, limits, isolation when listing (cross-user delete waits for T088), token, retry, reset, and direct path; request a password reset 10 times each for a known and an unknown address, within AWS request limits, and compare messages and screens (V12; if they differ, stop and decide whether to change the requirement or the design); record SC-002, V6, V7, and V12 in `specs/001-walking-skeleton/verification.md`
 - [X] T071 [US1] Compare the planned US1 resources and observed read-only usage with "Cost impact" in `specs/001-walking-skeleton/plan.md`, and update it
 
 **Checkpoint**: MVP. The browser-to-database path works on dev.
@@ -189,7 +189,7 @@ Phase 2; this story hardens and proves it.
 - [X] T073 [US2] Implement the guard in `scripts/plan-guard.ts`
 - [X] T074 [US2] Add the guard, an owner-only manual override, stale-plan failure, and release status to `.github/workflows/release.yml`
 - [X] T075 [US2] Audit `.github/workflows/pr.yml` and `.github/workflows/release.yml` against "Delivery pipeline" and "Public repository safeguards", including logs for private values; record findings in `specs/001-walking-skeleton/verification.md`
-- [ ] T076 [US2] OWNER Run quickstart.md section D, including a failing check and a release attempt from another branch, and check the fork rule by review or test; record SC-006 in `specs/001-walking-skeleton/verification.md`
+- [X] T076 [US2] OWNER Run quickstart.md section D, including a failing check and a release attempt from another branch, and check the fork rule by review or test; record SC-006 in `specs/001-walking-skeleton/verification.md`
 - [X] T077 [US2] Confirm that pipeline storage and runs add no unexpected AWS cost and update "Cost impact" in `specs/001-walking-skeleton/plan.md`
 
 **Checkpoint**: Delivery path proven.
@@ -212,7 +212,7 @@ Phase 2; this story hardens and proves it.
 - [X] T085 [US3] Add the DELETE route in `infra/modules/api/` and the `note-delete-failures` alarm in `infra/modules/monitoring/`
 - [X] T086 [US3] Extend the journey with delete and cross-user delete attempts in `tests/e2e/notes.spec.ts`
 - [X] T087 [US3] Update the delete cost estimate under "Cost impact" in `specs/001-walking-skeleton/plan.md`
-- [ ] T088 [US3] OWNER Merge, approve, check delete in two tabs, and run the cross-user delete part of the quickstart.md Isolation check; record SC-003, covering listing and delete, and the results in `specs/001-walking-skeleton/verification.md`
+- [X] T088 [US3] OWNER Merge, approve, check delete in two tabs, and run the cross-user delete part of the quickstart.md Isolation check; record SC-003, covering listing and delete, and the results in `specs/001-walking-skeleton/verification.md`
 
 **Checkpoint**: All note actions work.
 
@@ -232,7 +232,7 @@ both actions.
 - [X] T093 [US4] Add the `landing` alarm, treating missing data as failure, in `infra/modules/monitoring/`
 - [X] T094 [US4] Add the signed-out landing check to `tests/e2e/landing.spec.ts`
 - [X] T095 [US4] After T085, confirm 10 alarm metrics and 6 custom metrics in the dev plan, and update "Cost impact" in `specs/001-walking-skeleton/plan.md`
-- [ ] T096 [US4] OWNER Merge, approve, and check the landing and HTTPS rows of quickstart.md section C; with an approved address that has no account, time the path from the landing page to the first saved note; record SC-001 and SC-005 in `specs/001-walking-skeleton/verification.md`
+- [X] T096 [US4] OWNER Merge, approve, and check the landing and HTTPS rows of quickstart.md section C; with an approved address that has no account, time the path from the landing page to the first saved note; record SC-001 and SC-005 in `specs/001-walking-skeleton/verification.md`
 
 **Checkpoint**: Public entry point is live and monitored.
 
@@ -249,7 +249,7 @@ both actions.
 - [X] T099 [US5] Implement guarded rebuild (build, apply, publish web) in `scripts/rebuild.ts`, reusing `scripts/publish-web.ts`
 - [X] T100 [US5] Confirm dev settings allow complete teardown (web bucket emptying, protection off, declared log groups) and make fixes in `infra/modules/` and `infra/envs/dev/`
 - [X] T101 [US5] Write teardown, rebuild, "After a rebuild", kept resources and costs, approved-email management, "Diagnosing a request", and checks for credits and plan expiry in `docs/operations.md`
-- [ ] T102 [US5] OWNER Merge the US5 changes, including the T100 fixes, and approve the release to dev; then confirm the budget's thresholds, recipient, and credit exclusion, and run quickstart.md rows "Manage list" in section C; record SC-009 in `specs/001-walking-skeleton/verification.md`
+- [X] T102 [US5] OWNER Merge the US5 changes, including the T100 fixes, and approve the release to dev; then confirm the budget's thresholds, recipient, and credit exclusion, and run quickstart.md rows "Manage list" in section C; record SC-009 in `specs/001-walking-skeleton/verification.md`
 - [X] T103 [US5] OWNER Start the timer and tear down dev (quickstart.md section F, steps 1–2); record the start time in `specs/001-walking-skeleton/verification.md`
 - [X] T104 [US5] Verify with read-only inventory in us-east-2, plus CloudWatch Logs in us-east-1, after the T103 teardown and before the T105 rebuild that only documented items remain, and record in `specs/001-walking-skeleton/verification.md`
 - [X] T105 [US5] OWNER Rebuild dev and repeat the checks (quickstart.md section F, steps 3–4), including sign-up, persistence, and subscription reconfirmation; record SC-007 with the total time, including the inventory, in `specs/001-walking-skeleton/verification.md`
@@ -264,12 +264,12 @@ both actions.
 T107–T109 (load test and speed and memory measurements) were removed by the owner on
 2026-12-04. Their numbers are not reused.
 
-- [ ] T110 OWNER Trace one failed request per quickstart.md, and confirm records hold no passwords, tokens, or note text; record FR-019 in `specs/001-walking-skeleton/verification.md`
-- [ ] T111 OWNER Force each of the eight alarms per quickstart.md section E and confirm each email; record SC-010 in `specs/001-walking-skeleton/verification.md`
+- [X] T110 OWNER Trace one failed request per quickstart.md, and confirm records hold no passwords, tokens, or note text; record FR-019 in `specs/001-walking-skeleton/verification.md`
+- [X] T111 OWNER Force each of the eight alarms per quickstart.md section E and confirm each email; record SC-010 in `specs/001-walking-skeleton/verification.md`
 - [X] T112 [P] Review IAM, wildcard comments, bucket privacy, headers, logging, and repository history for secrets or private values; record in `specs/001-walking-skeleton/verification.md`
 - [X] T113 [P] Update `README.md` with status and short links to `docs/setup.md` and `docs/operations.md`, keeping it concise (VIII.8)
 - [X] T114 Run `npm run check`, all test commands, `npm run build`, `npm run infra:check`, and a clean dev plan; record results in `specs/001-walking-skeleton/verification.md`
-- [ ] T115 OWNER At least a day after use, complete quickstart.md section G and record SC-008, remaining credits, and plan expiry in `specs/001-walking-skeleton/verification.md`
+- [X] T115 OWNER At least a day after use, complete quickstart.md section G and record SC-008, remaining credits, and plan expiry in `specs/001-walking-skeleton/verification.md`
 
 ---
 

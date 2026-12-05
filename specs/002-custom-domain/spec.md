@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-04
 
-**Status**: Draft
+**Status**: Closed 2026-12-05. The final cost reading and a rebuild were not checked
+([record](verification.md))
 
 **Input**: User description: "i want to link a domain name to this website i own hs-ssom.org
 and would like to get that setup for this project."
