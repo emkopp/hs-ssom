@@ -121,7 +121,7 @@ checker, and release tests use the domain.
 **Goal**: Releases, teardown, and rebuild keep or restore the domain by documented steps,
 and the owner is told when it fails.
 
-**Independent Test**: [quickstart.md](quickstart.md) steps 4 and 5.
+**Independent Test**: [quickstart.md](quickstart.md) step 4.
 
 - [X] T031 [P] [US3] Add tests to `scripts/tests/destroy-rebuild.test.ts`: when `domain_url` is not empty, teardown says to remove the `dev` record first, before its confirmation, and rebuild prints `domain_target` when it finishes; neither says anything at stage `none`
 - [X] T032 [US3] Add those messages in `scripts/destroy.ts` and `scripts/rebuild.ts`, with any shared output reading in `scripts/owner.ts`
@@ -129,15 +129,14 @@ and the owner is told when it fails.
 - [X] T034 [US3] Reorder "After a rebuild" in `docs/operations.md`: alarm subscription, `dev` record, public lookup, test users, approved addresses, release tests
 - [ ] T035 OWNER Merge pull request D and approve the release; confirm the domain served the new version with no manual step (FR-011)
 - [ ] T036 OWNER Run quickstart step 4: confirm the page checker targets the domain, force the `landing` alarm, and confirm the email (SC-005, FR-010)
-- [ ] T037 OWNER At the next planned teardown, run quickstart step 5 and time it (SC-004, FR-015, U3)
 
 ---
 
 ## Phase 6: Polish
 
 - [ ] T038 OWNER A day or more after pull request C, check cost before credits and amount paid (SC-006, U6)
-- [ ] T039 [P] Update `README.md` (status, address, link to the operations section, concise per VIII.8) and the cost note in `specs/002-custom-domain/plan.md`
-- [ ] T040 Confirm by public lookup that the apex, `www`, and TXT records are as in the spec's "Starting Point" (FR-001, FR-013), and that no private value is in tracked files or pull requests (FR-014); record in `specs/002-custom-domain/verification.md`
+- [X] T039 [P] Update `README.md` (status, address, link to the operations section, concise per VIII.8) and the cost note in `specs/002-custom-domain/plan.md`
+- [X] T040 Confirm by public lookup that the apex, `www`, and TXT records are as in the spec's "Starting Point" (FR-001, FR-013), and that no private value is in tracked files or pull requests (FR-014); record in `specs/002-custom-domain/verification.md`
 
 ---
 

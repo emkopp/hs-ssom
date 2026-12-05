@@ -3,9 +3,10 @@
 A hands-on cloud practice project: a dynamic website on AWS, built to practice running a
 scalable service at very low cost.
 
-> **Status (2026-12-04): the first feature runs in a dev environment.** Approved users sign
-> up, then add, list, and delete private notes. Some final checks by the owner are still
-> open ([tasks](specs/001-walking-skeleton/tasks.md)). There is no production environment.
+> **Status (2026-12-05): dev runs at <https://dev.hs-ssom.org>.** Approved users sign up,
+> then add, list, and delete private notes. Some final checks by the owner are still open
+> for the [first feature](specs/001-walking-skeleton/tasks.md) and the
+> [domain](specs/002-custom-domain/tasks.md). There is no production environment.
 
 ## Architecture
 
@@ -13,6 +14,7 @@ scalable service at very low cost.
 Browser ─> CloudFront ─┬─> S3 (React app)
                        └─> /api/* ─> API Gateway ─> Lambda (Hono) ─> DynamoDB
 Sign-in: Cognito
+Name: dev.hs-ssom.org (records at Squarespace, certificate from ACM)
 ```
 
 | Area | Choice |
@@ -58,6 +60,8 @@ documents. Highlights:
 |----------|----------|
 | [Setup](docs/setup.md) | First-time GitHub and AWS setup (owner) |
 | [Operations](docs/operations.md) | Status, teardown, rebuild, addresses, diagnosis, cost |
+| [Own domain](docs/operations.md#own-domain) | The domain's records, alerts, and the way back |
+| [Domain spec](specs/002-custom-domain/spec.md), [plan](specs/002-custom-domain/plan.md), and [record](specs/002-custom-domain/verification.md) | What the domain feature does, its design, cost, and checks |
 | [Spec](specs/001-walking-skeleton/spec.md) and [plan](specs/001-walking-skeleton/plan.md) | What the first feature does, its design and cost |
 | [Contracts](specs/001-walking-skeleton/contracts/) | API, sign-in, and commands |
 | [Verification record](specs/001-walking-skeleton/verification.md) | What has been checked, and what has not |
