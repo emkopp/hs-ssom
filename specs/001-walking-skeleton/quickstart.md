@@ -20,8 +20,8 @@ Commands are defined in [contracts/operations.md](contracts/operations.md).
 **Expected**: all pass. `npm run dev` serves the site at `http://localhost:5173`. Local
 sign-in works only once the dev user pool exists. Then put its public settings in
 `apps/web/public/config.json`, which Git ignores (format: "Runtime configuration" in the
-[web contract](contracts/web-and-auth.md)), and set `AUTH_ISSUER` and `AUTH_CLIENT_ID` for
-the local API.
+[web contract](contracts/web-and-auth.md)); `npm run status -- dev` writes it. `npm run dev`
+gives the local API the same settings, unless `AUTH_ISSUER` and `AUTH_CLIENT_ID` are set.
 
 ## B. First deployment
 

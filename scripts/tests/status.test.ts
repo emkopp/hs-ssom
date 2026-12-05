@@ -126,7 +126,9 @@ describe('the status file', () => {
     const t = await run();
     const config = JSON.parse(t.written.get(t.module.WEB_CONFIG) ?? '') as unknown;
     expect(runtimeConfigSchema.parse(config).clientId).toBe('example-client');
-    expect(t.status).toContain('https://cognito-idp.us-east-2.amazonaws.com/us-east-2_Example');
+    expect(t.status).toContain('`npm run dev` reads it');
+    // Nothing is left to set by hand.
+    expect(t.status).not.toContain('$env:AUTH_');
   });
 
   it('says dev is not deployed after a teardown, and writes no local settings', async () => {

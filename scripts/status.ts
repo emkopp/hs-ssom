@@ -108,13 +108,8 @@ export function writeStatus(deps: Deps): void {
     deps.writeFile(WEB_CONFIG, `${JSON.stringify(config, null, 2)}\n`);
     lines.push(
       '',
-      `\`${WEB_CONFIG}\` was updated to match. For local sign-in checks in the API:`,
-      '',
-      '```powershell',
-      `$env:AUTH_ISSUER = 'https://cognito-idp.${config.region}.amazonaws.com/${config.userPoolId}'`,
-      `$env:AUTH_CLIENT_ID = '${config.clientId}'`,
-      'npm run dev',
-      '```',
+      `\`${WEB_CONFIG}\` was updated to match. \`npm run dev\` reads it, for sign-in in both`,
+      'the web app and the local API.',
     );
   } else {
     lines.push('', `Any \`${WEB_CONFIG}\` left from before points at resources that are gone.`);

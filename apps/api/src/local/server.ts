@@ -1,8 +1,9 @@
 // LOCAL ONLY. The notes API on Node, for development (constitution IX.5). "npm run dev"
 // starts it. The build refuses to put anything in this folder into a Lambda bundle.
 //
-// Sign-in uses the dev environment's Cognito user pool (ADR 0008). Give the server its two
-// public settings as environment variables:
+// Sign-in uses the dev environment's Cognito user pool (ADR 0008). The server takes its two
+// public settings from environment variables, which "npm run dev" fills in from
+// apps/web/public/config.json unless they are already set:
 //   AUTH_ISSUER     https://cognito-idp.<region>.amazonaws.com/<user pool ID>
 //   AUTH_CLIENT_ID  the web app's client ID
 // Without them the server runs, but refuses every request. Nothing turns the check off.
