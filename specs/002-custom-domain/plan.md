@@ -166,6 +166,10 @@ The project total stays at the first feature's estimate, within USD 1 before cre
 states no additional charge for certificates it manages; its pricing page was not read, so
 the bill confirms it (U6). The yearly domain registration is outside AWS.
 
+Early reading on 2026-12-05: the budget showed USD 0.002 of cost before credits for
+December to date, last updated before the domain became the main address
+([record](verification.md#cost-checks)).
+
 ## Scaling limits and failure modes
 
 Lambda concurrency, DynamoDB throttling, and cold starts are unchanged: this feature adds no
@@ -211,7 +215,7 @@ the domain, so the release is marked failed and the browser tests do not run.
 |----|------|-------|----------|
 | U1 | The account accepts the certificate in `us-east-1` | Rollout step 2 | Stop and ask the owner |
 | U2 | CI read actions are enough | CI preview and release of change 4 | Add the named action |
-| U3 | CloudFront accepts the name while the record already points at it, and after a rebuild | Release of change 4; quickstart step 5 | Remove the record, release, add it again |
+| U3 | CloudFront accepts the name while the record already points at it, and after a rebuild | Release of change 4; the rebuild part stays unproven until a rebuild happens | Remove the record, release, add it again |
 | U4 | Squarespace host field format | Public lookup after adding | Correct the record |
 | U5 | Query strings survive the redirect | Unit test and quickstart step 3 | Redirect the path only, and say so |
 | U6 | No charge appears | Billing check | Tell the owner |

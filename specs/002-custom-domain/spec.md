@@ -76,8 +76,9 @@ is told.
 **Why this priority**: A name that silently breaks, or that needs undocumented repair after
 a rebuild, undoes the first two stories.
 
-**Independent Test**: Release a change, then run the documented teardown and rebuild, and
-check the domain after each.
+**Independent Test**: Release a change and check the domain, then check that a failure
+raises an alert. The teardown and rebuild steps are documented but not rehearsed (owner,
+2026-12-05).
 
 **Acceptance Scenarios**:
 
@@ -175,9 +176,6 @@ registration is already paid by the owner, outside the hosting account, and is n
   page path) end on the secure main address and the requested page.
 - **SC-003**: The existing journey of sign in, add, refresh, delete, and sign out passes at
   the main address after a release.
-- **SC-004**: After a teardown and rebuild, the domain serves the site again within 60
-  minutes of the rebuild starting, apart from time the domain company takes to publish a
-  change.
 - **SC-005**: A test failure of the main address reaches the owner as an alert.
 - **SC-006**: The project's cost before credits stays at or below USD 1 for the month.
 

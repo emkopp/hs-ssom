@@ -46,14 +46,6 @@ Expected answers: [contracts/domain.md](contracts/domain.md). Full commands belo
 2. Force the `landing` alarm once. **Expect**: an email (SC-005).
 3. Read through the way back in the operations guide. Running it is optional.
 
-## Step 5: Rebuild (at the next planned teardown)
-
-1. Remove the `dev` record, then tear down. **Expect**: the certificate and validation
-   record remain.
-2. Start a timer, rebuild, add the `dev` record with the new target.
-3. **Expect**: the domain serves the site within 60 minutes, apart from DNS publishing time
-   (SC-004).
-
 ## Later
 
 - A day or more after step 3, check cost before credits (SC-006).

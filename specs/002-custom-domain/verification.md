@@ -11,10 +11,10 @@ The items are described in [plan.md](plan.md#unproven-items).
 |----|------|--------|
 | U1 | The account accepts the certificate in `us-east-1` | Passed 2026-12-04: requested by bootstrap, then Issued |
 | U2 | CI read actions are enough | Passed 2026-12-04: the preview and release of pull request #17 |
-| U3 | CloudFront accepts the name, also after a rebuild | First part passed 2026-12-04: accepted while the `dev` record already pointed at the distribution. Rebuild not checked |
+| U3 | CloudFront accepts the name, also after a rebuild | First part passed 2026-12-04: accepted while the `dev` record already pointed at the distribution. Rebuild not checked: the owner dropped the rebuild test (2026-12-05) |
 | U4 | Squarespace host field format | Passed 2026-12-04: enter the name without the `.hs-ssom.org` ending |
 | U5 | Query strings survive the redirect | Passed 2026-12-04 with one limit: every name and value arrives unchanged, including repeated, valueless, and encoded ones, but the order of different names can change |
-| U6 | No charge appears | Not checked |
+| U6 | No charge appears | Early reading only ([cost checks](#cost-checks)) |
 
 ## Success criteria
 
@@ -23,9 +23,8 @@ The items are described in [plan.md](plan.md#unproven-items).
 | SC-001 | Landing page at the domain with no warning, desktop and phone | Passed 2026-12-04 (owner, T022) |
 | SC-002 | Every address form ends on the main address and page | Passed 2026-12-04 (owner, T030; also read-only checks) |
 | SC-003 | Full journey passes at the main address after a release | Passed 2026-12-04: release browser tests, and the owner (T030) |
-| SC-004 | Domain works within 60 minutes of a rebuild | Not checked |
 | SC-005 | A failure of the main address raises an alert | Not checked |
-| SC-006 | Cost before credits at or below USD 1 for the month | Not checked |
+| SC-006 | Cost before credits at or below USD 1 for the month | Early reading: USD 0.002 to date ([cost checks](#cost-checks)); the month is not over |
 
 ## Check runs
 
@@ -103,12 +102,37 @@ Cost: the plan's [cost impact](plan.md#cost-impact) is unchanged.
 | `npm run check` | Passed |
 | `npm test` | 762 passed |
 | `npm run infra:check`, dev plan | Not run: no infrastructure files changed |
-| Teardown, rebuild, and alarm commands | Not run: owner only (T036, T037) |
+| Teardown, rebuild, and alarm commands | Not run: owner only |
 | `npm run test:integration`, browser tests | Not run: no data access, API, or web code changed |
 
 Cost: the plan's [cost impact](plan.md#cost-impact) is unchanged.
 
 The registrar of `hs-ssom.org` is Squarespace (owner, 2026-12-04).
+
+### Release of pull request #19 (2026-12-05, read-only)
+
+| Check | Result |
+|-------|--------|
+| Release | Succeeded: 0 added, 3 changed, 0 destroyed. The three changes are the settings of the three functions, which the CI plan lists on every change because its role cannot read them |
+| Smoke test | Passed on the domain, including both redirects |
+| Browser tests, at the domain | 2 passed |
+| `https://dev.hs-ssom.org` afterwards | 200 |
+
+### Close-out checks (2026-12-05, T039-T040)
+
+| Check | Result |
+|-------|--------|
+| Apex address and name servers, by two public resolvers | Squarespace, unchanged |
+| `www` | Still the Squarespace alias; it and the apex show "Coming Soon" |
+| Mail records | No mail (MX) record; the text records still declare that the domain sends no mail |
+| Private values in tracked files | None found. The account-shaped matches are all-zero placeholders in tests |
+| Private values in pull request text and comments (#1 to #19) and commit messages | None found |
+| Alarms, read-only | All eight OK |
+| Certificate, read-only | Issued, in use, eligible for renewal |
+
+Dropped on 2026-12-05 at the owner's request: the timed rebuild (task T037, success
+criterion SC-004, and quickstart step 5). The teardown and rebuild commands, their domain
+reminders, and the guides stay.
 
 ## Owner confirmations
 
@@ -133,4 +157,6 @@ The registrar of `hs-ssom.org` is Squarespace (owner, 2026-12-04).
 
 ## Cost checks
 
-None yet.
+| Read on | Cost before credits, December to date | Budget | Note |
+|---------|----------------------------------------|--------|------|
+| 2026-12-05 (read-only, T038) | USD 0.002 | USD 1, healthy | The budget was last updated before the release of #18, and billing data is delayed a day or more, so read it again later. Amount paid was not read |
