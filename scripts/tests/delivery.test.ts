@@ -32,6 +32,14 @@ interface PublishModule {
   buildRuntimeConfig(
     outputs: Record<string, { value: unknown }>,
   ): Record<string, string> | undefined;
+  publishWeb(options: {
+    distDir: string;
+    files: string[];
+    outputs: Record<string, { value: unknown }>;
+    writeConfig(text: string): string;
+    aws(args: string[]): number;
+    log(line: string): void;
+  }): void;
 }
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -328,5 +336,29 @@ describe('web publishing', () => {
       .map((upload) => upload.file);
     expect(order).not.toContain('config.json');
     expect(order.at(-1)).toBe('index.html');
+  });
+
+  // A browser refuses a font or picture that is served as the wrong kind of file.
+  it.each([
+    ['assets/dove-abc123.svg', 'image/svg+xml', 'public, max-age=31536000, immutable'],
+    ['assets/montserrat-abc123.woff2', 'font/woff2', 'public, max-age=31536000, immutable'],
+    ['favicon.svg', 'image/svg+xml', 'no-cache'],
+    ['licenses/montserrat-OFL.txt', 'text/plain; charset=utf-8', 'no-cache'],
+  ])('uploads %s as %s', async (file, contentType, cacheControl) => {
+    const commands: string[][] = [];
+    (await load()).publishWeb({
+      distDir: '/build',
+      files: ['index.html', file],
+      outputs: { web_bucket: { value: 'example-web' }, distribution_id: { value: 'EXAMPLE' } },
+      writeConfig: () => '/tmp/config.json',
+      aws: (args) => {
+        commands.push(args);
+        return 0;
+      },
+      log: () => {},
+    });
+    const upload = commands.find((args) => args[2] === `/build/${file}`) ?? [];
+    expect(upload[upload.indexOf('--content-type') + 1]).toBe(contentType);
+    expect(upload[upload.indexOf('--cache-control') + 1]).toBe(cacheControl);
   });
 });

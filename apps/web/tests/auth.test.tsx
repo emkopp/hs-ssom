@@ -461,6 +461,8 @@ describe('pages that need sign-in', () => {
     expect(navigate).not.toHaveBeenCalled();
 
     expect(await screen.findByText('private note')).toBeTruthy();
+    // "Sign out" sits in the page's header.
+    expect(screen.getByRole('banner').contains(signOut)).toBe(true);
 
     fireEvent.click(signOut);
     // Gone at once, without waiting for Cognito.

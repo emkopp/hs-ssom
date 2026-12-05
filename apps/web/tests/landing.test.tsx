@@ -101,9 +101,14 @@ const apiRequests = () => requests.filter((url) => url.pathname.startsWith('/api
 describe('the landing page, signed out', () => {
   it('explains the site and offers sign-in and sign-up', async () => {
     open('/');
-    expect(await screen.findByRole('heading', { level: 1, name: 'HS-SSOM Notes' })).toBeTruthy();
-    expect(screen.getByText(/private notes/i)).toBeTruthy();
-    expect(screen.getByText(/approved/i)).toBeTruthy();
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Holy Spirit Supernatural School of Ministry',
+      }),
+    ).toBeTruthy();
+    expect(screen.getByText('The online home for students of HS-SSOM.')).toBeTruthy();
+    expect(screen.getByText(/signing up needs .* approved/i)).toBeTruthy();
     expect(await button('Sign in')).toBeTruthy();
     expect(await button('Sign up')).toBeTruthy();
   });
@@ -171,7 +176,12 @@ describe('the landing page without a sign-in service', () => {
     configReply = () => new Response('', { status: 404 });
     open('/');
     expect((await screen.findByRole('alert')).textContent).toMatch(/sign-in is not available/i);
-    expect(screen.getByRole('heading', { level: 1, name: 'HS-SSOM Notes' })).toBeTruthy();
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Holy Spirit Supernatural School of Ministry',
+      }),
+    ).toBeTruthy();
     const signUp = screen.queryByRole<HTMLButtonElement>('button', { name: 'Sign up' });
     expect(signUp === null || signUp.disabled).toBe(true);
     expect(navigate).not.toHaveBeenCalled();

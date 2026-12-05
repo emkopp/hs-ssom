@@ -4,6 +4,7 @@
 // removes them when it passes.
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from './brand-checks.ts';
 import { emailField, signIn } from './sign-in.ts';
 import type { TestUser } from './test-users.ts';
 
@@ -68,6 +69,15 @@ test('a user keeps notes across a refresh and a new sign-in, and sees only their
   await test.step('sign in and add a note', async () => {
     await signIn(page, first);
     await addNote(page, firstNote);
+  });
+
+  // Reports rule names only, so no note text reaches the public log.
+  await test.step('the notes page is accessible, and fits a narrow screen', async () => {
+    expect(await seriousAccessibilityFaults(page)).toEqual([]);
+    const usual = page.viewportSize() ?? { width: 1280, height: 720 };
+    await page.setViewportSize(NARROW_SCREEN);
+    expect(await scrollsSideways(page)).toBe(false);
+    await page.setViewportSize(usual);
   });
 
   await test.step('the note stays after a refresh, with no new sign-in', async () => {

@@ -167,3 +167,29 @@ describe('deleting a note', () => {
     expect(screen.getByText('note 1')).toBeTruthy();
   });
 });
+
+describe('a note in the brand style', () => {
+  it('is a list item with its text, date, and a quiet "Delete"', async () => {
+    await openWithTwo();
+    const card = item('note 1');
+    expect(card.querySelector('time')?.textContent).toBe(
+      new Date(note(1).createdAt).toLocaleString(undefined, {
+        dateStyle: 'medium',
+        timeStyle: 'short',
+      }),
+    );
+    expect(deleteButton('note 1').textContent).toBe('Delete');
+    expect(deleteButton('note 1').className).toBe('button-quiet');
+  });
+
+  it('writes out deleting, and shows a failure inside that note', async () => {
+    await openWithTwo(failure, () => new Promise<Response>(() => {}));
+    remove('note 1');
+    const alert = await screen.findByRole('alert');
+    expect(item('note 1').contains(alert)).toBe(true);
+    expect(alert.textContent).toBe('The note was not deleted. Try again. Reference: ref-123');
+    await vi.waitFor(() => expect(deleteButton('note 1').disabled).toBe(false));
+    remove('note 1');
+    await vi.waitFor(() => expect(deleteButton('note 1').textContent).toBe('Deleting…'));
+  });
+});
