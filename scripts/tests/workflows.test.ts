@@ -314,6 +314,21 @@ describe('release.yml', () => {
     expect(part).toContain('"https://${domain#https://}/"');
   });
 
+  // contracts/domain.md: once the domain is the main address, the assigned one redirects.
+  it('requires the assigned address to redirect to the main one, when they differ', () => {
+    const run = smokeTest();
+    expect(run).toMatch(/assigned=\$\(tofu -chdir=infra\/envs\/dev output -raw assigned_url\)/);
+    const start = run.indexOf('if [ "$assigned" != "$url" ]');
+    expect(start).toBeGreaterThan(-1);
+    const part = run.slice(start, run.indexOf('\nfi', start));
+    // The same path and query, and a temporary redirect.
+    expect(part).toContain('want="302 $url/notes?check=1"');
+    expect(part).toContain('"$assigned/notes?check=1"');
+    expect(part).toContain('[ "$answer" = "$want" ]');
+    // The assigned address stays out of the public log.
+    expect(part).not.toMatch(/echo[^\n]*\$(assigned|answer)/);
+  });
+
   it('checks that the API refuses a request without a token', () => {
     const run = script(workflow().jobs.release!);
     expect(run).toContain('"$url/api/notes"');

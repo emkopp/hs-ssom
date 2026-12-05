@@ -74,10 +74,12 @@ resource "aws_cloudfront_origin_access_control" "web" {
 
 resource "aws_cloudfront_function" "path_rewrite" {
   name    = "${var.name_prefix}-path-rewrite"
-  comment = "Serve index.html for single-page app paths"
+  comment = "Redirect to the main address, and serve index.html for app paths"
   runtime = "cloudfront-js-2.0"
   publish = true
-  code    = file("${path.module}/path-rewrite.js")
+  # The file cannot read settings, so the main host is set in a line ahead of it. Empty
+  # means that no address redirects.
+  code = "var MAIN_HOST = ${jsonencode(var.domain_is_main ? var.domain.name : "")};\n${file("${path.module}/path-rewrite.js")}"
 }
 
 resource "aws_cloudfront_response_headers_policy" "security" {

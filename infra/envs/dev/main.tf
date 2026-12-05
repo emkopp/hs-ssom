@@ -20,7 +20,7 @@ locals {
   #   "main"      the name is the site's address
   # Change it one step at a time, through a pull request.
   domain_name  = "dev.hs-ssom.org"
-  domain_stage = "attached"
+  domain_stage = "main"
 }
 
 # The certificate that infra/bootstrap requested. Looked up by name, because its

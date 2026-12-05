@@ -89,8 +89,8 @@ change.
 - [X] T018 [US1] Show the new outputs in `scripts/status.ts`
 - [X] T019 [US1] Run `npm run check`, `npm test`, `npm run infra:check`, and a read-only dev plan: only in-place updates to the distribution, response headers policy, and user pool client; nothing replaced. Record in `specs/002-custom-domain/verification.md`
 - [X] T020 OWNER Add the `dev` CNAME record at Squarespace, pointing at the current assigned name; the agent confirms it with a public lookup
-- [ ] T021 OWNER Merge pull request B and approve the release
-- [ ] T022 OWNER Run quickstart step 2, including sign-in, an earlier note, add, refresh, delete, and sign-out at the domain, and a phone check (SC-001, FR-006); record U2 and U3 in `specs/002-custom-domain/verification.md`
+- [X] T021 OWNER Merge pull request B and approve the release
+- [X] T022 OWNER Run quickstart step 2, including sign-in, an earlier note, add, refresh, delete, and sign-out at the domain, and a phone check (SC-001, FR-006); record U2 and U3 in `specs/002-custom-domain/verification.md`
 
 **Checkpoint**: the domain is usable. This is the MVP.
 
@@ -103,12 +103,12 @@ checker, and release tests use the domain.
 
 **Independent Test**: [quickstart.md](quickstart.md) step 3.
 
-- [ ] T023 [P] [US2] Add tests to `scripts/tests/delivery.test.ts` for `infra/modules/web/path-rewrite.js` with and without a `MAIN_HOST` line ahead of it: every redirect and non-redirect row of the address table in `contracts/domain.md`, including a page path, repeated and valueless query parameters (U5), and unchanged `/api/*`; keep the line-ending test
-- [ ] T024 [P] [US2] Add tests to `scripts/tests/workflows.test.ts`: when `site_url` differs from `assigned_url`, the smoke test requires a 302 from the assigned address to the same path and query on `site_url`
-- [ ] T025 [US2] Add the redirect to `infra/modules/web/path-rewrite.js`, and in `infra/modules/web/main.tf` put the `MAIN_HOST` line ahead of the file (empty unless `domain_is_main`)
-- [ ] T026 [US2] Set `domain_stage = "main"` in `infra/envs/dev/main.tf`
-- [ ] T027 [US2] Add the redirect check to the smoke test in `.github/workflows/release.yml`
-- [ ] T028 [US2] Run `npm run check`, `npm test`, `npm run infra:check`, and a read-only dev plan: in-place updates to the edge function, user pool client, and page checker settings; nothing replaced (FR-009). Record in `specs/002-custom-domain/verification.md`
+- [X] T023 [P] [US2] Add tests to `scripts/tests/delivery.test.ts` for `infra/modules/web/path-rewrite.js` with and without a `MAIN_HOST` line ahead of it: every redirect and non-redirect row of the address table in `contracts/domain.md`, including a page path, repeated and valueless query parameters (U5), and unchanged `/api/*`; keep the line-ending test
+- [X] T024 [P] [US2] Add tests to `scripts/tests/workflows.test.ts`: when `site_url` differs from `assigned_url`, the smoke test requires a 302 from the assigned address to the same path and query on `site_url`
+- [X] T025 [US2] Add the redirect to `infra/modules/web/path-rewrite.js`, and in `infra/modules/web/main.tf` put the `MAIN_HOST` line ahead of the file (empty unless `domain_is_main`)
+- [X] T026 [US2] Set `domain_stage = "main"` in `infra/envs/dev/main.tf`
+- [X] T027 [US2] Add the redirect check to the smoke test in `.github/workflows/release.yml`
+- [X] T028 [US2] Run `npm run check`, `npm test`, `npm run infra:check`, and a read-only dev plan: in-place updates to the edge function, user pool client, and page checker settings; nothing replaced (FR-009). Record in `specs/002-custom-domain/verification.md`
 - [ ] T029 OWNER Merge pull request C and approve the release; its smoke and end-to-end tests run against the domain
 - [ ] T030 OWNER Run quickstart step 3, including each address form and password reset (SC-002, SC-003, FR-005); record U5
 
