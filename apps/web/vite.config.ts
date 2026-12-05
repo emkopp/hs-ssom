@@ -6,6 +6,8 @@ export default defineConfig({
   build: {
     outDir: 'dist',
     sourcemap: false,
+    // Small files stay files: the Content Security Policy blocks inline "data:" text.
+    assetsInlineLimit: 0,
   },
   server: {
     port: 5173,

@@ -6,7 +6,9 @@ import { emailField } from './sign-in.ts';
 
 async function openLandingPage(page: Page) {
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1, name: 'HS-SSOM Notes' })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Holy Spirit Supernatural School of Ministry' }),
+  ).toBeVisible();
   // Usable once the page has loaded its settings.
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled();
   await expect(page.getByRole('button', { name: 'Sign up' })).toBeEnabled();

@@ -4,6 +4,8 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import type { Auth } from '../auth/auth.ts';
 import { useAuth } from '../auth/use-auth.ts';
+import { PageFrame } from '../ui/page-frame.tsx';
+import { pageTitle } from '../ui/school.ts';
 import { AuthStatus } from './auth-status.tsx';
 
 function FinishSignIn({ auth, callbackUrl }: { auth: Auth; callbackUrl: string }) {
@@ -46,9 +48,14 @@ export function AuthCallbackRoute(props: {
   callbackUrl: string;
 }) {
   const state = useAuth(props.navigate);
-  return state.status === 'ready' ? (
-    <FinishSignIn auth={state.auth} callbackUrl={props.callbackUrl} />
-  ) : (
-    <AuthStatus status={state.status} />
+  return (
+    <PageFrame title={pageTitle('Signing in')}>
+      <h1>Signing in</h1>
+      {state.status === 'ready' ? (
+        <FinishSignIn auth={state.auth} callbackUrl={props.callbackUrl} />
+      ) : (
+        <AuthStatus status={state.status} />
+      )}
+    </PageFrame>
   );
 }

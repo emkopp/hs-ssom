@@ -1,0 +1,92 @@
+/* The school's home page: the name and actions beside the logo, then short sections. */
+
+.home-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-page);
+  width: 100%;
+  padding: var(--space-page) 0;
+}
+
+/* The two halves sit side by side while both fit, and stack, logo below, when not. */
+.home-intro {
+  display: flex;
+  flex: 1 1 24rem;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1.25rem;
+  min-width: 0;
+}
+
+.home-intro > * {
+  max-width: 100%;
+}
+
+.home-intro h1 {
+  font-size: var(--size-welcome-title);
+}
+
+.home-purpose {
+  font-size: var(--size-lead);
+}
+
+.home-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-related);
+}
+
+.home-actions > * {
+  min-height: var(--height-welcome-action);
+  padding-inline: var(--space-page);
+}
+
+.home-note {
+  color: var(--color-stone);
+}
+
+.home-logo {
+  display: flex;
+  flex: 0 1 26rem;
+  justify-content: center;
+  margin: 0 auto;
+  padding: var(--space-page);
+}
+
+.home-logo img {
+  width: 100%;
+  max-width: 24rem;
+}
+
+.home-sections {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-section);
+  width: 100%;
+  max-width: var(--width-column);
+}
+
+.home-sections section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-related);
+  padding-top: var(--space-section);
+  border-top: 1px solid var(--color-line);
+}
+
+/* Under 600 px at the usual text size. In "em", so larger text gets this layout too. */
+@media (max-width: 37.4375em) {
+  .home-top {
+    padding-top: 0;
+  }
+
+  .home-intro h1 {
+    font-size: var(--size-welcome-title-narrow);
+  }
+
+  .home-logo {
+    padding: var(--space-section);
+  }
+}

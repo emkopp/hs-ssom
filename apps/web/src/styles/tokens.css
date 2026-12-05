@@ -1,0 +1,47 @@
+/*
+ * Design tokens: the named colors, fonts, sizes, and shapes that every style refers to
+ * (contracts/brand.md). Change a value here and the whole site follows. The sign-in pages
+ * repeat these colors in infra/modules/auth.
+ *
+ * Sizes are in "rem", multiples of the reader's own text size (16 px unless they changed
+ * it), so the page grows with that setting.
+ */
+:root {
+  --color-flame: #ff7f00; /* logo and thin accents, never text */
+  --color-ember: #a84e00; /* buttons and links */
+  --color-ember-dark: #8a4000; /* hover */
+  --color-ink: #1f1a17;
+  --color-stone: #5c534d;
+  --color-field-line: #8a817a;
+  --color-line: #e6e1dc;
+  --color-mist: #f8f6f4;
+  --color-white: #ffffff;
+  --color-alert: #b3261e;
+
+  /* The second name is used until the brand font arrives. */
+  --font-heading: 'Montserrat Variable', 'Segoe UI', sans-serif;
+  --font-body: 'Source Sans 3 Variable', 'Segoe UI', sans-serif;
+
+  --size-welcome-title: 2.625rem; /* 42px */
+  --size-welcome-title-narrow: 1.875rem; /* 30px */
+  --size-page-title: 2rem; /* 32px */
+  --size-page-title-narrow: 1.6875rem; /* 27px */
+  --size-section-title: 1.375rem; /* 22px */
+  --size-lead: 1.3125rem; /* 21px */
+  --size-note: 1.125rem; /* 18px */
+  --size-body: 1.0625rem; /* 17px */
+  --size-detail: 0.9375rem; /* 15px */
+  --size-mark-detail: 0.75rem; /* 12px */
+  --line-height-body: 1.5;
+  --line-height-heading: 1.2;
+
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --height-target: 2.75rem; /* 44px */
+  --height-action: 3rem; /* 48px */
+  --height-welcome-action: 3.25rem; /* 52px */
+  --width-column: 45rem; /* 720px */
+  --space-related: 0.75rem;
+  --space-section: 1.5rem;
+  --space-page: 2rem;
+}

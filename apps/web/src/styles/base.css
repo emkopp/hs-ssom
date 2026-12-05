@@ -1,0 +1,145 @@
+/*
+ * The style every page starts from. These are separate files, because the Content Security
+ * Policy allows no styles inside the page.
+ */
+
+/* The brand fonts, served by this site. The browser fetches only the alphabets it needs,
+   and shows text in a fallback font until they arrive. */
+@import '@fontsource-variable/montserrat/wght.css';
+@import '@fontsource-variable/source-sans-3/wght.css';
+@import './tokens.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  /* A light design, also on devices that prefer dark. */
+  color-scheme: light;
+}
+
+body {
+  margin: 0;
+  background: var(--color-mist);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--size-body);
+  line-height: var(--line-height-body);
+  /* Wraps a long word or link rather than widening the page. */
+  overflow-wrap: break-word;
+}
+
+h1,
+h2 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 700;
+  line-height: var(--line-height-heading);
+}
+
+h1 {
+  font-size: var(--size-page-title);
+}
+
+h2 {
+  font-size: var(--size-section-title);
+}
+
+p {
+  margin: 0;
+}
+
+img {
+  max-width: 100%;
+  height: auto;
+}
+
+a {
+  color: var(--color-ember);
+}
+
+a:hover {
+  color: var(--color-ember-dark);
+}
+
+/* Secondary buttons are the default; a screen's one main action adds "button-primary".
+   "button" also works on a link that stands for an action. */
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--height-target);
+  padding: 0 var(--space-section);
+  border: 2px solid var(--color-ember);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ember);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:hover,
+.button:hover {
+  border-color: var(--color-ember-dark);
+  color: var(--color-ember-dark);
+}
+
+.button-primary {
+  min-height: var(--height-action);
+  background: var(--color-ember);
+  color: var(--color-white);
+}
+
+.button-primary:hover {
+  background: var(--color-ember-dark);
+  color: var(--color-white);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+input,
+textarea {
+  min-height: var(--height-target);
+  max-width: 100%;
+  padding: var(--space-related);
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+label {
+  font-weight: 600;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+[role='alert'] {
+  color: var(--color-alert);
+}
+
+.card {
+  padding: var(--space-section);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-white);
+}
+
+/* Under 600 px at the usual text size. In "em", so larger text gets this layout too. */
+@media (max-width: 37.4375em) {
+  h1 {
+    font-size: var(--size-page-title-narrow);
+  }
+}

@@ -18,6 +18,8 @@ export default defineConfig({
           // jsdom simulates a browser page inside Node.
           environment: 'jsdom',
           include: ['apps/web/tests/**/*.test.{ts,tsx}'],
+          // Without this, style files read as empty, and the style checks would see nothing.
+          css: { include: /.+/ },
         },
       },
       {
