@@ -116,9 +116,22 @@ function setup(defaults: Record<string, Result | Result[]>, options: Options = {
   return { deps, commands, events, questions, logs, files, ran };
 }
 
+const TARGET = 'assigned.example.net';
+
+/** What "tofu output -json" prints; an empty domain_url means dev uses no domain. */
+const outputs = (domainUrl: string) => ({
+  status: 0,
+  stdout: JSON.stringify({
+    domain_url: { value: domainUrl },
+    domain_target: { value: TARGET },
+  }),
+});
+const withDomain = { 'tofu output': outputs('https://dev.hs-ssom.org') };
+
 const destroying = (options: Options = {}) =>
   setup(
     {
+      'tofu output': outputs(''),
       'tofu state list': [
         { status: 0, stdout: `${TABLE}\n` },
         { status: 0, stdout: '' },
@@ -133,6 +146,7 @@ const rebuilding = (options: Options = {}) =>
     {
       'git status': { status: 0, stdout: '' },
       'git rev-parse': { status: 0, stdout: 'abc\nabc\n' },
+      'tofu output': outputs(''),
       'tofu state list': { status: 0, stdout: '' },
       // "plan -detailed-exitcode" reports 2 when there are changes.
       'tofu plan': { status: 2 },
@@ -440,5 +454,62 @@ describe('rebuild', () => {
     const t = rebuilding({ results: { 'tofu apply': { status: 1 } } });
     await expect(rebuild(t.deps)).rejects.toThrow();
     expect(t.ran('node publish-web.ts')).toBe(false);
+  });
+});
+
+// specs/002-custom-domain, FR-012: the "dev" record is at the domain company and is changed
+// by hand, so the commands say when.
+describe("teardown: dev's own domain name", () => {
+  const destroy = async (deps: Deps) => (await destroyModule()).destroy(deps);
+
+  it('says to remove the record first, in the question that asks for confirmation', async () => {
+    const t = destroying({ results: withDomain });
+    await destroy(t.deps);
+    expect(t.questions[0]).toMatch(/remove the "dev" record/i);
+    expect(t.questions[0]).toContain('dev.hs-ssom.org');
+    expect(t.questions[0]).toMatch(/keep the validation record/i);
+    expect(t.events.indexOf('tofu output')).toBeLessThan(t.events.indexOf('ask'));
+  });
+
+  it('says nothing about a record when dev uses no domain', async () => {
+    const t = destroying();
+    await destroy(t.deps);
+    expect([...t.questions, ...t.logs].join('\n')).not.toMatch(/record|hs-ssom\.org/i);
+  });
+
+  it.each([{ status: 1 }, { status: 0, stdout: 'not JSON' }])(
+    'warns, and still asks, when the setting cannot be read (%o)',
+    async (result) => {
+      const t = destroying({ results: { 'tofu output': result } });
+      await destroy(t.deps);
+      expect(t.questions[0]).toMatch(/could not read.*record/is);
+      expect(t.ran('tofu apply')).toBe(true);
+    },
+  );
+});
+
+describe("rebuild: dev's own domain name", () => {
+  const rebuild = async (deps: Deps) => (await rebuildModule()).rebuild(deps);
+
+  it('prints what the record must point at, once everything is done', async () => {
+    const t = rebuilding({ results: withDomain });
+    await rebuild(t.deps);
+    expect(t.logs.at(-1)).toContain(TARGET);
+    expect(t.logs.at(-1)).toMatch(/"dev"/);
+    expect(t.logs.at(-1)).toMatch(/After a rebuild/);
+    expect(t.events.indexOf('tofu apply')).toBeLessThan(t.events.indexOf('tofu output'));
+  });
+
+  it('says nothing about a record when dev uses no domain', async () => {
+    const t = rebuilding();
+    await rebuild(t.deps);
+    expect(t.logs.join('\n')).not.toMatch(/record|hs-ssom\.org/i);
+    expect(t.logs.join('\n')).not.toContain(TARGET);
+  });
+
+  it('does not fail when the setting cannot be read, and says what to check', async () => {
+    const t = rebuilding({ results: { 'tofu output': { status: 1 } } });
+    await expect(rebuild(t.deps)).resolves.toBeUndefined();
+    expect(t.logs.at(-1)).toMatch(/could not read.*record/is);
   });
 });

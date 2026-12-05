@@ -135,6 +135,27 @@ export function listState(deps: Deps): string[] {
     .filter((line) => line !== '' && !DATA_SOURCE.test(line));
 }
 
+export type OwnDomain = { name: string; target: string } | 'none' | 'unreadable';
+
+/**
+ * Dev's own domain name and what its record must point at, from OpenTofu's outputs. It only
+ * informs messages, so a failure to read it never stops a command.
+ */
+export function readOwnDomain(deps: Deps): OwnDomain {
+  const result = deps.run('tofu', [`-chdir=${ENVIRONMENT_ROOT}`, 'output', '-json'], {
+    capture: true,
+  });
+  if (result.status !== 0) return 'unreadable';
+  try {
+    const outputs = JSON.parse(result.stdout) as Record<string, { value?: string } | undefined>;
+    const url = outputs.domain_url?.value;
+    if (!url) return 'none';
+    return { name: new URL(url).host, target: outputs.domain_target?.value ?? '' };
+  } catch {
+    return 'unreadable';
+  }
+}
+
 export async function confirm(
   deps: Deps,
   question: string,

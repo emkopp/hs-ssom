@@ -109,8 +109,8 @@ checker, and release tests use the domain.
 - [X] T026 [US2] Set `domain_stage = "main"` in `infra/envs/dev/main.tf`
 - [X] T027 [US2] Add the redirect check to the smoke test in `.github/workflows/release.yml`
 - [X] T028 [US2] Run `npm run check`, `npm test`, `npm run infra:check`, and a read-only dev plan: in-place updates to the edge function, user pool client, and page checker settings; nothing replaced (FR-009). Record in `specs/002-custom-domain/verification.md`
-- [ ] T029 OWNER Merge pull request C and approve the release; its smoke and end-to-end tests run against the domain
-- [ ] T030 OWNER Run quickstart step 3, including each address form and password reset (SC-002, SC-003, FR-005); record U5
+- [X] T029 OWNER Merge pull request C and approve the release; its smoke and end-to-end tests run against the domain
+- [X] T030 OWNER Run quickstart step 3, including each address form and password reset (SC-002, SC-003, FR-005); record U5
 
 **Checkpoint**: one main address.
 
@@ -123,10 +123,10 @@ and the owner is told when it fails.
 
 **Independent Test**: [quickstart.md](quickstart.md) steps 4 and 5.
 
-- [ ] T031 [P] [US3] Add tests to `scripts/tests/destroy-rebuild.test.ts`: when `domain_url` is not empty, teardown says to remove the `dev` record first, before its confirmation, and rebuild prints `domain_target` when it finishes; neither says anything at stage `none`
-- [ ] T032 [US3] Add those messages in `scripts/destroy.ts` and `scripts/rebuild.ts`, with any shared output reading in `scripts/owner.ts`
-- [ ] T033 [US3] Extend `docs/operations.md`: removing the record before teardown, adding it after rebuild (before the release tests), the way back from `main` and `attached` (`plan.md` "Rollback"), what the `landing` alarm means for the domain, looking for certificates in `us-east-1` in inventories, and where the domain registration is renewed
-- [ ] T034 [US3] Reorder "After a rebuild" in `docs/operations.md`: alarm subscription, `dev` record, public lookup, test users, approved addresses, release tests
+- [X] T031 [P] [US3] Add tests to `scripts/tests/destroy-rebuild.test.ts`: when `domain_url` is not empty, teardown says to remove the `dev` record first, before its confirmation, and rebuild prints `domain_target` when it finishes; neither says anything at stage `none`
+- [X] T032 [US3] Add those messages in `scripts/destroy.ts` and `scripts/rebuild.ts`, with any shared output reading in `scripts/owner.ts`
+- [X] T033 [US3] Extend `docs/operations.md`: removing the record before teardown, adding it after rebuild (before the release tests), the way back from `main` and `attached` (`plan.md` "Rollback"), what the `landing` alarm means for the domain, looking for certificates in `us-east-1` in inventories, and where the domain registration is renewed
+- [X] T034 [US3] Reorder "After a rebuild" in `docs/operations.md`: alarm subscription, `dev` record, public lookup, test users, approved addresses, release tests
 - [ ] T035 OWNER Merge pull request D and approve the release; confirm the domain served the new version with no manual step (FR-011)
 - [ ] T036 OWNER Run quickstart step 4: confirm the page checker targets the domain, force the `landing` alarm, and confirm the email (SC-005, FR-010)
 - [ ] T037 OWNER At the next planned teardown, run quickstart step 5 and time it (SC-004, FR-015, U3)

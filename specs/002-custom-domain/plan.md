@@ -202,7 +202,8 @@ request path to them.
 | Certificate | Remove with a bootstrap change, only at `none` | Validation record can then be removed |
 
 The redirect is temporary (302), so browsers do not keep it. If the domain is broken at
-`main`, the way back still works, because the release tests then use the assigned address.
+`main`, the way back still applies, but the release's smoke test at `attached` also checks
+the domain, so the release is marked failed and the browser tests do not run.
 
 ## Unproven items
 
