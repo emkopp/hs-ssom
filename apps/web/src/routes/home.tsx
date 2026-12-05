@@ -50,7 +50,7 @@ export function HomePage({ navigate }: { navigate: (url: string) => void }) {
           )}
           {state.status === 'failed' && <AuthStatus status="failed" />}
         </div>
-        <div className="home-logo card">
+        <div className="home-logo">
           <img src={logo} alt={SCHOOL_NAME} width="378" height="255" />
         </div>
       </div>

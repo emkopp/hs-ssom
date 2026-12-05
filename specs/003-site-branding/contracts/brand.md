@@ -21,7 +21,8 @@ Colors, type, spacing, and components are as in the
 | Any other | Page not found · HS-SSOM | Page not found | None |
 
 Home page content: [home-page.md](home-page.md). On the home page the full logo sits beside
-the title, and below it on narrow screens. Notes page states and wording: the table under
+the title, and below it on narrow screens, straight on the page background with no card or
+border (owner, 2026-12-05; the draft showed a card). Notes page states and wording: the table under
 "Screens" in the draft, with "Other students cannot see your notes." under the title.
 
 ## Names that must not change

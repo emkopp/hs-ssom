@@ -102,6 +102,13 @@ describe('the home page', () => {
     expectContent();
   });
 
+  // The logo sits straight on the page: the owner wants no box or border around it.
+  it('draws no card around the logo', async () => {
+    open();
+    const logo = await screen.findByRole('img', { name: SCHOOL });
+    expect(logo.closest('.card')).toBeNull();
+  });
+
   it('offers signed-out visitors "Sign in" first, then "Sign up", with the note', async () => {
     open();
     const signIn = await readyButton('Sign in');
