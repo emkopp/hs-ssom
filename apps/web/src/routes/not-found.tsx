@@ -6,9 +6,9 @@ export function NotFoundPage() {
   return (
     <PageFrame title={pageTitle('Page not found')}>
       <h1>Page not found</h1>
-      <p>
-        <Link to="/">Go to the home page</Link>
-      </p>
+      <Link to="/" className="button button-primary">
+        Go to the home page
+      </Link>
     </PageFrame>
   );
 }

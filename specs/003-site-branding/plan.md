@@ -49,6 +49,10 @@ AA; usable from 320 px wide; cost before credits within USD 1 a month for the pr
 
 Re-checked after design: unchanged.
 
+**Update 2026-12-05**: the dev plan showed that adding the image files replaces the sign-in
+style (U1). The owner accepted that, and chose to release changes A and B together first
+(pull request #22), with change C after.
+
 New conventions (VIII.7): *design tokens* are named colors and sizes that all styles use. A
 *variable font* holds every weight in one file; `woff2` is its compressed web format. *OFL*
 is a license that allows using and bundling a font. *axe* is a tool that scans a page for
@@ -139,7 +143,8 @@ them is added.
 |---------|--------|----------|
 | A font does not load | Fallback font | Text shows at once either way |
 | The policy blocks a style or file | Unstyled part of a page | No inline or `data:` files; tests; owner check |
-| Sign-in style rejected by Cognito | The release fails at apply; the old style stays | Correct the settings |
+| Sign-in style replaced during the release (U1) | Sign-in and sign-up pages do not work for a short time | Accepted by the owner, 2026-12-05 |
+| Sign-in style rejected by Cognito after the old one is deleted | The release fails at apply; sign-in pages stay broken | Release a corrected style, or a revert |
 | Sign-in style change breaks the sign-in form | Members cannot sign in | Release browser tests sign in; revert |
 | Changed headings or names break release tests | Release marked failed after publishing | Tests change in the same pull request |
 
@@ -159,8 +164,8 @@ them is added.
 ## Rollback
 
 Revert the pull request and approve the release. The web files are rebuilt from source. For
-change C, reverting returns the sign-in pages to Cognito's default look (U1 covers whether
-that is an update in place).
+change C, reverting returns the sign-in pages to Cognito's default look; removing the image
+files may replace the style again.
 
 ## Unproven items
 

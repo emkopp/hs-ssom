@@ -27,12 +27,12 @@ function FinishSignIn({ auth, callbackUrl }: { auth: Auth; callbackUrl: string }
     };
   }, [auth, callbackUrl, navigate]);
 
-  if (!failed) return <p>Signing in…</p>;
+  if (!failed) return <p className="muted">Signing in…</p>;
   // Nothing starts again by itself, which could repeat without end.
   return (
     <>
       <p role="alert">Sign-in did not finish.</p>
-      <button type="button" onClick={() => auth.signIn()}>
+      <button type="button" className="button-primary" onClick={() => auth.signIn()}>
         Try again
       </button>
       <p>

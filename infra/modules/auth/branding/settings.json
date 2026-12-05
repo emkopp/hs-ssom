@@ -1,0 +1,120 @@
+{
+  "categories": {
+    "global": {
+      "colorSchemeMode": "LIGHT"
+    }
+  },
+  "components": {
+    "favicon": {
+      "enabledTypes": ["SVG"]
+    },
+    "form": {
+      "backgroundImage": {
+        "enabled": false
+      },
+      "borderRadius": 12,
+      "lightMode": {
+        "backgroundColor": "ffffffff",
+        "borderColor": "e6e1dcff"
+      },
+      "logo": {
+        "enabled": true,
+        "formInclusion": "IN",
+        "location": "CENTER",
+        "position": "TOP"
+      }
+    },
+    "pageBackground": {
+      "image": {
+        "enabled": false
+      },
+      "lightMode": {
+        "color": "f8f6f4ff"
+      }
+    },
+    "pageText": {
+      "lightMode": {
+        "bodyColor": "1f1a17ff",
+        "descriptionColor": "5c534dff",
+        "headingColor": "1f1a17ff"
+      }
+    },
+    "primaryButton": {
+      "lightMode": {
+        "active": {
+          "backgroundColor": "8a4000ff",
+          "textColor": "ffffffff"
+        },
+        "defaults": {
+          "backgroundColor": "a84e00ff",
+          "textColor": "ffffffff"
+        },
+        "hover": {
+          "backgroundColor": "8a4000ff",
+          "textColor": "ffffffff"
+        }
+      }
+    },
+    "secondaryButton": {
+      "lightMode": {
+        "active": {
+          "backgroundColor": "f8f6f4ff",
+          "borderColor": "8a4000ff",
+          "textColor": "8a4000ff"
+        },
+        "defaults": {
+          "backgroundColor": "ffffffff",
+          "borderColor": "a84e00ff",
+          "textColor": "a84e00ff"
+        },
+        "hover": {
+          "backgroundColor": "f8f6f4ff",
+          "borderColor": "8a4000ff",
+          "textColor": "8a4000ff"
+        }
+      }
+    }
+  },
+  "componentClasses": {
+    "buttons": {
+      "borderRadius": 8
+    },
+    "focusState": {
+      "lightMode": {
+        "borderColor": "1f1a17ff"
+      }
+    },
+    "input": {
+      "borderRadius": 8,
+      "lightMode": {
+        "defaults": {
+          "backgroundColor": "ffffffff",
+          "borderColor": "8a817aff"
+        }
+      }
+    },
+    "inputLabel": {
+      "lightMode": {
+        "textColor": "1f1a17ff"
+      }
+    },
+    "link": {
+      "lightMode": {
+        "defaults": {
+          "textColor": "a84e00ff"
+        },
+        "hover": {
+          "textColor": "8a4000ff"
+        }
+      }
+    },
+    "optionControls": {
+      "lightMode": {
+        "selected": {
+          "backgroundColor": "a84e00ff",
+          "foregroundColor": "ffffffff"
+        }
+      }
+    }
+  }
+}

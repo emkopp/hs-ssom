@@ -54,9 +54,12 @@ describe('web shell', () => {
 
   it('shows a not-found page with a link home for an unknown address', async () => {
     open('/no-such-page', ok);
-    expect(await screen.findByRole('heading', { name: 'Page not found' })).toBeTruthy();
-    expect(screen.getByRole('link', { name: 'Go to the home page' }).getAttribute('href')).toBe(
-      '/',
-    );
+    expect(await screen.findByRole('heading', { level: 1, name: 'Page not found' })).toBeTruthy();
+    const home = screen.getByRole('link', { name: 'Go to the home page' });
+    expect(home.getAttribute('href')).toBe('/');
+    // The page's way forward, so it is shown as its main action.
+    expect(home.classList.contains('button-primary')).toBe(true);
+    expect(screen.getByRole('banner')).toBeTruthy();
+    expect(screen.getByRole('contentinfo')).toBeTruthy();
   });
 });

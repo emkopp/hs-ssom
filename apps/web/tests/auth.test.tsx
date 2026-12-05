@@ -505,6 +505,80 @@ describe('pages that need sign-in', () => {
     expect(apiRequests).toEqual([]);
   });
 
+  // Waiting and failure screens (specs/003-site-branding, spec FR-012): the same frame,
+  // one main heading, the state in words, and the way forward where there is one.
+  describe('waiting and failure screens', () => {
+    const never = () => new Promise<Response>(() => {});
+
+    function expectFrame(heading: string) {
+      expect(screen.getAllByRole('heading', { level: 1 }).map((h) => h.textContent)).toEqual([
+        heading,
+      ]);
+      expect(screen.getByRole('banner')).toBeTruthy();
+      expect(screen.getByRole('contentinfo')).toBeTruthy();
+    }
+
+    it.each([
+      ['/notes', 'Your notes'],
+      ['/auth/callback', 'Signing in'],
+    ])('says it is loading on %s, quietly', async (path, heading) => {
+      // A configuration request that never answers.
+      configReply = never as unknown as () => Response;
+      open(path);
+      expect((await screen.findByText('Loading…')).classList.contains('muted')).toBe(true);
+      expectFrame(heading);
+    });
+
+    it.each([
+      ['/notes', 'Your notes'],
+      ['/auth/callback', 'Signing in'],
+    ])('says so on %s when sign-in could not start', async (path, heading) => {
+      // What an unreadable saved sign-in does.
+      sessionStorage.setItem(`oidc.user:${ISSUER}:${config.clientId}`, 'not readable');
+      open(path);
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'Sign-in could not start. Reload the page.',
+      );
+      expectFrame(heading);
+    });
+
+    it('says sign-in is finishing while it waits for the tokens', async () => {
+      open('/notes');
+      const authorize = await destination();
+      cleanup();
+      vi.mocked(fetch).mockImplementationOnce(async () => json(config));
+      vi.mocked(fetch).mockImplementationOnce(never);
+      const back = new URL(callbackFor(authorize));
+      open(back.pathname + back.search);
+      expect((await screen.findByText('Signing in…')).classList.contains('muted')).toBe(true);
+      expectFrame('Signing in');
+    });
+
+    it('offers "Try again" as the main action, and a way home, when sign-in fails', async () => {
+      open('/auth/callback?error=access_denied&state=unknown-state');
+      expect((await screen.findByRole('alert')).textContent).toBe('Sign-in did not finish.');
+      expect(
+        screen.getByRole('button', { name: 'Try again' }).classList.contains('button-primary'),
+      ).toBe(true);
+      expect(screen.getByRole('link', { name: 'Go to the home page' })).toBeTruthy();
+      expectFrame('Signing in');
+    });
+
+    it('says it is signing out, quietly', async () => {
+      open('/notes');
+      const authorize = await destination();
+      cleanup();
+      tokenReplies.push(() => json(tokens(1)));
+      revokeReply = never;
+      const back = new URL(callbackFor(authorize));
+      open(back.pathname + back.search);
+      fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+      expect(screen.getByText('Signing out…').classList.contains('muted')).toBe(true);
+      expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+      expectFrame('Your notes');
+    });
+  });
+
   it('does not start sign-in on the home page', async () => {
     open('/');
     expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();

@@ -23,7 +23,8 @@ Choices made by the owner on 2026-12-05:
 - The site has a welcome page, the sign-in pages of the identity service, a private notes
   page, and pages for errors and unknown addresses. All have the browser's default look.
 - It calls itself "HS-SSOM Notes".
-- A draft brand style exists in [docs/design/wip](../../docs/design/wip/README.md): colors,
+- A draft brand style exists (then in `docs/design/wip`, now
+  [docs/design](../../docs/design/README.md)): colors,
   type, logo files, and pictures of the welcome, sign-in, and notes pages. It is the
   owner's brand style for this feature. It was drawn for a notes app, so it has no school
   home page.
@@ -227,7 +228,7 @@ image, or design service is used.
 
 ## Assumptions
 
-- The draft in `docs/design/wip` is the owner's brand style. Its logo files are a
+- The draft brand style is the owner's brand style. Its logo files are a
   reconstruction from a small original image; they are used until the designer's vector file
   is supplied.
 - Publishing the logo in the public repository was approved by the owner on 2026-12-04.
