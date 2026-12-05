@@ -2,10 +2,13 @@
 // (contracts/operations.md). Stop all of it with Ctrl+C. The database container keeps
 // running; "docker compose down" stops it.
 import { spawn, spawnSync, type ChildProcess } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
+import { localAuthEnv } from './local-auth.ts';
 import { createLocalTables } from './local-tables.ts';
+import { WEB_CONFIG } from './status.ts';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -26,12 +29,19 @@ for (let attempt = 1; ; attempt += 1) {
   }
 }
 
+const configFile = join(root, WEB_CONFIG);
+const auth = localAuthEnv(
+  process.env,
+  existsSync(configFile) ? readFileSync(configFile, 'utf8') : undefined,
+);
+if (auth.warning) console.warn(auth.warning);
+
 // Each is run with this Node program directly, which also works on Windows.
-const start = (args: string[], cwd: string) =>
-  spawn(process.execPath, args, { cwd, stdio: 'inherit' });
+const start = (args: string[], cwd: string, env = process.env) =>
+  spawn(process.execPath, args, { cwd, env, stdio: 'inherit' });
 const children: ChildProcess[] = [
   // "--watch" restarts the API when a file it uses changes.
-  start(['--watch', 'apps/api/src/local/server.ts'], root),
+  start(['--watch', 'apps/api/src/local/server.ts'], root, auth.env),
   start([join(root, 'node_modules/vite/bin/vite.js')], join(root, 'apps/web')),
 ];
 
