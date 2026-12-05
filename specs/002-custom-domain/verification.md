@@ -13,7 +13,7 @@ The items are described in [plan.md](plan.md#unproven-items).
 | U2 | CI read actions are enough | Passed 2026-12-04: the preview and release of pull request #17 |
 | U3 | CloudFront accepts the name, also after a rebuild | First part passed 2026-12-04: accepted while the `dev` record already pointed at the distribution. Rebuild not checked |
 | U4 | Squarespace host field format | Passed 2026-12-04: enter the name without the `.hs-ssom.org` ending |
-| U5 | Query strings survive the redirect | Not checked |
+| U5 | Query strings survive the redirect | Passed 2026-12-04 with one limit: every name and value arrives unchanged, including repeated, valueless, and encoded ones, but the order of different names can change |
 | U6 | No charge appears | Not checked |
 
 ## Success criteria
@@ -21,8 +21,8 @@ The items are described in [plan.md](plan.md#unproven-items).
 | ID | Criterion (short) | Result |
 |----|-------------------|--------|
 | SC-001 | Landing page at the domain with no warning, desktop and phone | Passed 2026-12-04 (owner, T022) |
-| SC-002 | Every address form ends on the main address and page | Not checked |
-| SC-003 | Full journey passes at the main address after a release | Not checked |
+| SC-002 | Every address form ends on the main address and page | Passed 2026-12-04 (owner, T030; also read-only checks) |
+| SC-003 | Full journey passes at the main address after a release | Passed 2026-12-04: release browser tests, and the owner (T030) |
 | SC-004 | Domain works within 60 minutes of a rebuild | Not checked |
 | SC-005 | A failure of the main address raises an alert | Not checked |
 | SC-006 | Cost before credits at or below USD 1 for the month | Not checked |
@@ -81,6 +81,35 @@ Cost: the plan's [cost impact](plan.md#cost-impact) is unchanged.
 
 Cost: the plan's [cost impact](plan.md#cost-impact) is unchanged.
 
+### Release of pull request #18 (2026-12-04, read-only)
+
+| Check | Result |
+|-------|--------|
+| Release | Succeeded: 0 added, 5 changed, 0 destroyed |
+| Smoke test | Passed, including the redirect from the assigned address |
+| Browser tests, at the domain | 2 passed |
+| Assigned address over HTTPS | 302 to the same path on the domain, for the home page, a page path, the sign-in callback path, and `config.json` |
+| Assigned address over HTTP | 301 to HTTPS on the assigned address |
+| Query strings through the redirect | Repeated, valueless, and encoded values arrive unchanged. `a=1&b=2&a=3` arrives as `b=2&a=1&a=3`: values of one name keep their order, different names may not |
+| `/api/*` | Not redirected; refuses a request without a token on both addresses |
+| `https://dev.hs-ssom.org` | 200; HTTP answers 301 to HTTPS with the path and query |
+| `hs-ssom.org` and `www` | Unchanged |
+
+### Teardown and rebuild steps (2026-12-04, T031-T034)
+
+| Check | Result |
+|-------|--------|
+| New tests before the code | 5 failed, as expected |
+| `npm run check` | Passed |
+| `npm test` | 762 passed |
+| `npm run infra:check`, dev plan | Not run: no infrastructure files changed |
+| Teardown, rebuild, and alarm commands | Not run: owner only (T036, T037) |
+| `npm run test:integration`, browser tests | Not run: no data access, API, or web code changed |
+
+Cost: the plan's [cost impact](plan.md#cost-impact) is unchanged.
+
+The registrar of `hs-ssom.org` is Squarespace (owner, 2026-12-04).
+
 ## Owner confirmations
 
 | Date | Task | Confirmation |
@@ -90,6 +119,8 @@ Cost: the plan's [cost impact](plan.md#cost-impact) is unchanged.
 | 2026-12-04 | T020 | `dev` record added at Squarespace; a public lookup returns the current assigned name |
 | 2026-12-04 | T021 | Pull request #17 merged and its release approved |
 | 2026-12-04 | T022 | Quickstart step 2 verified, including sign-in and notes at the domain and the phone check |
+| 2026-12-04 | T029 | Pull request #18 merged and its release approved |
+| 2026-12-04 | T030 | Quickstart step 3: all tests passed |
 
 ### Certificate (2026-12-04, T011, read-only)
 

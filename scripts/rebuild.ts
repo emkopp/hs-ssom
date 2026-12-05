@@ -14,12 +14,14 @@ import {
   ENVIRONMENT_ROOT,
   openState,
   parseTarget as parse,
+  readOwnDomain,
   recordStatus,
   runAsOwner,
   step,
   tofu,
   withPlanFile,
   type Deps,
+  type OwnDomain,
 } from './owner.ts';
 import { findProtectedChanges } from './plan-guard.ts';
 
@@ -57,6 +59,20 @@ async function checkMergedCommit(deps: Deps): Promise<void> {
       'Stopped: not rebuilding from an older commit.',
     );
   }
+}
+
+/** What the owner does next. A domain's record is changed by hand, so it comes first. */
+function nextSteps(domain: OwnDomain): string {
+  const done = '\ndev is rebuilt. Its assigned address, user pool, and user IDs are new.';
+  const guide = 'Continue with\ndocs/operations.md, "After a rebuild".';
+  if (domain === 'none') return `${done} ${guide}`;
+  if (domain === 'unreadable') {
+    return `${done}\nCould not read whether dev uses its own domain name. If it does, add its record at\nthe domain company. ${guide}`;
+  }
+  return `${done}
+
+Now add the "dev" record at Squarespace: type CNAME, host dev, data ${domain.target}
+Until then https://${domain.name} does not open. ${guide}`;
 }
 
 export async function rebuild(deps: Deps): Promise<void> {
@@ -116,9 +132,7 @@ export async function rebuild(deps: Deps): Promise<void> {
     'dev',
   ]);
   recordStatus(deps);
-  deps.log(`
-dev is rebuilt. Its site address, user pool, and user IDs are new. Continue with
-docs/operations.md, "After a rebuild".`);
+  deps.log(nextSteps(readOwnDomain(deps)));
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

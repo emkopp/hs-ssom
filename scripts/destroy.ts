@@ -14,12 +14,14 @@ import {
   listState,
   openState,
   parseTarget as parse,
+  readOwnDomain,
   recordStatus,
   runAsOwner,
   step,
   tofu,
   withPlanFile,
   type Deps,
+  type OwnDomain,
 } from './owner.ts';
 
 const PLAN = 'destroy.tfplan';
@@ -49,6 +51,24 @@ function unexpectedChanges(planJson: string): string[] {
     .map((entry) => entry.address);
 }
 
+/**
+ * The record at the domain company is changed by hand. Left behind, it would point at a
+ * deleted site.
+ */
+function recordReminder(domain: OwnDomain): string {
+  if (domain === 'none') return '';
+  if (domain === 'unreadable') {
+    return (
+      'Could not read whether dev uses its own domain name. If it does, remove its record\n' +
+      'first (docs/operations.md, "Own domain").\n\n'
+    );
+  }
+  return (
+    `First, remove the "dev" record at Squarespace, so that ${domain.name} does not point\n` +
+    'at a deleted site. Keep the validation record.\n\n'
+  );
+}
+
 export async function destroy(deps: Deps): Promise<void> {
   checkEnvironment(deps);
   checkNoIgnoredFiles(deps);
@@ -60,6 +80,8 @@ export async function destroy(deps: Deps): Promise<void> {
     deps.log('Nothing to destroy: dev has no resources.');
     return;
   }
+
+  const domain = readOwnDomain(deps);
 
   await withPlanFile(deps, PLAN, async () => {
     tofu(deps, 'plan', ['plan', '-destroy', '-input=false', `-out=${PLAN}`]);
@@ -73,8 +95,9 @@ export async function destroy(deps: Deps): Promise<void> {
 
     await confirm(
       deps,
-      'This destroys the dev environment. All its accounts, notes, approved addresses, and\n' +
-        'test user entries are lost for good, and the site address changes.',
+      recordReminder(domain) +
+        'This destroys the dev environment. All its accounts, notes, approved addresses, and\n' +
+        'test user entries are lost for good, and the assigned address changes.',
       'destroy dev',
       'Stopped: teardown was not confirmed. Nothing was changed.',
     );

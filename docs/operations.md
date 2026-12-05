@@ -33,12 +33,16 @@ Make sure no release is running, and approve none between a teardown and the reb
 
 ## Teardown
 
+**First remove the `dev` record** at Squarespace ([own domain](#own-domain)), so that
+`dev.hs-ssom.org` does not point at a deleted site. Leave the validation record. The command
+reminds you before it asks for confirmation.
+
 ```powershell
 npm run infra:destroy -- dev
 ```
 
 It shows the plan and waits for you to type `destroy dev`. **All accounts, notes, approved
-addresses, and test user entries are lost for good**, and the site address changes.
+addresses, and test user entries are lost for good**, and the assigned address changes.
 Removing the CDN takes several minutes. If it stops partway, run it again.
 
 ### Check what is left
@@ -55,6 +59,19 @@ aws cognito-idp list-user-pools --region us-east-2 --max-results 20 --query 'Use
 ```
 
 The first list can show deleted resources for a while.
+
+The certificate for dev's own name is kept, and lives in `us-east-1`. This should list
+`dev.hs-ssom.org` and nothing else:
+
+```powershell
+aws acm list-certificates --region us-east-1 --query 'CertificateSummaryList[].DomainName'
+```
+
+A public lookup should find no `dev` record:
+
+```powershell
+Resolve-DnsName -Name dev.hs-ssom.org -Type CNAME -Server 8.8.8.8
+```
 
 ## Rebuild
 
@@ -74,17 +91,28 @@ through a pull request.
 
 ## After a rebuild
 
-The site address, user pool, and user IDs are all new.
+The assigned address, user pool, and user IDs are all new. `https://dev.hs-ssom.org` stays
+the site's address, but it does not open until step 2. Do these in order.
 
 1. Open the AWS email and **confirm the alarm subscription**, or no alarm will arrive.
-2. Find the new address in `dev-status.local.md` ([status](#current-dev-status)).
-3. [Set up the two test users](setup.md#test-users) again, steps 1–3.
-4. Add any other [approved addresses](#approved-addresses).
-5. Run the end-to-end tests: **Actions → release → Run workflow** on `main`, leaving the box
-   unticked, and approve it.
+2. [Add the `dev` record](#3-add-the-dev-record) at Squarespace. The rebuild prints what it
+   must point at; `dev-status.local.md` lists it as **Domain record target**
+   ([status](#current-dev-status)).
+3. Look it up publicly until it shows the new target, then open `https://dev.hs-ssom.org`:
 
-One or two `landing` alarm emails can arrive in the first minutes after a rebuild, while
-the page checker starts reporting. The alarm should be OK within about 10 minutes.
+   ```powershell
+   Resolve-DnsName -Name dev.hs-ssom.org -Type CNAME -Server 8.8.8.8
+   ```
+
+   A change can take a while to reach every resolver.
+
+4. [Set up the two test users](setup.md#test-users) again, steps 1–3.
+5. Add any other [approved addresses](#approved-addresses).
+6. Run the end-to-end tests: **Actions → release → Run workflow** on `main`, leaving the box
+   unticked, and approve it. Its smoke test fails if step 2 is not done.
+
+The `landing` alarm tests `dev.hs-ssom.org`, so expect its emails until step 3 succeeds. The
+alarm should be OK within about 10 minutes after that.
 
 When you have finished, clear the values:
 
@@ -110,10 +138,10 @@ Anything else left after teardown is a defect.
 
 Dev's address is `https://dev.hs-ssom.org`
 ([plan](../specs/002-custom-domain/plan.md#rollout)). The address that AWS assigned sends
-visitors there, and sign-in works only at `dev.hs-ssom.org`. This is set by
-`domain_stage` in `infra/envs/dev/main.tf`; changing it back to `attached`, through a pull
-request, makes both addresses work again. The domain's records stay at Squarespace, and
-you edit them by hand. **Add only the two records below.** Leave the
+visitors there, and sign-in works only at `dev.hs-ssom.org`. The domain is registered with
+Squarespace and its records stay there: renew the registration there, and check that it
+renews automatically, because a lapsed registration takes the address away. You edit the
+records by hand. **Add only the two records below.** Leave the
 records for `hs-ssom.org` and `www`, and the text record that says the domain sends no
 mail, as they are. Never copy a record's value or the assigned address into the
 repository.
@@ -164,7 +192,51 @@ Add a **CNAME** with host `dev`, pointing at the host part of the **assigned add
 Resolve-DnsName -Name dev.hs-ssom.org -Type CNAME -Server 8.8.8.8
 ```
 
-Until the next release attaches the name, opening it shows an error. That is expected.
+In a first setup, opening the name shows an error until the next release attaches it. That
+is expected. After a rebuild the name is already attached.
+
+### When the `landing` alarm fires
+
+The page checker loads `https://dev.hs-ssom.org`, and calls the API through it. An email
+about `hs-ssom-dev-landing` can therefore mean that:
+
+- the `dev` record is missing or points at an old target (step 3);
+- the certificate expired, which happens if the validation record was removed (step 2);
+- the site or the API is broken; or
+- the page checker stopped running.
+
+To separate the first two from the third, ask the API at the **assigned address** from
+`dev-status.local.md`, which is not redirected. `401` means the site behind the name works:
+
+```powershell
+curl.exe -s -o NUL -w '%{http_code}' '<assigned address>/api/notes'
+```
+
+To check that the alert still reaches you, force the alarm once. It returns to its real
+state at its next evaluation:
+
+```powershell
+aws cloudwatch set-alarm-state --region us-east-2 --alarm-name hs-ssom-dev-landing `
+  --state-value ALARM --state-reason 'Test of the alert email'
+```
+
+### Going back
+
+`domain_stage` in `infra/envs/dev/main.tf` sets how far the name is used. Change it through
+a pull request, and approve the release.
+
+| From | Change to | Result |
+|------|-----------|--------|
+| `main` | `attached` | The assigned address serves the site and sign-in again; the name also works |
+| `attached` | `none` | The name is detached. Afterwards, remove the `dev` record |
+
+The redirect is temporary, so browsers do not keep it. If the name itself is broken, the
+release to `attached` still applies, but its smoke test fails on the name and the browser
+tests do not run. Check the assigned address yourself.
+
+Keep the certificate and its validation record unless the name is given up for good. Then,
+only at `none`, remove the certificate with a [bootstrap change](setup.md#later-bootstrap-changes),
+and after that its record.
 
 ## Approved addresses
 
