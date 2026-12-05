@@ -126,6 +126,11 @@ label {
   outline-offset: 3px;
 }
 
+/* Waiting and empty states, dates, and help text. */
+.muted {
+  color: var(--color-stone);
+}
+
 [role='alert'] {
   color: var(--color-alert);
 }

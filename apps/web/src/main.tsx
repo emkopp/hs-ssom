@@ -1,10 +1,11 @@
 // First, so it applies before any data is validated.
 import './lib/csp.ts';
+// Before the pages, so that a page's own style file wins over the general one.
+import './styles/base.css';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App, createQueryClient } from './app.tsx';
 import { createAppRouter } from './routes/router.tsx';
-import './styles/base.css';
 
 const root = document.getElementById('root');
 if (!root) {

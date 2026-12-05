@@ -383,3 +383,66 @@ describe('an expired sign-in (401)', () => {
     expect(textbox().value).toBe('do not lose me');
   });
 });
+
+// How the page looks and reads in the school's style (specs/003-site-branding,
+// contracts/brand.md and the "Screens" table of the brand style).
+describe('the notes page in the brand style', () => {
+  const mainActions = () =>
+    [...document.querySelectorAll('.button-primary')].map((button) => button.textContent);
+
+  it('says under the title that other students cannot see the notes', async () => {
+    await openEmpty();
+    const title = screen.getByRole('heading', { level: 1, name: 'Your notes' });
+    expect(title.nextElementSibling?.textContent).toBe('Other students cannot see your notes.');
+  });
+
+  it('has "Add" as its one main action', async () => {
+    stubApi(() => page([note(1)], 'next-page'));
+    await open();
+    await screen.findByText('note 1');
+    expect(mainActions()).toEqual(['Add']);
+    expect(screen.getByRole('textbox', { name: 'New note' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Add' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Load more' })).toBeTruthy();
+  });
+
+  it('writes out loading, empty, and saving', async () => {
+    stubApi(() => new Promise<Response>(() => {}));
+    await open();
+    expect(await screen.findByText('Loading notes…')).toBeTruthy();
+    cleanup();
+
+    await openEmpty(() => new Promise<Response>(() => {}));
+    type('wait');
+    submit();
+    expect(await screen.findByRole('button', { name: 'Adding…' })).toBeTruthy();
+  });
+
+  it('says why a list failed, then offers "Retry"', async () => {
+    stubApi(() => failure(500));
+    await open();
+    expect(await alertText()).toBe('Your notes could not be loaded. Reference: ref-123');
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+
+  it('puts a failed save under the field, and ties the two together', async () => {
+    await openEmpty(() => failure(500));
+    type('keep me');
+    submit();
+    const alert = await screen.findByRole('alert');
+    expect(alert.textContent).toBe('The note was not saved. Try again. Reference: ref-123');
+    expect(textbox().nextElementSibling).toBe(alert);
+    expect(textbox().getAttribute('aria-describedby')).toBe(alert.id);
+  });
+
+  it('makes "Sign in again" the one main action when sign-in has expired', async () => {
+    stubApi(() => page([]), unauthorized);
+    await open(fakeAuth({ refreshes: false }));
+    await screen.findByText('No notes yet');
+    type('later');
+    submit();
+    expect(await alertText()).toBe('Your sign-in has expired.');
+    expect(mainActions()).toEqual(['Sign in again']);
+  });
+});

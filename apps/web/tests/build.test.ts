@@ -32,6 +32,14 @@ describe('the source', () => {
     expect(only(/\.css$/).every((file) => sources[file] !== '')).toBe(true);
   });
 
+  // Style files apply in the order they are first imported, and a later one wins.
+  it('imports the general style before any page, so page styles win', () => {
+    const entry = sources['../src/main.tsx'] ?? '';
+    const base = entry.indexOf("import './styles/base.css'");
+    expect(base).toBeGreaterThan(0);
+    expect(base).toBeLessThan(entry.indexOf("from './app.tsx'"));
+  });
+
   it('has no styles inside the page', () => {
     expect(matching(/\sstyle=|<style[\s>]/, only(/\.(tsx|html|svg)$/))).toEqual([]);
   });

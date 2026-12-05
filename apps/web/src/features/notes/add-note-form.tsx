@@ -5,7 +5,12 @@ import { ApiError, SignInRequiredError, type NotesAuth } from './api.ts';
 import { referenceOf } from './reference.ts';
 import { useAddNote } from './use-notes.ts';
 
-export function AddNoteForm(props: { auth: NotesAuth; onSignInRequired: () => void }) {
+export function AddNoteForm(props: {
+  auth: NotesAuth;
+  /** Whether "Add" is the page's main action. */
+  isMainAction: boolean;
+  onSignInRequired: () => void;
+}) {
   const [draft, setDraft] = useState('');
   const [problem, setProblem] = useState<string>();
   // One key for each submission. Sending the same text again reuses it, so a note whose
@@ -46,7 +51,7 @@ export function AddNoteForm(props: { auth: NotesAuth; onSignInRequired: () => vo
   }
 
   return (
-    <form onSubmit={submit}>
+    <form className="note-form card" onSubmit={submit}>
       <label htmlFor="new-note">New note</label>
       {/* No "maxlength": it counts many emoji as two characters. */}
       <textarea
@@ -55,12 +60,22 @@ export function AddNoteForm(props: { auth: NotesAuth; onSignInRequired: () => vo
         value={draft}
         // So that text typed during a save is not cleared when the save succeeds.
         readOnly={addNote.isPending}
+        // Read out with the field, so a screen reader hears what went wrong.
+        aria-describedby={problem ? 'new-note-problem' : undefined}
         onChange={(event) => setDraft(event.target.value)}
       />
-      <button type="submit" disabled={addNote.isPending}>
+      {problem && (
+        <p role="alert" id="new-note-problem">
+          {problem}
+        </p>
+      )}
+      <button
+        type="submit"
+        className={props.isMainAction ? 'button-primary' : undefined}
+        disabled={addNote.isPending}
+      >
         {addNote.isPending ? 'Adding…' : 'Add'}
       </button>
-      {problem && <p role="alert">{problem}</p>}
     </form>
   );
 }

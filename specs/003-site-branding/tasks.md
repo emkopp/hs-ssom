@@ -119,12 +119,12 @@ empty, and failure states.
 
 ### Tests
 
-- [ ] T018 [P] [US2] Add failing tests to `apps/web/tests/notes.test.tsx`, `apps/web/tests/notes-delete.test.tsx`, and `apps/web/tests/auth.test.tsx`: "Other students cannot see your notes." under the title; "Sign out" in the header when signed in; every state and its wording in the "Screens" table of `docs/design/wip/README.md`; the [unchanged names](contracts/brand.md#names-that-must-not-change); each note still a list item, newest first, with its date and "Delete" (FR-011, FR-014, FR-015)
-- [ ] T019 [P] [US2] Add to `tests/e2e/notes.spec.ts` an axe scan and a 320 px width check of the signed-in notes page, reporting only rule names (SC-002, SC-003)
+- [X] T018 [P] [US2] Add failing tests to `apps/web/tests/notes.test.tsx`, `apps/web/tests/notes-delete.test.tsx`, and `apps/web/tests/auth.test.tsx`: "Other students cannot see your notes." under the title; "Sign out" in the header when signed in; every state and its wording in the "Screens" table of `docs/design/wip/README.md`; the [unchanged names](contracts/brand.md#names-that-must-not-change); each note still a list item, newest first, with its date and "Delete" (FR-011, FR-014, FR-015)
+- [X] T019 [P] [US2] Add to `tests/e2e/notes.spec.ts` an axe scan and a 320 px width check of the signed-in notes page, reporting only rule names (SC-002, SC-003)
 
 ### Implementation
 
-- [ ] T020 [US2] Restyle the notes page in `apps/web/src/features/notes/notes-page.tsx`, `add-note-form.tsx`, and `notes.css`, and move "Sign out" into the header in `apps/web/src/routes/notes.tsx`, with no change to requests or data (FR-011, FR-014, FR-016); then run `npm run check`, `npm test`, and `npm run build`, and record results in `specs/003-site-branding/verification.md`
+- [X] T020 [US2] Restyle the notes page in `apps/web/src/features/notes/notes-page.tsx`, `add-note-form.tsx`, and `notes.css`, and move "Sign out" into the header in `apps/web/src/routes/notes.tsx`, with no change to requests or data (FR-011, FR-014, FR-016); then run `npm run check`, `npm test`, and `npm run build`, and record results in `specs/003-site-branding/verification.md`
 
 ### Release
 
