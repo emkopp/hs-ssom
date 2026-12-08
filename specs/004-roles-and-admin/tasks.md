@@ -56,7 +56,7 @@ description: "Task list for the approval queue, roles, and admin section"
 - [X] T015 Infrastructure: post confirmation function, its permission and trigger in `infra/modules/auth/`; `people` function and `GET /api/me` route in `infra/modules/api/`; wire `infra/envs/dev/main.tf` and `infra/envs/prod/main.tf` (functions and permissions per `plan.md` "Infra changes" and "IAM changes")
 - [X] T016 [P] Document `npm run people` and the rebuild steps in `docs/operations.md`
 - [X] T017 Run `npm run check`, `npm test`, `npm run test:integration`, `npm run build`, `npm run infra:check`, and a read-only dev plan; record results in `verification.md`
-- [ ] T018 **OWNER** Merge release A and approve it (U2)
+- [X] T018 **OWNER** Merge release A and approve it (U2)
 - [ ] T019 **OWNER** Run `import` and `make-admin`, then [quickstart release A](quickstart.md#release-a-records-only); an agent records the result, including U1
 
 **Checkpoint**: T019 MUST be done before release B is merged.
