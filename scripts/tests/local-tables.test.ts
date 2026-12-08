@@ -40,13 +40,30 @@ describe('localTables', () => {
     ]);
   });
 
-  it('declares exactly the key attributes, all strings, with on-demand billing and no GSI', () => {
+  it('keys people by pk and sk, with the indexes of the data model', () => {
+    const people = byName.get('hs-ssom-local-people');
+    const keys = (schema: { AttributeName?: string | undefined }[] | undefined) =>
+      schema?.map((key) => key.AttributeName);
+    expect(keys(people?.KeySchema)).toEqual(['pk', 'sk']);
+    expect(
+      people?.GlobalSecondaryIndexes?.map((one) => [one.IndexName, keys(one.KeySchema)]),
+    ).toEqual([
+      ['byQueue', ['queue', 'queuedAt']],
+      ['byStatus', ['status', 'nameKey']],
+      ['byEmail', ['email']],
+    ]);
+  });
+
+  it('declares exactly the key attributes, all strings, with on-demand billing', () => {
     for (const table of localTables) {
-      expect(table.AttributeDefinitions).toEqual(
-        table.KeySchema?.map((key) => ({ AttributeName: key.AttributeName, AttributeType: 'S' })),
+      const used = [table, ...(table.GlobalSecondaryIndexes ?? [])].flatMap(
+        (one) => one.KeySchema?.map((key) => key.AttributeName) ?? [],
       );
+      expect(table.AttributeDefinitions?.map((one) => one.AttributeName).sort()).toEqual(
+        [...new Set(used)].sort(),
+      );
+      expect(table.AttributeDefinitions?.every((one) => one.AttributeType === 'S')).toBe(true);
       expect(table.BillingMode).toBe('PAY_PER_REQUEST');
-      expect(table.GlobalSecondaryIndexes).toBeUndefined();
     }
   });
 });

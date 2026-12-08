@@ -167,5 +167,8 @@ components:
                 - unsupported_media_type
                 - retry_later
                 - internal_error
+                - forbidden
+                - not_found
+                - conflict
             message: { type: string }
         correlationId: { type: string }

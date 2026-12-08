@@ -1,5 +1,5 @@
-# The notes API: an API Gateway "HTTP API" in front of one Lambda function. CloudFront
-# serves it at /api/* on the web app's own address, so the browser needs no CORS.
+# The API: an API Gateway "HTTP API" in front of one Lambda function for each area.
+# CloudFront serves it at /api/* on the web app's own address, so the browser needs no CORS.
 #
 # The gateway checks each token's signature, expiry, issuer, app client, and scope before
 # the function runs. A request that fails is refused and never reaches the code.
@@ -24,6 +24,29 @@ module "notes" {
     Effect   = "Allow"
     Action   = ["dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"]
     Resource = var.notes_table_arn
+  }]
+  permissions_boundary_arn = var.permissions_boundary_arn
+}
+
+# The caller's own account.
+module "people" {
+  source = "../function"
+
+  name                 = "${var.name_prefix}-people"
+  zip_path             = var.people_zip_path
+  memory_size          = 256
+  timeout              = 5
+  reserved_concurrency = 10
+
+  environment = {
+    PEOPLE_TABLE_NAME = var.people_table_name
+    ENVIRONMENT       = var.environment
+  }
+  statements = [{
+    Sid      = "OwnRecord"
+    Effect   = "Allow"
+    Action   = ["dynamodb:GetItem", "dynamodb:PutItem"]
+    Resource = var.people_table_arn
   }]
   permissions_boundary_arn = var.permissions_boundary_arn
 }
@@ -67,6 +90,23 @@ resource "aws_apigatewayv2_route" "notes" {
   authorization_scopes = ["openid"]
 }
 
+resource "aws_apigatewayv2_integration" "people" {
+  api_id                 = aws_apigatewayv2_api.this.id
+  integration_type       = "AWS_PROXY"
+  integration_uri        = module.people.invoke_arn
+  payload_format_version = "2.0"
+}
+
+resource "aws_apigatewayv2_route" "me" {
+  api_id    = aws_apigatewayv2_api.this.id
+  route_key = "GET /api/me"
+  target    = "integrations/${aws_apigatewayv2_integration.people.id}"
+
+  authorization_type   = "JWT"
+  authorizer_id        = aws_apigatewayv2_authorizer.jwt.id
+  authorization_scopes = ["openid"]
+}
+
 # The default encryption: a customer-managed key has a monthly charge.
 #trivy:ignore:AVD-AWS-0017
 resource "aws_cloudwatch_log_group" "access" {
@@ -102,7 +142,7 @@ resource "aws_apigatewayv2_stage" "default" {
     })
   }
 
-  depends_on = [aws_apigatewayv2_route.notes]
+  depends_on = [aws_apigatewayv2_route.notes, aws_apigatewayv2_route.me]
 }
 
 # Only this API may call the function, and only for the notes paths.
@@ -120,4 +160,12 @@ resource "aws_lambda_permission" "api_note" {
   function_name = module.notes.name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/notes/*"
+}
+
+resource "aws_lambda_permission" "me" {
+  statement_id  = "AllowThisApi"
+  action        = "lambda:InvokeFunction"
+  function_name = module.people.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/me"
 }

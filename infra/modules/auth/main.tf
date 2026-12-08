@@ -43,6 +43,29 @@ module "pre_signup" {
   permissions_boundary_arn = var.permissions_boundary_arn
 }
 
+# Cognito calls this after someone verifies their address. It writes their record.
+module "post_confirmation" {
+  source = "../function"
+
+  name     = "${var.name_prefix}-post-confirmation"
+  zip_path = var.post_confirmation_zip_path
+  # Cognito waits at most 5 seconds here too.
+  timeout     = 5
+  memory_size = 256
+
+  environment = {
+    PEOPLE_TABLE_NAME = var.people_table_name
+    ENVIRONMENT       = var.environment
+  }
+  statements = [{
+    Sid      = "RecordPerson"
+    Effect   = "Allow"
+    Action   = ["dynamodb:PutItem"]
+    Resource = var.people_table_arn
+  }]
+  permissions_boundary_arn = var.permissions_boundary_arn
+}
+
 resource "aws_cognito_user_pool" "this" {
   name = "${var.name_prefix}-users"
   # The "Essentials" plan includes the current sign-in pages. It is free up to a monthly
@@ -92,7 +115,8 @@ resource "aws_cognito_user_pool" "this" {
   }
 
   lambda_config {
-    pre_sign_up = module.pre_signup.arn
+    pre_sign_up       = module.pre_signup.arn
+    post_confirmation = module.post_confirmation.arn
   }
 }
 
@@ -101,6 +125,14 @@ resource "aws_lambda_permission" "pre_signup" {
   statement_id  = "AllowThisUserPool"
   action        = "lambda:InvokeFunction"
   function_name = module.pre_signup.name
+  principal     = "cognito-idp.amazonaws.com"
+  source_arn    = aws_cognito_user_pool.this.arn
+}
+
+resource "aws_lambda_permission" "post_confirmation" {
+  statement_id  = "AllowThisUserPool"
+  action        = "lambda:InvokeFunction"
+  function_name = module.post_confirmation.name
   principal     = "cognito-idp.amazonaws.com"
   source_arn    = aws_cognito_user_pool.this.arn
 }

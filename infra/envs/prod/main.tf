@@ -49,6 +49,9 @@ module "auth" {
   approved_emails_table_name = module.data.approved_emails_table_name
   approved_emails_table_arn  = module.data.approved_emails_table_arn
   pre_signup_zip_path        = "${local.lambda_dir}/pre-signup.zip"
+  people_table_name          = module.data.people_table_name
+  people_table_arn           = module.data.people_table_arn
+  post_confirmation_zip_path = "${local.lambda_dir}/post-confirmation.zip"
   permissions_boundary_arn   = local.permissions_boundary_arn
 }
 
@@ -62,6 +65,9 @@ module "api" {
   notes_table_name         = module.data.notes_table_name
   notes_table_arn          = module.data.notes_table_arn
   notes_zip_path           = "${local.lambda_dir}/notes.zip"
+  people_table_name        = module.data.people_table_name
+  people_table_arn         = module.data.people_table_arn
+  people_zip_path          = "${local.lambda_dir}/people.zip"
   permissions_boundary_arn = local.permissions_boundary_arn
 }
 

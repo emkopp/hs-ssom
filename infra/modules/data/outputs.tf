@@ -6,6 +6,14 @@ output "notes_table_arn" {
   value = aws_dynamodb_table.notes.arn
 }
 
+output "people_table_name" {
+  value = aws_dynamodb_table.people.name
+}
+
+output "people_table_arn" {
+  value = aws_dynamodb_table.people.arn
+}
+
 output "approved_emails_table_name" {
   value = aws_dynamodb_table.approved_emails.name
 }

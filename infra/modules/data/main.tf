@@ -51,3 +51,51 @@ resource "aws_dynamodb_table" "approved_emails" {
 
   deletion_protection_enabled = var.deletion_protection
 }
+
+# Who each person is: status, roles, and placements (specs/004-roles-and-admin/data-model.md).
+# pk and sk are general names because the table holds several kinds of item.
+#trivy:ignore:AVD-AWS-0024
+#trivy:ignore:AVD-AWS-0025
+resource "aws_dynamodb_table" "people" {
+  name         = "${var.name_prefix}-people"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "pk"
+  range_key    = "sk"
+
+  dynamic "attribute" {
+    for_each = toset(["pk", "sk", "queue", "queuedAt", "status", "nameKey", "email"])
+    content {
+      name = attribute.value
+      type = "S"
+    }
+  }
+
+  # A "global secondary index" is a second way to query the same items. An item appears in
+  # one only when it has that index's attributes, so only waiting people are in byQueue.
+  global_secondary_index {
+    name            = "byQueue"
+    hash_key        = "queue"
+    range_key       = "queuedAt"
+    projection_type = "ALL"
+  }
+
+  global_secondary_index {
+    name            = "byStatus"
+    hash_key        = "status"
+    range_key       = "nameKey"
+    projection_type = "ALL"
+  }
+
+  global_secondary_index {
+    name            = "byEmail"
+    hash_key        = "email"
+    projection_type = "ALL"
+  }
+
+  ttl {
+    attribute_name = "expiresAt"
+    enabled        = true
+  }
+
+  deletion_protection_enabled = var.deletion_protection
+}

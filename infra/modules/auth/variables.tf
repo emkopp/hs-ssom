@@ -71,3 +71,16 @@ variable "additional_sites" {
     error_message = "Each additional site must be https://host, with no path or wildcard."
   }
 }
+
+variable "people_table_name" {
+  type = string
+}
+
+variable "people_table_arn" {
+  type = string
+}
+
+variable "post_confirmation_zip_path" {
+  description = "The bundle made by \"npm run build\"."
+  type        = string
+}

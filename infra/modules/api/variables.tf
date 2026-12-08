@@ -34,3 +34,16 @@ variable "notes_zip_path" {
 variable "permissions_boundary_arn" {
   type = string
 }
+
+variable "people_table_name" {
+  type = string
+}
+
+variable "people_table_arn" {
+  type = string
+}
+
+variable "people_zip_path" {
+  description = "The bundle made by \"npm run build\"."
+  type        = string
+}
