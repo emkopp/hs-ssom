@@ -9,6 +9,9 @@ export const errorCodeSchema = z.enum([
   'unsupported_media_type',
   'retry_later',
   'internal_error',
+  'forbidden',
+  'not_found',
+  'conflict',
 ]);
 
 export const errorBodySchema = z.strictObject({

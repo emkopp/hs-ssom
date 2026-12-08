@@ -11,9 +11,13 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 // Runs a Hono app on Node's own web server.
 import { serve } from '@hono/node-server';
+import { Hono } from 'hono';
 import { pathToFileURL } from 'node:url';
 import { createNotesStore } from '../data/notes.ts';
+import { createPeopleStore, type PeopleStore } from '../data/people.ts';
+import type { Authenticate } from '../lib/app.ts';
 import { createMetrics } from '../lib/metrics.ts';
+import { createMeApp } from '../routes/me/app.ts';
 import { createNotesApp } from '../routes/notes/app.ts';
 import { createLocalAuthenticate } from './auth.ts';
 
@@ -40,6 +44,23 @@ function authenticationFrom(env: Record<string, string | undefined>) {
   });
 }
 
+/**
+ * In AWS, Cognito calls a function that records a new person. Locally nothing does, so
+ * the first request makes the record, with a made-up address.
+ */
+function recording(authenticate: Authenticate, people: PeopleStore): Authenticate {
+  return async (c) => {
+    const identity = await authenticate(c);
+    if (identity) {
+      await people.createIfAbsent({
+        userId: identity.userId,
+        email: `${identity.userId}@local.invalid`,
+      });
+    }
+    return identity;
+  };
+}
+
 export function createLocalApi(env: Record<string, string | undefined>) {
   const endpoint = env.DYNAMODB_ENDPOINT ?? DEFAULT_DATABASE;
   if (!LOCAL_HOSTS.has(new URL(endpoint).hostname)) {
@@ -53,15 +74,22 @@ export function createLocalApi(env: Record<string, string | undefined>) {
     // Made-up values: the local database accepts anything, and AWS would refuse them.
     credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
   });
-  const app = createNotesApp({
+  const database = DynamoDBDocumentClient.from(client);
+  const people = createPeopleStore({ client: database, tableName: 'hs-ssom-local-people' });
+  const notes = createNotesApp({
     // With no authentication step, the app refuses everyone.
     ...(authenticate ? { authenticate } : {}),
-    store: createNotesStore({
-      client: DynamoDBDocumentClient.from(client),
-      tableName: 'hs-ssom-local-notes',
-    }),
+    store: createNotesStore({ client: database, tableName: 'hs-ssom-local-notes' }),
     metrics: createMetrics({ environment: 'local' }),
   });
+  const me = createMeApp({
+    ...(authenticate ? { authenticate: recording(authenticate, people) } : {}),
+    store: people,
+  });
+  // In AWS, the gateway sends each path to its own function.
+  const app = new Hono();
+  app.all('/api/me', (c) => me.fetch(c.req.raw));
+  app.all('*', (c) => notes.fetch(c.req.raw));
   return { app, signInConfigured: authenticate !== undefined };
 }
 

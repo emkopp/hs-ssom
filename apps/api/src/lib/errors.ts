@@ -4,7 +4,7 @@ import { HTTPException } from 'hono/http-exception';
 import { z } from 'zod';
 import type { AppEnv } from './app.ts';
 
-type ErrorStatus = 400 | 409 | 413 | 415 | 500 | 503;
+type ErrorStatus = 400 | 403 | 404 | 409 | 413 | 415 | 500 | 503;
 
 /** An expected failure. Its message is sent to the client, so it must hold no private data. */
 export class AppError extends Error {

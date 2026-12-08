@@ -15,6 +15,18 @@ import { pathToFileURL } from 'node:url';
 const DEFAULT_ENDPOINT = 'http://127.0.0.1:8000';
 const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
 
+/** An index that holds the whole item. */
+function index(IndexName: string, hash: string, range?: string) {
+  return {
+    IndexName,
+    KeySchema: [
+      { AttributeName: hash, KeyType: 'HASH' as const },
+      ...(range ? [{ AttributeName: range, KeyType: 'RANGE' as const }] : []),
+    ],
+    Projection: { ProjectionType: 'ALL' as const },
+  };
+}
+
 export const localTables: CreateTableCommandInput[] = [
   {
     TableName: 'hs-ssom-local-notes',
@@ -32,6 +44,24 @@ export const localTables: CreateTableCommandInput[] = [
     TableName: 'hs-ssom-local-approved-emails',
     AttributeDefinitions: [{ AttributeName: 'email', AttributeType: 'S' }],
     KeySchema: [{ AttributeName: 'email', KeyType: 'HASH' }],
+    BillingMode: 'PAY_PER_REQUEST',
+  },
+  // specs/004-roles-and-admin/data-model.md
+  {
+    TableName: 'hs-ssom-local-people',
+    AttributeDefinitions: ['pk', 'sk', 'queue', 'queuedAt', 'status', 'nameKey', 'email'].map(
+      (AttributeName) => ({ AttributeName, AttributeType: 'S' as const }),
+    ),
+    KeySchema: [
+      { AttributeName: 'pk', KeyType: 'HASH' },
+      { AttributeName: 'sk', KeyType: 'RANGE' },
+    ],
+    // A "global secondary index" is a second way to query the same items.
+    GlobalSecondaryIndexes: [
+      index('byQueue', 'queue', 'queuedAt'),
+      index('byStatus', 'status', 'nameKey'),
+      index('byEmail', 'email'),
+    ],
     BillingMode: 'PAY_PER_REQUEST',
   },
 ];

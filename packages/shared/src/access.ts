@@ -1,0 +1,34 @@
+// Who may do what (specs/004-roles-and-admin/contracts/access.md). The API decides with
+// this, and the web app uses it only to choose what to show. What a role allows changes
+// only through a release (FR-010).
+
+export const ROLES = ['guest', 'student', 'teacher', 'administrator', 'support'] as const;
+export const STATUSES = ['new', 'waiting', 'approved', 'declined', 'suspended'] as const;
+export const ABILITIES = [
+  'notes.own',
+  'placement.own',
+  'admin.view',
+  'admin.change',
+  'support.impersonate',
+] as const;
+
+export type Role = (typeof ROLES)[number];
+export type Status = (typeof STATUSES)[number];
+export type Ability = (typeof ABILITIES)[number];
+
+const BY_ROLE: Record<Role, readonly Ability[]> = {
+  guest: ['notes.own'],
+  student: ['notes.own', 'placement.own'],
+  teacher: ['notes.own', 'placement.own'],
+  administrator: ['notes.own', 'placement.own', 'admin.view', 'admin.change'],
+  support: ['notes.own', 'placement.own', 'admin.view', 'support.impersonate'],
+};
+
+/** Everything any of the roles allows, and only for an approved person. */
+export function abilitiesOf(
+  person: { status: Status; roles: readonly Role[] } | undefined,
+): Ability[] {
+  if (person?.status !== 'approved') return [];
+  const granted = new Set(person.roles.flatMap((role) => BY_ROLE[role] ?? []));
+  return ABILITIES.filter((ability) => granted.has(ability));
+}

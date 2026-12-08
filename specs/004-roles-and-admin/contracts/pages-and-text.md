@@ -1,0 +1,37 @@
+# Contract: Pages and Text
+
+**Status: the text changes below were approved by the owner on 2026-12-08** (FR-022). A change
+to them needs the owner's approval again.
+
+## Pages
+
+| Address | Who | Shows |
+|---------|-----|-------|
+| `/account` | Anyone signed in | Status; name form while `new`; placement when approved |
+| `/notes` | `notes.own` | As now; others are sent to `/account` |
+| `/admin` | `admin.view` | Queue |
+| `/admin/people`, `/admin/people/{id}` | `admin.view` | Search and filters; one person |
+| `/admin/classes` | `admin.view` | Classes and year levels |
+| `/support` | `support.impersonate` | Start a role view or impersonation |
+
+While a session runs, every page has a banner naming the person or role, with a **Stop**
+button.
+
+## Home page text
+
+Replaces the matching parts of
+[spec 003's approved text](../../003-site-branding/contracts/home-page.md).
+
+| Part | New text |
+|------|----------|
+| Note under the actions | The school reviews each new account before it can be used. |
+| "Getting access" | Anyone can choose Sign up and enter the code that is sent to them. Then give your name, and the school will review your request. Until it is approved you can see only the public pages. |
+
+## Account page text
+
+| Status | Text |
+|--------|------|
+| `new` | Tell us your name to send your request to the school. |
+| `waiting` | Your request is waiting for the school to review it. |
+| `declined` | Your request was not approved. |
+| `suspended` | Your access is paused. Contact the school. |

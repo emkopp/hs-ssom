@@ -44,6 +44,14 @@ describe('local API server', () => {
     expect(response.status).toBe(401);
   });
 
+  it('serves the account route too, and refuses it the same way', async () => {
+    const { createLocalApi } = await load();
+    const written = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+    const response = await createLocalApi({}).app.request('/api/me');
+    written.mockRestore();
+    expect(response.status).toBe(401);
+  });
+
   it('uses the sign-in settings when both are given', async () => {
     const { createLocalApi } = await load();
     expect(createLocalApi({ AUTH_ISSUER: ISSUER, AUTH_CLIENT_ID: 'client' }).signInConfigured).toBe(
