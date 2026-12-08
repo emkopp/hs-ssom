@@ -7,22 +7,22 @@ Results and owner confirmations for this feature. No private values.
 | ID | Item | Result |
 |----|------|--------|
 | U1 | The sign-in style changes in place, both ways | **Failed** 2026-12-05: adding the image files replaces it. The owner accepted the replacement (below) |
-| U2 | Partly stated settings do not show as changes in every later plan | Not yet checked (change C) |
-| U3 | CI needs no new permission | Not yet checked (change C) |
-| U4 | The logo and colors look right on the sign-in pages, and release tests still sign in | Not yet checked (change C) |
+| U2 | Partly stated settings do not show as changes in every later plan | Passed 2026-12-08: the preview plan of pull request #25 read the sign-in style and showed no change to it |
+| U3 | CI needs no new permission | Passed: the release of change C succeeded (2026-12-05) |
+| U4 | The logo and colors look right on the sign-in pages, and release tests still sign in | Passed: release browser tests (2026-12-05) and the owner's check (2026-12-08) |
 
 ## Success criteria
 
 | ID | Criterion | Result |
 |----|-----------|--------|
-| SC-001 | School name and sign-in found within 5 seconds | Not yet checked |
-| SC-002 | No serious or critical accessibility finding; keyboard-only journey | Not yet checked |
-| SC-003 | No sideways scrolling at 320 px | Not yet checked |
-| SC-004 | First visit at most 500 KB; text within 2 seconds | Not yet checked |
-| SC-005 | No request to any other company | Not yet checked |
-| SC-006 | Sign in, add, refresh, delete, sign out passes after release | Not yet checked |
-| SC-007 | Owner approves the look | Not yet checked |
-| SC-008 | Cost before credits at most USD 1 for the month | Not yet checked |
+| SC-001 | School name and sign-in found within 5 seconds | Passed (owner, 2026-12-08) |
+| SC-002 | No serious or critical accessibility finding; keyboard-only journey | Passed: release browser tests and the owner (2026-12-08) |
+| SC-003 | No sideways scrolling at 320 px | Passed: release browser tests and the owner (2026-12-08) |
+| SC-004 | First visit at most 500 KB; text within 2 seconds | Passed: 227 KB, first text after 128 ms in the release (2026-12-05) |
+| SC-005 | No request to any other company | Passed: release browser tests (2026-12-05) |
+| SC-006 | Sign in, add, refresh, delete, sign out passes after release | Passed: release browser tests and the owner (2026-12-08) |
+| SC-007 | Owner approves the look | Passed (owner, 2026-12-08) |
+| SC-008 | Cost before credits at most USD 1 for the month | No reading recorded at close |
 
 ## Local checks
 
@@ -81,6 +81,8 @@ Cost note: unchanged.
 
 ## Owner confirmations
 
+- 2026-12-08: reported that all checks for this feature pass and asked to close it. Pull
+  requests #22 and #24 were merged and their releases succeeded.
 - 2026-12-05: chose to replace the sign-in style (option A), accepting that sign-in and
   sign-up pages do not work for a short time during that release, and stay broken until a
   fix or revert if Cognito rejects the new style. Chose to release the home and notes pages
@@ -91,3 +93,8 @@ Cost note: unchanged.
   brand checks passed.
 
 ## Cost checks
+
+## Close (2026-12-08)
+
+Closed by the owner. Not done: the alarm check (T034), because the AWS session had expired,
+and a cost reading (T035, SC-008).
