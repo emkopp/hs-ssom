@@ -50,7 +50,7 @@ resource "aws_cloudwatch_metric_alarm" "note_failures" {
 # time and so reported nothing itself.
 resource "aws_cloudwatch_metric_alarm" "api_5xx" {
   alarm_name        = "${var.name_prefix}-api-5xx"
-  alarm_description = "The notes API answered with a server error. The logs show which action."
+  alarm_description = "The API answered with a server error. The logs show which action."
 
   namespace   = "AWS/ApiGateway"
   metric_name = "5xx"
@@ -146,46 +146,38 @@ resource "aws_cloudwatch_metric_alarm" "sign_in_failures" {
   }
 }
 
-# A refused address also fails the function, on purpose. Only the other errors count:
-# every error minus the refusals the function reported.
-resource "aws_cloudwatch_metric_alarm" "sign_up_errors" {
-  alarm_name        = "${var.name_prefix}-sign-up-errors"
-  alarm_description = "The approved-email check failed for a reason other than refusing an address."
+# If this function fails, a new person has an account but no record, so they can use
+# nothing. "npm run people -- dev import" repairs it, as an approved guest.
+resource "aws_cloudwatch_metric_alarm" "sign_up_record_errors" {
+  alarm_name        = "${var.name_prefix}-sign-up-record-errors"
+  alarm_description = "Recording a new sign-up failed."
 
+  namespace   = "AWS/Lambda"
+  metric_name = "Errors"
+  dimensions  = { FunctionName = var.post_confirmation_function_name }
+  statistic   = "Sum"
+
+  period              = 300
   evaluation_periods  = 1
   threshold           = 0
   comparison_operator = "GreaterThanThreshold"
   treat_missing_data  = "notBreaching"
   alarm_actions       = local.alarm_actions
+}
 
-  metric_query {
-    id          = "unexpected"
-    expression  = "errors - FILL(refusals, 0)"
-    label       = "Unexpected sign-up check errors"
-    return_data = true
-  }
+resource "aws_cloudwatch_metric_alarm" "people_failures" {
+  alarm_name        = "${var.name_prefix}-people-failures"
+  alarm_description = "An account or admin request failed with a server error."
 
-  metric_query {
-    id = "errors"
+  namespace   = "HsSsom"
+  metric_name = "PeopleOperationFailure"
+  dimensions  = { Environment = var.environment }
+  statistic   = "Sum"
 
-    metric {
-      namespace   = "AWS/Lambda"
-      metric_name = "Errors"
-      dimensions  = { FunctionName = var.pre_signup_function_name }
-      period      = 300
-      stat        = "Sum"
-    }
-  }
-
-  metric_query {
-    id = "refusals"
-
-    metric {
-      namespace   = "HsSsom"
-      metric_name = "SignUpDenied"
-      dimensions  = { Environment = var.environment }
-      period      = 300
-      stat        = "Sum"
-    }
-  }
+  period              = 300
+  evaluation_periods  = 1
+  threshold           = 0
+  comparison_operator = "GreaterThanThreshold"
+  treat_missing_data  = "notBreaching"
+  alarm_actions       = local.alarm_actions
 }

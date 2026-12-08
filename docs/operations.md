@@ -106,11 +106,10 @@ the site's address, but it does not open until step 2. Do these in order.
 
    A change can take a while to reach every resolver.
 
-4. [Set up the two test users](setup.md#test-users) again, steps 1–3.
-5. Add any other [approved addresses](#approved-addresses).
-6. Records of people are gone with the old table. Once you have signed up again, make
-   yourself an [administrator](#people).
-7. Run the end-to-end tests: **Actions → release → Run workflow** on `main`, leaving the box
+4. Accounts and records are gone. Sign up again, then make yourself an
+   [administrator](#people).
+5. [Set up the two test users](setup.md#test-users) again, steps 1–3.
+6. Run the end-to-end tests: **Actions → release → Run workflow** on `main`, leaving the box
    unticked, and approve it. Its smoke test fails if step 2 is not done.
 
 The `landing` alarm tests `dev.hs-ssom.org`, so expect its emails until step 3 succeeds. The
@@ -240,23 +239,11 @@ Keep the certificate and its validation record unless the name is given up for g
 only at `none`, remove the certificate with a [bootstrap change](setup.md#later-bootstrap-changes),
 and after that its record.
 
-## Approved addresses
-
-Only an approved address can create an account. With `AWS_PROFILE` set:
-
-```powershell
-npm run emails -- add dev <address>
-npm run emails -- remove dev <address>
-npm run emails -- list dev
-```
-
-Removing an address does not remove or disable an existing account. Your shell history may
-keep the typed command.
-
 ## People
 
-Each account has a record with its status and roles. Cognito creates it when someone
-verifies their address. With `AWS_PROFILE` set:
+Anyone can sign up. A new account can use nothing until an administrator approves it at
+`/admin`. Each account has a record with its status and roles, which Cognito creates when
+someone verifies their address. With `AWS_PROFILE` set:
 
 ```powershell
 npm run people -- dev import
@@ -266,7 +253,12 @@ npm run people -- dev show <address>
 
 - `import` gives every confirmed account that has no record one, as an approved guest. Run it
   once after the release that adds records. Running it again changes nothing.
-- `make-admin` approves the person and adds the administrator role.
+- `make-admin` approves the person and adds the administrator role. Use it for the first
+  administrator.
+- If the `sign-up-record-errors` alarm fires, someone has an account but no record. `import`
+  adds it, as an approved guest, so check who it was.
+- Open sign-up lets strangers use up Cognito's limit of 50 emails a day, which would delay
+  real codes until 09:00 UTC.
 - Your shell history may keep a typed address.
 
 For local development, run `npm run dev`, sign in, then `npm run people -- local make-admin`.

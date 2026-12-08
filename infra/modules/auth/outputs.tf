@@ -16,6 +16,6 @@ output "issuer" {
   value = "https://${aws_cognito_user_pool.this.endpoint}"
 }
 
-output "pre_signup_function_name" {
-  value = module.pre_signup.name
+output "post_confirmation_function_name" {
+  value = module.post_confirmation.name
 }

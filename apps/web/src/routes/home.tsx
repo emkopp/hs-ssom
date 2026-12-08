@@ -1,8 +1,9 @@
 // The public home page (contracts/web-and-auth.md "Pages"). It needs no sign-in and calls
 // no API: it only reads the sign-in already kept in this tab, to decide what to offer.
 //
-// Its words are fixed by specs/003-site-branding/contracts/home-page.md, which the owner
-// approved. Change them there first.
+// Its words are fixed by specs/003-site-branding/contracts/home-page.md, with the changes in
+// specs/004-roles-and-admin/contracts/pages-and-text.md, both approved by the owner. Change
+// them there first.
 import { Link } from '@tanstack/react-router';
 import logo from '../assets/logo-full.svg';
 import { useAuth } from '../auth/use-auth.ts';
@@ -44,7 +45,7 @@ export function HomePage({ navigate }: { navigate: (url: string) => void }) {
                 </button>
               </div>
               <p className="home-note">
-                Signing up needs an email address that the school has approved.
+                The school reviews each new account before it can be used.
               </p>
             </>
           )}
@@ -74,8 +75,9 @@ export function HomePage({ navigate }: { navigate: (url: string) => void }) {
         <section>
           <h2>Getting access</h2>
           <p>
-            Access is by approved email address. If yours has been approved, choose Sign up and
-            enter the code that is sent to you. If it has not, ask the school to approve it.
+            Anyone can choose Sign up and enter the code that is sent to them. Then give your name,
+            and the school will review your request. Until it is approved you can see only the
+            public pages.
           </p>
         </section>
       </div>

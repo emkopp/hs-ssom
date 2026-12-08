@@ -72,9 +72,6 @@ module "auth" {
   # For "npm run dev", which signs in with this user pool.
   allow_localhost            = true
   deletion_protection        = false
-  approved_emails_table_name = module.data.approved_emails_table_name
-  approved_emails_table_arn  = module.data.approved_emails_table_arn
-  pre_signup_zip_path        = "${local.lambda_dir}/pre-signup.zip"
   people_table_name          = module.data.people_table_name
   people_table_arn           = module.data.people_table_arn
   post_confirmation_zip_path = "${local.lambda_dir}/post-confirmation.zip"
@@ -94,21 +91,22 @@ module "api" {
   people_table_name        = module.data.people_table_name
   people_table_arn         = module.data.people_table_arn
   people_zip_path          = "${local.lambda_dir}/people.zip"
+  admin_zip_path           = "${local.lambda_dir}/admin.zip"
   permissions_boundary_arn = local.permissions_boundary_arn
 }
 
 module "monitoring" {
   source = "../../modules/monitoring"
 
-  name_prefix              = local.name_prefix
-  alert_email              = var.alert_email
-  environment              = local.environment
-  probe_zip_path           = "${local.lambda_dir}/probe.zip"
-  permissions_boundary_arn = local.permissions_boundary_arn
-  site_url                 = module.web.site_url
-  auth_origin              = module.auth.auth_origin
-  user_pool_id             = module.auth.user_pool_id
-  client_id                = module.auth.client_id
-  pre_signup_function_name = module.auth.pre_signup_function_name
-  api_id                   = module.api.api_id
+  name_prefix                     = local.name_prefix
+  alert_email                     = var.alert_email
+  environment                     = local.environment
+  probe_zip_path                  = "${local.lambda_dir}/probe.zip"
+  permissions_boundary_arn        = local.permissions_boundary_arn
+  site_url                        = module.web.site_url
+  auth_origin                     = module.auth.auth_origin
+  user_pool_id                    = module.auth.user_pool_id
+  client_id                       = module.auth.client_id
+  post_confirmation_function_name = module.auth.post_confirmation_function_name
+  api_id                          = module.api.api_id
 }

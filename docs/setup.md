@@ -179,7 +179,7 @@ change in a new pull request.
 
 If it is intended, open **Actions → release → Run workflow**, choose `main`, tick **Allow
 deleting or replacing the user pool or a table**, run it, and approve it. All accounts,
-notes, or approved addresses in the replaced resource are lost, so set up the
+notes, or people records in the replaced resource are lost, so set up the
 [test users](#test-users) again if needed. The tick counts only for you and only on the
 first attempt; to try again, start a new run
 ([ADR 0016](adr/0016-owner-override-for-releases-that-lose-data.md)).
@@ -200,17 +200,10 @@ characters that you use **nowhere else**: code on a pull request from this repos
 read it ([ADR 0014](adr/0014-plan-roles-decrypt-test-user-entries.md)). Do not use your
 own account.
 
-1. Approve both addresses, running this once for each:
-
-```powershell
-aws login --profile hs-ssom
-$env:AWS_PROFILE = 'hs-ssom'
-npm run emails -- add dev <address>
-Remove-Item Env:AWS_PROFILE
-```
-
-2. For each user, open the site, choose **Sign up**, and enter the code sent by email.
-   Sign out before the second one.
+1. For each user, open the site, choose **Sign up**, and enter the code sent by email. Give
+   a name when asked. Sign out before the second one.
+2. Sign in as yourself, an [administrator](operations.md#people), open `/admin`, and approve
+   both as **Guest**. Leave them as guests: the tests expect the admin API to refuse them.
 3. Store their sign-in details in Parameter Store:
 
 ```powershell
@@ -242,7 +235,7 @@ Remove-Item Env:AWS_PROFILE, Env:E2E_BASE_URL
 The tests record no traces, videos, or screenshots. Do not turn them on: they would hold
 passwords and sign-in tokens. A run that passes removes the notes it added.
 
-For teardown, rebuild, approved addresses, and finding a request, see the
+For teardown, rebuild, people, and finding a request, see the
 [operations guide](operations.md).
 
 ## Later bootstrap changes

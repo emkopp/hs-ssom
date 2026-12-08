@@ -15,8 +15,9 @@ module "notes" {
   reserved_concurrency = 20
 
   environment = {
-    NOTES_TABLE_NAME = var.notes_table_name
-    ENVIRONMENT      = var.environment
+    NOTES_TABLE_NAME  = var.notes_table_name
+    PEOPLE_TABLE_NAME = var.people_table_name
+    ENVIRONMENT       = var.environment
   }
   # A transaction write is allowed by PutItem. DeleteItem is for deleting a note.
   statements = [{
@@ -24,6 +25,12 @@ module "notes" {
     Effect   = "Allow"
     Action   = ["dynamodb:Query", "dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:DeleteItem"]
     Resource = var.notes_table_arn
+    }, {
+    # To check that the caller may keep notes.
+    Sid      = "CallersRecord"
+    Effect   = "Allow"
+    Action   = ["dynamodb:GetItem"]
+    Resource = var.people_table_arn
   }]
   permissions_boundary_arn = var.permissions_boundary_arn
 }
@@ -47,6 +54,35 @@ module "people" {
     Effect   = "Allow"
     Action   = ["dynamodb:GetItem", "dynamodb:PutItem"]
     Resource = var.people_table_arn
+  }]
+  permissions_boundary_arn = var.permissions_boundary_arn
+}
+
+# The admin section: the approval queue and decisions.
+module "admin" {
+  source = "../function"
+
+  name                 = "${var.name_prefix}-admin"
+  zip_path             = var.admin_zip_path
+  memory_size          = 256
+  timeout              = 5
+  reserved_concurrency = 5
+
+  environment = {
+    PEOPLE_TABLE_NAME = var.people_table_name
+    ENVIRONMENT       = var.environment
+  }
+  # The indexes are named separately from their table.
+  statements = [{
+    Sid      = "PeopleRecords"
+    Effect   = "Allow"
+    Action   = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem"]
+    Resource = var.people_table_arn
+    }, {
+    Sid      = "PeopleIndexes"
+    Effect   = "Allow"
+    Action   = ["dynamodb:Query"]
+    Resource = "${var.people_table_arn}/index/*"
   }]
   permissions_boundary_arn = var.permissions_boundary_arn
 }
@@ -98,9 +134,31 @@ resource "aws_apigatewayv2_integration" "people" {
 }
 
 resource "aws_apigatewayv2_route" "me" {
+  for_each = toset(["GET /api/me", "PUT /api/me/name"])
+
   api_id    = aws_apigatewayv2_api.this.id
-  route_key = "GET /api/me"
+  route_key = each.value
   target    = "integrations/${aws_apigatewayv2_integration.people.id}"
+
+  authorization_type   = "JWT"
+  authorizer_id        = aws_apigatewayv2_authorizer.jwt.id
+  authorization_scopes = ["openid"]
+}
+
+resource "aws_apigatewayv2_integration" "admin" {
+  api_id                 = aws_apigatewayv2_api.this.id
+  integration_type       = "AWS_PROXY"
+  integration_uri        = module.admin.invoke_arn
+  payload_format_version = "2.0"
+}
+
+# The gateway checks the token; the function checks the caller's ability.
+resource "aws_apigatewayv2_route" "admin" {
+  for_each = toset(["GET /api/admin/queue", "POST /api/admin/people/{userId}/decision"])
+
+  api_id    = aws_apigatewayv2_api.this.id
+  route_key = each.value
+  target    = "integrations/${aws_apigatewayv2_integration.admin.id}"
 
   authorization_type   = "JWT"
   authorizer_id        = aws_apigatewayv2_authorizer.jwt.id
@@ -142,7 +200,11 @@ resource "aws_apigatewayv2_stage" "default" {
     })
   }
 
-  depends_on = [aws_apigatewayv2_route.notes, aws_apigatewayv2_route.me]
+  depends_on = [
+    aws_apigatewayv2_route.notes,
+    aws_apigatewayv2_route.me,
+    aws_apigatewayv2_route.admin,
+  ]
 }
 
 # Only this API may call the function, and only for the notes paths.
@@ -168,4 +230,25 @@ resource "aws_lambda_permission" "me" {
   function_name = module.people.name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/me"
+}
+
+resource "aws_lambda_permission" "me_name" {
+  statement_id  = "AllowThisApiName"
+  action        = "lambda:InvokeFunction"
+  function_name = module.people.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/me/name"
+}
+
+resource "aws_lambda_permission" "admin" {
+  statement_id  = "AllowThisApi"
+  action        = "lambda:InvokeFunction"
+  function_name = module.admin.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/admin/*"
+}
+
+moved {
+  from = aws_apigatewayv2_route.me
+  to   = aws_apigatewayv2_route.me["GET /api/me"]
 }

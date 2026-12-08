@@ -115,6 +115,16 @@ beforeEach(() => {
       const url = new URL(input instanceof Request ? input.url : String(input), SITE);
       const form = () => new URLSearchParams(String(init?.body ?? ''));
       if (url.pathname === '/config.json') return configReply();
+      // Every signed-in page reads the account first.
+      if (url.pathname === '/api/me') {
+        return json({
+          name: null,
+          status: 'approved',
+          roles: ['guest'],
+          abilities: ['notes.own'],
+          placements: [],
+        });
+      }
       if (url.pathname.startsWith('/api/')) {
         apiRequests.push(url.pathname);
         return json({ notes: apiNotes, nextCursor: null });

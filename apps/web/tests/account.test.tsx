@@ -1,0 +1,122 @@
+// The account page, and who may see the notes and admin pages
+// (specs/004-roles-and-admin/contracts/pages-and-text.md).
+import type { Me } from '@hs-ssom/shared';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App, createQueryClient } from '../src/app.tsx';
+import { createAppRouter } from '../src/routes/router.tsx';
+import { config, json, me, signedIn } from './support.ts';
+
+let account: Me;
+let requests: { method: string; path: string; key: string | null; body: unknown }[];
+const navigate = vi.fn<(url: string) => void>();
+
+beforeEach(() => {
+  account = me();
+  requests = [];
+  signedIn();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async (input, init) => {
+      const path = new URL(String(input), 'https://site.example').pathname;
+      if (path === '/config.json') return json(config);
+      const method = init?.method ?? 'GET';
+      const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined;
+      requests.push({
+        method,
+        path,
+        key: new Headers(init?.headers).get('idempotency-key'),
+        body,
+      });
+      if (path === '/api/me') return json(account);
+      if (path === '/api/me/name') {
+        account = me({ name: (body as { name: string }).name, status: 'waiting' });
+        return json(account);
+      }
+      if (path === '/api/notes') return json({ notes: [], nextCursor: null });
+      throw new Error(`Unexpected request: ${method} ${path}`);
+    }),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+});
+
+function open(path: string) {
+  const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }), { navigate });
+  render(<App router={router} queryClient={createQueryClient()} />);
+  return router;
+}
+
+const asked = (path: string) => requests.filter((request) => request.path === path);
+
+describe('/account', () => {
+  it.each([
+    ['waiting', 'Your request is waiting for the school to review it.'],
+    ['declined', 'Your request was not approved.'],
+    ['suspended', 'Your access is paused. Contact the school.'],
+    ['none', 'Your account is not set up. Contact the school.'],
+    ['approved', 'Your account is approved.'],
+  ] as const)('tells a person who is %s where they stand', async (status, text) => {
+    account = me({ status });
+    open('/account');
+    expect(await screen.findByText(text)).toBeTruthy();
+    expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('asks a new person for their name, then shows that they are waiting', async () => {
+    account = me({ status: 'new' });
+    open('/account');
+    expect(
+      await screen.findByText('Tell us your name to send your request to the school.'),
+    ).toBeTruthy();
+    fireEvent.change(screen.getByRole('textbox', { name: 'Your name' }), {
+      target: { value: '  Ada  ' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Send request' }));
+    expect(
+      await screen.findByText('Your request is waiting for the school to review it.'),
+    ).toBeTruthy();
+    expect(asked('/api/me/name')).toEqual([
+      { method: 'PUT', path: '/api/me/name', key: expect.any(String), body: { name: 'Ada' } },
+    ]);
+  });
+
+  it('sends nothing for an empty name', async () => {
+    account = me({ status: 'new' });
+    open('/account');
+    fireEvent.click(await screen.findByRole('button', { name: 'Send request' }));
+    expect((await screen.findByRole('alert')).textContent).toMatch(/write your name/i);
+    expect(asked('/api/me/name')).toEqual([]);
+  });
+});
+
+describe('other pages', () => {
+  it.each(['new', 'waiting', 'declined', 'suspended', 'none'] as const)(
+    'sends a person who is %s from /notes to /account, asking for no notes',
+    async (status) => {
+      account = me({ status });
+      const router = open('/notes');
+      await vi.waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+      expect(asked('/api/notes')).toEqual([]);
+    },
+  );
+
+  it('shows notes, and no admin link, to a guest', async () => {
+    account = me({ status: 'approved', abilities: ['notes.own'] });
+    open('/notes');
+    expect(await screen.findByText('No notes yet')).toBeTruthy();
+    expect(screen.queryByRole('link', { name: 'Admin' })).toBeNull();
+  });
+
+  it('refuses /admin to someone without the ability, asking for no queue', async () => {
+    account = me({ status: 'approved', abilities: ['notes.own'] });
+    open('/admin');
+    expect(await screen.findByText('You do not have access to this page.')).toBeTruthy();
+    expect(asked('/api/admin/queue')).toEqual([]);
+  });
+});

@@ -16,8 +16,8 @@ import { crc32, deflateRawSync } from 'node:zlib';
 export const lambdaFunctions = [
   { name: 'notes', entry: 'apps/api/src/routes/notes/lambda.ts' },
   { name: 'people', entry: 'apps/api/src/routes/me/lambda.ts' },
+  { name: 'admin', entry: 'apps/api/src/routes/admin/lambda.ts' },
   { name: 'post-confirmation', entry: 'apps/api/src/triggers/post-confirmation/handler.ts' },
-  { name: 'pre-signup', entry: 'apps/api/src/triggers/pre-signup/handler.ts' },
   { name: 'probe', entry: 'apps/api/src/jobs/probe/handler.ts' },
 ];
 

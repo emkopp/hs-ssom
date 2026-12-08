@@ -44,13 +44,16 @@ describe('local API server', () => {
     expect(response.status).toBe(401);
   });
 
-  it('serves the account route too, and refuses it the same way', async () => {
-    const { createLocalApi } = await load();
-    const written = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
-    const response = await createLocalApi({}).app.request('/api/me');
-    written.mockRestore();
-    expect(response.status).toBe(401);
-  });
+  it.each(['/api/me', '/api/admin/queue'])(
+    'serves %s, and refuses it the same way',
+    async (path) => {
+      const { createLocalApi } = await load();
+      const written = vi.spyOn(process.stdout, 'write').mockImplementation(() => true);
+      const response = await createLocalApi({}).app.request(path);
+      written.mockRestore();
+      expect(response.status).toBe(401);
+    },
+  );
 
   it('uses the sign-in settings when both are given', async () => {
     const { createLocalApi } = await load();

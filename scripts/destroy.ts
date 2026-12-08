@@ -96,7 +96,7 @@ export async function destroy(deps: Deps): Promise<void> {
     await confirm(
       deps,
       recordReminder(domain) +
-        'This destroys the dev environment. All its accounts, notes, approved addresses, and\n' +
+        'This destroys the dev environment. All its accounts, notes, list of people, and\n' +
         'test user entries are lost for good, and the assigned address changes.',
       'destroy dev',
       'Stopped: teardown was not confirmed. Nothing was changed.',

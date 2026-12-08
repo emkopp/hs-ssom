@@ -8,7 +8,7 @@ import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createApp, type Authenticate } from '../../src/lib/app.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
-import { fakeStore } from '../support/notes-app.ts';
+import { fakeStore, approvedGuest } from '../support/notes-app.ts';
 
 const ISSUER = 'https://cognito-idp.us-east-2.amazonaws.com/us-east-2_Example';
 const CLIENT_ID = 'example-client-id';
@@ -30,6 +30,7 @@ interface LocalAuthModule {
 interface LambdaModule {
   createHandler(options: {
     store: ReturnType<typeof fakeStore>;
+    people: typeof approvedGuest;
     metrics: ReturnType<typeof createMetrics>;
   }): (event: unknown, context: unknown) => Promise<{ statusCode: number; body: string }>;
 }
@@ -310,6 +311,7 @@ describe('untrusted identity headers', () => {
     const store = fakeStore();
     const handler = createHandler({
       store,
+      people: approvedGuest,
       metrics: createMetrics({ environment: 'test', write: () => {} }),
     });
     const result = await handler(gatewayEvent(verified, headers), { awsRequestId: 'lambda-1' });

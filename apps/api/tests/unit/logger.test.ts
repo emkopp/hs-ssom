@@ -176,11 +176,11 @@ describe('createMetrics', () => {
 
   it('records an expected sign-up refusal', () => {
     const { out, metrics } = setup();
-    metrics.signUpDenied();
+    metrics.peopleOperationFailure();
     expect(parse(out.lines[0]!)).toEqual({
-      _aws: emf('SignUpDenied', ['Environment']),
+      _aws: emf('PeopleOperationFailure', ['Environment']),
       Environment: 'dev',
-      SignUpDenied: 1,
+      PeopleOperationFailure: 1,
     });
   });
 });

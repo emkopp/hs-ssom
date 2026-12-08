@@ -17,7 +17,8 @@ export interface Metrics {
   noteOperationFailure(operation: NoteOperation): void;
   /** Report every probe run: 1 for failure, 0 for success. */
   probeResult(check: ProbeCheck, failed: boolean): void;
-  signUpDenied(): void;
+  /** A server failure in the people or admin routes. */
+  peopleOperationFailure(): void;
 }
 
 export interface MetricsOptions {
@@ -52,6 +53,6 @@ export function createMetrics(options: MetricsOptions): Metrics {
   return {
     noteOperationFailure: (operation) => emit('NoteOperationFailure', 1, { Operation: operation }),
     probeResult: (check, failed) => emit('ProbeFailure', failed ? 1 : 0, { Check: check }),
-    signUpDenied: () => emit('SignUpDenied', 1),
+    peopleOperationFailure: () => emit('PeopleOperationFailure', 1),
   };
 }

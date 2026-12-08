@@ -32,7 +32,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: 'POST' | 'DELETE';
+  method?: 'POST' | 'PUT' | 'DELETE';
   headers?: Record<string, string>;
   body?: string;
 }
@@ -72,7 +72,7 @@ function failureOf(response: Response, body: unknown): ApiError {
   });
 }
 
-async function request<T>(
+export async function request<T>(
   auth: NotesAuth,
   path: string,
   schema: z.ZodType<T>,

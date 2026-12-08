@@ -4,6 +4,10 @@
 the owner's approval again. It states no dates, people, programs, fees, or beliefs, because
 none were supplied.
 
+Spec 004 replaced the note under the actions and the "Getting access" section; the current
+words for those two are in
+[its approved text](../../004-roles-and-admin/contracts/pages-and-text.md#home-page-text).
+
 ## Top of the page
 
 | Element | Text |

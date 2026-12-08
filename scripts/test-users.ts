@@ -134,8 +134,8 @@ export async function setTestUsers(deps: Deps): Promise<void> {
     deps.log(`saved ${name}`);
   }
   deps.log(`
-Both users are stored. Each must also be approved (npm run emails -- add dev <address>)
-and signed up on the site with the same password.`);
+Both users are stored. Each must also be signed up on the site with the same password,
+and approved as a guest (docs/setup.md "Test users").`);
 }
 
 async function askHidden(question: string): Promise<string> {

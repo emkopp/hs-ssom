@@ -12,32 +12,18 @@ import {
 import type { Context, MiddlewareHandler } from 'hono';
 import type { z } from 'zod';
 import type { NotesStore } from '../../data/notes.ts';
+import { requireAbility, type PeopleLookup } from '../../lib/access.ts';
 import { createApp, type AppEnv, type AppOptions } from '../../lib/app.ts';
-import { AppError } from '../../lib/errors.ts';
+import { readJson } from '../../lib/body.ts';
 import type { Metrics, NoteOperation } from '../../lib/metrics.ts';
 import { decodeCursor, encodeCursor } from './cursor.ts';
 
-export type NotesAppOptions = AppOptions & { store: NotesStore; metrics: Metrics };
-
-const invalid = () => new AppError(400, 'invalid_request', 'The request is not valid.');
-
-async function readJson(c: Context<AppEnv>): Promise<unknown> {
-  const mediaType = c.req.header('content-type')?.split(';')[0]?.trim().toLowerCase();
-  if (mediaType !== 'application/json') {
-    throw new AppError(415, 'unsupported_media_type', 'Send the request as JSON.');
-  }
-  // Measured on the bytes received, not on a length the client claims.
-  const bytes = await c.req.arrayBuffer();
-  if (bytes.byteLength > NOTE_BODY_MAX_BYTES) {
-    throw new AppError(413, 'payload_too_large', 'The request is too large.');
-  }
-  try {
-    // "fatal" refuses bytes that are not UTF-8, instead of quietly replacing them.
-    return JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)) as unknown;
-  } catch {
-    throw invalid();
-  }
-}
+export type NotesAppOptions = AppOptions & {
+  store: NotesStore;
+  /** Where each caller's access is looked up. */
+  people: PeopleLookup;
+  metrics: Metrics;
+};
 
 /**
  * Checks a response before it is sent. A mismatch is the service's fault, so it must not
@@ -52,6 +38,8 @@ function checked<T>(schema: z.ZodType<T>, body: unknown): T {
 export function createNotesApp(options: NotesAppOptions) {
   const { store, metrics } = options;
   const app = createApp(options);
+  // Used after the failure count, so that a check that cannot be made is counted too.
+  const own = requireAbility(options.people, 'notes.own');
 
   // The failure alarms count server failures only, not refused requests.
   const countFailures =
@@ -78,7 +66,7 @@ export function createNotesApp(options: NotesAppOptions) {
     }
   }
 
-  app.get('/api/notes', countFailures('list'), async (c) => {
+  app.get('/api/notes', countFailures('list'), own, async (c) => {
     const { limit, cursor } = listNotesQuerySchema.parse(c.req.query());
     const afterNoteId = cursor === undefined ? undefined : decodeCursor(cursor);
     const page = await timed(c, 'list', () => store.list(c.get('userId'), { limit, afterNoteId }));
@@ -91,8 +79,8 @@ export function createNotesApp(options: NotesAppOptions) {
     );
   });
 
-  app.post('/api/notes', countFailures('add'), async (c) => {
-    const body = await readJson(c);
+  app.post('/api/notes', countFailures('add'), own, async (c) => {
+    const body = await readJson(c, NOTE_BODY_MAX_BYTES);
     const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
     const { text } = createNoteSchema.parse(body);
     const note = await timed(c, 'add', () =>
@@ -103,7 +91,7 @@ export function createNotesApp(options: NotesAppOptions) {
 
   // The same answer whether the note existed, was already deleted, or is someone else's,
   // so repeating a delete is safe and nothing is revealed.
-  app.delete('/api/notes/:noteId', countFailures('delete'), async (c) => {
+  app.delete('/api/notes/:noteId', countFailures('delete'), own, async (c) => {
     const noteId = noteIdSchema.parse(c.req.param('noteId'));
     await timed(c, 'delete', () => store.delete(c.get('userId'), noteId));
     return c.body(null, 204);

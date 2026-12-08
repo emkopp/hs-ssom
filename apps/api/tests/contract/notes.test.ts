@@ -264,3 +264,31 @@ describe('identity and logs', () => {
     }
   });
 });
+
+describe('without the ability to keep notes', () => {
+  const noRecord = { get: async () => undefined };
+
+  it.each([
+    ['listing', get, {}],
+    ['adding', post, postNote({ text: 'hello' })],
+  ] as const)('answers 403 to %s, and touches no note', async (_name, operation, init) => {
+    const t = await setupNotesApp({ people: noRecord });
+    const response = await t.app.request('/api/notes', init);
+    expect((await errorOf(response, operation, 403)).code).toBe('forbidden');
+    expect(t.store.list).not.toHaveBeenCalled();
+    expect(t.store.create).not.toHaveBeenCalled();
+    expect(t.failures()).toEqual([]);
+  });
+
+  it('counts a check that cannot be made as a note failure', async () => {
+    const t = await setupNotesApp({
+      people: {
+        get: async () => {
+          throw new Error('down');
+        },
+      },
+    });
+    expect((await t.app.request('/api/notes')).status).toBe(503);
+    expect(t.failures()).toEqual(['list']);
+  });
+});

@@ -108,7 +108,7 @@ describe('the landing page, signed out', () => {
       }),
     ).toBeTruthy();
     expect(screen.getByText('The online home for students of HS-SSOM.')).toBeTruthy();
-    expect(screen.getByText(/signing up needs .* approved/i)).toBeTruthy();
+    expect(screen.getByText(/school reviews each new account/i)).toBeTruthy();
     expect(await button('Sign in')).toBeTruthy();
     expect(await button('Sign up')).toBeTruthy();
   });

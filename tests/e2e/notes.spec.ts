@@ -58,6 +58,20 @@ function apiFromPage(page: Page, method: 'GET' | 'DELETE', noteText: string, not
   );
 }
 
+/** The status of a request made from inside the signed-in page, as above. */
+function statusFromPage(page: Page, path: string) {
+  return page.evaluate(async (path) => {
+    const key = Object.keys(sessionStorage).find((name) => name.startsWith('oidc.user:'));
+    const stored = JSON.parse(sessionStorage.getItem(key ?? '') ?? '{}') as {
+      access_token?: string;
+    };
+    const response = await fetch(path, {
+      headers: { authorization: `Bearer ${stored.access_token}` },
+    });
+    return response.status;
+  }, path);
+}
+
 test('a user keeps notes across a refresh and a new sign-in, and sees only their own', async ({
   browser,
   page,
@@ -116,6 +130,10 @@ test('a user keeps notes across a refresh and a new sign-in, and sees only their
       await page.reload();
       await expect(listed(page, firstNote)).toBeVisible();
       await expect(listed(page, secondNote)).toHaveCount(0);
+    });
+
+    await test.step('a guest is refused by the admin API', async () => {
+      expect(await statusFromPage(page, '/api/admin/queue')).toBe(403);
     });
 
     await test.step("the second user cannot delete the first user's note", async () => {

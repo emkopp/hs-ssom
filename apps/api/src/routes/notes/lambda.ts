@@ -8,6 +8,8 @@ import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 // Turns the event Lambda receives into a web request that Hono understands, and back.
 import { handle } from '@hono/aws-lambda';
 import { createNotesStore, type NotesStore } from '../../data/notes.ts';
+import { createPeopleStore } from '../../data/people.ts';
+import type { PeopleLookup } from '../../lib/access.ts';
 import type { Authenticate } from '../../lib/app.ts';
 import { identityFromClaims } from '../../lib/identity.ts';
 import { createMetrics, type Metrics } from '../../lib/metrics.ts';
@@ -16,7 +18,11 @@ import { createNotesApp } from './app.ts';
 const fromGateway: Authenticate = (c) =>
   identityFromClaims(c.env?.requestContext?.authorizer?.jwt?.claims);
 
-export function createHandler(options: { store: NotesStore; metrics: Metrics }) {
+export function createHandler(options: {
+  store: NotesStore;
+  people: PeopleLookup;
+  metrics: Metrics;
+}) {
   return handle(createNotesApp({ ...options, authenticate: fromGateway }));
 }
 
@@ -31,12 +37,13 @@ function required(name: string): string {
 let configured: ReturnType<typeof createHandler> | undefined;
 
 export const handler: ReturnType<typeof createHandler> = (event, context) => {
-  configured ??= createHandler({
-    store: createNotesStore({
-      client: DynamoDBDocumentClient.from(new DynamoDBClient({})),
-      tableName: required('NOTES_TABLE_NAME'),
-    }),
-    metrics: createMetrics({ environment: required('ENVIRONMENT') }),
-  });
+  if (!configured) {
+    const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
+    configured = createHandler({
+      store: createNotesStore({ client, tableName: required('NOTES_TABLE_NAME') }),
+      people: createPeopleStore({ client, tableName: required('PEOPLE_TABLE_NAME') }),
+      metrics: createMetrics({ environment: required('ENVIRONMENT') }),
+    });
+  }
   return configured(event, context);
 };

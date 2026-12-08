@@ -17,6 +17,7 @@ import { createNotesStore } from '../data/notes.ts';
 import { createPeopleStore, type PeopleStore } from '../data/people.ts';
 import type { Authenticate } from '../lib/app.ts';
 import { createMetrics } from '../lib/metrics.ts';
+import { createAdminApp } from '../routes/admin/app.ts';
 import { createMeApp } from '../routes/me/app.ts';
 import { createNotesApp } from '../routes/notes/app.ts';
 import { createLocalAuthenticate } from './auth.ts';
@@ -76,19 +77,22 @@ export function createLocalApi(env: Record<string, string | undefined>) {
   });
   const database = DynamoDBDocumentClient.from(client);
   const people = createPeopleStore({ client: database, tableName: 'hs-ssom-local-people' });
+  const metrics = createMetrics({ environment: 'local' });
+  // With no authentication step, each app refuses everyone.
+  const shared = authenticate ? { authenticate: recording(authenticate, people) } : {};
   const notes = createNotesApp({
-    // With no authentication step, the app refuses everyone.
-    ...(authenticate ? { authenticate } : {}),
+    ...shared,
     store: createNotesStore({ client: database, tableName: 'hs-ssom-local-notes' }),
-    metrics: createMetrics({ environment: 'local' }),
+    people,
+    metrics,
   });
-  const me = createMeApp({
-    ...(authenticate ? { authenticate: recording(authenticate, people) } : {}),
-    store: people,
-  });
+  const me = createMeApp({ ...shared, store: people, metrics });
+  const admin = createAdminApp({ ...shared, store: people, metrics });
   // In AWS, the gateway sends each path to its own function.
   const app = new Hono();
   app.all('/api/me', (c) => me.fetch(c.req.raw));
+  app.all('/api/me/*', (c) => me.fetch(c.req.raw));
+  app.all('/api/admin/*', (c) => admin.fetch(c.req.raw));
   app.all('*', (c) => notes.fetch(c.req.raw));
   return { app, signInConfigured: authenticate !== undefined };
 }
