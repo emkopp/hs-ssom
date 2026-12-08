@@ -1,12 +1,14 @@
 # hs-ssom.org
 
-A hands-on cloud practice project: a dynamic website on AWS, built to practice running a
-scalable service at very low cost.
+The website of the Holy Spirit Supernatural School of Ministry (HS-SSOM), and a hands-on
+cloud practice project: a dynamic website on AWS, built to practice running a scalable
+service at very low cost. Its look is set by the [brand style](docs/design/README.md).
 
-> **Status (2026-12-05): dev runs at <https://dev.hs-ssom.org>.** Approved users sign up,
+> **Status (2026-12-08): dev runs at <https://dev.hs-ssom.org>.** Approved users sign up,
 > then add, list, and delete private notes. The
-> [first feature](specs/001-walking-skeleton/verification.md) and the
-> [domain work](specs/002-custom-domain/verification.md) are closed; each record says what
+> [first feature](specs/001-walking-skeleton/verification.md), the
+> [domain work](specs/002-custom-domain/verification.md), and the
+> [branding](specs/003-site-branding/verification.md) are closed; each record says what
 > was not verified. There is no production environment.
 
 ## Architecture

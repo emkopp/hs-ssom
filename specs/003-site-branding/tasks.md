@@ -106,8 +106,8 @@ purpose, both actions, the note, three sections, footer, and no sideways scrolli
 
 ### Release
 
-- [ ] T016 [US1] **OWNER** Merge pull request A and approve its release; its browser tests, including the brand checks, pass
-- [ ] T017 [US1] **OWNER** Perform [quickstart step 1](quickstart.md#step-1-home-page-after-change-a); an agent records the answers in `specs/003-site-branding/verification.md` (SC-001, SC-003)
+- [X] T016 [US1] **OWNER** Merge pull request A and approve its release; its browser tests, including the brand checks, pass
+- [X] T017 [US1] **OWNER** Perform [quickstart step 1](quickstart.md#step-1-home-page-after-change-a); an agent records the answers in `specs/003-site-branding/verification.md` (SC-001, SC-003)
 
 **Checkpoint**: the site presents the school. This is a usable stopping point.
 
@@ -131,8 +131,8 @@ empty, and failure states.
 
 ### Release
 
-- [ ] T021 [US2] **OWNER** Merge pull request B and approve its release; the sign-in, add, refresh, delete, and sign-out journey passes (SC-006)
-- [ ] T022 [US2] **OWNER** Perform [quickstart step 2](quickstart.md#step-2-notes-after-change-b), including that earlier notes are still there; an agent records it in `specs/003-site-branding/verification.md`
+- [X] T021 [US2] **OWNER** Merge pull request B and approve its release; the sign-in, add, refresh, delete, and sign-out journey passes (SC-006)
+- [X] T022 [US2] **OWNER** Perform [quickstart step 2](quickstart.md#step-2-notes-after-change-b), including that earlier notes are still there; an agent records it in `specs/003-site-branding/verification.md`
 
 **Checkpoint**: home and notes pages are branded.
 
@@ -159,10 +159,10 @@ not exist.
 
 ### Release
 
-- [ ] T029 [US3] **OWNER** Merge pull request C and approve its release; the release's browser tests still sign in (U3, U4)
+- [X] T029 [US3] **OWNER** Merge pull request C and approve its release; the release's browser tests still sign in (U3, U4)
 - [ ] T030 [US3] After release C, run a read-only dev plan and confirm the sign-in style shows no further change; record U2 in `specs/003-site-branding/verification.md`
-- [ ] T031 [US3] **OWNER** Perform [quickstart step 3](quickstart.md#step-3-sign-in-pages-and-the-rest-after-change-c): sign-in, sign-up, and password pages, an unknown address, and approval of the look (U4, SC-007)
-- [ ] T032 [US3] Record the owner's answers and U1–U4 outcomes in `specs/003-site-branding/verification.md`
+- [X] T031 [US3] **OWNER** Perform [quickstart step 3](quickstart.md#step-3-sign-in-pages-and-the-rest-after-change-c): sign-in, sign-up, and password pages, an unknown address, and approval of the look (U4, SC-007)
+- [X] T032 [US3] Record the owner's answers and U1–U4 outcomes in `specs/003-site-branding/verification.md`
 
 **Checkpoint**: the whole site matches.
 
@@ -170,10 +170,10 @@ not exist.
 
 ## Phase 6: Polish and Cross-Cutting
 
-- [ ] T033 [P] Update `README.md` briefly: the site's name and a link to `docs/design/README.md` (VIII.8)
+- [X] T033 [P] Update `README.md` briefly: the site's name and a link to `docs/design/README.md` (VIII.8)
 - [ ] T034 [P] Observability check: with read-only access, confirm the `landing` and `auth-pages` alarms are not in alarm after release C, and record it in `specs/003-site-branding/verification.md` (V.4)
 - [ ] T035 **OWNER** After billing data has caught up, check the month's cost before credits (SC-008); an agent records the result and updates the cost note in `specs/003-site-branding/verification.md`
-- [ ] T036 Final checks: search the tracked changes for private values and confirm no local-only file is included; mark SC-001–SC-008 in `specs/003-site-branding/verification.md`; set the status in `specs/003-site-branding/spec.md`
+- [X] T036 Final checks: search the tracked changes for private values and confirm no local-only file is included; mark SC-001–SC-008 in `specs/003-site-branding/verification.md`; set the status in `specs/003-site-branding/spec.md`
 
 ---
 
