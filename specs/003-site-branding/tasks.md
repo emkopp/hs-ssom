@@ -160,7 +160,7 @@ not exist.
 ### Release
 
 - [X] T029 [US3] **OWNER** Merge pull request C and approve its release; the release's browser tests still sign in (U3, U4)
-- [ ] T030 [US3] After release C, run a read-only dev plan and confirm the sign-in style shows no further change; record U2 in `specs/003-site-branding/verification.md`
+- [X] T030 [US3] After release C, run a read-only dev plan and confirm the sign-in style shows no further change; record U2 in `specs/003-site-branding/verification.md`
 - [X] T031 [US3] **OWNER** Perform [quickstart step 3](quickstart.md#step-3-sign-in-pages-and-the-rest-after-change-c): sign-in, sign-up, and password pages, an unknown address, and approval of the look (U4, SC-007)
 - [X] T032 [US3] Record the owner's answers and U1–U4 outcomes in `specs/003-site-branding/verification.md`
 

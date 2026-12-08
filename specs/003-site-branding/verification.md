@@ -7,7 +7,7 @@ Results and owner confirmations for this feature. No private values.
 | ID | Item | Result |
 |----|------|--------|
 | U1 | The sign-in style changes in place, both ways | **Failed** 2026-12-05: adding the image files replaces it. The owner accepted the replacement (below) |
-| U2 | Partly stated settings do not show as changes in every later plan | Not checked: the AWS session had expired at close |
+| U2 | Partly stated settings do not show as changes in every later plan | Passed 2026-12-08: the preview plan of pull request #25 read the sign-in style and showed no change to it |
 | U3 | CI needs no new permission | Passed: the release of change C succeeded (2026-12-05) |
 | U4 | The logo and colors look right on the sign-in pages, and release tests still sign in | Passed: release browser tests (2026-12-05) and the owner's check (2026-12-08) |
 
@@ -96,5 +96,5 @@ Cost note: unchanged.
 
 ## Close (2026-12-08)
 
-Closed by the owner. Not done: the read-only dev plan after release C (T030, U2), the
-alarm check (T034), and a cost reading (T035, SC-008).
+Closed by the owner. Not done: the alarm check (T034), because the AWS session had expired,
+and a cost reading (T035, SC-008).
