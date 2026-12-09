@@ -17,9 +17,12 @@ import {
 } from '@aws-sdk/lib-dynamodb';
 import {
   MEMBER_PAGE_SIZE,
+  placementLimit,
   QUEUE_PAGE_SIZE,
   type ChangeAction,
   type Decision,
+  type ListEntry,
+  type ListKind,
   type MemberList,
   type Placement,
   type Queue,
@@ -44,6 +47,7 @@ export interface Person {
 export interface Standing {
   status: Status;
   roles: Role[];
+  placements?: Placement[];
 }
 
 export interface ChangeRecord {
@@ -76,10 +80,21 @@ export type DecisionInput = Decision & {
 };
 
 export interface PeopleStore {
+  /** Classes by name, or year levels in their order, including retired ones. */
+  entries(kind: ListKind): Promise<ListEntry[]>;
+  entry(kind: ListKind, id: string): Promise<ListEntry | undefined>;
+  /** Adds, renames, or retires one. Entries are never deleted. */
+  saveEntry(
+    input: ListEntry & { kind: ListKind; actorId: string; idempotencyKey: string },
+  ): Promise<void>;
+  /** Replaces the class and year placements of an approved or suspended person. */
+  changePlacements(input: MemberChange & { placements: Placement[] }): Promise<Person>;
   /** People with a status, in name order. Eventually consistent. */
   members(options: {
     status: Status;
     role?: Role | undefined;
+    classId?: string | undefined;
+    yearId?: string | undefined;
     cursor?: string | undefined;
     pageSize?: number | undefined;
   }): Promise<MemberList>;
@@ -112,6 +127,7 @@ export interface PeopleStoreOptions {
 }
 
 const key = (userId: string) => ({ pk: `PERSON#${userId}`, sk: 'PROFILE' });
+const LIST_KEYS: Record<ListKind, string> = { class: 'LIST#CLASS', year: 'LIST#YEAR' };
 const ADMIN_COUNT = { pk: 'COUNT#ADMIN', sk: 'COUNT' };
 const CHANGE_PREFIX = 'CHANGE#';
 
@@ -165,6 +181,19 @@ function decodeMemberCursor(cursor: string, status: Status): Item {
   }
   throw badCursor();
 }
+
+const toEntry = (item: Item): ListEntry => ({
+  id: String(item.sk),
+  name: String(item.name),
+  retired: item.retired === true,
+  ...(item.order === undefined ? {} : { order: Number(item.order) }),
+});
+
+const notAllowed = () =>
+  new AppError(400, 'invalid_request', 'These placements are not allowed for this person.');
+
+const samePlacement = (one: Placement, other: Placement) =>
+  one.classId === other.classId && one.yearId === other.yearId;
 
 function toPerson(item: Item): Person {
   return {
@@ -256,6 +285,8 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
     };
   }
 
+  const standingOf = ({ status, roles, placements }: Item) => ({ status, roles, placements });
+
   const changeRecord = (before: Item, after: Item, actor: string, action: ChangeAction) => {
     const at = now().toISOString();
     return {
@@ -265,8 +296,8 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
         sk: `${CHANGE_PREFIX}${at}#${randomUUID()}`,
         actor,
         action,
-        before: { status: before.status, roles: before.roles },
-        after: { status: after.status, roles: after.roles },
+        before: standingOf(before),
+        after: standingOf(after),
         at,
       },
     };
@@ -290,7 +321,7 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
     { actorId, userId, version, idempotencyKey }: MemberChange,
     fingerprint: string,
     action: ChangeAction,
-    changed: { status?: Status; roles?: Role[] },
+    changed: (item: Item) => { status?: Status; roles?: Role[]; placements?: Placement[] },
   ): Promise<Person> {
     const current = async () => {
       const item = await read(userId);
@@ -304,7 +335,7 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
     const member = item.status === 'approved' || item.status === 'suspended';
     if (item.version !== version || !member) throw changedMeanwhile();
 
-    const next: Item = { ...item, ...changed, version: version + 1 };
+    const next: Item = { ...item, ...changed(item), version: version + 1 };
     const difference = Number(isAdministrator(next)) - Number(isAdministrator(item));
     const written = await transact([
       unchanged(next, version),
@@ -320,8 +351,81 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
     return toPerson(next);
   }
 
+  async function entries(kind: ListKind): Promise<ListEntry[]> {
+    const items: Item[] = [];
+    let from: Item | undefined;
+    do {
+      const page = await client.send(
+        new QueryCommand({
+          TableName,
+          KeyConditionExpression: 'pk = :pk',
+          ExpressionAttributeValues: { ':pk': LIST_KEYS[kind] },
+          ConsistentRead: true,
+          ExclusiveStartKey: from,
+        }),
+      );
+      items.push(...(page.Items ?? []));
+      from = page.LastEvaluatedKey;
+    } while (from);
+    return items
+      .map(toEntry)
+      .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name));
+  }
+
   return {
-    async members({ status, role, cursor, pageSize = MEMBER_PAGE_SIZE }) {
+    entries,
+
+    async entry(kind, id) {
+      const { Item } = await client.send(
+        new GetCommand({
+          TableName,
+          Key: { pk: LIST_KEYS[kind], sk: id },
+          ConsistentRead: true,
+        }),
+      );
+      return Item ? toEntry(Item) : undefined;
+    },
+
+    async saveEntry({ kind, id, name, retired, order, actorId, idempotencyKey }) {
+      const fingerprint = fingerprintOf(kind, id, name, retired, order);
+      const repeated = () => alreadyDone(actorId, idempotencyKey, fingerprint);
+      if (await repeated()) return;
+      const written = await transact([
+        {
+          TableName,
+          Item: {
+            pk: LIST_KEYS[kind],
+            sk: id,
+            name,
+            retired,
+            ...(order === undefined ? {} : { order }),
+          },
+        },
+        rememberRequest(actorId, idempotencyKey, fingerprint),
+      ]);
+      if (!written && !(await repeated())) throw changedMeanwhile();
+    },
+
+    async changePlacements({ placements, ...input }) {
+      const fingerprint = fingerprintOf('placements', input.userId, input.version, placements);
+      const [classes, years] = await Promise.all([entries('class'), entries('year')]);
+      const open = (list: ListEntry[], id: string) =>
+        list.some((one) => one.id === id && !one.retired);
+      return changeMember(input, fingerprint, 'placements', (item) => {
+        if (placements.length > placementLimit(item.roles as Role[])) throw notAllowed();
+        const held = item.placements as Placement[];
+        for (const one of placements) {
+          // One already held stays allowed after its class or year is retired.
+          const kept = held.some((other) => samePlacement(one, other));
+          if (!kept && !(open(classes, one.classId) && open(years, one.yearId))) {
+            throw notAllowed();
+          }
+        }
+        return { placements };
+      });
+    },
+
+    async members({ status, role, classId, yearId, cursor, pageSize = MEMBER_PAGE_SIZE }) {
       const people: MemberList['people'] = [];
       let from = cursor === undefined ? undefined : decodeMemberCursor(cursor, status);
       // DynamoDB applies the role filter after reading a page, so a page can come back
@@ -346,6 +450,14 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
           }),
         );
         for (const item of page.Items ?? []) {
+          // A filter on part of a placement cannot be written in the query, and class and
+          // year must match in the same one. Fine for hundreds of people.
+          const placed =
+            (!classId && !yearId) ||
+            (item.placements as Placement[]).some(
+              (one) => (!classId || one.classId === classId) && (!yearId || one.yearId === yearId),
+            );
+          if (!placed) continue;
           const { userId, name = null, email, roles, version } = toPerson(item);
           people.push({ userId, name, email, status, roles, version });
         }
@@ -356,13 +468,17 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
 
     async changeRoles({ roles, ...input }) {
       const fingerprint = fingerprintOf('roles', input.userId, input.version, roles);
-      return changeMember(input, fingerprint, 'roles', { roles });
+      return changeMember(input, fingerprint, 'roles', (item) => {
+        // Placements go when the new roles no longer have room for them.
+        const held = item.placements as Placement[];
+        return { roles, placements: held.length > placementLimit(roles) ? [] : held };
+      });
     },
 
     async changeStatus({ status, ...input }) {
       const fingerprint = fingerprintOf('status', input.userId, input.version, status);
       const action = status === 'suspended' ? 'suspend' : 'restore';
-      return changeMember(input, fingerprint, action, { status });
+      return changeMember(input, fingerprint, action, () => ({ status }));
     },
 
     async queue({ cursor, pageSize = QUEUE_PAGE_SIZE }) {

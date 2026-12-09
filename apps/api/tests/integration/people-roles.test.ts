@@ -121,8 +121,8 @@ describe('changing roles', () => {
       actor: 'admin-1',
       action: 'roles',
       at: expect.any(String),
-      before: { status: 'approved', roles: ['guest'] },
-      after: { status: 'approved', roles: ['student', 'teacher'] },
+      before: { status: 'approved', roles: ['guest'], placements: [] },
+      after: { status: 'approved', roles: ['student', 'teacher'], placements: [] },
     });
   });
 

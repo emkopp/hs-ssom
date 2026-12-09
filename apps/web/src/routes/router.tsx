@@ -8,7 +8,7 @@ import {
 } from '@tanstack/react-router';
 import { CALLBACK_PATH } from '../auth/auth.ts';
 import { AccountRoute } from './account.tsx';
-import { AdminRoute, PeopleRoute, PersonRoute } from './admin.tsx';
+import { AdminRoute, ClassesRoute, PeopleRoute, PersonRoute } from './admin.tsx';
 import { AuthCallbackRoute } from './auth-callback.tsx';
 import { HomePage } from './home.tsx';
 import { NotesRoute } from './notes.tsx';
@@ -73,6 +73,12 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     },
   });
 
+  const classesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/admin/classes',
+    component: () => <ClassesRoute navigate={navigate} />,
+  });
+
   const callbackRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: CALLBACK_PATH,
@@ -88,6 +94,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     adminRoute,
     peopleRoute,
     personRoute,
+    classesRoute,
     callbackRoute,
   ]);
   return createRouter({ routeTree, ...(history ? { history } : {}) });

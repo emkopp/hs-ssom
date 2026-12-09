@@ -70,6 +70,23 @@ at 10. Not a fresh price check.
 Cost note: unchanged. Four routes are added; no function, table, or alarm. Not a fresh
 price check.
 
+### Release D, 2026-12-08
+
+| Check | Result |
+|-------|--------|
+| `npm run check` | Passed |
+| `npm test` (unit, web, contract) | Passed: 50 files, 1023 tests |
+| `npm run test:integration` | Passed: 7 files, 85 tests |
+| `npm run build`, `npm run infra:check` | Passed |
+| Read-only dev plan | 5 to add (the new admin routes), 4 to change (function code), 0 to destroy |
+| The new pages in a real browser | Not yet viewed |
+
+No page uses the class and year access check yet: no feature has anything limited to a class
+or year. Unit tests cover it.
+
+Cost note: unchanged. Five routes are added; no function, table, permission, or alarm. Not a
+fresh price check.
+
 ## Owner confirmations
 
 - 2026-12-08: approved ADR 0019 and the page text changes.
@@ -105,5 +122,7 @@ price check.
 - 2026-12-08: changed a role, suspended and restored a test person, was refused removing their
   own administrator role, saw the changes under History, and checked the layout, including
   narrow (T042 done).
+
+- 2026-12-08: approved the wording for classes and placements.
 
 ## Cost checks

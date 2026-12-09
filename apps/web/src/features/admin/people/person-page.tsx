@@ -1,6 +1,13 @@
 // One person: their roles and status, and who changed what. Those who may change things
 // can; others only look.
-import { ROLES, type ChangeAction, type PersonDetail, type Role } from '@hs-ssom/shared';
+import {
+  placementLimit,
+  ROLES,
+  type ChangeAction,
+  type Placement,
+  type PersonDetail,
+  type Role,
+} from '@hs-ssom/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import { changePerson, getPerson, type PersonChange } from '../../account/api.ts';
@@ -8,6 +15,8 @@ import { ME_KEY } from '../../account/use-me.ts';
 import { ApiError, SignInRequiredError, type NotesAuth } from '../../notes/api.ts';
 import { referenceOf } from '../../notes/reference.ts';
 import { ROLE_NAMES, STATUS_NAMES } from '../names.ts';
+import { usePlacementNames } from '../use-entries.ts';
+import { PlacementForm } from './placement-form.tsx';
 import '../admin.css';
 
 const ACTION_NAMES: Record<ChangeAction, string> = {
@@ -16,6 +25,7 @@ const ACTION_NAMES: Record<ChangeAction, string> = {
   roles: 'Roles changed',
   suspend: 'Suspended',
   restore: 'Restored',
+  placements: 'Placement changed',
   'make-administrator': 'Made administrator',
 };
 
@@ -124,6 +134,16 @@ function Controls(props: { person: PersonDetail; auth: NotesAuth }) {
           </button>
         </>
       )}
+      {member && placementLimit(person.roles) > 0 && (
+        <PlacementForm
+          key={`placements-${version}`}
+          auth={auth}
+          held={person.placements}
+          limit={placementLimit(person.roles)}
+          busy={send.isPending}
+          onSave={(placements) => start({ to: 'placements', body: { version, placements } })}
+        />
+      )}
       {(status === 'waiting' || status === 'declined') && (
         <div className="applicant-actions">
           <label htmlFor="approve-role">Role</label>
@@ -172,6 +192,11 @@ export function PersonPage(props: { auth: NotesAuth; userId: string; mayChange: 
     queryFn: () => getPerson(auth, userId),
   });
   const person = query.data;
+  const placed = Boolean(
+    person?.placements.length || person?.changes.some((one) => one.action === 'placements'),
+  );
+  const nameOf = usePlacementNames(auth, placed);
+  const placementList = (all: Placement[] = []) => all.map(nameOf).join('; ') || 'none';
 
   if (!person) {
     return (
@@ -199,6 +224,9 @@ export function PersonPage(props: { auth: NotesAuth; userId: string; mayChange: 
         Status: {STATUS_NAMES[person.status]}
         {!props.mayChange && person.roles.length > 0 && ` · Roles: ${roleList(person.roles)}`}
       </p>
+      {!props.mayChange && person.placements.length > 0 && (
+        <p>Class and year: {placementList(person.placements)}</p>
+      )}
       {props.mayChange && <Controls person={person} auth={auth} />}
       <h2>History</h2>
       {person.changes.length === 0 ? (
@@ -217,7 +245,9 @@ export function PersonPage(props: { auth: NotesAuth; userId: string; mayChange: 
                     timeStyle: 'short',
                   })}
                 </time>
-                {change.after.roles.length > 0 && ` · Roles: ${roleList(change.after.roles)}`}
+                {change.action === 'placements'
+                  ? ` · Class and year: ${placementList(change.after.placements)}`
+                  : change.after.roles.length > 0 && ` · Roles: ${roleList(change.after.roles)}`}
               </p>
             </li>
           ))}

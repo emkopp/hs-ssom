@@ -79,6 +79,16 @@ export function AccountPage({ auth, account }: { auth: NotesAuth; account: Me })
       <h1>Your account</h1>
       <p>{TEXT[account.status]}</p>
       {account.status === 'new' && <NameForm auth={auth} />}
+      {account.status === 'approved' && account.placements.length > 0 && (
+        <>
+          <h2>Class and year</h2>
+          {account.placements.map((one) => (
+            <p key={`${one.classId} ${one.yearId}`}>
+              {one.className} · {one.yearName}
+            </p>
+          ))}
+        </>
+      )}
       {account.abilities.includes('notes.own') && (
         <p>
           <Link to="/notes">Go to your notes</Link>

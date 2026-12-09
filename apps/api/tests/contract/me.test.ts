@@ -27,6 +27,7 @@ function setup(
     ...(signedIn ? { authenticate: () => ({ userId: 'user-1' }) } : {}),
     store: {
       get: getPerson,
+      entry: async (kind, id) => ({ id, name: `${kind} name`, retired: false }),
       setName: async () => {
         throw new Error('not used here');
       },
@@ -49,7 +50,7 @@ describe('GET /api/me', () => {
       status: 'approved',
       roles: ['student'],
       abilities: ['notes.own', 'placement.own'],
-      placements: [{ classId: 'c1', yearId: 'y1' }],
+      placements: [{ classId: 'c1', yearId: 'y1', className: 'class name', yearName: 'year name' }],
     });
     expect(t.getPerson).toHaveBeenCalledWith('user-1');
   });

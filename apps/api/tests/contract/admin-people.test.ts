@@ -57,6 +57,10 @@ function setup(caller: Person | undefined = person()) {
     members: vi.fn<PeopleStore['members']>(async () => ({ people: [summary], nextCursor: null })),
     findByEmail: vi.fn<PeopleStore['findByEmail']>(async () => target),
     changes: vi.fn<PeopleStore['changes']>(async () => [change(CALLER), change('owner')]),
+    changePlacements: vi.fn<PeopleStore['changePlacements']>(),
+    entries: vi.fn<PeopleStore['entries']>(),
+    entry: vi.fn<PeopleStore['entry']>(),
+    saveEntry: vi.fn<PeopleStore['saveEntry']>(),
     changeRoles: vi.fn<PeopleStore['changeRoles']>(async () => ({ ...target, version: 4 })),
     changeStatus: vi.fn<PeopleStore['changeStatus']>(async () => ({
       ...target,

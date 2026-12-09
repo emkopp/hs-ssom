@@ -71,3 +71,23 @@
 .person-name {
   overflow-wrap: anywhere;
 }
+
+.entry-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-related);
+}
+
+.entry-row input,
+.entry-row select {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--height-target);
+  padding: 0 var(--space-related);
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font: inherit;
+}

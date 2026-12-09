@@ -1,10 +1,9 @@
 // Shapes about people, used by both the API and the web app (constitution IX.2). Rules
 // follow specs/004-roles-and-admin/data-model.md "Person".
 import { z } from 'zod';
-import { ABILITIES, ROLES, STATUSES } from './access.ts';
+import { ABILITIES, MAX_PLACEMENTS, ROLES, STATUSES } from './access.ts';
 
 export const NAME_MAX_LENGTH = 100;
-export const MAX_PLACEMENTS = 20;
 
 export const roleSchema = z.enum(ROLES);
 export const statusSchema = z.enum(STATUSES);
@@ -32,7 +31,9 @@ export const meSchema = z.strictObject({
   status: z.enum([...STATUSES, 'none']),
   roles: z.array(roleSchema),
   abilities: z.array(z.enum(ABILITIES)),
-  placements: z.array(placementSchema).max(MAX_PLACEMENTS),
+  placements: z
+    .array(placementSchema.extend({ className: z.string(), yearName: z.string() }))
+    .max(MAX_PLACEMENTS),
 });
 
 /** The largest body the people and admin routes accept. */
@@ -84,6 +85,8 @@ export const memberQuerySchema = z.union([
   z.strictObject({
     status: statusSchema.default('approved'),
     role: roleSchema.optional(),
+    classId: z.guid().optional(),
+    yearId: z.guid().optional(),
     cursor: z.string().min(1).max(1024).optional(),
   }),
 ]);
@@ -109,13 +112,20 @@ export const CHANGE_ACTIONS = [
   'roles',
   'suspend',
   'restore',
+  'placements',
   'make-administrator',
 ] as const;
 
-const standing = z.strictObject({ status: statusSchema, roles: z.array(roleSchema) });
+const standing = z.strictObject({
+  status: statusSchema,
+  roles: z.array(roleSchema),
+  /** Absent from records made before there were placements. */
+  placements: z.array(placementSchema).optional(),
+});
 
 export const personDetailSchema = z.strictObject({
   ...memberFields,
+  placements: z.array(placementSchema),
   createdAt: z.string(),
   /** Newest first. */
   changes: z.array(
@@ -151,3 +161,32 @@ export type Queue = z.infer<typeof queueSchema>;
 export type Decision = z.infer<typeof decisionSchema>;
 export type Placement = z.infer<typeof placementSchema>;
 export type Me = z.infer<typeof meSchema>;
+
+export const setPlacementsSchema = z.strictObject({
+  version,
+  placements: z
+    .array(placementSchema)
+    .max(MAX_PLACEMENTS)
+    .refine(
+      (all) => new Set(all.map((one) => `${one.classId} ${one.yearId}`)).size === all.length,
+      'Each placement can be given once.',
+    ),
+});
+
+export const LIST_KINDS = ['class', 'year'] as const;
+export const entryIdSchema = z.guid();
+
+const order = z.number().int().min(0).max(999);
+
+/** What saving a class sends: the whole entry, apart from its ID. */
+export const saveClassSchema = z.strictObject({ name: personNameSchema, retired: z.boolean() });
+export const saveYearSchema = saveClassSchema.extend({ order });
+
+export const classSchema = saveClassSchema.extend({ id: z.string() });
+export const yearSchema = saveYearSchema.extend({ id: z.string() });
+export const classListSchema = z.strictObject({ items: z.array(classSchema) });
+export const yearListSchema = z.strictObject({ items: z.array(yearSchema) });
+
+export type ListKind = (typeof LIST_KINDS)[number];
+/** A class, or a year level, which also has its place in the order. */
+export type ListEntry = z.infer<typeof classSchema> & { order?: number | undefined };

@@ -39,6 +39,10 @@ function setup(caller: Person = person()) {
     changes: vi.fn<PeopleStore['changes']>(),
     changeRoles: vi.fn<PeopleStore['changeRoles']>(),
     changeStatus: vi.fn<PeopleStore['changeStatus']>(),
+    changePlacements: vi.fn<PeopleStore['changePlacements']>(),
+    entries: vi.fn<PeopleStore['entries']>(),
+    entry: vi.fn<PeopleStore['entry']>(),
+    saveEntry: vi.fn<PeopleStore['saveEntry']>(),
     setName: vi.fn<PeopleStore['setName']>(async (_userId, name) =>
       person({ name, status: 'waiting', roles: [] }),
     ),
