@@ -36,9 +36,11 @@ locals {
   ci_role_arns    = "arn:aws:iam::${local.account_id}:role/${local.project}-ci-*"
   ci_policy_arns  = "arn:aws:iam::${local.account_id}:policy/${local.project}-ci-*"
   web_bucket_arns = "arn:aws:s3:::${local.env_prefix}-web-*"
-  table_arns      = "arn:aws:dynamodb:${local.arn_region}:table/${local.env_prefix}-*"
-  topic_arns      = "arn:aws:sns:${local.arn_region}:${local.env_prefix}-*"
-  parameter_arns  = "arn:aws:ssm:${local.arn_region}:${local.ssm_path}/*"
+  # Course documents (specs/005-course-management, ADR 0020).
+  files_bucket_arns = "arn:aws:s3:::${local.env_prefix}-files-*"
+  table_arns        = "arn:aws:dynamodb:${local.arn_region}:table/${local.env_prefix}-*"
+  topic_arns        = "arn:aws:sns:${local.arn_region}:${local.env_prefix}-*"
+  parameter_arns    = "arn:aws:ssm:${local.arn_region}:${local.ssm_path}/*"
   # Must match the names in modules/data.
   test_user_parameter_arns = [
     for number in ["1", "2"] :
@@ -109,6 +111,12 @@ locals {
       Resource = local.table_arns
     },
     {
+      Sid      = "DevCourseFiles"
+      Effect   = "Allow"
+      Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+      Resource = "${local.files_bucket_arns}/*"
+    },
+    {
       Sid      = "ScheduledInvoke"
       Effect   = "Allow"
       Action   = ["lambda:InvokeFunction"]
@@ -142,7 +150,7 @@ locals {
         "s3:GetBucket*", "s3:GetAccelerateConfiguration", "s3:GetEncryptionConfiguration",
         "s3:GetLifecycleConfiguration", "s3:GetReplicationConfiguration", "s3:ListBucket",
       ]
-      Resource = local.web_bucket_arns
+      Resource = [local.web_bucket_arns, local.files_bucket_arns]
     },
     {
       Sid    = "ReadCloudFront"
@@ -311,6 +319,16 @@ locals {
       ]
       # "*": the denial applies everywhere.
       Resource = "*"
+    },
+    {
+      # CI manages the files bucket, but never touches what members put in it.
+      Sid    = "NoCourseFiles"
+      Effect = "Deny"
+      Action = [
+        "s3:DeleteObject", "s3:DeleteObjectVersion", "s3:GetObject", "s3:GetObjectVersion",
+        "s3:PutObject",
+      ]
+      Resource = "${local.files_bucket_arns}/*"
     },
     {
       Sid    = "NoRoleSwitching"
@@ -503,14 +521,14 @@ locals {
 
   deploy_edge_statements = [
     {
-      # "PutBucket*" covers the many bucket settings, on dev's web buckets only.
+      # "PutBucket*" covers the many bucket settings, on dev's web and files buckets only.
       Sid    = "ManageWebBucket"
       Effect = "Allow"
       Action = [
         "s3:CreateBucket", "s3:DeleteBucket", "s3:DeleteBucketPolicy", "s3:PutBucket*",
         "s3:PutEncryptionConfiguration", "s3:PutLifecycleConfiguration",
       ]
-      Resource = local.web_bucket_arns
+      Resource = [local.web_bucket_arns, local.files_bucket_arns]
     },
     {
       Sid      = "PublishWebFiles"

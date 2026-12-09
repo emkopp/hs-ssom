@@ -13,11 +13,13 @@ import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { pathToFileURL } from 'node:url';
+import { createCourseStore } from '../data/courses.ts';
 import { createNotesStore } from '../data/notes.ts';
 import { createPeopleStore, type PeopleStore } from '../data/people.ts';
 import type { Authenticate } from '../lib/app.ts';
 import { createMetrics } from '../lib/metrics.ts';
 import { createAdminApp } from '../routes/admin/app.ts';
+import { createCoursesApp } from '../routes/courses/app.ts';
 import { createMeApp } from '../routes/me/app.ts';
 import { createNotesApp } from '../routes/notes/app.ts';
 import { createLocalAuthenticate } from './auth.ts';
@@ -88,12 +90,20 @@ export function createLocalApi(env: Record<string, string | undefined>) {
   });
   const me = createMeApp({ ...shared, store: people, metrics });
   const admin = createAdminApp({ ...shared, store: people, metrics });
+  const courses = createCoursesApp({
+    ...shared,
+    store: createCourseStore({ client: database, tableName: 'hs-ssom-local-courses' }),
+    people,
+    metrics,
+  });
   // In AWS, the gateway sends each path to its own function.
   const app = new Hono();
   app.all('/api/me', (c) => me.fetch(c.req.raw));
   app.all('/api/me/*', (c) => me.fetch(c.req.raw));
   app.all('/api/admin/*', (c) => admin.fetch(c.req.raw));
   app.all('/api/support/*', (c) => admin.fetch(c.req.raw));
+  app.all('/api/courses', (c) => courses.fetch(c.req.raw));
+  app.all('/api/courses/*', (c) => courses.fetch(c.req.raw));
   app.all('*', (c) => notes.fetch(c.req.raw));
   return { app, signInConfigured: authenticate !== undefined };
 }

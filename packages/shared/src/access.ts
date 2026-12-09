@@ -7,6 +7,7 @@ export const STATUSES = ['new', 'waiting', 'approved', 'declined', 'suspended'] 
 export const ABILITIES = [
   'notes.own',
   'placement.own',
+  'courses.view',
   'admin.view',
   'admin.change',
   'support.impersonate',
@@ -18,10 +19,10 @@ export type Ability = (typeof ABILITIES)[number];
 
 const BY_ROLE: Record<Role, readonly Ability[]> = {
   guest: ['notes.own'],
-  student: ['notes.own', 'placement.own'],
-  teacher: ['notes.own', 'placement.own'],
-  administrator: ['notes.own', 'placement.own', 'admin.view', 'admin.change'],
-  support: ['notes.own', 'placement.own', 'admin.view', 'support.impersonate'],
+  student: ['notes.own', 'placement.own', 'courses.view'],
+  teacher: ['notes.own', 'placement.own', 'courses.view'],
+  administrator: ['notes.own', 'placement.own', 'courses.view', 'admin.view', 'admin.change'],
+  support: ['notes.own', 'placement.own', 'courses.view', 'admin.view', 'support.impersonate'],
 };
 
 /** Everything any of the roles allows, and only for an approved person. */
@@ -31,6 +32,31 @@ export function abilitiesOf(
   if (person?.status !== 'approved') return [];
   const granted = new Set(person.roles.flatMap((role) => BY_ROLE[role] ?? []));
   return ABILITIES.filter((ability) => granted.has(ability));
+}
+
+export type CourseAccess = 'edit' | 'read' | null;
+
+/**
+ * What a person may do with the course of one class and year
+ * (specs/005-course-management/contracts/access.md). With several roles, the most wins.
+ */
+export function courseAccess(
+  person:
+    | {
+        status: Status;
+        roles: readonly Role[];
+        placements: readonly { classId: string; yearId: string }[];
+      }
+    | undefined,
+  classId: string,
+  yearId: string,
+): CourseAccess {
+  if (person?.status !== 'approved') return null;
+  const { roles } = person;
+  const placed = person.placements.some((one) => one.classId === classId && one.yearId === yearId);
+  if (roles.includes('administrator') || (placed && roles.includes('teacher'))) return 'edit';
+  if (roles.includes('support') || (placed && roles.includes('student'))) return 'read';
+  return null;
 }
 
 export const MAX_PLACEMENTS = 20;

@@ -6,14 +6,7 @@
 //
 // During a support session the caller has the abilities of what they are viewing, may only
 // look, and gets no note text.
-import {
-  abilitiesOf,
-  supportTarget,
-  type Ability,
-  type Placement,
-  type Role,
-  type Status,
-} from '@hs-ssom/shared';
+import { abilitiesOf, supportTarget, type Ability } from '@hs-ssom/shared';
 import type { MiddlewareHandler } from 'hono';
 import type { PeopleStore, Person, SupportSession } from '../data/people.ts';
 import type { AppEnv } from './app.ts';
@@ -72,24 +65,7 @@ export function requireAbility(people: PeopleLookup, ability: Ability): Middlewa
     if (ability === 'notes.own' || !['GET', 'HEAD'].includes(c.req.method)) {
       refuseDuringSession(access);
     }
+    c.set('access', access);
     await next();
   };
-}
-
-/**
- * Whether the caller may use something limited to a class, a year, or both. Those who may
- * view the admin section may; others need one placement that matches everything named.
- */
-export function mayUsePlacement(
-  person: { status: Status; roles: readonly Role[]; placements: Placement[] } | undefined,
-  limit: { classId?: string; yearId?: string },
-): boolean {
-  const abilities = abilitiesOf(person);
-  if (abilities.includes('admin.view')) return true;
-  if (!abilities.includes('placement.own') || (!limit.classId && !limit.yearId)) return false;
-  return person!.placements.some(
-    (one) =>
-      (!limit.classId || one.classId === limit.classId) &&
-      (!limit.yearId || one.yearId === limit.yearId),
-  );
 }

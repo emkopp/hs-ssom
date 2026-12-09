@@ -167,7 +167,7 @@ resource "aws_cloudwatch_metric_alarm" "sign_up_record_errors" {
 
 resource "aws_cloudwatch_metric_alarm" "people_failures" {
   alarm_name        = "${var.name_prefix}-people-failures"
-  alarm_description = "An account or admin request failed with a server error."
+  alarm_description = "An account, admin, or course request failed with a server error."
 
   namespace   = "HsSsom"
   metric_name = "PeopleOperationFailure"

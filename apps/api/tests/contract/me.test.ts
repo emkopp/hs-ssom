@@ -50,7 +50,7 @@ describe('GET /api/me', () => {
       name: 'Ada',
       status: 'approved',
       roles: ['student'],
-      abilities: ['notes.own', 'placement.own'],
+      abilities: ['notes.own', 'placement.own', 'courses.view'],
       placements: [{ classId: 'c1', yearId: 'y1', className: 'class name', yearName: 'year name' }],
     });
     expect(t.getPerson).toHaveBeenCalledWith('user-1');

@@ -52,3 +52,16 @@ variable "people_zip_path" {
   description = "The bundle made by \"npm run build\"."
   type        = string
 }
+
+variable "courses_table_name" {
+  type = string
+}
+
+variable "courses_table_arn" {
+  type = string
+}
+
+variable "courses_zip_path" {
+  description = "The bundle made by \"npm run build\"."
+  type        = string
+}

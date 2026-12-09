@@ -88,6 +88,35 @@ module "admin" {
   permissions_boundary_arn = var.permissions_boundary_arn
 }
 
+# Courses. It reads people to check access and to name classes and years.
+module "courses" {
+  source = "../function"
+
+  name                 = "${var.name_prefix}-courses"
+  zip_path             = var.courses_zip_path
+  memory_size          = 256
+  timeout              = 5
+  reserved_concurrency = 10
+
+  environment = {
+    COURSES_TABLE_NAME = var.courses_table_name
+    PEOPLE_TABLE_NAME  = var.people_table_name
+    ENVIRONMENT        = var.environment
+  }
+  statements = [{
+    Sid      = "CourseRecords"
+    Effect   = "Allow"
+    Action   = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:DeleteItem"]
+    Resource = var.courses_table_arn
+    }, {
+    Sid      = "CallersRecordAndLists"
+    Effect   = "Allow"
+    Action   = ["dynamodb:GetItem", "dynamodb:Query"]
+    Resource = var.people_table_arn
+  }]
+  permissions_boundary_arn = var.permissions_boundary_arn
+}
+
 resource "aws_apigatewayv2_api" "this" {
   name          = "${var.name_prefix}-api"
   protocol_type = "HTTP"
@@ -180,6 +209,29 @@ resource "aws_apigatewayv2_route" "admin" {
   authorization_scopes = ["openid"]
 }
 
+resource "aws_apigatewayv2_integration" "courses" {
+  api_id                 = aws_apigatewayv2_api.this.id
+  integration_type       = "AWS_PROXY"
+  integration_uri        = module.courses.invoke_arn
+  payload_format_version = "2.0"
+}
+
+resource "aws_apigatewayv2_route" "courses" {
+  for_each = toset([
+    "GET /api/courses",
+    "GET /api/courses/{classId}/{yearId}",
+    "PUT /api/courses/{classId}/{yearId}",
+  ])
+
+  api_id    = aws_apigatewayv2_api.this.id
+  route_key = each.value
+  target    = "integrations/${aws_apigatewayv2_integration.courses.id}"
+
+  authorization_type   = "JWT"
+  authorizer_id        = aws_apigatewayv2_authorizer.jwt.id
+  authorization_scopes = ["openid"]
+}
+
 # The default encryption: a customer-managed key has a monthly charge.
 #trivy:ignore:AVD-AWS-0017
 resource "aws_cloudwatch_log_group" "access" {
@@ -219,6 +271,7 @@ resource "aws_apigatewayv2_stage" "default" {
     aws_apigatewayv2_route.notes,
     aws_apigatewayv2_route.me,
     aws_apigatewayv2_route.admin,
+    aws_apigatewayv2_route.courses,
   ]
 }
 
@@ -269,6 +322,22 @@ resource "aws_lambda_permission" "support" {
   function_name = module.admin.name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/support/session"
+}
+
+resource "aws_lambda_permission" "courses" {
+  statement_id  = "AllowThisApi"
+  action        = "lambda:InvokeFunction"
+  function_name = module.courses.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/courses"
+}
+
+resource "aws_lambda_permission" "course" {
+  statement_id  = "AllowThisApiOneCourse"
+  action        = "lambda:InvokeFunction"
+  function_name = module.courses.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/courses/*"
 }
 
 moved {

@@ -66,6 +66,9 @@ module "api" {
   people_table_arn         = module.data.people_table_arn
   people_zip_path          = "${local.lambda_dir}/people.zip"
   admin_zip_path           = "${local.lambda_dir}/admin.zip"
+  courses_table_name       = module.data.courses_table_name
+  courses_table_arn        = module.data.courses_table_arn
+  courses_zip_path         = "${local.lambda_dir}/courses.zip"
   permissions_boundary_arn = local.permissions_boundary_arn
 }
 

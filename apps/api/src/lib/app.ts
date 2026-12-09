@@ -7,6 +7,7 @@
 import { Hono, type Context } from 'hono';
 import { routePath } from 'hono/route';
 import { randomUUID } from 'node:crypto';
+import type { Access } from './access.ts';
 import { handleError, unauthorized } from './errors.ts';
 import { createLogger, currentTraceId, type Logger } from './logger.ts';
 
@@ -31,6 +32,8 @@ export interface AppEnv {
     correlationId: string;
     logger: Logger;
     userId: string;
+    /** Set by the access check, for routes that need more than a yes or no. */
+    access?: Access;
   };
 }
 
