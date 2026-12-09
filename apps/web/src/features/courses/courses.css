@@ -37,3 +37,91 @@
   color: var(--color-ink);
   font: inherit;
 }
+
+/* Written texts, and the editor. The editor's own styles are here because the Content Security
+   Policy blocks the ones it would add to the page. */
+
+.text-body,
+.text-field .ProseMirror {
+  overflow-wrap: anywhere;
+}
+
+.text-body table,
+.text-field table {
+  border-collapse: collapse;
+  max-width: 100%;
+}
+
+.text-body th,
+.text-body td,
+.text-field th,
+.text-field td {
+  min-width: 3em;
+  padding: var(--space-related);
+  border: 1px solid var(--color-line);
+  vertical-align: top;
+  text-align: left;
+}
+
+.text-body th,
+.text-field th {
+  background: var(--color-white);
+  font-weight: 600;
+}
+
+.text-form,
+.text-editor {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-related);
+  width: 100%;
+}
+
+.text-title {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.text-title input,
+.text-link input {
+  min-height: var(--height-target);
+  padding: 0 var(--space-related);
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+.text-tools,
+.text-link {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-related);
+}
+
+.text-tools button[aria-pressed='true'] {
+  border-color: var(--color-ink);
+  font-weight: 600;
+}
+
+.text-field .ProseMirror {
+  min-height: 8em;
+  padding: var(--space-related);
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  white-space: pre-wrap;
+  word-wrap: break-word;
+}
+
+.text-field .ProseMirror:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.text-field .selectedCell {
+  background: var(--color-line);
+}

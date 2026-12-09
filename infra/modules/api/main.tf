@@ -221,6 +221,9 @@ resource "aws_apigatewayv2_route" "courses" {
     "GET /api/courses",
     "GET /api/courses/{classId}/{yearId}",
     "PUT /api/courses/{classId}/{yearId}",
+    "POST /api/courses/{classId}/{yearId}/sections/{sectionId}/texts",
+    "GET /api/courses/{classId}/{yearId}/texts/{itemId}",
+    "PUT /api/courses/{classId}/{yearId}/texts/{itemId}",
   ])
 
   api_id    = aws_apigatewayv2_api.this.id

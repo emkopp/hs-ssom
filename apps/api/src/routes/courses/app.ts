@@ -2,11 +2,16 @@
 // caller's access to that course itself: hiding the screen protects nothing.
 import {
   COURSE_BODY_MAX_BYTES,
+  addTextSchema,
+  createdTextSchema,
   courseAccess,
   courseListSchema,
   courseSchema,
   idempotencyKeySchema,
   saveCourseSchema,
+  saveTextSchema,
+  savedTextSchema,
+  textSchema,
 } from '@hs-ssom/shared';
 import type { Context, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
@@ -24,7 +29,9 @@ export type CoursesAppOptions = AppOptions & {
   metrics: Metrics;
 };
 
-const courseParams = z.strictObject({ classId: z.guid(), yearId: z.guid() });
+const courseParams = z.object({ classId: z.guid(), yearId: z.guid() });
+const sectionParams = z.object({ sectionId: z.guid() });
+const itemParams = z.object({ itemId: z.guid() });
 
 export function createCoursesApp(options: CoursesAppOptions) {
   const { store, people, metrics } = options;
@@ -59,7 +66,7 @@ export function createCoursesApp(options: CoursesAppOptions) {
         mayEdit: may === 'edit' && !access?.session,
         ...outline,
       });
-    return { course, view };
+    return { course, view, mayEdit: may === 'edit' && !access?.session };
   }
 
   app.get('/api/courses', countFailures, viewer, async (c) => {
@@ -101,6 +108,58 @@ export function createCoursesApp(options: CoursesAppOptions) {
       idempotencyKey,
     });
     return c.json(view(outline), 200);
+  });
+
+  /** The text item that is listed in the course, so that nothing unlisted can be reached. */
+  async function listedText(course: { classId: string; yearId: string }, itemId: string) {
+    const { sections } = await store.outline(course);
+    const item = sections.flatMap((one) => one.items).find((one) => one.id === itemId);
+    if (item?.kind !== 'text') throw new AppError(404, 'not_found', 'There is no such text.');
+    return item;
+  }
+
+  const textsOf = '/api/courses/:classId/:yearId/sections/:sectionId/texts';
+  app.post(textsOf, countFailures, viewer, async (c) => {
+    const { course } = await allowed(c, 'edit');
+    const { sectionId } = sectionParams.parse(c.req.param());
+    const body = await readJson(c, COURSE_BODY_MAX_BYTES);
+    const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+    const added = addTextSchema.parse(body);
+    const created = await store.addText({
+      ...course,
+      sectionId,
+      ...added,
+      actorId: c.get('userId'),
+      idempotencyKey,
+    });
+    return c.json(createdTextSchema.parse(created), 201);
+  });
+
+  const textOf = '/api/courses/:classId/:yearId/texts/:itemId';
+  app.get(textOf, countFailures, viewer, async (c) => {
+    const { course, mayEdit } = await allowed(c, 'read');
+    const { itemId } = itemParams.parse(c.req.param());
+    const item = await listedText(course, itemId);
+    const stored = await store.text(course, itemId);
+    if (!stored) throw new AppError(404, 'not_found', 'There is no such text.');
+    return c.json(textSchema.parse({ title: item.title, mayEdit, ...stored }), 200);
+  });
+
+  app.put(textOf, countFailures, viewer, async (c) => {
+    const { course } = await allowed(c, 'edit');
+    const { itemId } = itemParams.parse(c.req.param());
+    const body = await readJson(c, COURSE_BODY_MAX_BYTES);
+    const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+    const change = saveTextSchema.parse(body);
+    await listedText(course, itemId);
+    const saved = await store.saveText({
+      ...course,
+      itemId,
+      ...change,
+      actorId: c.get('userId'),
+      idempotencyKey,
+    });
+    return c.json(savedTextSchema.parse(saved), 200);
   });
 
   return app;

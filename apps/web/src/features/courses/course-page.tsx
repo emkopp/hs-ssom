@@ -3,16 +3,22 @@
 // made meanwhile by someone else is refused rather than overwritten.
 import {
   MAX_SECTIONS,
+  MAX_SECTION_ITEMS,
   TITLE_MAX_LENGTH,
   type Course,
+  type Item,
   type SaveCourse,
   type Section,
+  type TextBody,
 } from '@hs-ssom/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useRef, useState, type FormEvent } from 'react';
 import { ApiError, SignInRequiredError, type NotesAuth } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
-import { getCourse, saveCourse } from './api.ts';
+import { addText, getCourse, saveCourse } from './api.ts';
+import { Failure } from './failure.tsx';
+import { TextForm } from './text-form.tsx';
 import './courses.css';
 
 interface Props {
@@ -56,21 +62,164 @@ function useSave({ auth, classId, yearId }: Props) {
 
 type Save = ReturnType<typeof useSave>;
 
-function Failure({ error }: { error: Error | null }) {
-  if (!error || error instanceof SignInRequiredError) return null;
+/** Adds a text to a section. The same key is used until it is saved, so a retry adds one. */
+function useAddText({ auth, classId, yearId }: Props, sectionId: string, onAdded: () => void) {
+  const queryClient = useQueryClient();
+  const keys = useRef(new Map<string, string>());
+  return useMutation({
+    mutationFn: (text: { title: string; body: TextBody }) => {
+      const id = JSON.stringify(text);
+      const key = keys.current.get(id) ?? crypto.randomUUID();
+      keys.current.set(id, key);
+      return addText(auth, classId, yearId, sectionId, text, key);
+    },
+    async onSuccess() {
+      keys.current.clear();
+      await queryClient.invalidateQueries({ queryKey: ['course', classId, yearId] });
+      onAdded();
+    },
+    onError(error) {
+      if (error instanceof SignInRequiredError) auth.signIn();
+      else if (error instanceof ApiError && error.code === 'conflict') {
+        return queryClient.invalidateQueries({ queryKey: ['course', classId, yearId] });
+      }
+    },
+  });
+}
+
+interface Where {
+  classId: string;
+  yearId: string;
+}
+
+function ItemRow(props: {
+  item: Item;
+  place: number;
+  count: number;
+  section: Section;
+  course: Course;
+  save: Save;
+  where: Where;
+}) {
+  const { item, place, count, section, course, save, where } = props;
+  const [title, setTitle] = useState<string>();
+
+  /** The outline with this section's items changed. */
+  const change = (items: Wanted['items'], onSuccess?: () => void) =>
+    save.mutate(
+      {
+        version: course.version,
+        sections: course.sections.map((one) =>
+          one.id === section.id ? { ...wanted(one), items } : wanted(one),
+        ),
+      },
+      { onSuccess },
+    );
+  const items = () => wanted(section).items;
+
+  function move(by: -1 | 1) {
+    const next = items();
+    const [moved] = next.splice(place, 1);
+    if (!moved) return;
+    next.splice(place + by, 0, moved);
+    change(next);
+  }
+
+  function rename(event: FormEvent) {
+    event.preventDefault();
+    const name = title?.trim();
+    if (!name || save.isPending) return;
+    change(
+      items().map((one) => (one.id === item.id ? { ...one, title: name } : one)),
+      () => setTitle(undefined),
+    );
+  }
+
   return (
-    <p role="alert">
-      {error instanceof ApiError && error.code === 'conflict'
-        ? 'Someone else changed this course. It has been refreshed.'
-        : `The change was not saved. Try again.${referenceOf(error)}`}
-    </p>
+    <li>
+      {title === undefined ? (
+        <>
+          <Link
+            to="/courses/$classId/$yearId/items/$itemId"
+            params={{ ...where, itemId: item.id }}
+            className="course-title"
+          >
+            {item.title}
+          </Link>
+          {course.mayEdit && (
+            <span className="course-actions">
+              <button
+                type="button"
+                aria-label={`Rename ${item.title}`}
+                disabled={save.isPending}
+                onClick={() => setTitle(item.title)}
+              >
+                Rename
+              </button>
+              <button
+                type="button"
+                aria-label={`Move up ${item.title}`}
+                disabled={save.isPending || place === 0}
+                onClick={() => move(-1)}
+              >
+                Move up
+              </button>
+              <button
+                type="button"
+                aria-label={`Move down ${item.title}`}
+                disabled={save.isPending || place === count - 1}
+                onClick={() => move(1)}
+              >
+                Move down
+              </button>
+              <button
+                type="button"
+                aria-label={`Delete ${item.title}`}
+                disabled={save.isPending}
+                onClick={() => {
+                  if (confirm('Delete this item? This cannot be undone.')) {
+                    change(items().filter((one) => one.id !== item.id));
+                  }
+                }}
+              >
+                Delete
+              </button>
+            </span>
+          )}
+        </>
+      ) : (
+        <form className="course-actions" onSubmit={rename}>
+          <input
+            aria-label="Title"
+            maxLength={TITLE_MAX_LENGTH}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
+          <button type="submit" disabled={save.isPending}>
+            Save
+          </button>
+          <button type="button" onClick={() => setTitle(undefined)}>
+            Cancel
+          </button>
+        </form>
+      )}
+    </li>
   );
 }
 
-function SectionCard(props: { section: Section; index: number; course: Course; save: Save }) {
-  const { section, index, course, save } = props;
+function SectionCard(props: {
+  section: Section;
+  index: number;
+  course: Course;
+  save: Save;
+  page: Props;
+}) {
+  const { section, index, course, save, page } = props;
   const [name, setName] = useState<string>();
+  const [writing, setWriting] = useState(false);
+  const adding = useAddText(page, section.id, () => setWriting(false));
   const headingId = `section-${section.id}`;
+  const where = { classId: page.classId, yearId: page.yearId };
 
   const send = (sections: Wanted[], onSuccess?: () => void) =>
     save.mutate({ version: course.version, sections }, { onSuccess });
@@ -103,13 +252,43 @@ function SectionCard(props: { section: Section; index: number; course: Course; s
         <p className="muted">This section is empty.</p>
       ) : (
         <ul className="course-items">
-          {section.items.map((item) => (
-            <li key={item.id} className="course-title">
-              {item.title}
-            </li>
+          {section.items.map((item, place) => (
+            <ItemRow
+              key={item.id}
+              item={item}
+              place={place}
+              count={section.items.length}
+              section={section}
+              course={course}
+              save={save}
+              where={where}
+            />
           ))}
         </ul>
       )}
+      {course.mayEdit && writing && (
+        <TextForm
+          withTitle
+          saving={adding.isPending}
+          error={adding.error}
+          onSave={(title, body) => adding.mutate({ title, body })}
+          onCancel={() => {
+            adding.reset();
+            setWriting(false);
+          }}
+        />
+      )}
+      {course.mayEdit &&
+        !writing &&
+        (section.items.length >= MAX_SECTION_ITEMS ? (
+          <p className="muted">A section can hold at most {MAX_SECTION_ITEMS} items.</p>
+        ) : (
+          <div className="course-actions">
+            <button type="button" onClick={() => setWriting(true)}>
+              Add text
+            </button>
+          </div>
+        ))}
       {course.mayEdit &&
         (name === undefined ? (
           <div className="course-actions">
@@ -238,10 +417,17 @@ export function CoursePage(props: Props) {
       <h1 className="course-title">
         {course.className} · {course.yearName}
       </h1>
-      <Failure error={save.error} />
+      <Failure error={save.error} of="course" />
       {course.sections.length === 0 && <p className="muted">This course has no sections yet.</p>}
       {course.sections.map((section, index) => (
-        <SectionCard key={section.id} section={section} index={index} course={course} save={save} />
+        <SectionCard
+          key={section.id}
+          section={section}
+          index={index}
+          course={course}
+          save={save}
+          page={props}
+        />
       ))}
       {course.mayEdit && <AddSection course={course} save={save} />}
     </>

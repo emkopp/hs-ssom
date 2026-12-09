@@ -9,9 +9,9 @@ existing ones.
 | `GET /api/courses` | `courses.view` | The caller's courses: IDs, class and year names, whether they may edit | 1 |
 | `GET /api/courses/{course}` | read | `{className, yearName, version, mayEdit, sections}` | 1 |
 | `PUT /api/courses/{course}` | edit | `{version, sections}`: add, rename, reorder, delete sections; retitle, reorder, delete items. It cannot create items or change what they are | 1 |
-| `POST /api/courses/{course}/sections/{sectionId}/texts` | edit | `{title, body}` adds a text | 2 |
-| `GET /api/courses/{course}/texts/{itemId}` | read | `{title, body, version}` | 2 |
-| `PUT /api/courses/{course}/texts/{itemId}` | edit | `{version, body}` | 2 |
+| `POST /api/courses/{course}/sections/{sectionId}/texts` | edit | `{title, body}` adds a text to the end of the section and returns `201 {id, version}`; the same request key returns the same text | 2 |
+| `GET /api/courses/{course}/texts/{itemId}` | read | `{title, body, version, mayEdit}`; `404` unless the item is a text listed in the course | 2 |
+| `PUT /api/courses/{course}/texts/{itemId}` | edit | `{version, body}` returns `{version}`; `409 conflict` if the text changed meanwhile. The title is changed with the outline | 2 |
 | `POST /api/courses/{course}/sections/{sectionId}/uploads` | edit | `{fileName, size}` returns `{uploadId, url, fields}`, valid 5 minutes | 3 |
 | `POST /api/courses/{course}/sections/{sectionId}/documents` | edit | `{uploadId, title}`: checks the file and adds it | 3 |
 | `GET /api/courses/{course}/documents/{itemId}/link?as=view or download` | read | `{url}`, valid 5 minutes | 3 |
