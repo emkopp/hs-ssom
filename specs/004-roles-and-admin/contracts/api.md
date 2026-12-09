@@ -2,7 +2,8 @@
 
 All routes need a valid access token, take and return JSON, and are checked against shared
 Zod schemas. Errors keep the existing body; new codes are `forbidden`, `not_found`, and
-`conflict`. Changes need an `Idempotency-Key` header, as adding a note does.
+`conflict`, plus
+`last_administrator` (`409`: the change would leave no administrator). Changes need an `Idempotency-Key` header, as adding a note does.
 
 ## Own account (`people` function)
 

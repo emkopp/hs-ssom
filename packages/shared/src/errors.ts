@@ -12,6 +12,7 @@ export const errorCodeSchema = z.enum([
   'forbidden',
   'not_found',
   'conflict',
+  'last_administrator',
 ]);
 
 export const errorBodySchema = z.strictObject({

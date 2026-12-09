@@ -58,7 +58,7 @@ module "people" {
   permissions_boundary_arn = var.permissions_boundary_arn
 }
 
-# The admin section: the approval queue and decisions.
+# The admin section: the approval queue, decisions, and members.
 module "admin" {
   source = "../function"
 
@@ -154,7 +154,14 @@ resource "aws_apigatewayv2_integration" "admin" {
 
 # The gateway checks the token; the function checks the caller's ability.
 resource "aws_apigatewayv2_route" "admin" {
-  for_each = toset(["GET /api/admin/queue", "POST /api/admin/people/{userId}/decision"])
+  for_each = toset([
+    "GET /api/admin/queue",
+    "GET /api/admin/people",
+    "GET /api/admin/people/{userId}",
+    "POST /api/admin/people/{userId}/decision",
+    "PUT /api/admin/people/{userId}/roles",
+    "PUT /api/admin/people/{userId}/status",
+  ])
 
   api_id    = aws_apigatewayv2_api.this.id
   route_key = each.value

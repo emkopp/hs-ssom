@@ -16,8 +16,11 @@ import {
   type PutCommandInput,
 } from '@aws-sdk/lib-dynamodb';
 import {
+  MEMBER_PAGE_SIZE,
   QUEUE_PAGE_SIZE,
+  type ChangeAction,
   type Decision,
+  type MemberList,
   type Placement,
   type Queue,
   type Role,
@@ -38,10 +41,25 @@ export interface Person {
   version: number;
 }
 
+export interface Standing {
+  status: Status;
+  roles: Role[];
+}
+
 export interface ChangeRecord {
   actor: string;
-  action: string;
+  action: ChangeAction;
   at: string;
+  before: Standing;
+  after: Standing;
+}
+
+/** A change an administrator makes to one member. */
+export interface MemberChange {
+  actorId: string;
+  userId: string;
+  version: number;
+  idempotencyKey: string;
 }
 
 export interface NewPerson {
@@ -58,6 +76,17 @@ export type DecisionInput = Decision & {
 };
 
 export interface PeopleStore {
+  /** People with a status, in name order. Eventually consistent. */
+  members(options: {
+    status: Status;
+    role?: Role | undefined;
+    cursor?: string | undefined;
+    pageSize?: number | undefined;
+  }): Promise<MemberList>;
+  /** Replaces the roles of an approved or suspended person. */
+  changeRoles(input: MemberChange & { roles: Role[] }): Promise<Person>;
+  /** Suspends or restores. */
+  changeStatus(input: MemberChange & { status: 'approved' | 'suspended' }): Promise<Person>;
   /** Waiting people, oldest first. Eventually consistent. */
   queue(options: { cursor?: string | undefined; pageSize?: number | undefined }): Promise<Queue>;
   /** Approves or declines. Repeating a request with its key changes nothing. */
@@ -93,6 +122,11 @@ const changedMeanwhile = () =>
 const keyReused = () =>
   new AppError(409, 'idempotency_key_reused', 'This request key was already used.');
 const badCursor = () => new AppError(400, 'invalid_request', 'The request is not valid.');
+const lastAdministrator = () =>
+  new AppError(409, 'last_administrator', 'The last administrator cannot be removed or suspended.');
+
+const isAdministrator = (item: Item) =>
+  item.status === 'approved' && (item.roles as Role[]).includes('administrator');
 
 /** How long a request key is remembered. */
 const IDEMPOTENCY_SECONDS = 24 * 60 * 60;
@@ -109,6 +143,22 @@ function decodeCursor(cursor: string): Item {
     const [pk, queuedAt] = JSON.parse(Buffer.from(cursor, 'base64url').toString()) as unknown[];
     if (typeof pk === 'string' && pk.startsWith('PERSON#') && typeof queuedAt === 'string') {
       return { pk, sk: 'PROFILE', queue: 'waiting', queuedAt };
+    }
+  } catch {
+    // Falls through to the refusal.
+  }
+  throw badCursor();
+}
+
+// The same for the member list, whose items differ in their ID and sort name.
+const encodeMemberCursor = (key: Item) =>
+  Buffer.from(JSON.stringify([key.pk, key.nameKey])).toString('base64url');
+
+function decodeMemberCursor(cursor: string, status: Status): Item {
+  try {
+    const [pk, nameKey] = JSON.parse(Buffer.from(cursor, 'base64url').toString()) as unknown[];
+    if (typeof pk === 'string' && pk.startsWith('PERSON#') && typeof nameKey === 'string') {
+      return { pk, sk: 'PROFILE', status, nameKey };
     }
   } catch {
     // Falls through to the refusal.
@@ -183,15 +233,19 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
     };
   };
 
-  /** The write that adds one to the number of administrators. */
-  async function countOneMoreAdministrator() {
+  /**
+   * The write that adds or takes away one administrator. Refuses to take the last one. Its
+   * condition makes two changes at once safe: only one finds the number it read.
+   */
+  async function countAdministrators(change: 1 | -1) {
     const { Item: counter } = await client.send(
       new GetCommand({ TableName, Key: ADMIN_COUNT, ConsistentRead: true }),
     );
     const total = Number(counter?.total ?? 0);
+    if (change < 0 && total <= 1) throw lastAdministrator();
     return {
       TableName,
-      Item: { ...ADMIN_COUNT, total: total + 1 },
+      Item: { ...ADMIN_COUNT, total: total + change },
       ...(counter
         ? {
             ConditionExpression: '#total = :total',
@@ -202,7 +256,7 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
     };
   }
 
-  const changeRecord = (before: Item, after: Item, actor: string, action: string) => {
+  const changeRecord = (before: Item, after: Item, actor: string, action: ChangeAction) => {
     const at = now().toISOString();
     return {
       TableName,
@@ -231,7 +285,86 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
 
   const put = (write: PutCommandInput) => ({ Put: write });
 
+  /** A change to an approved or suspended person, with its record, all or nothing. */
+  async function changeMember(
+    { actorId, userId, version, idempotencyKey }: MemberChange,
+    fingerprint: string,
+    action: ChangeAction,
+    changed: { status?: Status; roles?: Role[] },
+  ): Promise<Person> {
+    const current = async () => {
+      const item = await read(userId);
+      if (!item) throw noSuchPerson();
+      return item;
+    };
+    const repeated = () => alreadyDone(actorId, idempotencyKey, fingerprint);
+    if (await repeated()) return toPerson(await current());
+
+    const item = await current();
+    const member = item.status === 'approved' || item.status === 'suspended';
+    if (item.version !== version || !member) throw changedMeanwhile();
+
+    const next: Item = { ...item, ...changed, version: version + 1 };
+    const difference = Number(isAdministrator(next)) - Number(isAdministrator(item));
+    const written = await transact([
+      unchanged(next, version),
+      changeRecord(item, next, actorId, action),
+      rememberRequest(actorId, idempotencyKey, fingerprint),
+      ...(difference === 0 ? [] : [await countAdministrators(difference > 0 ? 1 : -1)]),
+    ]);
+    if (!written) {
+      // The same request may have been sent twice at once.
+      if (await repeated()) return toPerson(await current());
+      throw changedMeanwhile();
+    }
+    return toPerson(next);
+  }
+
   return {
+    async members({ status, role, cursor, pageSize = MEMBER_PAGE_SIZE }) {
+      const people: MemberList['people'] = [];
+      let from = cursor === undefined ? undefined : decodeMemberCursor(cursor, status);
+      // DynamoDB applies the role filter after reading a page, so a page can come back
+      // short or empty. Read on until there is enough to show.
+      do {
+        const page = await client.send(
+          new QueryCommand({
+            TableName,
+            IndexName: 'byStatus',
+            KeyConditionExpression: '#status = :status',
+            ...(role === undefined ? {} : { FilterExpression: 'contains(#roles, :role)' }),
+            ExpressionAttributeNames: {
+              '#status': 'status',
+              ...(role === undefined ? {} : { '#roles': 'roles' }),
+            },
+            ExpressionAttributeValues: {
+              ':status': status,
+              ...(role === undefined ? {} : { ':role': role }),
+            },
+            Limit: pageSize,
+            ExclusiveStartKey: from,
+          }),
+        );
+        for (const item of page.Items ?? []) {
+          const { userId, name = null, email, roles, version } = toPerson(item);
+          people.push({ userId, name, email, status, roles, version });
+        }
+        from = page.LastEvaluatedKey;
+      } while (from && people.length < pageSize);
+      return { people, nextCursor: from ? encodeMemberCursor(from) : null };
+    },
+
+    async changeRoles({ roles, ...input }) {
+      const fingerprint = fingerprintOf('roles', input.userId, input.version, roles);
+      return changeMember(input, fingerprint, 'roles', { roles });
+    },
+
+    async changeStatus({ status, ...input }) {
+      const fingerprint = fingerprintOf('status', input.userId, input.version, status);
+      const action = status === 'suspended' ? 'suspend' : 'restore';
+      return changeMember(input, fingerprint, action, { status });
+    },
+
     async queue({ cursor, pageSize = QUEUE_PAGE_SIZE }) {
       const page = await client.send(
         new QueryCommand({
@@ -286,7 +419,7 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
         unchanged(next, version),
         changeRecord(item, next, actorId, decision),
         rememberRequest(actorId, idempotencyKey, fingerprint),
-        ...(role === 'administrator' ? [await countOneMoreAdministrator()] : []),
+        ...(role === 'administrator' ? [await countAdministrators(1)] : []),
       ]);
       if (!written) {
         // The same request may have been sent twice at once.
@@ -406,7 +539,7 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
 
       const written = await transact([
         unchanged(next, item.version),
-        await countOneMoreAdministrator(),
+        await countAdministrators(1),
         changeRecord(item, next, actor, 'make-administrator'),
       ]);
       if (!written) throw changedMeanwhile();
@@ -425,8 +558,10 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
       );
       return Items.map((item) => ({
         actor: String(item.actor),
-        action: String(item.action),
+        action: item.action as ChangeAction,
         at: String(item.at),
+        before: item.before as Standing,
+        after: item.after as Standing,
       }));
     },
   };

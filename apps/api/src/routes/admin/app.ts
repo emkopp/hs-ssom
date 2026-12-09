@@ -4,20 +4,36 @@ import {
   decisionResultSchema,
   decisionSchema,
   idempotencyKeySchema,
+  memberListSchema,
+  memberQuerySchema,
   PEOPLE_BODY_MAX_BYTES,
+  personDetailSchema,
   queueQuerySchema,
   queueSchema,
+  setRolesSchema,
+  setStatusSchema,
   userIdSchema,
 } from '@hs-ssom/shared';
-import type { MiddlewareHandler } from 'hono';
-import type { PeopleStore } from '../../data/people.ts';
+import type { Context, MiddlewareHandler } from 'hono';
+import type { PeopleStore, Person } from '../../data/people.ts';
 import { requireAbility } from '../../lib/access.ts';
 import { createApp, type AppEnv, type AppOptions } from '../../lib/app.ts';
 import { readJson } from '../../lib/body.ts';
+import { AppError } from '../../lib/errors.ts';
 import type { Metrics } from '../../lib/metrics.ts';
 
 export type AdminAppOptions = AppOptions & {
-  store: Pick<PeopleStore, 'get' | 'queue' | 'decide'>;
+  store: Pick<
+    PeopleStore,
+    | 'get'
+    | 'queue'
+    | 'decide'
+    | 'members'
+    | 'findByEmail'
+    | 'changes'
+    | 'changeRoles'
+    | 'changeStatus'
+  >;
   metrics: Metrics;
 };
 
@@ -36,30 +52,94 @@ export function createAdminApp(options: AdminAppOptions) {
     return c.json(queueSchema.parse(await store.queue({ cursor })), 200);
   });
 
+  /** What every change answers with. */
+  const resultOf = ({ userId, status, roles, version }: Person) =>
+    decisionResultSchema.parse({ userId, status, roles, version });
+
+  /** The checked parts every change has. */
+  async function changeRequest(c: Context<AppEnv>) {
+    const userId = userIdSchema.parse(c.req.param('userId'));
+    const body = await readJson(c, PEOPLE_BODY_MAX_BYTES);
+    const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+    return { body, who: { actorId: c.get('userId'), userId, idempotencyKey } };
+  }
+
+  const summaryOf = ({ userId, name, email, status, roles, version }: Person) => ({
+    userId,
+    name: name ?? null,
+    email,
+    status,
+    roles,
+    version,
+  });
+
+  app.get('/api/admin/people', countFailures, requireAbility(store, 'admin.view'), async (c) => {
+    const query = memberQuerySchema.parse(c.req.query());
+    if ('email' in query) {
+      const found = await store.findByEmail(query.email);
+      const people = found ? [summaryOf(found)] : [];
+      return c.json(memberListSchema.parse({ people, nextCursor: null }), 200);
+    }
+    return c.json(memberListSchema.parse(await store.members(query)), 200);
+  });
+
+  app.get(
+    '/api/admin/people/:userId',
+    countFailures,
+    requireAbility(store, 'admin.view'),
+    async (c) => {
+      const userId = userIdSchema.parse(c.req.param('userId'));
+      const person = await store.get(userId);
+      if (!person) throw new AppError(404, 'not_found', 'There is no such person.');
+      const changes = await store.changes(userId);
+
+      // Records hold account IDs. Show each one's name, or address while there is none.
+      const actors = new Map<string, string | null>();
+      for (const actor of new Set(changes.map((one) => one.actor))) {
+        const found = userIdSchema.safeParse(actor).success ? await store.get(actor) : undefined;
+        actors.set(actor, found ? (found.name ?? found.email) : null);
+      }
+
+      return c.json(
+        personDetailSchema.parse({
+          ...summaryOf(person),
+          createdAt: person.createdAt,
+          changes: changes.map(({ actor, ...change }) => ({ ...change, by: actors.get(actor) })),
+        }),
+        200,
+      );
+    },
+  );
+
   app.post(
     '/api/admin/people/:userId/decision',
     countFailures,
     requireAbility(store, 'admin.change'),
     async (c) => {
-      const userId = userIdSchema.parse(c.req.param('userId'));
-      const body = await readJson(c, PEOPLE_BODY_MAX_BYTES);
-      const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
-      const decision = decisionSchema.parse(body);
-      const person = await store.decide({
-        ...decision,
-        actorId: c.get('userId'),
-        userId,
-        idempotencyKey,
-      });
-      return c.json(
-        decisionResultSchema.parse({
-          userId: person.userId,
-          status: person.status,
-          roles: person.roles,
-          version: person.version,
-        }),
-        200,
-      );
+      const { body, who } = await changeRequest(c);
+      return c.json(resultOf(await store.decide({ ...decisionSchema.parse(body), ...who })), 200);
+    },
+  );
+
+  app.put(
+    '/api/admin/people/:userId/roles',
+    countFailures,
+    requireAbility(store, 'admin.change'),
+    async (c) => {
+      const { body, who } = await changeRequest(c);
+      const change = { ...setRolesSchema.parse(body), ...who };
+      return c.json(resultOf(await store.changeRoles(change)), 200);
+    },
+  );
+
+  app.put(
+    '/api/admin/people/:userId/status',
+    countFailures,
+    requireAbility(store, 'admin.change'),
+    async (c) => {
+      const { body, who } = await changeRequest(c);
+      const change = { ...setStatusSchema.parse(body), ...who };
+      return c.json(resultOf(await store.changeStatus(change)), 200);
     },
   );
 

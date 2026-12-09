@@ -1,14 +1,32 @@
-// /admin: the approval queue, for those who may view the admin section.
+// The admin section: the approval queue at /admin, and people under /admin/people. For
+// those who may view it; whether they may change things is passed on.
+import { Link } from '@tanstack/react-router';
+import type { ReactNode } from 'react';
+import type { Auth } from '../auth/auth.ts';
+import { PeoplePage } from '../features/admin/people/people-page.tsx';
+import { PersonPage } from '../features/admin/people/person-page.tsx';
 import { QueuePage } from '../features/admin/queue-page.tsx';
 import { pageTitle } from '../ui/school.ts';
 import { SignedInPage } from './signed-in.tsx';
 
-export function AdminRoute({ navigate }: { navigate: (url: string) => void }) {
+interface RouteProps {
+  navigate: (url: string) => void;
+}
+
+function AdminSection(
+  props: RouteProps & { children: (auth: Auth, mayChange: boolean) => ReactNode },
+) {
   return (
-    <SignedInPage navigate={navigate} title={pageTitle('Admin')} heading={<h1>Admin</h1>}>
+    <SignedInPage navigate={props.navigate} title={pageTitle('Admin')} heading={<h1>Admin</h1>}>
       {(auth, account) =>
         account.abilities.includes('admin.view') ? (
-          <QueuePage auth={auth} mayDecide={account.abilities.includes('admin.change')} />
+          <>
+            <nav className="admin-links" aria-label="Admin pages">
+              <Link to="/admin">Approval requests</Link>
+              <Link to="/admin/people">People</Link>
+            </nav>
+            {props.children(auth, account.abilities.includes('admin.change'))}
+          </>
         ) : (
           <>
             <h1>Admin</h1>
@@ -17,5 +35,28 @@ export function AdminRoute({ navigate }: { navigate: (url: string) => void }) {
         )
       }
     </SignedInPage>
+  );
+}
+
+export function AdminRoute({ navigate }: RouteProps) {
+  return (
+    <AdminSection navigate={navigate}>
+      {(auth, mayChange) => <QueuePage auth={auth} mayDecide={mayChange} />}
+    </AdminSection>
+  );
+}
+
+export function PeopleRoute({ navigate }: RouteProps) {
+  return <AdminSection navigate={navigate}>{(auth) => <PeoplePage auth={auth} />}</AdminSection>;
+}
+
+export function PersonRoute({ navigate, userId }: RouteProps & { userId: string }) {
+  return (
+    <AdminSection navigate={navigate}>
+      {(auth, mayChange) => (
+        // A new page for each person, so nothing typed for one carries to another.
+        <PersonPage key={userId} auth={auth} userId={userId} mayChange={mayChange} />
+      )}
+    </AdminSection>
   );
 }
