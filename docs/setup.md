@@ -184,6 +184,17 @@ notes, or people records in the replaced resource are lost, so set up the
 first attempt; to try again, start a new run
 ([ADR 0016](adr/0016-owner-override-for-releases-that-lose-data.md)).
 
+## Fast releases
+
+To get a change to dev sooner, put `[fast ci]` in the title when you squash and merge. The
+release then skips the checks, which the pull request already ran, and the browser tests. It
+saves about 2½ minutes. The plan, your approval, the guard on the user pool and tables, the
+apply, and the smoke test still run. Only the title counts.
+
+Nothing then checks that sign-in and notes still work. To run everything, use **Actions →
+release → Run workflow** on `main`, and approve it. `[skip ci]` is different: it releases
+nothing.
+
 ## Logs are public
 
 Do not tick **Enable debug logging** when re-running a workflow. Debug logs print more than

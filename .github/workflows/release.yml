@@ -1,6 +1,9 @@
 # Releases dev when a change reaches main:
 #   checks -> plan (saved privately) -> your approval -> apply that exact plan.
 #
+# "[fast ci]" in the merged commit's title skips the checks (the pull request already ran
+# them) and the browser tests. Everything else still happens, including the approval.
+#
 # The approval comes from the "dev" GitHub environment, which must require a reviewer,
 # disallow administrator bypass, and accept only main (docs/setup.md). The AWS deploy
 # role trusts any job that names that environment, so those settings are the real gate.
@@ -30,14 +33,38 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Whether this is a fast release. A run started by hand has no commit message, so it is
+  # always a full one.
+  mode:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      fast: ${{ steps.title.outputs.fast }}
+    steps:
+      - name: Read the commit title
+        id: title
+        env:
+          MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          title=${MESSAGE%%$'\n'*}
+          fast=false
+          if [[ "$title" == *"[fast ci]"* ]]; then fast=true; fi
+          echo "fast=$fast" >> "$GITHUB_OUTPUT"
+
   checks:
+    needs: mode
+    if: needs.mode.outputs.fast != 'true'
     uses: ./.github/workflows/checks.yml
 
   plan:
-    needs: checks
+    needs: [mode, checks]
     # A start by hand can name any branch. Only main is released; the release job needs
     # this one, so it is skipped too.
-    if: github.ref == 'refs/heads/main'
+    # "!cancelled()" lets this run after skipped checks, so success is required by name.
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.mode.result == 'success' &&
+      (needs.checks.result == 'success' ||
+      (needs.mode.outputs.fast == 'true' && needs.checks.result == 'skipped'))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -122,7 +149,8 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
   release:
-    needs: plan
+    needs: [mode, plan]
+    if: "!cancelled() && needs.plan.result == 'success'"
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     # Waits here for your approval.
@@ -152,6 +180,7 @@ jobs:
       # For the end-to-end tests. The browser version follows the pinned Playwright
       # package. Downloaded before this job signs in to AWS.
       - name: Install the test browser
+        if: needs.mode.outputs.fast != 'true'
         run: npx playwright install --with-deps --only-shell chromium
 
       - name: Require the AWS settings
@@ -259,6 +288,7 @@ jobs:
       # run it again, use "Re-run all jobs": a saved plan cannot be applied twice.
       - name: End-to-end tests
         id: e2e
+        if: needs.mode.outputs.fast != 'true'
         run: |
           set -euo pipefail
           E2E_BASE_URL=$(tofu -chdir=infra/envs/dev output -raw site_url)
@@ -273,11 +303,13 @@ jobs:
           PUBLISH: ${{ steps.publish.outcome }}
           SMOKE: ${{ steps.smoke.outcome }}
           E2E: ${{ steps.e2e.outcome }}
+          FAST: ${{ needs.mode.outputs.fast }}
         run: |
           {
             echo "## Release of dev"
             echo ""
             echo "Commit: $GITHUB_SHA"
+            if [ "$FAST" = "true" ]; then echo "Fast release: checks and end-to-end tests were skipped."; fi
             echo ""
             echo "| Step | Result |"
             echo "|------|--------|"

@@ -24,8 +24,8 @@ jobs:
   checks:
     uses: ./.github/workflows/checks.yml
 
+  # Runs alongside the checks, to save time. The gate still requires both.
   preview:
-    needs: checks
     if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-24.04
     timeout-minutes: 15
