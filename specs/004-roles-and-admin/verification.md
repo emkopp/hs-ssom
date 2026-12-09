@@ -19,7 +19,7 @@ Results and owner confirmations for this feature. No private values.
 | SC-001 | Not timed. The sign-up and waiting page work (owner, 2026-12-08) |
 | SC-002 | Not timed. Approving works (owner, 2026-12-08) |
 | SC-003 | Not yet checked |
-| SC-004 | Not yet checked |
+| SC-004 | Not timed. Role changes and suspension work (owner, 2026-12-08) |
 | SC-005 | Not yet checked |
 | SC-006 | Passed 2026-12-08: the owner found all earlier notes |
 | SC-007 | Not yet checked |
@@ -99,5 +99,11 @@ price check.
   text (T034 done).
 
 - 2026-12-08: approved the wording for the people pages.
+- 2026-12-08: merged release C and approved it as a fast release, without the browser tests.
+  The release succeeded: 4 added, 5 changed, 0 destroyed. Read-only check afterwards: the six
+  admin routes exist, the site serves the new pages, and all 9 alarms are OK.
+- 2026-12-08: changed a role, suspended and restored a test person, was refused removing their
+  own administrator role, saw the changes under History, and checked the layout, including
+  narrow (T042 done).
 
 ## Cost checks
