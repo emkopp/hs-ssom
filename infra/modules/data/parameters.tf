@@ -20,3 +20,17 @@ resource "aws_ssm_parameter" "test_user" {
   value_wo         = "not-set"
   value_wo_version = 1
 }
+
+# The ID and secret that Amazon gives this site for "Continue with Amazon" (ADR 0021). Made
+# and read like the entries above: OpenTofu creates them as "not-set", and the owner stores
+# the real values with "npm run amazon:credentials".
+resource "aws_ssm_parameter" "amazon" {
+  for_each = toset(["client-id", "client-secret"])
+
+  name             = "${var.parameter_path}/amazon/${each.key}"
+  description      = "Amazon sign-in ${each.key}, set by the owner"
+  type             = "SecureString"
+  tier             = "Standard"
+  value_wo         = "not-set"
+  value_wo_version = 1
+}

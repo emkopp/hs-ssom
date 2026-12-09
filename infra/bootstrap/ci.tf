@@ -46,6 +46,11 @@ locals {
     for number in ["1", "2"] :
     "arn:aws:ssm:${local.arn_region}:${local.ssm_path}/test-users/${number}"
   ]
+  # The Amazon sign-in entries. Must match the names in modules/data.
+  amazon_parameter_arns = [
+    for name in ["client-id", "client-secret"] :
+    "arn:aws:ssm:${local.arn_region}:${local.ssm_path}/amazon/${name}"
+  ]
   function_arns     = "arn:aws:lambda:${local.arn_region}:function:${local.env_prefix}-*"
   alarm_arns        = "arn:aws:cloudwatch:${local.arn_region}:alarm:${local.env_prefix}-*"
   schedule_arns     = "arn:aws:scheduler:${local.arn_region}:schedule/default/${local.env_prefix}-*"
@@ -121,6 +126,17 @@ locals {
       Effect   = "Allow"
       Action   = ["lambda:InvokeFunction"]
       Resource = local.function_arns
+    },
+    {
+      # Finding, removing, and linking accounts for signing in with Amazon (ADR 0021).
+      Sid    = "DevAccounts"
+      Effect = "Allow"
+      Action = [
+        "cognito-idp:AdminDeleteUser", "cognito-idp:AdminGetUser",
+        "cognito-idp:AdminLinkProviderForUser", "cognito-idp:ListUsers",
+      ]
+      Resource  = local.user_pool_arns
+      Condition = local.dev_resource_tags
     },
   ]
 
@@ -205,8 +221,8 @@ locals {
     {
       Sid    = "ReadTestParameters"
       Effect = "Allow"
-      # The values are encrypted. Plan roles can decrypt only the two test-user entries
-      # (below).
+      # The values are encrypted. Plan roles can decrypt only the test-user and Amazon
+      # sign-in entries (below).
       Action   = ["ssm:GetParameter", "ssm:GetParameters", "ssm:ListTagsForResource"]
       Resource = local.parameter_arns
     },
@@ -257,6 +273,8 @@ locals {
         "cognito-idp:DescribeManagedLoginBrandingByClient", "cognito-idp:DescribeUserPool",
         "cognito-idp:DescribeUserPoolClient", "cognito-idp:GetUserPoolMfaConfig",
         "cognito-idp:ListTagsForResource", "cognito-idp:ListUserPoolClients",
+        # The sign-in provider's settings include the secret Amazon gave (ADR 0021).
+        "cognito-idp:DescribeIdentityProvider", "cognito-idp:ListIdentityProviders",
       ]
       # Pool IDs are random. These read settings, not users.
       Resource = local.user_pool_arns
@@ -307,8 +325,9 @@ locals {
       Effect = "Deny"
       Action = [
         "cognito-idp:AdminCreateUser", "cognito-idp:AdminDeleteUser", "cognito-idp:AdminGetUser",
-        "cognito-idp:AdminInitiateAuth", "cognito-idp:AdminSetUserPassword",
-        "cognito-idp:AdminUpdateUserAttributes", "cognito-idp:ListUsers",
+        "cognito-idp:AdminInitiateAuth", "cognito-idp:AdminLinkProviderForUser",
+        "cognito-idp:AdminSetUserPassword", "cognito-idp:AdminUpdateUserAttributes",
+        "cognito-idp:ListUsers",
         "cognito-idp:ListUsersInGroup", "dynamodb:BatchGetItem", "dynamodb:BatchWriteItem",
         "dynamodb:DeleteItem", "dynamodb:ExportTableToPointInTime", "dynamodb:GetItem",
         "dynamodb:GetRecords", "dynamodb:PartiQLDelete", "dynamodb:PartiQLInsert",
@@ -341,10 +360,11 @@ locals {
     },
   ]
 
-  # Plan roles cannot decrypt anything except the two test-user entries (ADR 0014). The
-  # AWS provider decrypts every parameter it reads, even one whose value it never keeps, so
+  # Plan roles cannot decrypt anything except the two test-user entries (ADR 0014) and the
+  # two Amazon sign-in entries (ADR 0021). The AWS provider decrypts every parameter it reads, even one whose value it never keeps, so
   # without this exception every plan would fail once the entries exist. Code in a pull
-  # request from this repository can therefore read the test users' passwords.
+  # request from this repository can therefore read the test users' passwords and the
+  # secret Amazon gave.
   #
   # Parameter Store tells KMS which parameter it is decrypting ("encryption context").
   # Any other decryption, including one that names no parameter, is still denied. This
@@ -358,7 +378,9 @@ locals {
       Resource = "*"
       Condition = {
         StringNotEquals = {
-          "kms:EncryptionContext:PARAMETER_ARN" = local.test_user_parameter_arns
+          "kms:EncryptionContext:PARAMETER_ARN" = concat(
+            local.test_user_parameter_arns, local.amazon_parameter_arns,
+          )
         }
       }
     },
@@ -619,6 +641,9 @@ locals {
         "cognito-idp:TagResource", "cognito-idp:UntagResource",
         "cognito-idp:UpdateManagedLoginBranding", "cognito-idp:UpdateUserPool",
         "cognito-idp:UpdateUserPoolClient", "cognito-idp:UpdateUserPoolDomain",
+        # Signing in with Amazon: the provider, and the pool attribute it fills.
+        "cognito-idp:AddCustomAttributes", "cognito-idp:CreateIdentityProvider",
+        "cognito-idp:DeleteIdentityProvider", "cognito-idp:UpdateIdentityProvider",
       ]
       Resource  = local.user_pool_arns
       Condition = local.dev_resource_tags

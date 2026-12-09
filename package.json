@@ -10,6 +10,8 @@
     "node": ">=24 <25"
   },
   "scripts": {
+    "amazon:addresses": "node scripts/amazon.ts addresses",
+    "amazon:credentials": "node scripts/amazon.ts credentials",
     "dev": "node scripts/dev.ts",
     "check": "npm run format:check && npm run lint && npm run typecheck",
     "format": "prettier --write .",

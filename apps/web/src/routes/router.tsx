@@ -14,6 +14,7 @@ import { CourseRoute, CoursesRoute, ItemRoute } from './courses.tsx';
 import { HomePage } from './home.tsx';
 import { NotesRoute } from './notes.tsx';
 import { NotFoundPage } from './not-found.tsx';
+import { PrivacyPage } from './privacy.tsx';
 import { RootLayout } from './root.tsx';
 import { SupportRoute } from './support.tsx';
 
@@ -40,6 +41,12 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     getParentRoute: () => rootRoute,
     path: '/',
     component: () => <HomePage navigate={navigate} />,
+  });
+
+  const privacyRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/privacy',
+    component: () => <PrivacyPage navigate={navigate} />,
   });
 
   const notesRoute = createRoute({
@@ -121,6 +128,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
 
   const routeTree = rootRoute.addChildren([
     homeRoute,
+    privacyRoute,
     notesRoute,
     accountRoute,
     adminRoute,

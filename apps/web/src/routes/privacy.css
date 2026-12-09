@@ -1,0 +1,18 @@
+/* A page of reading text: paragraphs and lists closer together than sections. */
+.privacy {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-related);
+}
+
+.privacy h2 {
+  margin-top: var(--space-related);
+}
+
+.privacy ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-related);
+  margin: 0;
+  padding-left: 1.25rem;
+}

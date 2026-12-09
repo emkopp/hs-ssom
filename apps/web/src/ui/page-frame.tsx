@@ -44,7 +44,10 @@ export function PageFrame(props: {
         {config.isError && <p role="alert">Sign-in is not available right now.</p>}
         {props.children}
       </main>
-      <footer className="site-footer">{SCHOOL_NAME}</footer>
+      <footer className="site-footer">
+        <span>{SCHOOL_NAME}</span>
+        <Link to="/privacy">Privacy</Link>
+      </footer>
     </div>
   );
 }

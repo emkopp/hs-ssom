@@ -138,7 +138,7 @@ Both users are stored. Each must also be signed up on the site with the same pas
 and approved as a guest (docs/setup.md "Test users").`);
 }
 
-async function askHidden(question: string): Promise<string> {
+export async function askHidden(question: string): Promise<string> {
   process.stdout.write(question);
   // The terminal's echo goes to a stream that discards it.
   const silent = new Writable({ write: (_chunk, _encoding, done) => done() });
