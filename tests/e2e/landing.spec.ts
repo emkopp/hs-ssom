@@ -31,7 +31,9 @@ test('a signed-out visitor sees the landing page, and can go to sign in or sign 
 
   await test.step('"Sign up" reaches the sign-up page', async () => {
     await page.getByRole('button', { name: 'Sign up' }).click();
-    await expect(page.getByRole('heading', { name: 'Sign up' })).toBeVisible();
+    // With "Continue with Amazon", Cognito's page has more than one heading of this name.
+    const headings = page.getByRole('heading', { name: 'Sign up' });
+    await expect(headings.filter({ visible: true }).first()).toBeVisible();
     await expect(emailField(page)).toBeVisible();
     // Compared without the address itself, which a failure would print.
     expect(new URL(page.url()).pathname).toBe('/signup');
