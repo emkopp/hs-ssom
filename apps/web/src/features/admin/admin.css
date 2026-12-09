@@ -29,7 +29,9 @@
   margin-top: var(--space-related);
 }
 
-.applicant-actions select {
+.applicant-actions select,
+.admin-filters select,
+.admin-filters input {
   min-height: var(--height-target);
   padding: 0 var(--space-related);
   border: 1px solid var(--color-field-line);
@@ -37,4 +39,35 @@
   background: var(--color-white);
   color: var(--color-ink);
   font: inherit;
+}
+
+.admin-links,
+.admin-filters,
+.role-form fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-related);
+}
+
+.admin-filters input {
+  flex: 1;
+  min-width: 0;
+}
+
+.role-form fieldset {
+  margin: 0 0 var(--space-related);
+  padding: 0;
+  border: 0;
+}
+
+.role-form label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-related);
+  min-height: var(--height-target);
+}
+
+.person-name {
+  overflow-wrap: anywhere;
 }

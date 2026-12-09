@@ -85,13 +85,13 @@ description: "Task list for the approval queue, roles, and admin section"
 
 **Independent test**: a role given and removed changes both screen and service.
 
-- [ ] T035 [P] [US2] Integration tests for member list by name with role filter, find by address, role and status changes, change records, and the last administrator, in `apps/api/tests/integration/people-roles.test.ts`
-- [ ] T036 [US2] Implement them in `apps/api/src/data/people.ts` (administrator count in the same transaction; `data-model.md` `Person.roles`)
-- [ ] T037 [P] [US2] Contract tests for the people list, detail, roles, and status routes in `apps/api/tests/contract/admin-people.test.ts`
-- [ ] T038 [US2] Implement the routes in `apps/api/src/routes/admin/` and add them in `infra/modules/api/`
-- [ ] T039 [P] [US2] Web tests in `apps/web/tests/admin-people.test.tsx`
-- [ ] T040 [US2] Implement `apps/web/src/features/admin/people` with `/admin/people` and `/admin/people/$userId`
-- [ ] T041 [US2] Run all checks and a read-only dev plan; record in `verification.md`
+- [X] T035 [P] [US2] Integration tests for member list by name with role filter, find by address, role and status changes, change records, and the last administrator, in `apps/api/tests/integration/people-roles.test.ts`
+- [X] T036 [US2] Implement them in `apps/api/src/data/people.ts` (administrator count in the same transaction; `data-model.md` `Person.roles`)
+- [X] T037 [P] [US2] Contract tests for the people list, detail, roles, and status routes in `apps/api/tests/contract/admin-people.test.ts`
+- [X] T038 [US2] Implement the routes in `apps/api/src/routes/admin/` and add them in `infra/modules/api/`
+- [X] T039 [P] [US2] Web tests in `apps/web/tests/admin-people.test.tsx`
+- [X] T040 [US2] Implement `apps/web/src/features/admin/people` with `/admin/people` and `/admin/people/$userId`
+- [X] T041 [US2] Run all checks and a read-only dev plan; record in `verification.md`
 - [ ] T042 [US2] **OWNER** Merge, approve, and run [quickstart release C](quickstart.md#release-c-roles) (SC-004)
 
 ## Phase 5: User Story 3 - Class and year (P3, release D)

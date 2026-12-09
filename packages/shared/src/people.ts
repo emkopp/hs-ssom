@@ -76,6 +76,77 @@ export const decisionResultSchema = z.strictObject({
   version: z.number().int(),
 });
 
+export const MEMBER_PAGE_SIZE = 25;
+
+/** Either one exact address, or the people with a status, optionally of one role. */
+export const memberQuerySchema = z.union([
+  z.strictObject({ email: z.string().trim().min(3).max(254) }),
+  z.strictObject({
+    status: statusSchema.default('approved'),
+    role: roleSchema.optional(),
+    cursor: z.string().min(1).max(1024).optional(),
+  }),
+]);
+
+const memberFields = {
+  userId: z.string(),
+  /** Null until the person has given one. */
+  name: z.string().nullable(),
+  email: z.string(),
+  status: statusSchema,
+  roles: z.array(roleSchema),
+  version: z.number().int(),
+};
+
+export const memberListSchema = z.strictObject({
+  people: z.array(z.strictObject(memberFields)),
+  nextCursor: z.string().nullable(),
+});
+
+export const CHANGE_ACTIONS = [
+  'approve',
+  'decline',
+  'roles',
+  'suspend',
+  'restore',
+  'make-administrator',
+] as const;
+
+const standing = z.strictObject({ status: statusSchema, roles: z.array(roleSchema) });
+
+export const personDetailSchema = z.strictObject({
+  ...memberFields,
+  createdAt: z.string(),
+  /** Newest first. */
+  changes: z.array(
+    z.strictObject({
+      at: z.string(),
+      action: z.enum(CHANGE_ACTIONS),
+      /** Who made it. Null for the owner's own command. */
+      by: z.string().nullable(),
+      before: standing,
+      after: standing,
+    }),
+  ),
+});
+
+export const setRolesSchema = z.strictObject({
+  version,
+  roles: z
+    .array(roleSchema)
+    .min(1)
+    .refine((roles) => new Set(roles).size === roles.length, 'Each role can be given once.'),
+});
+
+export const setStatusSchema = z.strictObject({
+  version,
+  status: z.enum(['approved', 'suspended']),
+});
+
+export type MemberList = z.infer<typeof memberListSchema>;
+export type Member = MemberList['people'][number];
+export type PersonDetail = z.infer<typeof personDetailSchema>;
+export type ChangeAction = (typeof CHANGE_ACTIONS)[number];
 export type Queue = z.infer<typeof queueSchema>;
 export type Decision = z.infer<typeof decisionSchema>;
 export type Placement = z.infer<typeof placementSchema>;

@@ -56,6 +56,20 @@ Cost note: the plan's estimate still holds (USD 0 idle, under USD 0.10 a month a
 load). One function and two alarms are added and one of each removed; alarm metrics stay
 at 10. Not a fresh price check.
 
+### Release C, 2026-12-08
+
+| Check | Result |
+|-------|--------|
+| `npm run check` | Passed |
+| `npm test` (unit, web, contract) | Passed: 47 files, 974 tests |
+| `npm run test:integration` | Passed: 6 files, 72 tests |
+| `npm run build`, `npm run infra:check` | Passed |
+| Read-only dev plan | 4 to add (the new admin routes), 4 to change (function code), 0 to destroy |
+| The new pages in a real browser | Not yet viewed |
+
+Cost note: unchanged. Four routes are added; no function, table, or alarm. Not a fresh
+price check.
+
 ## Owner confirmations
 
 - 2026-12-08: approved ADR 0019 and the page text changes.
@@ -83,5 +97,7 @@ at 10. Not a fresh price check.
 - 2026-12-08: the fix was released. The owner declined the test user, found their earlier
   notes, saw a waiting account refused the notes and admin pages, and checked the home page
   text (T034 done).
+
+- 2026-12-08: approved the wording for the people pages.
 
 ## Cost checks

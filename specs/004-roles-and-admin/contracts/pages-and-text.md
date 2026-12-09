@@ -42,3 +42,15 @@ The owner approved the last two on 2026-12-08, with these labels: "Your account"
 name", "Send request", "Go to your notes", "Approval requests", "No one is waiting.", "Role",
 "Approve", "Decline", and "You do not have access to this page."
 
+The owner also approved these on 2026-12-08, for the people pages:
+
+- Admin links and list: "Approval requests", "People", "Email address", "Find", "Status",
+  "Role", "All roles", "No one matches.", "Loading people…", "The list could not be loaded."
+- Statuses: "New", "Waiting", "Approved", "Declined", "Suspended"
+- Person page: "Roles", "Save roles", "Suspend", "Restore access", "Status:", "Roles:",
+  "History", "Nothing has been changed."
+- History: "Approved", "Declined", "Roles changed", "Suspended", "Restored", "Made
+  administrator", each followed by "by" and a name, or "the owner"
+- Messages: "Choose at least one role.", "The last administrator cannot be removed or
+  suspended.", "This person was changed by someone else. The page has been refreshed.", "The
+  change was not saved. Try again.", "This person could not be loaded."

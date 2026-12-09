@@ -6,17 +6,10 @@ import { useRef, useState } from 'react';
 import { decide, getQueue } from '../account/api.ts';
 import { ApiError, SignInRequiredError, type NotesAuth } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
+import { ROLE_NAMES } from './names.ts';
 import './admin.css';
 
 const QUEUE_KEY = ['admin', 'queue'] as const;
-
-const ROLE_NAMES: Record<Role, string> = {
-  guest: 'Guest',
-  student: 'Student',
-  teacher: 'Teacher',
-  administrator: 'Administrator',
-  support: 'Support',
-};
 
 type Person = Queue['people'][number];
 

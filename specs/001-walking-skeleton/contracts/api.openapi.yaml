@@ -175,5 +175,6 @@ components:
                 - forbidden
                 - not_found
                 - conflict
+                - last_administrator
             message: { type: string }
         correlationId: { type: string }

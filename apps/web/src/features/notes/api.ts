@@ -1,6 +1,12 @@
 // Calls to the notes API (contracts/api.openapi.yaml). Locally and in AWS the API is at
 // /api on the site's own address. Every answer is checked against the shared schemas.
-import { errorBodySchema, noteListSchema, noteSchema, type Note } from '@hs-ssom/shared';
+import {
+  errorBodySchema,
+  noteListSchema,
+  noteSchema,
+  type ErrorCode,
+  type Note,
+} from '@hs-ssom/shared';
 import type { z } from 'zod';
 
 /** What the notes page needs from sign-in. */
@@ -23,11 +29,20 @@ export class ApiError extends Error {
   readonly status: number | undefined;
   /** Identifies the request in the server's logs. */
   readonly correlationId: string | undefined;
+  /** Why the API refused, when it said. */
+  readonly code: ErrorCode | undefined;
 
-  constructor(details: { status?: number; correlationId?: string | undefined } = {}) {
+  constructor(
+    details: {
+      status?: number;
+      correlationId?: string | undefined;
+      code?: ErrorCode | undefined;
+    } = {},
+  ) {
     super('The request failed.');
     this.status = details.status;
     this.correlationId = details.correlationId;
+    this.code = details.code;
   }
 }
 
@@ -66,6 +81,7 @@ function failureOf(response: Response, body: unknown): ApiError {
   const failure = errorBodySchema.safeParse(body);
   return new ApiError({
     status: response.status,
+    code: failure.success ? failure.data.error.code : undefined,
     correlationId: failure.success
       ? failure.data.correlationId
       : (response.headers.get('x-correlation-id') ?? undefined),
