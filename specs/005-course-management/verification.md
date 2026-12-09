@@ -136,15 +136,16 @@
 - The spec's status is set to built and released to dev, not closed: closing is the owner's
   decision.
 
-## Open checks
+## Owner checks and cost (2026-12-09)
 
-These are the owner's and have no recorded result. None is marked done without the owner's
-word.
-
-- T004: signed-in check of quickstart PR 1 (outline and access).
-- T008: signed-in check of quickstart PR 2 (written text), with the browser console.
-- T012: check of quickstart PR 3 (documents) on a computer and a phone, with the browser
-  console. Unproven from here: a real upload from the browser to the bucket, whether the PDF
-  reader draws under the security rules including fonts, and phone behaviour.
-- T014: merge of PR 4 and the month's cost check (SC-006).
-- Spec 004: T057 (check of release E) and the polish tasks T058–T062.
+- The owner reported on 2026-12-09 that the signed-in checks are done: T004 (quickstart
+  PR 1), T008 (quickstart PR 2, with the browser console), and T012 (quickstart PR 3, on a
+  computer and a phone, with the browser console). No problem was raised with it, so no fifth
+  pull request has been needed.
+- T014: PR 4 (#40) is merged and its release succeeded. Cost before credits for December from
+  the 1st to the 9th, read-only from Cost Explorer with credits and refunds left out: about
+  USD 0.008 (storage, API, database, secrets). That is far under the USD 1 limit, but the
+  month is not over, so SC-006 is met so far and not yet for the whole month.
+- 2026-12-09: the owner asked for the spec to be set as done, and its status is now closed.
+  Not checked: the whole month's cost, and real use of the files bucket over time.
+- Still open from spec 004: T057 (check of release E) and the polish tasks T058-T062.
