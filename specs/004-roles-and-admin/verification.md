@@ -18,11 +18,11 @@ Results and owner confirmations for this feature. No private values.
 |----|--------|
 | SC-001 | Not timed. The sign-up and waiting page work (owner, 2026-12-08) |
 | SC-002 | Not timed. Approving works (owner, 2026-12-08) |
-| SC-003 | Not yet checked |
+| SC-003 | Passed 2026-12-09 for every route, in tests ([record](#polish-t058t062)) |
 | SC-004 | Not timed. Role changes and suspension work (owner, 2026-12-08) |
-| SC-005 | Not yet checked |
+| SC-005 | Not yet checked: the owner's check of release E (T057) is where the records are seen |
 | SC-006 | Passed 2026-12-08: the owner found all earlier notes |
-| SC-007 | Not yet checked |
+| SC-007 | Read to 2026-12-09 only: about USD 0.008 before credits (read-only); the month's check is the owner's (T061) |
 
 ## Local checks
 
@@ -149,3 +149,36 @@ fresh price check.
   and all 9 alarms OK. The owner's check (T057) is not yet recorded.
 
 ## Cost checks
+
+## Polish (T058–T062)
+
+- 2026-12-09, access (SC-003, T058): a new test, `access-matrix.test.ts`, sends a request to
+  every protected route straight to the service (19: the admin queue, people lists and detail,
+  decision, roles, status, placements, classes and years lists and saves, notes list and add and
+  delete, starting and ending a support session, and the caller's own account and name), as
+  each role, a person with several roles, every status other than approved, an unknown
+  person, a signed-out caller, and support viewing as each role and as a member of each role.
+  402 results, all matching the access table in `contracts/access.md`, which the test writes out
+  separately. A refusal never reaches the store, and during a view nothing changes and no note
+  text is returned.
+  Summary of the table as tested:
+
+  | Needs | Allowed |
+  |-------|---------|
+  | `notes.own` (and not during a view) | every approved role |
+  | `admin.view` | administrator, support |
+  | `admin.change` | administrator |
+  | `support.impersonate` | support |
+  | own account | everyone signed in, any status (the name cannot be set during a view) |
+
+- 2026-12-09, README (T059): added a short "Who can do what" section (sign-up, approval,
+  roles, support) and a link to this feature's records.
+- 2026-12-09, alarms (T060), read-only: all 9 alarms are OK, and they use 10 alarm metrics,
+  which is the free limit (U3 still holds; one alarm, `sign-in-failures`, uses two).
+- 2026-12-09, final checks (T062): `npm run check` passed and `npm test` passed three times in a row (65 files, 1969 tests); a search of tracked
+  files for private values found nothing. The spec's status is set to built and released to
+  dev, not closed. Open and the owner's: T057 (check of release E) and T061 (the month's
+  cost).
+- A page test for adding a text (spec 005) failed twice in full runs on a busy computer, because
+  the editor loads on first use and the first test waited for it. The test now loads it first;
+  the three full runs above followed that change.

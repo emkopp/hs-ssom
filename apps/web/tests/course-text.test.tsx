@@ -31,14 +31,17 @@ let stored: { title: string; body: TextBody; version: number; mayEdit: boolean }
 let requests: { method: string; path: string; key: string | null; body: unknown }[];
 let textReply: ((method: string) => Response | undefined) | undefined;
 
-beforeAll(() => {
+beforeAll(async () => {
   // jsdom does not lay anything out, which the editor asks about when it scrolls.
   const none = { length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] };
   const box = { x: 0, y: 0, width: 0, height: 0, top: 0, right: 0, bottom: 0, left: 0 };
   Range.prototype.getClientRects = () => none as unknown as DOMRectList;
   Range.prototype.getBoundingClientRect = () => ({ ...box, toJSON: () => box });
   document.elementFromPoint = () => null;
-});
+  // The editor loads on first use. Loading it here keeps a busy computer from making the first
+  // test wait for it.
+  await import('../src/features/courses/text-editor.tsx');
+}, 30_000);
 
 beforeEach(() => {
   abilities = ['notes.own', 'courses.view'];
