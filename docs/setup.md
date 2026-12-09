@@ -188,7 +188,9 @@ first attempt; to try again, start a new run
 
 To get a change to dev sooner, put `[fast ci]` in the title when you squash and merge. The
 release then skips the checks, which the pull request already ran, and the browser tests. It
-saves about 2½ minutes. The plan, your approval, the guard on the user pool and tables, the
+saves about 2½ minutes. Which marker a change gets is decided by
+[constitution VII.6 and VII.7](../.specify/memory/constitution.md); the pull request description
+says which one it proposes. The plan, your approval, the guard on the user pool and tables, the
 apply, and the smoke test still run. Only the title counts.
 
 Nothing then checks that sign-in and notes still work. To run everything, use **Actions →
