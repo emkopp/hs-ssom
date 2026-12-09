@@ -33,6 +33,17 @@ Name: dev.hs-ssom.org (records at Squarespace, certificate from ACM)
 | Delivery | GitHub Actions with short-lived AWS credentials (OIDC) |
 | Testing | Vitest, DynamoDB Local, Playwright |
 
+## Who can do what
+
+Anyone can sign up with an email address and verify it, then gives a name and waits. An
+administrator approves or declines each person and gives them a role: guest, student,
+teacher, administrator, or support. Roles decide what a person may do; the service checks
+this on every request, so hiding a button protects nothing. Administrators manage people,
+classes, and year levels and can suspend or restore a person. Support can look at the site as
+a role or as a person for 30 minutes, with nothing changeable and no note text shown; every
+such session and every access change is recorded. The [access table](specs/004-roles-and-admin/contracts/access.md)
+is the exact list.
+
 ## Working locally
 
 Needs Node.js 24 and a container runtime such as Docker.
@@ -69,6 +80,7 @@ documents. Highlights:
 | [Operations](docs/operations.md) | Status, teardown, rebuild, addresses, diagnosis, cost |
 | [Own domain](docs/operations.md#own-domain) | The domain's records, alerts, and the way back |
 | [Domain spec](specs/002-custom-domain/spec.md), [plan](specs/002-custom-domain/plan.md), and [record](specs/002-custom-domain/verification.md) | What the domain feature does, its design, cost, and checks |
+| [Roles and admin spec](specs/004-roles-and-admin/spec.md), [plan](specs/004-roles-and-admin/plan.md), and [record](specs/004-roles-and-admin/verification.md) | Sign-up, approval, roles, classes, and support |
 | [Course spec](specs/005-course-management/spec.md), [plan](specs/005-course-management/plan.md), and [record](specs/005-course-management/verification.md) | Courses, written text, documents, and who may see them |
 | [Spec](specs/001-walking-skeleton/spec.md) and [plan](specs/001-walking-skeleton/plan.md) | What the first feature does, its design and cost |
 | [Contracts](specs/001-walking-skeleton/contracts/) | API, sign-in, and commands |

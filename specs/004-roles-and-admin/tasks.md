@@ -121,11 +121,11 @@ description: "Task list for the approval queue, roles, and admin section"
 
 ## Phase 7: Polish
 
-- [ ] T058 Check every role against every route, without the screen, and record the table in `verification.md` (SC-003)
-- [ ] T059 [P] Update `README.md` briefly: open sign-up, approval, and roles (VIII.8)
-- [ ] T060 [P] With read-only access, check the alarms are quiet and count alarm metrics (U3)
+- [X] T058 Check every role against every route, without the screen, and record the table in `verification.md` (SC-003)
+- [X] T059 [P] Update `README.md` briefly: open sign-up, approval, and roles (VIII.8)
+- [X] T060 [P] With read-only access, check the alarms are quiet and count alarm metrics (U3)
 - [ ] T061 **OWNER** Check the month's cost before credits (SC-007); an agent records it
-- [ ] T062 Final checks: search tracked changes for private values, mark the success criteria, and set the spec's status
+- [X] T062 Final checks: search tracked changes for private values, mark the success criteria, and set the spec's status
 
 ## Dependencies
 
