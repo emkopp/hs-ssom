@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import type { Auth } from '../auth/auth.ts';
 import { CoursePage } from '../features/courses/course-page.tsx';
 import { CoursesPage } from '../features/courses/courses-page.tsx';
-import { TextPage } from '../features/courses/text-page.tsx';
+import { ItemPage } from '../features/courses/item-page.tsx';
 import { pageTitle } from '../ui/school.ts';
 import { SignedInPage } from './signed-in.tsx';
 
@@ -46,12 +46,12 @@ export function CourseRoute(props: RouteProps & { classId: string; yearId: strin
   );
 }
 
-export function TextRoute(props: RouteProps & { classId: string; yearId: string; itemId: string }) {
+export function ItemRoute(props: RouteProps & { classId: string; yearId: string; itemId: string }) {
   const { classId, yearId, itemId } = props;
   return (
     <CoursesSection navigate={props.navigate}>
       {(auth) => (
-        <TextPage
+        <ItemPage
           key={`${classId} ${yearId} ${itemId}`}
           auth={auth}
           classId={classId}

@@ -6,12 +6,25 @@ import { TransactionCanceledException } from '@aws-sdk/client-dynamodb';
 import {
   DeleteCommand,
   GetCommand,
+  PutCommand,
   TransactWriteCommand,
   type DynamoDBDocumentClient,
 } from '@aws-sdk/lib-dynamodb';
-import { MAX_SECTION_ITEMS, type SaveCourse, type Section, type TextBody } from '@hs-ssom/shared';
+import {
+  FILE_MAX_BYTES,
+  downloadName,
+  MAX_SECTION_ITEMS,
+  UPLOAD_VALID_SECONDS,
+  type FileType,
+  type LinkUse,
+  type SaveCourse,
+  type Section,
+  type TextBody,
+} from '@hs-ssom/shared';
 import { createHash } from 'node:crypto';
 import { AppError } from '../lib/errors.ts';
+import { isAcceptedFile } from '../lib/file-check.ts';
+import { fileKey, pendingKey, type FileForm, type FileStore } from './files.ts';
 
 export interface CourseId {
   classId: string;
@@ -52,6 +65,30 @@ export interface CourseStore {
       idempotencyKey: string;
     },
   ): Promise<{ version: number }>;
+  /** Makes a signed form for one file to go into a section. Nothing is listed yet. */
+  startUpload(
+    input: CourseId & {
+      sectionId: string;
+      fileType: FileType;
+      actorId: string;
+      idempotencyKey: string;
+    },
+  ): Promise<FileForm & { uploadId: string }>;
+  /** Checks an uploaded file and, if it is what it claims, adds it to the end of a section. */
+  addDocument(
+    input: CourseId & {
+      sectionId: string;
+      uploadId: string;
+      title: string;
+      actorId: string;
+      idempotencyKey: string;
+    },
+  ): Promise<{ id: string; version: number }>;
+  /**
+   * A short-lived link to a listed document, or nothing when the course lists no such
+   * document. Only a PDF can be shown in a page.
+   */
+  documentLink(course: CourseId, itemId: string, use: LinkUse): Promise<string | undefined>;
 }
 
 export interface StoredText {
@@ -74,6 +111,12 @@ const textKey = (course: CourseId, itemId: string) => ({
   pk: courseKey(course),
   sk: `TEXT#${itemId}`,
 });
+const notAccepted = () =>
+  new AppError(400, 'not_accepted', 'Only PDF and Word (.docx) files up to 10 MB can be added.');
+const uploadKey = (course: CourseId, uploadId: string) => ({
+  pk: courseKey(course),
+  sk: `UPLOAD#${uploadId}`,
+});
 const notFound = (what: string) => new AppError(404, 'not_found', `There is no such ${what}.`);
 
 /**
@@ -87,12 +130,9 @@ function idFrom(actorId: string, idempotencyKey: string): string {
 }
 
 /** Every item that a change takes out of the outline. */
-function removedItems(current: Section[], next: Section[]): string[] {
+function removedItems(current: Section[], next: Section[]) {
   const kept = new Set(next.flatMap((section) => section.items.map((item) => item.id)));
-  return current
-    .flatMap((section) => section.items)
-    .filter((item) => item.kind === 'text' && !kept.has(item.id))
-    .map((item) => item.id);
+  return current.flatMap((section) => section.items).filter((item) => !kept.has(item.id));
 }
 
 /** The sections to store: titles and order from the request, everything else as it was. */
@@ -115,9 +155,10 @@ function merged(current: Section[], wanted: SaveCourse['sections']): Section[] {
 export function createCourseStore(options: {
   client: DynamoDBDocumentClient;
   tableName: string;
+  files: FileStore;
   now?: () => Date;
 }): CourseStore {
-  const { client, tableName: TableName } = options;
+  const { client, tableName: TableName, files } = options;
   const now = options.now ?? (() => new Date());
 
   async function read(Key: { pk: string; sk: string }) {
@@ -196,22 +237,36 @@ export function createCourseStore(options: {
   });
 
   /**
-   * Removes the texts of items that are gone. Nothing can reach them, so a failure only
-   * leaves them behind. One delete each, because functions may not use batch writes.
+   * Removes the texts and files of items that are gone. Nothing can reach them, so a failure
+   * only leaves them behind. One delete each, because functions may not use batch writes.
    */
-  async function removeTexts(course: CourseId, itemIds: string[]) {
-    for (let from = 0; from < itemIds.length; from += 25) {
-      const batch = itemIds.slice(from, from + 25);
+  async function removeContent(course: CourseId, gone: Section['items']) {
+    const removals = gone.map(
+      (item) => () =>
+        item.kind === 'text'
+          ? client.send(new DeleteCommand({ TableName, Key: textKey(course, item.id) }))
+          : files.remove(fileKey(course.classId, course.yearId, item.id)),
+    );
+    for (let from = 0; from < removals.length; from += 25) {
       try {
-        await Promise.all(
-          batch.map((id) =>
-            client.send(new DeleteCommand({ TableName, Key: textKey(course, id) })),
-          ),
-        );
+        await Promise.all(removals.slice(from, from + 25).map((remove) => remove()));
       } catch {
         return;
       }
     }
+  }
+
+  /** The outline with one item added to the end of a section, or the reason it cannot be. */
+  function withItem(current: Outline, sectionId: string, item: Section['items'][number]) {
+    const section = current.sections.find((one) => one.id === sectionId);
+    if (!section) throw notFound('section');
+    if (section.items.length >= MAX_SECTION_ITEMS) throw invalid();
+    return {
+      version: current.version + 1,
+      sections: current.sections.map((one) =>
+        one === section ? { ...one, items: [...one.items, item] } : one,
+      ),
+    };
   }
 
   return {
@@ -231,7 +286,7 @@ export function createCourseStore(options: {
         if (await asked.repeated()) return outline(course);
         throw changedMeanwhile();
       }
-      await removeTexts(course, removedItems(current.sections, next.sections));
+      await removeContent(course, removedItems(current.sections, next.sections));
       return next;
     },
 
@@ -243,17 +298,7 @@ export function createCourseStore(options: {
       if (await asked.repeated()) return done();
 
       const current = await outline(course);
-      const section = current.sections.find((one) => one.id === sectionId);
-      if (!section) throw notFound('section');
-      if (section.items.length >= MAX_SECTION_ITEMS) throw invalid();
-      const next = {
-        version: current.version + 1,
-        sections: current.sections.map((one) =>
-          one === section
-            ? { ...one, items: [...one.items, { id, kind: 'text' as const, title }] }
-            : one,
-        ),
-      };
+      const next = withItem(current, sectionId, { id, kind: 'text', title });
       const written = await transact([
         putOutline(course, current.version, next),
         {
@@ -298,6 +343,94 @@ export function createCourseStore(options: {
         throw changedMeanwhile();
       }
       return { version: version + 1 };
+    },
+
+    async startUpload({ classId, yearId, sectionId, fileType, actorId, idempotencyKey }) {
+      const course = { classId, yearId };
+      const current = await outline(course);
+      const section = current.sections.find((one) => one.id === sectionId);
+      if (!section) throw notFound('section');
+      if (section.items.length >= MAX_SECTION_ITEMS) throw invalid();
+
+      // The same request key gives the same ID, so a retry does not leave two uploads.
+      const uploadId = idFrom(actorId, idempotencyKey);
+      const form = await files.uploadForm(pendingKey(uploadId), fileType);
+      await client.send(
+        new PutCommand({
+          TableName,
+          Item: {
+            ...uploadKey(course, uploadId),
+            uploaderId: actorId,
+            sectionId,
+            fileType,
+            expiresAt: Math.floor(now().getTime() / 1000) + UPLOAD_VALID_SECONDS,
+          },
+        }),
+      );
+      return { uploadId, ...form };
+    },
+
+    async addDocument({ classId, yearId, sectionId, uploadId, title, actorId, idempotencyKey }) {
+      const course = { classId, yearId };
+      const id = idFrom(actorId, idempotencyKey);
+      const asked = request(actorId, idempotencyKey, [classId, yearId, sectionId, uploadId, title]);
+      const done = async () => ({ id, version: (await outline(course)).version });
+      if (await asked.repeated()) return done();
+
+      const current = await outline(course);
+      // Refuses a full or missing section before any file is touched.
+      withItem(current, sectionId, { id, kind: 'document', title });
+
+      // Only the person who started the upload, for this section, within the hour.
+      const upload = await read(uploadKey(course, uploadId));
+      if (
+        !upload ||
+        upload.uploaderId !== actorId ||
+        upload.sectionId !== sectionId ||
+        Number(upload.expiresAt) <= now().getTime() / 1000
+      ) {
+        throw notAccepted();
+      }
+      const fileType = upload.fileType as FileType;
+      const from = pendingKey(uploadId);
+      const size = await files.size(from);
+      if (
+        size === undefined ||
+        size > FILE_MAX_BYTES ||
+        !(await isAcceptedFile(fileType, size, (start, end) => files.read(from, start, end)))
+      ) {
+        await files.remove(from).catch(() => undefined);
+        throw notAccepted();
+      }
+
+      // A copy, so that a form that is still valid cannot change the file once it is checked.
+      const to = fileKey(classId, yearId, id);
+      await files.copy(from, to);
+      const next = withItem(current, sectionId, { id, kind: 'document', title, fileType, size });
+      const written = await transact([
+        putOutline(course, current.version, next),
+        { Delete: { TableName, Key: uploadKey(course, uploadId) } },
+        asked.remember,
+      ]);
+      if (!written) {
+        if (await asked.repeated()) return done();
+        await files.remove(to).catch(() => undefined);
+        throw changedMeanwhile();
+      }
+      await files.remove(from).catch(() => undefined);
+      return { id, version: next.version };
+    },
+
+    async documentLink(course, itemId, use) {
+      const { sections } = await outline(course);
+      const item = sections.flatMap((one) => one.items).find((one) => one.id === itemId);
+      if (item?.kind !== 'document' || !item.fileType) return undefined;
+      if (use === 'view' && item.fileType !== 'pdf') throw invalid();
+      return files.link(fileKey(course.classId, course.yearId, itemId), {
+        use,
+        name: downloadName(item.title, item.fileType),
+        type: item.fileType,
+      });
     },
   };
 }

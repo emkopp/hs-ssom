@@ -13,7 +13,9 @@ import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { pathToFileURL } from 'node:url';
+import { FILE_MAX_BYTES } from '@hs-ssom/shared';
 import { createCourseStore } from '../data/courses.ts';
+import { createMemoryFileStore } from '../data/files.ts';
 import { createNotesStore } from '../data/notes.ts';
 import { createPeopleStore, type PeopleStore } from '../data/people.ts';
 import type { Authenticate } from '../lib/app.ts';
@@ -90,9 +92,11 @@ export function createLocalApi(env: Record<string, string | undefined>) {
   });
   const me = createMeApp({ ...shared, store: people, metrics });
   const admin = createAdminApp({ ...shared, store: people, metrics });
+  // Documents stay in memory here, and are gone when the server stops (research R8).
+  const files = createMemoryFileStore();
   const courses = createCoursesApp({
     ...shared,
-    store: createCourseStore({ client: database, tableName: 'hs-ssom-local-courses' }),
+    store: createCourseStore({ client: database, tableName: 'hs-ssom-local-courses', files }),
     people,
     metrics,
   });
@@ -102,6 +106,32 @@ export function createLocalApi(env: Record<string, string | undefined>) {
   app.all('/api/me/*', (c) => me.fetch(c.req.raw));
   app.all('/api/admin/*', (c) => admin.fetch(c.req.raw));
   app.all('/api/support/*', (c) => admin.fetch(c.req.raw));
+  // Stands in for the storage service, which the browser talks to directly in AWS. It checks
+  // nothing but the size: the course routes check who may add a file and what it is.
+  app.post('/api/local-files', async (c) => {
+    const form = await c.req.formData();
+    const key = form.get('key');
+    const file = form.get('file');
+    if (
+      typeof key !== 'string' ||
+      !key.startsWith('pending/') ||
+      !(file instanceof File) ||
+      file.size === 0 ||
+      file.size > FILE_MAX_BYTES
+    ) {
+      return c.body(null, 400);
+    }
+    files.put(key, new Uint8Array(await file.arrayBuffer()));
+    return c.body(null, 204);
+  });
+  app.get('/api/local-files/*', (c) => {
+    const bytes = files.get(c.req.path.slice('/api/local-files/'.length));
+    if (!bytes) return c.body(null, 404);
+    return c.body(Uint8Array.from(bytes), 200, {
+      'content-type': 'application/octet-stream',
+      'content-disposition': c.req.query('disposition') ?? 'attachment',
+    });
+  });
   app.all('/api/courses', (c) => courses.fetch(c.req.raw));
   app.all('/api/courses/*', (c) => courses.fetch(c.req.raw));
   app.all('*', (c) => notes.fetch(c.req.raw));

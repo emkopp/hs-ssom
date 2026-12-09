@@ -6,7 +6,7 @@
 |------|----|----|-------|
 | Outline | `COURSE#<classId>#<yearId>` | `OUTLINE` | version, sections in order |
 | Text | `COURSE#<classId>#<yearId>` | `TEXT#<itemId>` | body, version |
-| Upload | `COURSE#<classId>#<yearId>` | `UPLOAD#<uploadId>` | uploader, section, file name, type, `expiresAt` (1 hour) |
+| Upload | `COURSE#<classId>#<yearId>` | `UPLOAD#<uploadId>` | uploader, section, type, `expiresAt` (1 hour). No file name is kept |
 | Idempotency | `IDEM#<actorId>` | `<key>` | fingerprint, `expiresAt` (24 hours) |
 
 No indexes.
@@ -34,7 +34,7 @@ At most 100 KB as stored, and at most 20 levels deep. Anything else is refused.
 | `pending/<uploadId>` | An upload not yet accepted; removed after a day |
 | `files/<classId>/<yearId>/<itemId>` | An accepted document, at most 10 MB |
 
-Keys hold IDs only. The original name travels as the download name.
+Keys hold IDs only. A download is named by the document's title and its ending.
 
 ## Access patterns
 

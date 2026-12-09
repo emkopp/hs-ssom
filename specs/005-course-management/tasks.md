@@ -79,13 +79,13 @@ content is refused. Needs T004's release.
 **Done when**: a teacher adds PDF and Word files, a student reads PDFs in the page and downloads
 both, and nothing is reachable without access. Needs T004's bootstrap step.
 
-- [ ] T009 [US3] Record PR 2. Tests first: file type checks in
+- [X] T009 [US3] Record PR 2. Tests first: file type checks in
   `apps/api/tests/unit/course-files.test.ts` (research R4); the upload, document, and link
   routes with every refusal, the signed form's limits, and deletion in
   `apps/api/tests/contract/course-documents.test.ts`; the plan guard in `scripts/tests/`; the
   security rules in `apps/web/tests/csp.test.ts`; adding, viewing, and downloading in
   `apps/web/tests/course-documents.test.tsx`
-- [ ] T010 [US3] Build the slice: `apps/api/src/data/files.ts` (S3, and an in-memory stand-in
+- [X] T010 [US3] Build the slice: `apps/api/src/data/files.ts` (S3, and an in-memory stand-in
   for development) and the routes, with error code `not_accepted`; upload, download, and the
   lazily loaded PDF.js viewer in `apps/web/src/features/courses/`; the bucket, its cross-origin
   and expiry rules, permissions, routes, and security rule changes in `infra/modules/`;

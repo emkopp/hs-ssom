@@ -24,6 +24,8 @@ module "data" {
   parameter_path = "/hs-ssom/${local.environment}"
   # Prod keeps its tables from being deleted.
   deletion_protection = true
+  # The pages that send files to the bucket and fetch them.
+  files_cors_origins = [module.web.site_url]
 }
 
 module "web" {
@@ -34,6 +36,7 @@ module "web" {
   force_destroy = false
   api_origin    = { domain_name = module.api.domain_name }
   auth_origins  = [module.auth.auth_origin]
+  files_origins = [module.data.files_origin]
 }
 
 # "auth" needs the web address, and "web" needs the sign-in address. This is not a
@@ -69,6 +72,8 @@ module "api" {
   courses_table_name       = module.data.courses_table_name
   courses_table_arn        = module.data.courses_table_arn
   courses_zip_path         = "${local.lambda_dir}/courses.zip"
+  files_bucket_name        = module.data.files_bucket_name
+  files_bucket_arn         = module.data.files_bucket_arn
   permissions_boundary_arn = local.permissions_boundary_arn
 }
 

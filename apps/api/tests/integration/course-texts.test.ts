@@ -4,6 +4,7 @@ import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCourseStore } from '../../src/data/courses.ts';
+import { createMemoryFileStore } from '../../src/data/files.ts';
 
 const TABLE = 'hs-ssom-local-courses';
 const ENDPOINT = 'http://127.0.0.1:8000';
@@ -14,7 +15,11 @@ const raw = new DynamoDBClient({
   region: 'us-east-2',
   credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
 });
-const store = createCourseStore({ client: DynamoDBDocumentClient.from(raw), tableName: TABLE });
+const store = createCourseStore({
+  client: DynamoDBDocumentClient.from(raw),
+  tableName: TABLE,
+  files: createMemoryFileStore(),
+});
 
 beforeAll(async () => {
   const modulePath = '../../../../scripts/local-tables.ts';

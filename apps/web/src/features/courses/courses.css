@@ -125,3 +125,18 @@
 .text-field .selectedCell {
   background: var(--color-line);
 }
+
+.pdf-pages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-related);
+  align-items: center;
+}
+
+/* Drawn at a fixed size, shown to fit the screen. */
+.pdf-page {
+  max-width: 100%;
+  height: auto;
+  border: 1px solid var(--color-line);
+  background: var(--color-white);
+}

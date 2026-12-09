@@ -88,7 +88,9 @@ module "admin" {
   permissions_boundary_arn = var.permissions_boundary_arn
 }
 
-# Courses. It reads people to check access and to name classes and years.
+# Courses. It reads people to check access and to name classes and years. Documents never
+# pass through it: it only makes the signed links that the browser uses, and checks and moves
+# files inside the bucket.
 module "courses" {
   source = "../function"
 
@@ -101,6 +103,7 @@ module "courses" {
   environment = {
     COURSES_TABLE_NAME = var.courses_table_name
     PEOPLE_TABLE_NAME  = var.people_table_name
+    FILES_BUCKET_NAME  = var.files_bucket_name
     ENVIRONMENT        = var.environment
   }
   statements = [{
@@ -113,6 +116,13 @@ module "courses" {
     Effect   = "Allow"
     Action   = ["dynamodb:GetItem", "dynamodb:Query"]
     Resource = var.people_table_arn
+    }, {
+    # Signing a link uses the function's own permission to read or write that file, so these
+    # also limit what any link can do. No listing: a missing file reads as "forbidden".
+    Sid      = "CourseFiles"
+    Effect   = "Allow"
+    Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    Resource = "${var.files_bucket_arn}/*"
   }]
   permissions_boundary_arn = var.permissions_boundary_arn
 }
@@ -224,6 +234,9 @@ resource "aws_apigatewayv2_route" "courses" {
     "POST /api/courses/{classId}/{yearId}/sections/{sectionId}/texts",
     "GET /api/courses/{classId}/{yearId}/texts/{itemId}",
     "PUT /api/courses/{classId}/{yearId}/texts/{itemId}",
+    "POST /api/courses/{classId}/{yearId}/sections/{sectionId}/uploads",
+    "POST /api/courses/{classId}/{yearId}/sections/{sectionId}/documents",
+    "GET /api/courses/{classId}/{yearId}/documents/{itemId}/link",
   ])
 
   api_id    = aws_apigatewayv2_api.this.id

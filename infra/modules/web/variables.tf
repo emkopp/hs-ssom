@@ -34,6 +34,20 @@ variable "auth_origins" {
   }
 }
 
+variable "files_origins" {
+  description = <<-EOT
+    HTTPS origins of the bucket of course files that the app may connect to, added to the
+    Content Security Policy. Empty until the bucket exists.
+  EOT
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for origin in var.files_origins : can(regex("^https://[a-z0-9.-]+$", origin))])
+    error_message = "Each files origin must be https://host, with no path or wildcard."
+  }
+}
+
 variable "force_destroy" {
   description = "Allow teardown to delete the bucket while it still holds files."
   type        = bool

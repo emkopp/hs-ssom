@@ -1,5 +1,6 @@
-// The release stops before approval if its plan would delete or replace the user pool or a
-// table, because that loses accounts or notes (contracts/operations.md "Delivery pipeline").
+// The release stops before approval if its plan would delete or replace the user pool, a
+// table, or the bucket of course documents, because that loses accounts, notes, courses, or
+// teachers' files (contracts/operations.md "Delivery pipeline").
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
@@ -42,6 +43,49 @@ describe('finding changes that would lose data', () => {
     expect(findProtectedChanges(plan(change('aws_dynamodb_table', [action])))).toEqual([]);
   });
 
+  describe('the bucket of course documents', () => {
+    const files = 'module.data.aws_s3_bucket.files';
+
+    it.each(destructive)('reports %j', async (...actions) => {
+      const { findProtectedChanges } = await load();
+      expect(findProtectedChanges(plan(change('aws_s3_bucket', actions, files)))).toEqual([
+        { address: files, actions },
+      ]);
+    });
+
+    it('also finds it under a counted or keyed module', async () => {
+      const { findProtectedChanges } = await load();
+      const address = 'module.data["one"].aws_s3_bucket.files[0]';
+      expect(findProtectedChanges(plan(change('aws_s3_bucket', ['delete'], address)))).toEqual([
+        { address, actions: ['delete'] },
+      ]);
+    });
+
+    it.each(['no-op', 'create', 'update'])('allows %s', async (action) => {
+      const { findProtectedChanges } = await load();
+      expect(findProtectedChanges(plan(change('aws_s3_bucket', [action], files)))).toEqual([]);
+    });
+
+    it('allows replacing the web bucket, which is rebuilt from source', async () => {
+      const { findProtectedChanges } = await load();
+      const web = plan(
+        change('aws_s3_bucket', ['delete', 'create'], 'module.web.aws_s3_bucket.web'),
+      );
+      expect(findProtectedChanges(web)).toEqual([]);
+    });
+
+    it('does not mistake other resources or names for it', async () => {
+      const { findProtectedChanges } = await load();
+      const others = plan(
+        change('aws_s3_bucket_lifecycle_configuration', ['delete'], `${files}_x`),
+        change('aws_s3_bucket_policy', ['delete'], 'module.data.aws_s3_bucket_policy.files'),
+        change('aws_s3_bucket', ['delete'], 'module.data.aws_s3_bucket.files_extra'),
+        change('aws_s3_bucket', ['delete'], 'module.data.aws_s3_bucket.profiles'),
+      );
+      expect(findProtectedChanges(others)).toEqual([]);
+    });
+  });
+
   it('allows deleting and replacing other resources', async () => {
     const { findProtectedChanges } = await load();
     const others = plan(
@@ -76,6 +120,15 @@ describe('running the guard in the release', () => {
   it('passes a plan that keeps the data', () => {
     const result = run(JSON.stringify(plan(change('aws_dynamodb_table', ['update']))));
     expect(result.status).toBe(0);
+  });
+
+  it('stops a plan that would delete the bucket of course documents', () => {
+    const deleting = JSON.stringify(
+      plan(change('aws_s3_bucket', ['delete'], 'module.data.aws_s3_bucket.files')),
+    );
+    const result = run(deleting);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain('module.data.aws_s3_bucket.files (delete)');
   });
 
   it.each([undefined, '', 'false', 'TRUE', '1'])('stops a replacement when override is %j', (v) => {

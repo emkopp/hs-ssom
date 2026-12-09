@@ -126,3 +126,97 @@ resource "aws_dynamodb_table" "courses" {
 
   deletion_protection_enabled = var.deletion_protection
 }
+
+# Course documents (specs/005-course-management/data-model.md, ADR 0020). Nothing in this
+# bucket is public: the API makes short-lived signed links, only after checking who may
+# have the file. The browser sends and fetches files with those links, never through CloudFront.
+#
+# Access logs and versioning are left out to avoid storage cost. S3-managed keys (AES256)
+# cost nothing, and a customer-managed KMS key has a monthly charge.
+#trivy:ignore:AVD-AWS-0089
+#trivy:ignore:AVD-AWS-0090
+resource "aws_s3_bucket" "files" {
+  bucket_prefix = "${var.name_prefix}-files-"
+  force_destroy = var.files_force_destroy
+}
+
+resource "aws_s3_bucket_public_access_block" "files" {
+  bucket                  = aws_s3_bucket.files.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_ownership_controls" "files" {
+  bucket = aws_s3_bucket.files.id
+
+  rule {
+    object_ownership = "BucketOwnerEnforced"
+  }
+}
+
+#trivy:ignore:AVD-AWS-0132
+resource "aws_s3_bucket_server_side_encryption_configuration" "files" {
+  bucket = aws_s3_bucket.files.id
+
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+# Only encrypted connections.
+resource "aws_s3_bucket_policy" "files" {
+  bucket = aws_s3_bucket.files.id
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "HttpsOnly"
+      Effect    = "Deny"
+      Principal = "*"
+      Action    = "s3:*"
+      Resource  = [aws_s3_bucket.files.arn, "${aws_s3_bucket.files.arn}/*"]
+      Condition = { Bool = { "aws:SecureTransport" = "false" } }
+    }]
+  })
+
+  depends_on = [aws_s3_bucket_public_access_block.files]
+}
+
+# An upload that was never added to a course is removed after a day, along with any
+# upload that was left half finished.
+resource "aws_s3_bucket_lifecycle_configuration" "files" {
+  bucket = aws_s3_bucket.files.id
+
+  rule {
+    id     = "remove-pending-uploads"
+    status = "Enabled"
+
+    filter {
+      prefix = "pending/"
+    }
+
+    expiration {
+      days = 1
+    }
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 1
+    }
+  }
+}
+
+# Lets the site's own pages send files to the bucket and fetch them from it. A request
+# with its signed form or link is still needed.
+resource "aws_s3_bucket_cors_configuration" "files" {
+  bucket = aws_s3_bucket.files.id
+
+  cors_rule {
+    allowed_origins = var.files_cors_origins
+    allowed_methods = ["GET", "POST"]
+    allowed_headers = ["*"]
+    max_age_seconds = 3000
+  }
+}

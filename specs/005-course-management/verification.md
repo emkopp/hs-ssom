@@ -55,3 +55,44 @@
 - Added without being in the approved wording: the editor's accessible name "Text", the
   toolbar name "Formatting", and a link address that is not allowed is simply not applied.
   Approved by the owner on 2026-12-09.
+
+## PR 2 release (#38)
+
+- 2026-12-09: merged and released. Apply: 3 added, 6 changed, 0 destroyed. Browser tests: 9
+  passed. Bootstrap tests: 14 passed. The live site serves the new text code, a text request
+  with no sign-in answers 401, the three text routes exist, and all 9 alarms are OK
+  (read-only checks).
+- Not yet recorded: the owner's signed-in check of quickstart PR 2, including the browser
+  console (T008).
+
+## PR 3: documents (T009–T010)
+
+- Tests were written with the code and all pass: file checks and the signed form's limits
+  (unit), every route and refusal (contract), uploads, checking, retries, expiry, and removal
+  with their items (database and in-memory files), the pages and the PDF viewer with a
+  stand-in library, the security rules, the plan guard, and the content type of module files.
+- 2026-12-09: `npm run check` passed; `npm test` 63 files, 1344 tests (plus the new local
+  file tests); integration 10 files, 121 tests; `npm run build` and `npm run infra:check`
+  passed.
+- Pinned exact versions, chosen with the 7-day rule (ADR 0009): `@aws-sdk/client-s3`,
+  `@aws-sdk/s3-presigned-post`, `@aws-sdk/s3-request-presigner`, all 3.1175.0 (as the other
+  AWS libraries); `pdfjs-dist` 6.5.438. No advisories reported by `npm install`.
+- The PDF reader is its own file in the build (about 444 kB, 134 kB compressed) plus a worker
+  file of about 1.27 MB, both loaded only when a PDF is opened.
+- Decisions to confirm: a document is downloaded under its title with the right ending, so
+  the original file name is not stored (FR-016); its title starts as the file name without
+  the ending; uploads keep no file name. Pages are all drawn, so a very long PDF may be heavy
+  on a phone.
+- Security rules (U2): the reader draws fonts as shapes, uses no WebAssembly, and is given the
+  file's bytes, so the worker needs no connection. The rules gain `worker-src 'self'` and the
+  files bucket in `connect-src`. Whether PDF.js draws under them is for the owner to see on
+  dev, including the console (quickstart PR 3).
+- The release guard now also stops a plan that deletes or replaces the files bucket.
+- Module files (`.mjs`) are published as JavaScript, so the worker starts.
+- Infrastructure: the bucket is private, encrypted, HTTPS only, with cross-origin rules for the
+  site, and `pending/` removed after a day. The `courses` function gains read, write, and
+  delete on the bucket's objects only, and three routes. Checked offline by
+  `npm run infra:check`.
+- **Awaiting plan (T011):** the read-only dev plan and the check of the bootstrap permissions
+  could not run: the AWS sign-in on this computer has expired and the AWS tools were not
+  reachable. T011 stays unchecked.

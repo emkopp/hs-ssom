@@ -2,8 +2,10 @@
 // Gateway verified decide who is calling.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { S3Client } from '@aws-sdk/client-s3';
 import { handle } from '@hono/aws-lambda';
 import { createCourseStore } from '../../data/courses.ts';
+import { createS3FileStore } from '../../data/files.ts';
 import { createPeopleStore } from '../../data/people.ts';
 import type { Authenticate } from '../../lib/app.ts';
 import { identityFromClaims } from '../../lib/identity.ts';
@@ -29,7 +31,14 @@ export const handler: ReturnType<typeof createHandler> = (event, context) => {
   if (!configured) {
     const client = DynamoDBDocumentClient.from(new DynamoDBClient({}));
     configured = createHandler({
-      store: createCourseStore({ client, tableName: required('COURSES_TABLE_NAME') }),
+      store: createCourseStore({
+        client,
+        tableName: required('COURSES_TABLE_NAME'),
+        files: createS3FileStore({
+          client: new S3Client({}),
+          bucket: required('FILES_BUCKET_NAME'),
+        }),
+      }),
       people: createPeopleStore({ client, tableName: required('PEOPLE_TABLE_NAME') }),
       metrics: createMetrics({ environment: required('ENVIRONMENT') }),
     });
