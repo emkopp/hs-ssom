@@ -4,8 +4,11 @@ The website of the Holy Spirit Supernatural School of Ministry (HS-SSOM), and a 
 cloud practice project: a dynamic website on AWS, built to practice running a scalable
 service at very low cost. Its look is set by the [brand style](docs/design/README.md).
 
-> **Status (2026-12-08): dev runs at <https://dev.hs-ssom.org>.** Approved users sign up,
-> then add, list, and delete private notes. The
+> **Status (2026-12-09): dev runs at <https://dev.hs-ssom.org>.** Approved users sign up
+> and keep private notes. Administrators manage people, classes, and years; support can look
+> as a role or a person. Teachers build a course for each class and year (sections, written
+> text, PDF and Word documents) and the students placed there read it
+> ([course spec](specs/005-course-management/spec.md)). The
 > [first feature](specs/001-walking-skeleton/verification.md), the
 > [domain work](specs/002-custom-domain/verification.md), and the
 > [branding](specs/003-site-branding/verification.md) are closed; each record says what
@@ -16,6 +19,7 @@ service at very low cost. Its look is set by the [brand style](docs/design/READM
 ```text
 Browser ─> CloudFront ─┬─> S3 (React app)
                        └─> /api/* ─> API Gateway ─> Lambda (Hono) ─> DynamoDB
+Course files: browser <─> private S3 bucket, by short-lived signed links
 Sign-in: Cognito
 Name: dev.hs-ssom.org (records at Squarespace, certificate from ACM)
 ```
@@ -24,7 +28,7 @@ Name: dev.hs-ssom.org (records at Squarespace, certificate from ACM)
 |------|--------|
 | Web | React, TypeScript, Vite, TanStack Router and Query |
 | API | Node.js, TypeScript, Hono, Zod on AWS Lambda |
-| Data and sign-in | DynamoDB (on-demand), Cognito |
+| Data, files, and sign-in | DynamoDB (on-demand), S3 (private), Cognito |
 | Infrastructure | OpenTofu, AWS `us-east-2` |
 | Delivery | GitHub Actions with short-lived AWS credentials (OIDC) |
 | Testing | Vitest, DynamoDB Local, Playwright |
@@ -65,6 +69,7 @@ documents. Highlights:
 | [Operations](docs/operations.md) | Status, teardown, rebuild, addresses, diagnosis, cost |
 | [Own domain](docs/operations.md#own-domain) | The domain's records, alerts, and the way back |
 | [Domain spec](specs/002-custom-domain/spec.md), [plan](specs/002-custom-domain/plan.md), and [record](specs/002-custom-domain/verification.md) | What the domain feature does, its design, cost, and checks |
+| [Course spec](specs/005-course-management/spec.md), [plan](specs/005-course-management/plan.md), and [record](specs/005-course-management/verification.md) | Courses, written text, documents, and who may see them |
 | [Spec](specs/001-walking-skeleton/spec.md) and [plan](specs/001-walking-skeleton/plan.md) | What the first feature does, its design and cost |
 | [Contracts](specs/001-walking-skeleton/contracts/) | API, sign-in, and commands |
 | [Verification record](specs/001-walking-skeleton/verification.md) | What has been checked, and what has not |

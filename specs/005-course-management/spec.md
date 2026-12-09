@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-08
 
-**Status**: Draft
+**Status**: Built and released to dev in 4 pull requests, not yet closed. Open: the owner's
+checks on dev ([record](verification.md#open-checks)) and the month's cost check (SC-006).
 
 **Input**: User description: "Spec 005: teacher course management, kept deliberately simple.
 Once an administrator has set up a class and year level and placed a teacher in it (spec 004),
