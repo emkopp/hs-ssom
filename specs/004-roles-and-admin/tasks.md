@@ -92,7 +92,7 @@ description: "Task list for the approval queue, roles, and admin section"
 - [X] T039 [P] [US2] Web tests in `apps/web/tests/admin-people.test.tsx`
 - [X] T040 [US2] Implement `apps/web/src/features/admin/people` with `/admin/people` and `/admin/people/$userId`
 - [X] T041 [US2] Run all checks and a read-only dev plan; record in `verification.md`
-- [ ] T042 [US2] **OWNER** Merge, approve, and run [quickstart release C](quickstart.md#release-c-roles) (SC-004)
+- [X] T042 [US2] **OWNER** Merge, approve, and run [quickstart release C](quickstart.md#release-c-roles) (SC-004)
 
 ## Phase 5: User Story 3 - Class and year (P3, release D)
 
