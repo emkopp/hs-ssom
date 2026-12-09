@@ -63,8 +63,8 @@ describe.each([
     expect(header.querySelector('img')?.getAttribute('alt')).toBe('');
   });
 
-  it("has a footer with the school's name", async () => {
+  it("has a footer with the school's name and the privacy link", async () => {
     open(path);
-    expect((await screen.findByRole('contentinfo')).textContent).toBe(SCHOOL);
+    expect((await screen.findByRole('contentinfo')).textContent).toBe(`${SCHOOL}Privacy`);
   });
 });

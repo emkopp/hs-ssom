@@ -1,0 +1,90 @@
+# Pages and Text: Sign In with Amazon
+
+**The owner approves this wording** (FR-018, FR-022) by reviewing the pull request that
+publishes it. Change anything; the pages follow this file.
+
+## Footer (every page)
+
+The school's name, as now, and a link: **Privacy**
+
+## Privacy page (`/privacy`, public)
+
+Title and heading: **Privacy**
+
+> This website belongs to Holy Spirit Supernatural School of Ministry. It is a trial site
+> used by a small group of testers.
+>
+> ## What we collect
+>
+> - Your name and email address.
+> - If you sign up with a password, the password. It is stored scrambled, and no one at the
+>   school can read it.
+> - If you choose Continue with Amazon, your name, your email address, and an ID that lets us
+>   recognize your Amazon account. We ask Amazon for nothing else, and we never see your
+>   Amazon password.
+> - What you do here: your notes, and, if you teach, the course material you add.
+> - What the school records about your account: whether it is approved, your role, your class
+>   and year, and who changed these and when.
+> - Technical records, such as when a request was made and whether it failed. They do not
+>   include your name or email address, and are deleted within 30 days.
+>
+> ## What we use it for
+>
+> To let you sign in, to decide what you may see, to show you your courses and notes, and to
+> keep the site working. We do not sell it, show advertising, or use it to track you on other
+> websites.
+>
+> ## Who can see it
+>
+> - School administrators and support staff can see your name, email address, and account details.
+> - School support staff can look at the site as you see it, to help with a problem. They
+>   cannot see your notes, and each visit is recorded.
+> - Other members cannot see your details or your notes.
+> - The site runs on Amazon Web Services in the United States, which stores the data for us.
+>
+> ## Your choices
+>
+> You can ask the school to correct or delete your details. Contact the school the way you
+> normally do.
+>
+> Last updated: *(the date it is published)*
+
+**For the owner**: "Contact the school the way you normally do" is there because the
+repository is public. Give an address or form instead if you want one published.
+
+## Connect page (at `/account`, for an Amazon sign-in with no account yet)
+
+Heading: **Your account**
+
+| State | Text | Controls |
+|-------|------|----------|
+| `code` | You signed in with Amazon as {email}. To check that this address is yours, we will email you a code. | **Email me a code** |
+| `code`, sent | Enter the 6-digit code we sent to {email}. | Field **Code**, **Confirm**, **Send a new code** |
+| `password` | An account for {email} already exists. Sign in with its password once, and Amazon will be connected to it. | **Sign in with password** |
+| `taken` | An account for {email} already exists. Sign in the way you did before, or contact the school. | **Sign out** |
+| `no-email` | Amazon did not share an email address, so we cannot set up your account. You can sign up with your email address instead. | **Sign out** |
+
+After the password sign-in:
+
+> Connect Amazon to this account? You will then be able to sign in with either.
+
+**Connect Amazon** and **Not now**.
+
+## Messages
+
+| When | Text |
+|------|------|
+| Wrong or expired code | That code did not work. Check it, or send a new one. |
+| Too many tries or messages | Too many tries. Wait a while, then try again. |
+| Link token expired | That took too long. Choose Continue with Amazon again. |
+| Signed in to a different account | That account uses a different email address, so Amazon was not connected. |
+| Linked | Amazon is connected. |
+| Any other failure | Something went wrong. Nothing was changed. Try again. |
+
+## Sign-in pages
+
+Cognito's own pages show **Continue with Amazon**; their wording cannot be changed.
+
+## Home page
+
+The sentence about signing up gains: "or choose Continue with Amazon".

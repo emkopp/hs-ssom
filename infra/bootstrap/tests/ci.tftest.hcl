@@ -152,9 +152,10 @@ run "plan_roles_cannot_change_resources_or_decrypt" {
     error_message = "Plan roles must be denied decryption."
   }
 
-  # The one exception (ADR 0014): the AWS provider decrypts every parameter it reads, so a
-  # plan must be able to decrypt the two test-user entries. The whole rule is compared,
-  # because a second condition would be combined with "and", which would deny less.
+  # The only exceptions: the AWS provider decrypts every parameter it reads, so a plan
+  # must be able to decrypt the two test-user entries (ADR 0014) and the two entries for
+  # signing in with Amazon (ADR 0021). The whole rule is compared, because a second
+  # condition would be combined with "and", which would deny less.
   assert {
     condition = jsonencode(local.no_decrypt_statements) == jsonencode([
       {
@@ -167,12 +168,14 @@ run "plan_roles_cannot_change_resources_or_decrypt" {
             "kms:EncryptionContext:PARAMETER_ARN" = [
               "arn:aws:ssm:us-east-2:000000000000:parameter/hs-ssom/dev/test-users/1",
               "arn:aws:ssm:us-east-2:000000000000:parameter/hs-ssom/dev/test-users/2",
+              "arn:aws:ssm:us-east-2:000000000000:parameter/hs-ssom/dev/amazon/client-id",
+              "arn:aws:ssm:us-east-2:000000000000:parameter/hs-ssom/dev/amazon/client-secret",
             ]
           }
         }
       },
     ])
-    error_message = "Plan roles may decrypt only the two test-user entries."
+    error_message = "Plan roles may decrypt only the test-user and Amazon entries."
   }
 
   # The exception comes from the deny rule only: no plan role is given a decrypt Allow.
@@ -288,7 +291,8 @@ run "deploy_creates_roles_only_inside_the_boundary" {
       "logs:CreateLogStream", "logs:PutLogEvents", "xray:PutTraceSegments",
       "xray:PutTelemetryRecords", "dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem",
       "dynamodb:DeleteItem", "lambda:InvokeFunction", "s3:GetObject", "s3:PutObject",
-      "s3:DeleteObject",
+      "s3:DeleteObject", "cognito-idp:ListUsers", "cognito-idp:AdminGetUser",
+      "cognito-idp:AdminDeleteUser", "cognito-idp:AdminLinkProviderForUser",
     ])
     error_message = "The boundary allows something unexpected."
   }
@@ -405,5 +409,85 @@ run "ci_roles_only_read_certificates" {
       ]
     ]))
     error_message = "Certificate reads must be limited to certificates in us-east-1."
+  }
+}
+
+# ADR 0021: the account function finds, removes, and links accounts, in dev's user pool
+# and no other.
+run "functions_reach_only_dev_accounts" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for s in local.boundary_statements :
+      s.Resource == local.user_pool_arns &&
+      try(s.Condition.StringEquals["aws:ResourceTag/project"], "") == "hs-ssom" &&
+      try(s.Condition.StringEquals["aws:ResourceTag/environment"], "") == "dev"
+      if anytrue([for a in flatten([s.Action]) : startswith(a, "cognito-idp:")])
+    ])
+    error_message = "The boundary's account actions must be limited to dev's user pool."
+  }
+
+  # No CI role is allowed to link accounts, and every one is denied it.
+  assert {
+    condition = alltrue([
+      for role in values(local.ci_roles) : anytrue(flatten([
+        for policy in role.policies : [
+          for s in local.ci_policies[policy] :
+          s.Effect == "Deny" && try(s.Resource == "*", false) &&
+          contains(flatten([s.Action]), "cognito-idp:AdminLinkProviderForUser")
+        ]
+      ]))
+    ])
+    error_message = "Every CI role must be denied linking accounts."
+  }
+}
+
+# ADR 0021: CI sets up the Amazon sign-in provider and the attribute it fills.
+run "ci_manages_the_sign_in_provider" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for role in values(local.ci_roles) : length(setsubtract(
+        toset(["cognito-idp:DescribeIdentityProvider", "cognito-idp:ListIdentityProviders"]),
+        toset(flatten([
+          for policy in role.policies : [
+            for s in local.ci_policies[policy] : flatten([s.Action]) if s.Effect == "Allow"
+          ]
+        ])),
+      )) == 0
+    ])
+    error_message = "Every CI role must be able to read the sign-in provider."
+  }
+
+  assert {
+    condition = alltrue([
+      for action in [
+        "cognito-idp:AddCustomAttributes", "cognito-idp:CreateIdentityProvider",
+        "cognito-idp:DeleteIdentityProvider", "cognito-idp:UpdateIdentityProvider",
+        ] : anytrue([
+          for s in local.deploy_edge_statements :
+          s.Effect == "Allow" && try(s.Resource == local.user_pool_arns, false) &&
+          try(s.Condition.StringEquals["aws:ResourceTag/environment"], "") == "dev"
+          if contains(flatten([s.Action]), action)
+      ])
+    ])
+    error_message = "The deploy role must manage the provider on dev's pool only."
+  }
+
+  # Only the deploy role may change it.
+  assert {
+    condition = alltrue(flatten([
+      for role in ["ci-pr-plan", "ci-main-plan"] : [
+        for policy in local.ci_roles[role].policies : [
+          for s in local.ci_policies[policy] : [
+            for a in flatten([s.Action]) :
+            !can(regex("^cognito-idp:(Add|Create|Delete|Update)", a))
+          ] if s.Effect == "Allow"
+        ]
+      ]
+    ]))
+    error_message = "Plan roles must not change user pools."
   }
 }

@@ -87,11 +87,22 @@
 }
 
 .site-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  column-gap: var(--space-section);
   padding: var(--space-section) var(--space-page);
   border-top: 1px solid var(--color-line);
   color: var(--color-stone);
   font-size: var(--size-detail);
   text-align: center;
+}
+
+.site-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--height-target);
 }
 
 /* Under 600 px at the usual text size. In "em", so larger text gets this layout too. */

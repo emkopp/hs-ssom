@@ -251,6 +251,11 @@ passwords and sign-in tokens. A run that passes removes the notes it added.
 For teardown, rebuild, people, and finding a request, see the
 [operations guide](operations.md).
 
+## Sign in with Amazon
+
+To turn on **Continue with Amazon**, follow [its own steps](amazon-sign-in.md): they register
+the site with Amazon and store the secret Amazon gives.
+
 ## Later bootstrap changes
 
 Use this for any change to `infra/bootstrap`, such as a missing CI permission.
