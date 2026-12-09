@@ -54,3 +54,14 @@ The owner also approved these on 2026-12-08, for the people pages:
 - Messages: "Choose at least one role.", "The last administrator cannot be removed or
   suspended.", "This person was changed by someone else. The page has been refreshed.", "The
   change was not saved. Try again.", "This person could not be loaded."
+
+The owner also approved these on 2026-12-08, for classes and placements:
+
+- Classes page: "Classes" (admin link), "Classes and year levels", "Year levels", "New
+  class", "New year level", "Class name", "Year level name", "Add", "Rename", "Retire",
+  "Restore", "Retired", "None yet.", "The lists could not be loaded."
+- People filters: "Class", "Year level", "All classes", "All year levels"
+- Person page: "Class and year", "Choose…", "Add a placement", "Remove", "Save placement",
+  "Choose a class and a year level.", "Each placement can be given once.", "Placement
+  changed", "none"
+- Account page: "Class and year"

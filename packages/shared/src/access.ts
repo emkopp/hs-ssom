@@ -32,3 +32,11 @@ export function abilitiesOf(
   const granted = new Set(person.roles.flatMap((role) => BY_ROLE[role] ?? []));
   return ABILITIES.filter((ability) => granted.has(ability));
 }
+
+export const MAX_PLACEMENTS = 20;
+
+/** How many class and year placements the roles allow. */
+export function placementLimit(roles: readonly Role[]): number {
+  if (roles.includes('teacher')) return MAX_PLACEMENTS;
+  return roles.includes('student') ? 1 : 0;
+}

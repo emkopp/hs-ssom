@@ -58,7 +58,7 @@ module "people" {
   permissions_boundary_arn = var.permissions_boundary_arn
 }
 
-# The admin section: the approval queue, decisions, and members.
+# The admin section: the approval queue, decisions, members, classes, and years.
 module "admin" {
   source = "../function"
 
@@ -161,6 +161,11 @@ resource "aws_apigatewayv2_route" "admin" {
     "POST /api/admin/people/{userId}/decision",
     "PUT /api/admin/people/{userId}/roles",
     "PUT /api/admin/people/{userId}/status",
+    "PUT /api/admin/people/{userId}/placements",
+    "GET /api/admin/classes",
+    "GET /api/admin/years",
+    "PUT /api/admin/classes/{id}",
+    "PUT /api/admin/years/{id}",
   ])
 
   api_id    = aws_apigatewayv2_api.this.id

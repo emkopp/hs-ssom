@@ -98,13 +98,13 @@ description: "Task list for the approval queue, roles, and admin section"
 
 **Independent test**: place a student, filter by it, and be refused another class's item.
 
-- [ ] T043 [P] [US3] Tests for placement rules (one for a student, up to 20 for a teacher, none otherwise; cleared when the role goes) and the class and year check, in `apps/api/tests/unit/placements.test.ts` and `apps/api/tests/integration/classes.test.ts` (`data-model.md` `Person.placements`)
-- [ ] T044 [US3] Implement lists, placements, and filters in `apps/api/src/data/` and the rule in `apps/api/src/lib/access.ts`
-- [ ] T045 [P] [US3] Contract tests for classes, years, and placements in `apps/api/tests/contract/admin-classes.test.ts`
-- [ ] T046 [US3] Implement the routes and add them in `infra/modules/api/`
-- [ ] T047 [P] [US3] Web tests in `apps/web/tests/admin-classes.test.tsx`
-- [ ] T048 [US3] Implement `/admin/classes`, placement editing and filters, and placement on `/account`
-- [ ] T049 [US3] Run all checks and a read-only dev plan; record in `verification.md`
+- [X] T043 [P] [US3] Tests for placement rules (one for a student, up to 20 for a teacher, none otherwise; cleared when the role goes) and the class and year check, in `apps/api/tests/unit/placements.test.ts` and `apps/api/tests/integration/classes.test.ts` (`data-model.md` `Person.placements`)
+- [X] T044 [US3] Implement lists, placements, and filters in `apps/api/src/data/` and the rule in `apps/api/src/lib/access.ts`
+- [X] T045 [P] [US3] Contract tests for classes, years, and placements in `apps/api/tests/contract/admin-classes.test.ts`
+- [X] T046 [US3] Implement the routes and add them in `infra/modules/api/`
+- [X] T047 [P] [US3] Web tests in `apps/web/tests/admin-classes.test.tsx`
+- [X] T048 [US3] Implement `/admin/classes`, placement editing and filters, and placement on `/account`
+- [X] T049 [US3] Run all checks and a read-only dev plan; record in `verification.md`
 - [ ] T050 [US3] **OWNER** Merge, approve, and run [quickstart release D](quickstart.md#release-d-classes-and-years)
 
 ## Phase 6: User Story 4 - Support (P4, release E)

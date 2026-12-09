@@ -7,14 +7,26 @@ import { getMembers, type MemberFilter } from '../../account/api.ts';
 import type { NotesAuth } from '../../notes/api.ts';
 import { referenceOf } from '../../notes/reference.ts';
 import { ROLE_NAMES, STATUS_NAMES } from '../names.ts';
+import { useEntries } from '../use-entries.ts';
 import '../admin.css';
 
 export function PeoplePage({ auth }: { auth: NotesAuth }) {
   const [status, setStatus] = useState<Status>('approved');
   const [role, setRole] = useState<Role | ''>('');
+  const [classId, setClassId] = useState('');
+  const [yearId, setYearId] = useState('');
+  const classes = useEntries(auth, 'class');
+  const years = useEntries(auth, 'year');
   const [typed, setTyped] = useState('');
   const [email, setEmail] = useState('');
-  const filter: MemberFilter = email ? { email } : { status, ...(role ? { role } : {}) };
+  const filter: MemberFilter = email
+    ? { email }
+    : {
+        status,
+        ...(role ? { role } : {}),
+        ...(classId ? { classId } : {}),
+        ...(yearId ? { yearId } : {}),
+      };
 
   const list = useInfiniteQuery({
     queryKey: ['admin', 'people', filter],
@@ -78,6 +90,38 @@ export function PeoplePage({ auth }: { auth: NotesAuth }) {
           {ROLES.map((one) => (
             <option key={one} value={one}>
               {ROLE_NAMES[one]}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="filter-class">Class</label>
+        <select
+          id="filter-class"
+          value={classId}
+          onChange={(e) => {
+            setClassId(e.target.value);
+            setEmail('');
+          }}
+        >
+          <option value="">All classes</option>
+          {classes.data?.map((one) => (
+            <option key={one.id} value={one.id}>
+              {one.name}
+            </option>
+          ))}
+        </select>
+        <label htmlFor="filter-year">Year level</label>
+        <select
+          id="filter-year"
+          value={yearId}
+          onChange={(e) => {
+            setYearId(e.target.value);
+            setEmail('');
+          }}
+        >
+          <option value="">All year levels</option>
+          {years.data?.map((one) => (
+            <option key={one.id} value={one.id}>
+              {one.name}
             </option>
           ))}
         </select>

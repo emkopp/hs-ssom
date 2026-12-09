@@ -21,6 +21,7 @@ const detail = (over: Partial<PersonDetail> = {}): PersonDetail => ({
   email: 'ada@example.com',
   status: 'approved',
   roles: ['guest'],
+  placements: [],
   version: 3,
   createdAt: '2026-12-08T12:00:00.000Z',
   changes: [
@@ -48,6 +49,9 @@ beforeEach(() => {
       const url = new URL(String(input), 'https://site.example');
       if (url.pathname === '/config.json') return json(config);
       if (url.pathname === '/api/me') return json(me({ abilities }));
+      if (url.pathname === '/api/admin/classes' || url.pathname === '/api/admin/years') {
+        return json({ items: [] });
+      }
       if (url.pathname === '/api/admin/people') {
         listed.push(url.search);
         const { userId, name, email, status, roles, version } = ada;

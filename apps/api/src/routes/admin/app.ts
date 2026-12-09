@@ -1,8 +1,11 @@
 // The admin routes (specs/004-roles-and-admin/contracts/api.md). Every route checks the
 // caller's ability itself: hiding the screen protects nothing.
 import {
+  classListSchema,
+  classSchema,
   decisionResultSchema,
   decisionSchema,
+  entryIdSchema,
   idempotencyKeySchema,
   memberListSchema,
   memberQuerySchema,
@@ -10,9 +13,14 @@ import {
   personDetailSchema,
   queueQuerySchema,
   queueSchema,
+  saveClassSchema,
+  saveYearSchema,
+  setPlacementsSchema,
   setRolesSchema,
   setStatusSchema,
   userIdSchema,
+  yearListSchema,
+  yearSchema,
 } from '@hs-ssom/shared';
 import type { Context, MiddlewareHandler } from 'hono';
 import type { PeopleStore, Person } from '../../data/people.ts';
@@ -33,6 +41,10 @@ export type AdminAppOptions = AppOptions & {
     | 'changes'
     | 'changeRoles'
     | 'changeStatus'
+    | 'changePlacements'
+    | 'entries'
+    | 'entry'
+    | 'saveEntry'
   >;
   metrics: Metrics;
 };
@@ -103,6 +115,7 @@ export function createAdminApp(options: AdminAppOptions) {
       return c.json(
         personDetailSchema.parse({
           ...summaryOf(person),
+          placements: person.placements,
           createdAt: person.createdAt,
           changes: changes.map(({ actor, ...change }) => ({ ...change, by: actors.get(actor) })),
         }),
@@ -142,6 +155,48 @@ export function createAdminApp(options: AdminAppOptions) {
       return c.json(resultOf(await store.changeStatus(change)), 200);
     },
   );
+
+  app.put(
+    '/api/admin/people/:userId/placements',
+    countFailures,
+    requireAbility(store, 'admin.change'),
+    async (c) => {
+      const { body, who } = await changeRequest(c);
+      const change = { ...setPlacementsSchema.parse(body), ...who };
+      return c.json(resultOf(await store.changePlacements(change)), 200);
+    },
+  );
+
+  const lists = [
+    {
+      path: 'classes',
+      kind: 'class',
+      list: classListSchema,
+      one: classSchema,
+      save: saveClassSchema,
+    },
+    { path: 'years', kind: 'year', list: yearListSchema, one: yearSchema, save: saveYearSchema },
+  ] as const;
+
+  for (const { path, kind, list, one, save } of lists) {
+    app.get(`/api/admin/${path}`, countFailures, requireAbility(store, 'admin.view'), async (c) =>
+      c.json(list.parse({ items: await store.entries(kind) }), 200),
+    );
+
+    app.put(
+      `/api/admin/${path}/:id`,
+      countFailures,
+      requireAbility(store, 'admin.change'),
+      async (c) => {
+        const id = entryIdSchema.parse(c.req.param('id'));
+        const body = await readJson(c, PEOPLE_BODY_MAX_BYTES);
+        const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+        const entry = save.parse(body);
+        await store.saveEntry({ ...entry, kind, id, actorId: c.get('userId'), idempotencyKey });
+        return c.json(one.parse({ id, ...entry }), 200);
+      },
+    );
+  }
 
   return app;
 }

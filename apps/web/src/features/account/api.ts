@@ -1,12 +1,19 @@
 // Calls about the caller's account and the approval queue
 // (specs/004-roles-and-admin/contracts/api.md).
 import {
+  classListSchema,
+  classSchema,
   decisionResultSchema,
   memberListSchema,
   meSchema,
   personDetailSchema,
   queueSchema,
+  yearListSchema,
+  yearSchema,
   type Decision,
+  type ListEntry,
+  type ListKind,
+  type Placement,
   type Me,
   type MemberList,
   type PersonDetail,
@@ -49,7 +56,8 @@ export function decide(
   );
 }
 
-export type MemberFilter = { email: string } | { status: Status; role?: Role };
+export type MemberFilter =
+  { email: string } | { status: Status; role?: Role; classId?: string; yearId?: string };
 
 export function getMembers(
   auth: NotesAuth,
@@ -67,7 +75,8 @@ export function getPerson(auth: NotesAuth, userId: string): Promise<PersonDetail
 export type PersonChange =
   | { to: 'decision'; body: Decision }
   | { to: 'roles'; body: { version: number; roles: Role[] } }
-  | { to: 'status'; body: { version: number; status: 'approved' | 'suspended' } };
+  | { to: 'status'; body: { version: number; status: 'approved' | 'suspended' } }
+  | { to: 'placements'; body: { version: number; placements: Placement[] } };
 
 export function changePerson(
   auth: NotesAuth,
@@ -80,5 +89,26 @@ export function changePerson(
     `/api/admin/people/${encodeURIComponent(userId)}/${to}`,
     decisionResultSchema,
     change(to === 'decision' ? 'POST' : 'PUT', body, idempotencyKey),
+  );
+}
+
+const LIST_PATHS = { class: '/api/admin/classes', year: '/api/admin/years' } as const;
+
+export async function getEntries(auth: NotesAuth, kind: ListKind): Promise<ListEntry[]> {
+  const schema = kind === 'class' ? classListSchema : yearListSchema;
+  return (await request(auth, LIST_PATHS[kind], schema)).items;
+}
+
+export function saveEntry(
+  auth: NotesAuth,
+  kind: ListKind,
+  { id, ...entry }: ListEntry,
+  idempotencyKey: string,
+): Promise<ListEntry> {
+  return request(
+    auth,
+    `${LIST_PATHS[kind]}/${encodeURIComponent(id)}`,
+    kind === 'class' ? classSchema : yearSchema,
+    change('PUT', entry, idempotencyKey),
   );
 }
