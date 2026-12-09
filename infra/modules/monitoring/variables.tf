@@ -54,7 +54,7 @@ variable "user_pool_id" {
   type        = string
 }
 
-variable "pre_signup_function_name" {
+variable "post_confirmation_function_name" {
   description = "For the sign-up alarm."
   type        = string
 }

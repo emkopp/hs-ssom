@@ -26,6 +26,20 @@
   text-decoration: none;
 }
 
+/* The signed-in person's pages and the way out. */
+.header-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-related);
+}
+
+.header-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--height-target);
+}
+
 .site-name-wide {
   display: flex;
   flex-direction: column;

@@ -35,3 +35,10 @@ Replaces the matching parts of
 | `waiting` | Your request is waiting for the school to review it. |
 | `declined` | Your request was not approved. |
 | `suspended` | Your access is paused. Contact the school. |
+| `approved` | Your account is approved. |
+| No record | Your account is not set up. Contact the school. |
+
+The owner approved the last two on 2026-12-08, with these labels: "Your account", "Your
+name", "Send request", "Go to your notes", "Approval requests", "No one is waiting.", "Role",
+"Approve", "Decline", and "You do not have access to this page."
+

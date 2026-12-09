@@ -43,6 +43,11 @@ variable "people_table_arn" {
   type = string
 }
 
+variable "admin_zip_path" {
+  description = "The bundle made by \"npm run build\"."
+  type        = string
+}
+
 variable "people_zip_path" {
   description = "The bundle made by \"npm run build\"."
   type        = string

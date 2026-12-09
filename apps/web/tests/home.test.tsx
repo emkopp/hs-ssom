@@ -28,8 +28,9 @@ const SECTIONS = [
   ],
   [
     'Getting access',
-    'Access is by approved email address. If yours has been approved, choose Sign up and ' +
-      'enter the code that is sent to you. If it has not, ask the school to approve it.',
+    'Anyone can choose Sign up and enter the code that is sent to them. Then give your ' +
+      'name, and the school will review your request. Until it is approved you can see only ' +
+      'the public pages.',
   ],
 ] as const;
 
@@ -116,7 +117,7 @@ describe('the home page', () => {
     expect([...mainActions()]).toEqual([signIn]);
     expect(signIn.compareDocumentPosition(signUp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(
-      screen.getByText('Signing up needs an email address that the school has approved.'),
+      screen.getByText('The school reviews each new account before it can be used.'),
     ).toBeTruthy();
     expect(screen.queryByRole('link', { name: 'Your notes' })).toBeNull();
   });

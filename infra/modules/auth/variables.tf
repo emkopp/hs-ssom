@@ -41,19 +41,6 @@ variable "deletion_protection" {
   default     = true
 }
 
-variable "approved_emails_table_name" {
-  type = string
-}
-
-variable "approved_emails_table_arn" {
-  type = string
-}
-
-variable "pre_signup_zip_path" {
-  description = "The bundle made by \"npm run build\"."
-  type        = string
-}
-
 variable "permissions_boundary_arn" {
   type = string
 }

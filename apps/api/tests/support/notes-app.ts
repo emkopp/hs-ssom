@@ -2,13 +2,32 @@
 import type { Note } from '@hs-ssom/shared';
 import { vi } from 'vitest';
 import type { NotesStore } from '../../src/data/notes.ts';
+import type { Person } from '../../src/data/people.ts';
+import type { PeopleLookup } from '../../src/lib/access.ts';
 import type { AppOptions } from '../../src/lib/app.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics, type Metrics } from '../../src/lib/metrics.ts';
 
 export type { NotesStore };
 
-export type NotesAppOptions = AppOptions & { store: NotesStore; metrics: Metrics };
+export type NotesAppOptions = AppOptions & {
+  store: NotesStore;
+  people: PeopleLookup;
+  metrics: Metrics;
+};
+
+/** Every caller is an approved guest, unless a test says otherwise. */
+export const approvedGuest: PeopleLookup = {
+  get: async (userId): Promise<Person> => ({
+    userId,
+    email: 'someone@example.com',
+    status: 'approved',
+    roles: ['guest'],
+    placements: [],
+    createdAt: '2026-11-30T12:00:00.000Z',
+    version: 1,
+  }),
+};
 
 interface NotesAppModule {
   createNotesApp(options: NotesAppOptions): {
@@ -34,7 +53,11 @@ export function fakeStore(overrides: Partial<NotesStore> = {}) {
 
 /** Builds the app with captured log and metric lines. Signed in as "user-1" by default. */
 export async function setupNotesApp(
-  options: { store?: NotesStore; authenticate?: AppOptions['authenticate'] | null } = {},
+  options: {
+    store?: NotesStore;
+    people?: PeopleLookup;
+    authenticate?: AppOptions['authenticate'] | null;
+  } = {},
 ) {
   // A variable keeps the typecheck passing until T053 creates the module.
   const modulePath = '../../src/routes/notes/app.ts';
@@ -51,6 +74,7 @@ export async function setupNotesApp(
   const app = createNotesApp({
     ...(authenticate ? { authenticate } : {}),
     store,
+    people: options.people ?? approvedGuest,
     metrics: createMetrics({ environment: 'test', write: (line) => metricLines.push(line) }),
     loggerFor: (correlationId) =>
       createLogger({

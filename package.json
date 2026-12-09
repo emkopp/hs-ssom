@@ -24,7 +24,6 @@
     "infra:bootstrap": "node scripts/bootstrap.ts",
     "infra:destroy": "node scripts/destroy.ts",
     "infra:rebuild": "node scripts/rebuild.ts",
-    "emails": "node scripts/emails.ts",
     "people": "node scripts/people.ts",
     "status": "node scripts/status.ts",
     "test-users": "node scripts/test-users.ts"

@@ -6,12 +6,13 @@ import { handle } from '@hono/aws-lambda';
 import { createPeopleStore } from '../../data/people.ts';
 import type { Authenticate } from '../../lib/app.ts';
 import { identityFromClaims } from '../../lib/identity.ts';
+import { createMetrics } from '../../lib/metrics.ts';
 import { createMeApp, type MeAppOptions } from './app.ts';
 
 const fromGateway: Authenticate = (c) =>
   identityFromClaims(c.env?.requestContext?.authorizer?.jwt?.claims);
 
-export function createHandler(options: { store: MeAppOptions['store'] }) {
+export function createHandler(options: Pick<MeAppOptions, 'store' | 'metrics'>) {
   return handle(createMeApp({ ...options, authenticate: fromGateway }));
 }
 
@@ -29,6 +30,7 @@ export const handler: ReturnType<typeof createHandler> = (event, context) => {
       client: DynamoDBDocumentClient.from(new DynamoDBClient({})),
       tableName: required('PEOPLE_TABLE_NAME'),
     }),
+    metrics: createMetrics({ environment: required('ENVIRONMENT') }),
   });
   return configured(event, context);
 };

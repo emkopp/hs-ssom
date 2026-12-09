@@ -57,7 +57,7 @@ description: "Task list for the approval queue, roles, and admin section"
 - [X] T016 [P] Document `npm run people` and the rebuild steps in `docs/operations.md`
 - [X] T017 Run `npm run check`, `npm test`, `npm run test:integration`, `npm run build`, `npm run infra:check`, and a read-only dev plan; record results in `verification.md`
 - [X] T018 **OWNER** Merge release A and approve it (U2)
-- [ ] T019 **OWNER** Run `import` and `make-admin`, then [quickstart release A](quickstart.md#release-a-records-only); an agent records the result, including U1
+- [X] T019 **OWNER** Run `import` and `make-admin`, then [quickstart release A](quickstart.md#release-a-records-only); an agent records the result, including U1
 
 **Checkpoint**: T019 MUST be done before release B is merged.
 
@@ -65,19 +65,19 @@ description: "Task list for the approval queue, roles, and admin section"
 
 **Independent test**: a new sign-up cannot reach notes until an administrator approves it.
 
-- [ ] T020 [P] [US1] Tests for the shared access check (no record, each status, failed lookup refuses) in `apps/api/tests/unit/access-check.test.ts`, and for notes returning `403` in `apps/api/tests/contract/notes.test.ts` and `notes-delete.test.ts`
-- [ ] T021 [US1] Implement the access check in `apps/api/src/lib/access.ts` and require `notes.own` in `apps/api/src/routes/notes/app.ts`, `lambda.ts`, and the local server
-- [ ] T022 [P] [US1] Integration tests for the queue (oldest first, paged) and decisions (transaction, version conflict, repeated key, change record) in `apps/api/tests/integration/people-queue.test.ts`
-- [ ] T023 [US1] Implement queue and decision operations in `apps/api/src/data/people.ts`
-- [ ] T024 [P] [US1] Contract tests for `PUT /api/me/name`, `GET /api/admin/queue`, and the decision route, including every refusal, in `apps/api/tests/contract/admin-queue.test.ts`
-- [ ] T025 [US1] Implement those routes in `apps/api/src/routes/me/` and `apps/api/src/routes/admin/`, with the `PeopleOperationFailure` metric in `apps/api/src/lib/metrics.ts`, and add `admin` to `scripts/build.ts`
-- [ ] T026 [P] [US1] Web tests for the account page per status, redirect from `/notes`, refusal of `/admin`, and approve and decline, in `apps/web/tests/account.test.tsx` and `apps/web/tests/admin-queue.test.tsx`
-- [ ] T027 [US1] Implement `apps/web/src/features/account/` and `apps/web/src/features/admin/queue`, the routes `/account` and `/admin` in `apps/web/src/routes/router.tsx`, and header links by ability, in the brand style
-- [ ] T028 [US1] Change the home page text per `contracts/pages-and-text.md` in `apps/web/src/routes/home.tsx` and `apps/web/tests/home.test.tsx`; note the change in `specs/003-site-branding/contracts/home-page.md`
-- [ ] T029 [US1] Infrastructure: remove the pre sign-up trigger and function from `infra/modules/auth/` (keep the table); add the `admin` function and routes and the new `PUT` route in `infra/modules/api/`; give notes `GetItem` and the table name
-- [ ] T030 [US1] Observability: replace the sign-up alarm with `sign-up-record-errors` and `people-failures` in `infra/modules/monitoring/alarms.tf`, remove `signUpDenied`, and confirm the total is still 10 alarm metrics
-- [ ] T031 [US1] Remove the pre sign-up handler, `scripts/emails.ts`, and their tests and `package.json` script; update `scripts/test-users.ts` messages, `docs/setup.md`, `docs/operations.md`, and the browser tests so that the two test users keep passing and are refused by `/api/admin` (`tests/e2e/notes.spec.ts`, `landing.spec.ts`)
-- [ ] T032 [US1] Run all local checks and a read-only dev plan; record results and the cost note in `verification.md`
+- [X] T020 [P] [US1] Tests for the shared access check (no record, each status, failed lookup refuses) in `apps/api/tests/unit/access-check.test.ts`, and for notes returning `403` in `apps/api/tests/contract/notes.test.ts` and `notes-delete.test.ts`
+- [X] T021 [US1] Implement the access check in `apps/api/src/lib/access.ts` and require `notes.own` in `apps/api/src/routes/notes/app.ts`, `lambda.ts`, and the local server
+- [X] T022 [P] [US1] Integration tests for the queue (oldest first, paged) and decisions (transaction, version conflict, repeated key, change record) in `apps/api/tests/integration/people-queue.test.ts`
+- [X] T023 [US1] Implement queue and decision operations in `apps/api/src/data/people.ts`
+- [X] T024 [P] [US1] Contract tests for `PUT /api/me/name`, `GET /api/admin/queue`, and the decision route, including every refusal, in `apps/api/tests/contract/admin-queue.test.ts`
+- [X] T025 [US1] Implement those routes in `apps/api/src/routes/me/` and `apps/api/src/routes/admin/`, with the `PeopleOperationFailure` metric in `apps/api/src/lib/metrics.ts`, and add `admin` to `scripts/build.ts`
+- [X] T026 [P] [US1] Web tests for the account page per status, redirect from `/notes`, refusal of `/admin`, and approve and decline, in `apps/web/tests/account.test.tsx` and `apps/web/tests/admin-queue.test.tsx`
+- [X] T027 [US1] Implement `apps/web/src/features/account/` and `apps/web/src/features/admin/queue`, the routes `/account` and `/admin` in `apps/web/src/routes/router.tsx`, and header links by ability, in the brand style
+- [X] T028 [US1] Change the home page text per `contracts/pages-and-text.md` in `apps/web/src/routes/home.tsx` and `apps/web/tests/home.test.tsx`; note the change in `specs/003-site-branding/contracts/home-page.md`
+- [X] T029 [US1] Infrastructure: remove the pre sign-up trigger and function from `infra/modules/auth/` (keep the table); add the `admin` function and routes and the new `PUT` route in `infra/modules/api/`; give notes `GetItem` and the table name
+- [X] T030 [US1] Observability: replace the sign-up alarm with `sign-up-record-errors` and `people-failures` in `infra/modules/monitoring/alarms.tf`, remove `signUpDenied`, and confirm the total is still 10 alarm metrics
+- [X] T031 [US1] Remove the pre sign-up handler, `scripts/emails.ts`, and their tests and `package.json` script; update `scripts/test-users.ts` messages, `docs/setup.md`, `docs/operations.md`, and the browser tests so that the two test users keep passing and are refused by `/api/admin` (`tests/e2e/notes.spec.ts`, `landing.spec.ts`)
+- [X] T032 [US1] Run all local checks and a read-only dev plan; record results and the cost note in `verification.md`
 - [ ] T033 [US1] **OWNER** After T019, merge release B and approve it (U4)
 - [ ] T034 [US1] **OWNER** [Quickstart release B](quickstart.md#release-b-queue-and-open-sign-up); an agent records it (SC-001, SC-002, SC-006)
 

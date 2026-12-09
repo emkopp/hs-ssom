@@ -35,5 +35,45 @@ export const meSchema = z.strictObject({
   placements: z.array(placementSchema).max(MAX_PLACEMENTS),
 });
 
+/** The largest body the people and admin routes accept. */
+export const PEOPLE_BODY_MAX_BYTES = 4 * 1024;
+export const QUEUE_PAGE_SIZE = 25;
+
+/** A Cognito account ID. */
+export const userIdSchema = z.uuid();
+
+export const setNameSchema = z.strictObject({ name: personNameSchema });
+
+export const queueQuerySchema = z.strictObject({ cursor: z.string().min(1).max(512).optional() });
+
+export const queueSchema = z.strictObject({
+  people: z.array(
+    z.strictObject({
+      userId: z.string(),
+      name: z.string(),
+      email: z.string(),
+      queuedAt: z.string(),
+      version: z.number().int(),
+    }),
+  ),
+  nextCursor: z.string().nullable(),
+});
+
+const version = z.number().int().positive();
+
+export const decisionSchema = z.discriminatedUnion('decision', [
+  z.strictObject({ version, decision: z.literal('approve'), role: roleSchema }),
+  z.strictObject({ version, decision: z.literal('decline') }),
+]);
+
+export const decisionResultSchema = z.strictObject({
+  userId: z.string(),
+  status: statusSchema,
+  roles: z.array(roleSchema),
+  version: z.number().int(),
+});
+
+export type Queue = z.infer<typeof queueSchema>;
+export type Decision = z.infer<typeof decisionSchema>;
 export type Placement = z.infer<typeof placementSchema>;
 export type Me = z.infer<typeof meSchema>;

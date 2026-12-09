@@ -3,6 +3,7 @@ import { meSchema } from '@hs-ssom/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { Person } from '../../src/data/people.ts';
 import { createLogger } from '../../src/lib/logger.ts';
+import { createMetrics } from '../../src/lib/metrics.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
 
 const person: Person = {
@@ -24,7 +25,13 @@ function setup(
   const getPerson = vi.fn(get);
   const app = createMeApp({
     ...(signedIn ? { authenticate: () => ({ userId: 'user-1' }) } : {}),
-    store: { get: getPerson },
+    store: {
+      get: getPerson,
+      setName: async () => {
+        throw new Error('not used here');
+      },
+    },
+    metrics: createMetrics({ environment: 'test', write: () => {} }),
     loggerFor: (correlationId) =>
       createLogger({ functionName: 'people', correlationId, write: (line) => lines.push(line) }),
   });
