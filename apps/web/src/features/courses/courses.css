@@ -1,0 +1,39 @@
+/* A separate file, because the Content Security Policy allows no styles inside the page. */
+
+.course-list,
+.course-items {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.course-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-related);
+}
+
+.course-title {
+  overflow-wrap: anywhere;
+}
+
+.course-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-related);
+  margin-top: var(--space-related);
+}
+
+.course-actions input {
+  flex: 1;
+  min-width: 0;
+  min-height: var(--height-target);
+  padding: 0 var(--space-related);
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font: inherit;
+}

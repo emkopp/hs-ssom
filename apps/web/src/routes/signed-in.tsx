@@ -44,6 +44,7 @@ function Session({ auth, title, heading, children }: PageProps & { auth: Auth })
   const actions = signedIn && !signingOut && (
     <nav className="header-links" aria-label="Your pages">
       {abilities.includes('notes.own') && <Link to="/notes">Notes</Link>}
+      {abilities.includes('courses.view') && <Link to="/courses">Courses</Link>}
       <Link to="/account">Account</Link>
       {abilities.includes('admin.view') && <Link to="/admin">Admin</Link>}
       {abilities.includes('support.impersonate') && <Link to="/support">Support</Link>}

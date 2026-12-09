@@ -144,5 +144,8 @@ fresh price check.
 - The home page now asks the API for the account when someone is signed in, so that the
   banner shows there too. Signed-out visitors still cause no API call.
 - 2026-12-08: the owner approved the wording for support.
+- 2026-12-08: release E was merged and released: 3 added, 6 changed, 0 destroyed, and the 9
+  browser tests passed. Read-only check afterwards: 18 routes, including the two for support,
+  and all 9 alarms OK. The owner's check (T057) is not yet recorded.
 
 ## Cost checks

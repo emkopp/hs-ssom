@@ -207,9 +207,37 @@ run "no_ci_role_is_allowed_stored_data" {
           for s in statements : flatten([s.Action]) if s.Effect == "Allow"
         ]
       ])),
-      toset(flatten([for s in local.no_user_data_statements : s.Action])),
+      # The course files denial is limited to that bucket, and is checked below.
+      toset(flatten([for s in local.no_user_data_statements : s.Action if s.Sid != "NoCourseFiles"])),
     )) == 0
     error_message = "An Allow names an action that reads or writes stored data."
+  }
+}
+
+# ADR 0020: functions may handle objects in dev's files bucket and nowhere else, and no CI
+# role may.
+run "course_files_are_for_functions_only" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for s in local.boundary_statements : s.Resource == "${local.files_bucket_arns}/*"
+      if anytrue([for a in flatten([s.Action]) : startswith(a, "s3:")])
+    ])
+    error_message = "The boundary reaches objects outside the files bucket."
+  }
+
+  assert {
+    condition = alltrue([
+      for role in values(local.ci_roles) : anytrue(flatten([
+        for policy in role.policies : [
+          for s in local.ci_policies[policy] :
+          s.Effect == "Deny" && try(s.Resource == "${local.files_bucket_arns}/*", false) &&
+          contains(flatten([s.Action]), "s3:GetObject")
+        ]
+      ]))
+    ])
+    error_message = "Every CI role must be denied course files."
   }
 }
 
@@ -259,7 +287,8 @@ run "deploy_creates_roles_only_inside_the_boundary" {
     condition = toset(flatten([for s in local.boundary_statements : s.Action])) == toset([
       "logs:CreateLogStream", "logs:PutLogEvents", "xray:PutTraceSegments",
       "xray:PutTelemetryRecords", "dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem",
-      "dynamodb:DeleteItem", "lambda:InvokeFunction",
+      "dynamodb:DeleteItem", "lambda:InvokeFunction", "s3:GetObject", "s3:PutObject",
+      "s3:DeleteObject",
     ])
     error_message = "The boundary allows something unexpected."
   }

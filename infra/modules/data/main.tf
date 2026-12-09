@@ -99,3 +99,30 @@ resource "aws_dynamodb_table" "people" {
 
   deletion_protection_enabled = var.deletion_protection
 }
+
+# Courses (specs/005-course-management/data-model.md). One item holds a course's outline.
+#trivy:ignore:AVD-AWS-0024
+#trivy:ignore:AVD-AWS-0025
+resource "aws_dynamodb_table" "courses" {
+  name         = "${var.name_prefix}-courses"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "pk"
+  range_key    = "sk"
+
+  attribute {
+    name = "pk"
+    type = "S"
+  }
+
+  attribute {
+    name = "sk"
+    type = "S"
+  }
+
+  ttl {
+    attribute_name = "expiresAt"
+    enabled        = true
+  }
+
+  deletion_protection_enabled = var.deletion_protection
+}

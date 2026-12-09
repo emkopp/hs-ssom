@@ -10,6 +10,7 @@ import { CALLBACK_PATH } from '../auth/auth.ts';
 import { AccountRoute } from './account.tsx';
 import { AdminRoute, ClassesRoute, PeopleRoute, PersonRoute } from './admin.tsx';
 import { AuthCallbackRoute } from './auth-callback.tsx';
+import { CourseRoute, CoursesRoute } from './courses.tsx';
 import { HomePage } from './home.tsx';
 import { NotesRoute } from './notes.tsx';
 import { NotFoundPage } from './not-found.tsx';
@@ -86,6 +87,21 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     component: () => <SupportRoute navigate={navigate} />,
   });
 
+  const coursesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/courses',
+    component: () => <CoursesRoute navigate={navigate} />,
+  });
+
+  const courseRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/courses/$classId/$yearId',
+    component: function OneCourse() {
+      const { classId, yearId } = courseRoute.useParams();
+      return <CourseRoute navigate={navigate} classId={classId} yearId={yearId} />;
+    },
+  });
+
   const callbackRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: CALLBACK_PATH,
@@ -103,6 +119,8 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     personRoute,
     classesRoute,
     supportRoute,
+    coursesRoute,
+    courseRoute,
     callbackRoute,
   ]);
   return createRouter({ routeTree, ...(history ? { history } : {}) });
