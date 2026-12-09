@@ -55,7 +55,7 @@ support see every course as the access contract says, and everyone else is refus
   `Outline.title`)
 - [X] T003 Run all checks and read-only plans for dev and bootstrap; start
   `specs/005-course-management/verification.md`, adding any open spec 004 records
-- [ ] T004 **OWNER** Merge and approve; then run `npm run infra:bootstrap` from an unmodified
+- [X] T004 **OWNER** Merge and approve; then run `npm run infra:bootstrap` from an unmodified
   `main`; then do [quickstart PR 1](quickstart.md#pr-1-outline-and-access)
 
 ## Block 2 — PR 2: Written text (Story 2)
@@ -72,7 +72,7 @@ content is refused. Needs T004's release.
   never inserts HTML in `apps/web/src/features/courses/`; routes in `infra/modules/api/`. Check
   the built editor adds no styles the security rules would block (U1)
 - [X] T007 Run all checks and a read-only dev plan; update `verification.md`
-- [ ] T008 **OWNER** Merge, approve, and do [quickstart PR 2](quickstart.md#pr-2-text)
+- [X] T008 **OWNER** Merge, approve, and do [quickstart PR 2](quickstart.md#pr-2-text)
 
 ## Block 3 — PR 3: Documents (Story 3)
 
@@ -92,7 +92,7 @@ both, and nothing is reachable without access. Needs T004's bootstrap step.
   `scripts/plan-guard.ts` (`data-model.md` "Bucket `files`")
 - [X] T011 Run all checks and a read-only dev plan; confirm with read-only access that the
   bootstrap permissions are in place; update `verification.md`
-- [ ] T012 **OWNER** Merge, approve, and do [quickstart PR 3](quickstart.md#pr-3-documents),
+- [X] T012 **OWNER** Merge, approve, and do [quickstart PR 3](quickstart.md#pr-3-documents),
   including a phone and the browser console (U2, U3, U4)
 
 ## Block 4 — PR 4: Finish
@@ -101,7 +101,7 @@ both, and nothing is reachable without access. Needs T004's bootstrap step.
   screen and record the table (SC-003); confirm no file or text is reachable signed out (SC-005);
   check alarms and cost metrics with read-only access; update `README.md` briefly; search tracked
   files for private values; include any fixes from T012; set the spec's status
-- [ ] T014 **OWNER** Merge; check the month's cost before credits (SC-006)
+- [X] T014 **OWNER** Merge; check the month's cost before credits (SC-006)
 
 PR 5 is held in reserve. Use it only if something found after PR 4 needs it.
 
