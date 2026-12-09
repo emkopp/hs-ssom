@@ -5,9 +5,11 @@ import {
   classSchema,
   decisionResultSchema,
   memberListSchema,
+  linkTokenSchema,
   meSchema,
   personDetailSchema,
   queueSchema,
+  signinSchema,
   yearListSchema,
   yearSchema,
   type Decision,
@@ -21,7 +23,7 @@ import {
   type Role,
   type Status,
 } from '@hs-ssom/shared';
-import { request, type NotesAuth } from '../notes/api.ts';
+import { request, requestNothing, type NotesAuth } from '../notes/api.ts';
 
 export function getMe(auth: NotesAuth): Promise<Me> {
   return request(auth, '/api/me', meSchema);
@@ -36,6 +38,28 @@ const change = (method: 'PUT' | 'POST', body: unknown, idempotencyKey: string) =
 export function setName(auth: NotesAuth, name: string, idempotencyKey: string): Promise<Me> {
   return request(auth, '/api/me/name', meSchema, change('PUT', { name }, idempotencyKey));
 }
+
+const jsonPost = (body: unknown) => ({
+  method: 'POST' as const,
+  headers: { 'content-type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+// Signing in with Amazon (specs/006-amazon-sign-in/contracts/api.md).
+
+export const getSignin = (auth: NotesAuth) => request(auth, '/api/me/signin', signinSchema);
+
+export const sendSigninCode = (auth: NotesAuth) =>
+  requestNothing(auth, '/api/me/signin/code', { method: 'POST' });
+
+export const confirmSigninCode = (auth: NotesAuth, code: string) =>
+  request(auth, '/api/me/signin/code/confirm', meSchema, jsonPost({ code }));
+
+export const startLink = (auth: NotesAuth) =>
+  request(auth, '/api/me/signin/link', linkTokenSchema, { method: 'POST' });
+
+export const confirmLink = (auth: NotesAuth, linkToken: string) =>
+  request(auth, '/api/me/signin/link/confirm', meSchema, jsonPost({ linkToken }));
 
 export function getQueue(auth: NotesAuth, cursor: string | null): Promise<Queue> {
   const query = cursor === null ? '' : `?${new URLSearchParams({ cursor })}`;

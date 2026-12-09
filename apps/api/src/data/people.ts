@@ -32,7 +32,7 @@ import {
   type SessionTarget,
   type Status,
 } from '@hs-ssom/shared';
-import { createHash, randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { AppError } from '../lib/errors.ts';
 import { normalizeEmail } from './approved-emails.ts';
 
@@ -81,6 +81,16 @@ export type DecisionInput = Decision & {
   userId: string;
   idempotencyKey: string;
 };
+
+/** Remembers which provider sign-in asked to be connected to a password account. */
+export interface LinkRequest {
+  providerUserId: string;
+  providerUsername: string;
+  /** The address the provider gave. */
+  email: string;
+  /** The account it was connected to, once used. */
+  usedBy?: string | undefined;
+}
 
 /** A support session that has not ended. */
 export type SupportSession = SessionTarget & { expiresAt: string };
@@ -134,6 +144,19 @@ export interface PeopleStore {
   makeAdministrator(userId: string, actor: string): Promise<boolean>;
   /** Newest first. */
   changes(userId: string): Promise<ChangeRecord[]>;
+  /** The account with no password that an address belongs to. */
+  reservedBy(email: string): Promise<string | undefined>;
+  /**
+   * Records someone who joined with a provider, once their address is proven, and reserves
+   * the address. With a name they wait for approval. Asking again changes nothing.
+   */
+  joinWithProvider(input: { userId: string; email: string; name?: string }): Promise<Person>;
+  /** Returns a new token, good for 10 minutes. Only its hash is kept. */
+  startLink(input: Omit<LinkRequest, 'usedBy'>): Promise<string>;
+  /** Nothing when there is no such token, or its time has passed. */
+  linkRequest(token: string): Promise<LinkRequest | undefined>;
+  /** Marks a token used and records the connection. Refuses one used by another account. */
+  completeLink(token: string, userId: string): Promise<void>;
 }
 
 export interface PeopleStoreOptions {
@@ -147,6 +170,19 @@ const LIST_KEYS: Record<ListKind, string> = { class: 'LIST#CLASS', year: 'LIST#Y
 const ADMIN_COUNT = { pk: 'COUNT#ADMIN', sk: 'COUNT' };
 const CHANGE_PREFIX = 'CHANGE#';
 const sessionKey = (supportId: string) => ({ pk: `PERSON#${supportId}`, sk: 'SESSION' });
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
+// Hashed, so that no address or token can be read from a key.
+const reservationKey = (email: string) => ({
+  pk: `ADDRESS#${sha256(normalizeEmail(email))}`,
+  sk: 'RESERVED',
+});
+const linkKey = (token: string) => ({ pk: `LINK#${sha256(token)}`, sk: 'LINK' });
+
+/** How long a person has to sign in with their password and connect. */
+const LINK_SECONDS = 10 * 60;
+
+const linkExpired = () =>
+  new AppError(410, 'link_expired', 'That took too long. Choose Continue with Amazon again.');
 
 const noSuchPerson = () => new AppError(404, 'not_found', 'There is no such person.');
 const changedMeanwhile = () =>
@@ -389,6 +425,22 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name));
   }
 
+  async function reservedBy(email: string): Promise<string | undefined> {
+    const { Item } = await client.send(
+      new GetCommand({ TableName, Key: reservationKey(email), ConsistentRead: true }),
+    );
+    return Item ? String(Item.userId) : undefined;
+  }
+
+  /** The item of a link request that is still in time. */
+  async function readLink(token: string): Promise<Item | undefined> {
+    const { Item } = await client.send(
+      new GetCommand({ TableName, Key: linkKey(token), ConsistentRead: true }),
+    );
+    // DynamoDB removes expired items late, so the time is compared here too.
+    return Item && Number(Item.expiresAt) > now().getTime() / 1000 ? Item : undefined;
+  }
+
   async function session(supportId: string): Promise<SupportSession | undefined> {
     const { Item } = await client.send(
       new GetCommand({ TableName, Key: sessionKey(supportId), ConsistentRead: true }),
@@ -404,6 +456,89 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
   return {
     entries,
     session,
+    reservedBy,
+
+    async joinWithProvider({ userId, email, name }) {
+      const existing = await read(userId);
+      if (existing) return toPerson(existing);
+      const address = normalizeEmail(email);
+      const createdAt = now().toISOString();
+      const person: Item = {
+        ...key(userId),
+        userId,
+        email: address,
+        nameKey: name === undefined ? address : name.toLowerCase(),
+        status: name === undefined ? 'new' : 'waiting',
+        roles: [],
+        placements: [],
+        createdAt,
+        version: 1,
+        // "queue" exists only while waiting, so only waiting people are in that index.
+        ...(name === undefined ? {} : { name, queue: 'waiting', queuedAt: createdAt }),
+      };
+      const onlyNew = 'attribute_not_exists(pk)';
+      const written = await transact([
+        { TableName, Item: person, ConditionExpression: onlyNew },
+        {
+          TableName,
+          Item: { ...reservationKey(address), userId, createdAt },
+          ConditionExpression: onlyNew,
+        },
+        changeRecord(person, person, userId, 'joined-with-provider'),
+      ]);
+      if (written) return toPerson(person);
+      // The same request may have been sent twice at once.
+      const made = await read(userId);
+      if (made) return toPerson(made);
+      throw changedMeanwhile();
+    },
+
+    async startLink({ providerUserId, providerUsername, email }) {
+      const token = randomBytes(32).toString('base64url');
+      await client.send(
+        new PutCommand({
+          TableName,
+          Item: {
+            ...linkKey(token),
+            providerUserId,
+            providerUsername,
+            email: normalizeEmail(email),
+            expiresAt: Math.floor(now().getTime() / 1000) + LINK_SECONDS,
+          },
+          ConditionExpression: 'attribute_not_exists(pk)',
+        }),
+      );
+      return token;
+    },
+
+    async linkRequest(token) {
+      const item = await readLink(token);
+      if (!item) return undefined;
+      return {
+        providerUserId: String(item.providerUserId),
+        providerUsername: String(item.providerUsername),
+        email: String(item.email),
+        ...(item.usedBy === undefined ? {} : { usedBy: String(item.usedBy) }),
+      };
+    },
+
+    async completeLink(token, userId) {
+      const link = await readLink(token);
+      if (!link) throw linkExpired();
+      if (link.usedBy === userId) return;
+      const person = await read(userId);
+      if (!person) throw noSuchPerson();
+      const written = await transact([
+        {
+          TableName,
+          Item: { ...link, usedBy: userId },
+          ConditionExpression: 'attribute_not_exists(usedBy)',
+        },
+        changeRecord(person, person, userId, 'link-provider'),
+      ]);
+      // The same request may have been sent twice at once.
+      if (!written && (await readLink(token))?.usedBy !== userId) throw linkExpired();
+    },
 
     async startSession({ supportId, target, idempotencyKey }) {
       const fingerprint = fingerprintOf('session', target);

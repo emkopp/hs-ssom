@@ -81,6 +81,9 @@ module "auth" {
   people_table_arn           = module.data.people_table_arn
   post_confirmation_zip_path = "${local.lambda_dir}/post-confirmation.zip"
   permissions_boundary_arn   = local.permissions_boundary_arn
+
+  amazon_client_id_parameter     = module.data.amazon_client_id_parameter_name
+  amazon_client_secret_parameter = module.data.amazon_client_secret_parameter_name
 }
 
 module "api" {
@@ -90,6 +93,8 @@ module "api" {
   environment              = local.environment
   token_issuer             = module.auth.issuer
   client_id                = module.auth.client_id
+  user_pool_id             = module.auth.user_pool_id
+  user_pool_arn            = module.auth.user_pool_arn
   notes_table_name         = module.data.notes_table_name
   notes_table_arn          = module.data.notes_table_arn
   notes_zip_path           = "${local.lambda_dir}/notes.zip"

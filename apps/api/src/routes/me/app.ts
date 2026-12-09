@@ -1,5 +1,6 @@
 // The routes about the caller's own account (specs/004-roles-and-admin/contracts/api.md).
-// Everyone signed in may use them, whatever their status.
+// Everyone signed in may use them, whatever their status. Those about signing in with a
+// provider are in signin.ts.
 import {
   abilitiesOf,
   idempotencyKeySchema,
@@ -15,10 +16,13 @@ import { createApp, type AppEnv, type AppOptions } from '../../lib/app.ts';
 import { readJson } from '../../lib/body.ts';
 import type { Metrics } from '../../lib/metrics.ts';
 import { describeSession } from '../../lib/session-view.ts';
+import { addSigninRoutes, type SigninOptions } from './signin.ts';
 
 export type MeAppOptions = AppOptions & {
   store: Pick<PeopleStore, 'get' | 'session' | 'setName' | 'entry'>;
   metrics: Metrics;
+  /** Absent on the local server, which has no Cognito to ask. */
+  signin?: SigninOptions;
 };
 
 /** The placements with the names of their class and year. */
@@ -73,6 +77,14 @@ export function createMeApp(options: MeAppOptions) {
     const person = await store.setName(c.get('userId'), name, idempotencyKey);
     return c.json(await summary(store, { person, abilities: abilitiesOf(person) }), 200);
   });
+
+  if (options.signin) {
+    addSigninRoutes(app, options.signin, {
+      countFailures,
+      refuseSession: async (userId) => refuseDuringSession(await accessOf(store, userId)),
+      me: async (userId) => summary(store, await accessOf(store, userId)),
+    });
+  }
 
   return app;
 }

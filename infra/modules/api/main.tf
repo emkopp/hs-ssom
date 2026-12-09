@@ -35,18 +35,21 @@ module "notes" {
   permissions_boundary_arn = var.permissions_boundary_arn
 }
 
-# The caller's own account.
+# The caller's own account, including signing in with Amazon.
 module "people" {
   source = "../function"
 
-  name                 = "${var.name_prefix}-people"
-  zip_path             = var.people_zip_path
-  memory_size          = 256
-  timeout              = 5
+  name        = "${var.name_prefix}-people"
+  zip_path    = var.people_zip_path
+  memory_size = 256
+  # Connecting an account makes several calls to Cognito in a row.
+  timeout              = 10
   reserved_concurrency = 10
 
   environment = {
     PEOPLE_TABLE_NAME = var.people_table_name
+    USER_POOL_ID      = var.user_pool_id
+    CLIENT_ID         = var.client_id
     ENVIRONMENT       = var.environment
   }
   statements = [{
@@ -54,6 +57,19 @@ module "people" {
     Effect   = "Allow"
     Action   = ["dynamodb:GetItem", "dynamodb:PutItem"]
     Resource = var.people_table_arn
+    }, {
+    # To find an account at an address, and to connect an Amazon sign-in to it. Deleting is
+    # for the temporary account that proves an address, and the Amazon profile that
+    # connecting replaces. The sign-up calls it also makes need no permission.
+    Sid    = "SignInAccounts"
+    Effect = "Allow"
+    Action = [
+      "cognito-idp:ListUsers",
+      "cognito-idp:AdminGetUser",
+      "cognito-idp:AdminDeleteUser",
+      "cognito-idp:AdminLinkProviderForUser",
+    ]
+    Resource = var.user_pool_arn
   }]
   permissions_boundary_arn = var.permissions_boundary_arn
 }
@@ -174,7 +190,15 @@ resource "aws_apigatewayv2_integration" "people" {
 }
 
 resource "aws_apigatewayv2_route" "me" {
-  for_each = toset(["GET /api/me", "PUT /api/me/name"])
+  for_each = toset([
+    "GET /api/me",
+    "PUT /api/me/name",
+    "GET /api/me/signin",
+    "POST /api/me/signin/code",
+    "POST /api/me/signin/code/confirm",
+    "POST /api/me/signin/link",
+    "POST /api/me/signin/link/confirm",
+  ])
 
   api_id    = aws_apigatewayv2_api.this.id
   route_key = each.value
@@ -322,6 +346,22 @@ resource "aws_lambda_permission" "me_name" {
   function_name = module.people.name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/me/name"
+}
+
+resource "aws_lambda_permission" "me_signin" {
+  statement_id  = "AllowThisApiSignIn"
+  action        = "lambda:InvokeFunction"
+  function_name = module.people.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/me/signin"
+}
+
+resource "aws_lambda_permission" "me_signin_step" {
+  statement_id  = "AllowThisApiSignInSteps"
+  action        = "lambda:InvokeFunction"
+  function_name = module.people.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/me/signin/*"
 }
 
 resource "aws_lambda_permission" "admin" {

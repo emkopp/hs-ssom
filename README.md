@@ -20,7 +20,7 @@ service at very low cost. Its look is set by the [brand style](docs/design/READM
 Browser ─> CloudFront ─┬─> S3 (React app)
                        └─> /api/* ─> API Gateway ─> Lambda (Hono) ─> DynamoDB
 Course files: browser <─> private S3 bucket, by short-lived signed links
-Sign-in: Cognito
+Sign-in: Cognito, with a password or Login with Amazon
 Name: dev.hs-ssom.org (records at Squarespace, certificate from ACM)
 ```
 
@@ -35,7 +35,10 @@ Name: dev.hs-ssom.org (records at Squarespace, certificate from ACM)
 
 ## Who can do what
 
-Anyone can sign up with an email address and verify it, then gives a name and waits. An
+Anyone can sign up with an email address and verify it, or choose **Continue with Amazon**,
+then gives a name and waits. Amazon's address is not taken on trust: a new person proves it
+with an emailed code, and someone who already has an account signs in with its password once
+before Amazon is connected to it. An
 administrator approves or declines each person and gives them a role: guest, student,
 teacher, administrator, or support. Roles decide what a person may do; the service checks
 this on every request, so hiding a button protects nothing. Administrators manage people,
@@ -82,6 +85,7 @@ documents. Highlights:
 | [Domain spec](specs/002-custom-domain/spec.md), [plan](specs/002-custom-domain/plan.md), and [record](specs/002-custom-domain/verification.md) | What the domain feature does, its design, cost, and checks |
 | [Roles and admin spec](specs/004-roles-and-admin/spec.md), [plan](specs/004-roles-and-admin/plan.md), and [record](specs/004-roles-and-admin/verification.md) | Sign-up, approval, roles, classes, and support |
 | [Course spec](specs/005-course-management/spec.md), [plan](specs/005-course-management/plan.md), and [record](specs/005-course-management/verification.md) | Courses, written text, documents, and who may see them |
+| [Amazon sign-in spec](specs/006-amazon-sign-in/spec.md), [plan](specs/006-amazon-sign-in/plan.md), [record](specs/006-amazon-sign-in/verification.md), and [owner's steps](docs/amazon-sign-in.md) | Continue with Amazon, and connecting it to an existing account |
 | [Spec](specs/001-walking-skeleton/spec.md) and [plan](specs/001-walking-skeleton/plan.md) | What the first feature does, its design and cost |
 | [Contracts](specs/001-walking-skeleton/contracts/) | API, sign-in, and commands |
 | [Verification record](specs/001-walking-skeleton/verification.md) | What has been checked, and what has not |

@@ -35,6 +35,15 @@ output "test_user_parameter_names" {
   value = [for parameter in aws_ssm_parameter.test_user : parameter.name]
 }
 
+# Names only, never values.
+output "amazon_client_id_parameter_name" {
+  value = aws_ssm_parameter.amazon["client-id"].name
+}
+
+output "amazon_client_secret_parameter_name" {
+  value = aws_ssm_parameter.amazon["client-secret"].name
+}
+
 output "files_bucket_name" {
   value = aws_s3_bucket.files.bucket
 }

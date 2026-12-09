@@ -18,6 +18,15 @@ variable "client_id" {
   type        = string
 }
 
+variable "user_pool_id" {
+  description = "The user pool, which the account function asks about accounts."
+  type        = string
+}
+
+variable "user_pool_arn" {
+  type = string
+}
+
 variable "notes_table_name" {
   type = string
 }

@@ -93,6 +93,7 @@ let apiNotes: unknown[] = [];
 let tokenReplies: (() => Response)[] = [];
 let revokeReply: () => Response | Promise<Response>;
 let configReply: () => Response;
+let accountStatus: 'approved' | 'none';
 
 const navigate = vi.fn((url: string) => {
   events.push(`navigate ${new URL(url).pathname}`);
@@ -107,6 +108,7 @@ beforeEach(() => {
   tokenReplies = [];
   revokeReply = () => new Response('', { status: 200 });
   configReply = () => json(config);
+  accountStatus = 'approved';
   navigate.mockClear();
 
   vi.stubGlobal(
@@ -119,11 +121,14 @@ beforeEach(() => {
       if (url.pathname === '/api/me') {
         return json({
           name: null,
-          status: 'approved',
-          roles: ['guest'],
-          abilities: ['notes.own'],
+          status: accountStatus,
+          roles: accountStatus === 'approved' ? ['guest'] : [],
+          abilities: accountStatus === 'approved' ? ['notes.own'] : [],
           placements: [],
         });
+      }
+      if (url.pathname === '/api/me/signin') {
+        return json({ provider: 'amazon', next: 'code', email: 'someone@example.com' });
       }
       if (url.pathname.startsWith('/api/')) {
         apiRequests.push(url.pathname);
@@ -479,6 +484,27 @@ describe('pages that need sign-in', () => {
     expect(screen.queryByText('private note')).toBeNull();
     expect((await destination()).pathname).toBe('/logout');
     expect(revokeRequests).toHaveLength(1);
+  });
+
+  it.each<[string, () => void]>([
+    ['an Amazon sign-in has no account yet', () => (accountStatus = 'none')],
+    [
+      'this tab is connecting Amazon to an account',
+      () => sessionStorage.setItem('hs-ssom.link-token', 'T'.repeat(43)),
+    ],
+  ])('goes to /account after sign-in when %s', async (_when, arrange) => {
+    open('/notes');
+    const authorize = await destination();
+    cleanup();
+    navigate.mockClear();
+
+    arrange();
+    tokenReplies.push(() => json(tokens(1)));
+    const back = new URL(callbackFor(authorize));
+    const router = open(back.pathname + back.search);
+
+    expect(await screen.findByRole('heading', { name: 'Your account' })).toBeTruthy();
+    expect(router.state.location.pathname).toBe('/account');
   });
 
   // Development mode runs every effect twice.

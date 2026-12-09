@@ -28,9 +28,9 @@ const SECTIONS = [
   ],
   [
     'Getting access',
-    'Anyone can choose Sign up and enter the code that is sent to them. Then give your ' +
-      'name, and the school will review your request. Until it is approved you can see only ' +
-      'the public pages.',
+    'Anyone can choose Sign up and enter the code that is sent to them, or choose Continue ' +
+      'with Amazon. Then give your name, and the school will review your request. Until it ' +
+      'is approved you can see only the public pages.',
   ],
 ] as const;
 

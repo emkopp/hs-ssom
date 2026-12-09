@@ -1,6 +1,7 @@
 // The function Cognito calls after an address is verified. It writes the person's record.
 import type { PostConfirmationTriggerEvent } from 'aws-lambda';
 import { describe, expect, it, vi } from 'vitest';
+import type { PeopleStore } from '../../src/data/people.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createPostConfirmationHandler } from '../../src/triggers/post-confirmation/handler.ts';
 
@@ -9,10 +10,14 @@ const event = (
   userAttributes: Record<string, string> = { sub: 'user-1', email: 'someone@example.com' },
 ) => ({ triggerSource, request: { userAttributes } }) as unknown as PostConfirmationTriggerEvent;
 
-function setup(createIfAbsent = vi.fn(async () => true)) {
+function setup(
+  createIfAbsent = vi.fn(async () => true),
+  reservedBy = vi.fn<PeopleStore['reservedBy']>(async () => undefined),
+) {
   const lines: string[] = [];
   const handler = createPostConfirmationHandler({
     createIfAbsent,
+    reservedBy,
     loggerFor: (correlationId) =>
       createLogger({
         functionName: 'post-confirmation',
@@ -22,7 +27,7 @@ function setup(createIfAbsent = vi.fn(async () => true)) {
   });
   const run = (input: PostConfirmationTriggerEvent) =>
     handler(input, { awsRequestId: 'request-1' });
-  return { run, createIfAbsent, lines };
+  return { run, createIfAbsent, reservedBy, lines };
 }
 
 describe('post confirmation', () => {
@@ -63,4 +68,97 @@ describe('post confirmation', () => {
     expect(`${(failure as Error).message}${(failure as Error).cause ?? ''}`).not.toContain('@');
     expect(t.lines.join('')).not.toContain('someone@example.com');
   });
+});
+
+describe('a confirmation that must write nothing', () => {
+  const confirmed = (extra: Record<string, unknown>) =>
+    ({
+      ...event('PostConfirmation_ConfirmSignUp'),
+      ...extra,
+    }) as PostConfirmationTriggerEvent;
+
+  it('is the temporary one that proves an address', async () => {
+    const t = setup();
+    await t.run(
+      confirmed({
+        request: {
+          userAttributes: { sub: 'user-1', email: 'someone@example.com' },
+          clientMetadata: { purpose: 'prove-address' },
+        },
+      }),
+    );
+    expect(t.createIfAbsent).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['its username', { userName: 'loginwithamazon_amzn1.account.a' }],
+    [
+      'its status',
+      {
+        request: {
+          userAttributes: { sub: 'user-1', 'cognito:user_status': 'EXTERNAL_PROVIDER' },
+        },
+      },
+    ],
+  ])('is of a provider sign-in, known by %s', async (_how, extra) => {
+    const t = setup();
+    await t.run(confirmed(extra));
+    expect(t.createIfAbsent).not.toHaveBeenCalled();
+  });
+});
+
+describe('pre sign-up', () => {
+  const signUp = (triggerSource: string) => event(triggerSource, { email: 'someone@example.com' });
+
+  it('allows a password sign-up with an address that is free', async () => {
+    const t = setup();
+    const input = signUp('PreSignUp_SignUp');
+    expect(await t.run(input)).toBe(input);
+    expect(t.reservedBy).toHaveBeenCalledWith('someone@example.com');
+    expect(t.createIfAbsent).not.toHaveBeenCalled();
+  });
+
+  // Takeover: a password sign-up over an address that signs in with Amazon.
+  it('refuses a password sign-up with a reserved address, and says what to do', async () => {
+    const t = setup(
+      undefined,
+      vi.fn(async () => 'user-9'),
+    );
+    await expect(t.run(signUp('PreSignUp_SignUp'))).rejects.toThrow(
+      'This address signs in with Amazon. Choose Continue with Amazon.',
+    );
+    expect(t.lines.join('')).toContain('signin.refused');
+    expect(t.lines.join('')).not.toContain('someone@example.com');
+  });
+
+  it('refuses when the reservation cannot be read', async () => {
+    const t = setup(
+      undefined,
+      vi.fn(async () => {
+        throw new Error('could not read someone@example.com');
+      }),
+    );
+    const failure = await t.run(signUp('PreSignUp_SignUp')).catch((error) => error);
+    expect(failure).toBeInstanceOf(Error);
+    expect((failure as Error).message).not.toContain('@');
+    expect(t.lines.join('')).not.toContain('someone@example.com');
+  });
+
+  it('refuses a password sign-up with no address', async () => {
+    await expect(setup().run(event('PreSignUp_SignUp', {}))).rejects.toThrow();
+  });
+
+  it.each(['PreSignUp_ExternalProvider', 'PreSignUp_AdminCreateUser'])(
+    'does nothing for %s',
+    async (source) => {
+      const t = setup(
+        undefined,
+        vi.fn(async () => 'user-9'),
+      );
+      const input = signUp(source);
+      expect(await t.run(input)).toBe(input);
+      expect(t.reservedBy).not.toHaveBeenCalled();
+      expect(t.createIfAbsent).not.toHaveBeenCalled();
+    },
+  );
 });

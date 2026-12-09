@@ -71,3 +71,13 @@ variable "post_confirmation_zip_path" {
   description = "The bundle made by \"npm run build\"."
   type        = string
 }
+
+variable "amazon_client_id_parameter" {
+  description = "Name of the Parameter Store entry holding the ID Amazon gave the site."
+  type        = string
+}
+
+variable "amazon_client_secret_parameter" {
+  description = "Name of the Parameter Store entry holding the secret Amazon gave the site."
+  type        = string
+}

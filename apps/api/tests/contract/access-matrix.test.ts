@@ -10,6 +10,7 @@ import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createAdminApp } from '../../src/routes/admin/app.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
+import { fakeAccounts, fakePeople } from '../support/signin.ts';
 import { createNotesApp } from '../../src/routes/notes/app.ts';
 
 type Ability = 'notes.own' | 'admin.view' | 'admin.change' | 'support.impersonate';
@@ -203,6 +204,51 @@ const ROUTES: Route[] = [
     needs: null,
     success: 200,
   },
+  // The sign-in routes are about the caller's own account, so no ability opens or closes
+  // them. These callers signed in with a password and already have a record, which each
+  // route refuses in its own way; contract/signin.test.ts covers the rest.
+  {
+    name: 'read own sign-in',
+    app: 'me',
+    method: 'GET',
+    path: '/api/me/signin',
+    needs: null,
+    success: 404,
+  },
+  {
+    name: 'send a sign-in code',
+    app: 'me',
+    method: 'POST',
+    path: '/api/me/signin/code',
+    needs: null,
+    success: 409,
+  },
+  {
+    name: 'confirm a sign-in code',
+    app: 'me',
+    method: 'POST',
+    path: '/api/me/signin/code/confirm',
+    body: { code: '123456' },
+    needs: null,
+    success: 409,
+  },
+  {
+    name: 'start a link',
+    app: 'me',
+    method: 'POST',
+    path: '/api/me/signin/link',
+    needs: null,
+    success: 409,
+  },
+  {
+    name: 'confirm a link',
+    app: 'me',
+    method: 'POST',
+    path: '/api/me/signin/link/confirm',
+    body: { linkToken: 'A'.repeat(43) },
+    needs: null,
+    success: 410,
+  },
 ];
 
 const person = (roles: Role[], over: Partial<Person> = {}): Person => ({
@@ -264,7 +310,12 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
     apps: {
       admin: createAdminApp({ ...shared, store: people }),
       notes: createNotesApp({ ...shared, store: notes, people }),
-      me: createMeApp({ ...shared, store: people }),
+      me: createMeApp({
+        ...shared,
+        authenticate: () => ({ userId: CALLER, username: CALLER }),
+        store: people,
+        signin: { accounts: fakeAccounts().accounts, store: { ...fakePeople().store, ...people } },
+      }),
     },
   };
 }
@@ -346,6 +397,11 @@ describe('every role and status against every route', () => {
       if (route.name === 'set own name') {
         // Setting a name is how a first record is made; it is not an ability.
         expect(response.status).toBeLessThan(500);
+        return;
+      }
+      if (route.name === 'confirm a link') {
+        // Connecting needs a record to connect to.
+        expect(response.status).toBe(403);
         return;
       }
       expect(response.status).toBe(route.needs === null ? route.success : 403);

@@ -20,3 +20,45 @@ administrators as able to see a person's details.
 
 **Cost note**: two standard Parameter Store entries, no charge. The plan's estimate stands
 (under USD 0.01 a month for the whole feature).
+
+### After the merge
+
+| Check | Result |
+|-------|--------|
+| Merged 2026-12-09 | Pull request 50; its checks passed |
+| Release | Succeeded |
+| Bootstrap | Applied by the owner: a read-only plan afterwards showed no changes |
+| `/privacy` on dev | Answers 200. The page's content was not looked at by an agent |
+| ID and secret | Both entries were updated after the release (their values were not read) |
+
+## Pull request 2: sign in with Amazon (2026-12-09)
+
+Built on this computer:
+
+| Check | Result |
+|-------|--------|
+| `npm run check` | Passed |
+| `npm test` | 2,216 tests passed |
+| `npm run test:integration` | 129 tests passed |
+| `npm run build` | Passed |
+| `npm run infra:check`, including bootstrap tests | Passed; no security findings |
+| Read-only plan, dev | 8 to add, 9 to change, 0 to destroy |
+| User pool in that plan | **Updated in place, not replaced**: one new attribute and the pre sign-up trigger |
+| Secret in that plan | Not shown: the ID and secret read "(sensitive value)" |
+
+The 8 added: the sign-in provider, five API routes, and two permissions for the API to call
+the function. The 9 changed: the user pool, its app client, two functions' permissions, and
+five functions' code or settings.
+
+Not shown by any of this, because it needs real Amazon sign-in
+([research](research.md#not-proven-until-the-first-release)): that Cognito creates the
+Amazon user without a standard email address, that the button appears, that connecting
+works, and that a second plan shows no change to the provider.
+
+One gap found while building: if the temporary account that checks an address cannot be
+deleted, the person is offered the password way in, but that account has no record, so
+connecting is refused until the owner runs `npm run people -- dev import`
+([operations](../../docs/operations.md#people)).
+
+**Cost note**: no new function, table, alarm, or service. The plan's estimate stands (under
+USD 0.01 a month).

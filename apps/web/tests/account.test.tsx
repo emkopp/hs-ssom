@@ -30,6 +30,10 @@ beforeEach(() => {
         body,
       });
       if (path === '/api/me') return json(account);
+      // A password account with no record has nothing to set up with Amazon.
+      if (path === '/api/me/signin') {
+        return json({ error: { code: 'not_found', message: 'x' }, correlationId: 'ref-1' }, 404);
+      }
       if (path === '/api/me/name') {
         account = me({ name: (body as { name: string }).name, status: 'waiting' });
         return json(account);

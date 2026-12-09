@@ -11,3 +11,9 @@
   align-self: flex-end;
   padding-inline: var(--space-page);
 }
+
+.connect-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-related);
+}

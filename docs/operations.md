@@ -106,6 +106,10 @@ the site's address, but it does not open until step 2. Do these in order.
 
    A change can take a while to reach every resolver.
 
+   The rebuild stops once, saying the Amazon ID and secret are not stored. That, and the
+   new addresses Amazon needs, are covered in
+   [Sign in with Amazon](amazon-sign-in.md#after-a-teardown-and-rebuild).
+
 4. Accounts and records are gone. Sign up again, then make yourself an
    [administrator](#people).
 5. [Set up the two test users](setup.md#test-users) again, steps 1–3.
@@ -258,7 +262,12 @@ npm run people -- dev show <address>
 - If the `sign-up-record-errors` alarm fires, someone has an account but no record. `import`
   adds it, as an approved guest, so check who it was.
 - Open sign-up lets strangers use up Cognito's limit of 50 emails a day, which would delay
-  real codes until 09:00 UTC.
+  real codes until 09:00 UTC. The codes that check an Amazon address count too.
+- Someone who joined with **Continue with Amazon** has no password. A password sign-up with
+  their address is refused.
+- If someone who used Amazon is told their account already exists, signs in with a password,
+  and then reads "Your account is not set up", the temporary account that checked their
+  address was not removed. `import` gives it a record, after which they can connect Amazon.
 - Your shell history may keep a typed address.
 
 For local development, run `npm run dev`, sign in, then `npm run people -- local make-admin`.
@@ -288,3 +297,7 @@ a defect if one does.
   alerts when actual or forecast cost for the month passes USD 1.
 
 Billing data is delayed by a day or more.
+
+Signing in with Amazon is expected to add nothing: those users share Cognito's free monthly
+allowance, and the two stored values are free
+([estimate](../specs/006-amazon-sign-in/plan.md#7-cost-impact)).

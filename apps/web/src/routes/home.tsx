@@ -3,7 +3,8 @@
 // the page frame ask the API whether a support session is running.
 //
 // Its words are fixed by specs/003-site-branding/contracts/home-page.md, with the changes in
-// specs/004-roles-and-admin/contracts/pages-and-text.md, both approved by the owner. Change
+// specs/004-roles-and-admin/contracts/pages-and-text.md and
+// specs/006-amazon-sign-in/contracts/pages-and-text.md, all approved by the owner. Change
 // them there first.
 import { Link } from '@tanstack/react-router';
 import logo from '../assets/logo-full.svg';
@@ -76,9 +77,9 @@ export function HomePage({ navigate }: { navigate: (url: string) => void }) {
         <section>
           <h2>Getting access</h2>
           <p>
-            Anyone can choose Sign up and enter the code that is sent to them. Then give your name,
-            and the school will review your request. Until it is approved you can see only the
-            public pages.
+            Anyone can choose Sign up and enter the code that is sent to them, or choose Continue
+            with Amazon. Then give your name, and the school will review your request. Until it is
+            approved you can see only the public pages.
           </p>
         </section>
       </div>
