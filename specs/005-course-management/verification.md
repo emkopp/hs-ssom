@@ -93,6 +93,58 @@
   site, and `pending/` removed after a day. The `courses` function gains read, write, and
   delete on the bucket's objects only, and three routes. Checked offline by
   `npm run infra:check`.
-- **Awaiting plan (T011):** the read-only dev plan and the check of the bootstrap permissions
-  could not run: the AWS sign-in on this computer has expired and the AWS tools were not
-  reachable. T011 stays unchecked.
+- 2026-12-09: after the owner signed in again, the read-only dev plan showed 10 to add (the
+  files bucket with its settings, and the new routes and permissions), 7 to change, 0 to
+  destroy; the read-only bootstrap plan showed no changes, so the bootstrap permissions are in
+  place. Cost note unchanged.
+
+## PR 3 release (#39)
+
+- 2026-12-09: merged and approved by the owner. Apply: 10 added, 8 changed, 0 destroyed (one
+  more change than the plan counted; none destroyed, and the release guard passed). Browser
+  tests: 9 passed. Bootstrap tests: 14 passed.
+- Read-only checks afterwards: the live site serves the new PDF reader as a separate file and
+  its worker file, the new document routes exist, and a request with no sign-in answers 401.
+- Not yet recorded: the owner's signed-in check of quickstart PR 3, including a phone and the
+  browser console (T012).
+
+## PR 4: finish (T013)
+
+- 2026-12-09, access (SC-003): a new test, `course-access-matrix.test.ts`, sends a request to
+  every course route (8 routes: read the course, save the outline, add and read and save a
+  text, start an upload, add a document, get a document link) straight to the service, as
+  every role (placed there and not), every status other than approved, someone unknown, and
+  support viewing as each role and as a member of each role. 217 results, all matching the
+  table in `contracts/access.md`. A refusal never reaches the store, and a change during a
+  support view is always refused.
+- 2026-12-09, signed out (SC-005), read-only checks on dev: every course route answers 401
+  with no sign-in (list, course, text, document link, upload). The files bucket blocks all
+  public access, its policy is not public, objects are encrypted, and it is not an origin of
+  the site, so the only way to a file is a short-lived link given to a signed-in member. Its
+  cross-origin rules allow only the site's two addresses, and `pending/` expires after a day.
+- 2026-12-09, alarms and cost, read-only: all 9 alarms are OK. Cost before credits for
+  December so far (to the 9th) is under USD 0.01, all of it storage; the month's check against
+  the USD 1 limit (SC-006) is the owner's (T014). The files bucket has been in place since the
+  release, so the cost of real use is not yet seen.
+- 2026-12-09: `npm run check` passed; `npm test` 64 files, 1567 tests, twice. In one earlier
+  full run the page test that adds a text failed, and it passed alone and in both reruns; it
+  looks like a slow moment under load, not a fault, and is watched. No code changed in this
+  block, so the build, plans, and database tests of PR 3 stand.
+- The README now describes courses, the files bucket, and the new records.
+- Search of tracked files for private values (account, state bucket, addresses, identifiers):
+  nothing found.
+- The spec's status is set to built and released to dev, not closed: closing is the owner's
+  decision.
+
+## Open checks
+
+These are the owner's and have no recorded result. None is marked done without the owner's
+word.
+
+- T004: signed-in check of quickstart PR 1 (outline and access).
+- T008: signed-in check of quickstart PR 2 (written text), with the browser console.
+- T012: check of quickstart PR 3 (documents) on a computer and a phone, with the browser
+  console. Unproven from here: a real upload from the browser to the bucket, whether the PDF
+  reader draws under the security rules including fonts, and phone behaviour.
+- T014: merge of PR 4 and the month's cost check (SC-006).
+- Spec 004: T057 (check of release E) and the polish tasks T058–T062.

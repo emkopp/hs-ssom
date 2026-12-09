@@ -90,14 +90,14 @@ both, and nothing is reachable without access. Needs T004's bootstrap step.
   lazily loaded PDF.js viewer in `apps/web/src/features/courses/`; the bucket, its cross-origin
   and expiry rules, permissions, routes, and security rule changes in `infra/modules/`;
   `scripts/plan-guard.ts` (`data-model.md` "Bucket `files`")
-- [ ] T011 Run all checks and a read-only dev plan; confirm with read-only access that the
+- [X] T011 Run all checks and a read-only dev plan; confirm with read-only access that the
   bootstrap permissions are in place; update `verification.md`
 - [ ] T012 **OWNER** Merge, approve, and do [quickstart PR 3](quickstart.md#pr-3-documents),
   including a phone and the browser console (U2, U3, U4)
 
 ## Block 4 — PR 4: Finish
 
-- [ ] T013 Record PR 3. Check every kind of person against every course route without the
+- [X] T013 Record PR 3. Check every kind of person against every course route without the
   screen and record the table (SC-003); confirm no file or text is reachable signed out (SC-005);
   check alarms and cost metrics with read-only access; update `README.md` briefly; search tracked
   files for private values; include any fixes from T012; set the spec's status
