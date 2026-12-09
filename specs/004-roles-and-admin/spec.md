@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-08
 
-**Status**: Built and released to dev through release E, not yet closed. Open: the owner's
-check of release E and of the month's cost ([record](verification.md#polish-t058t062)).
+**Status**: Closed by the owner on 2026-12-09. Some checks have no recorded result
+([record](verification.md#close-2026-12-09))
 
 **Input**: User description: "add /admin section and the data driven role selection. I want to
 be able to let people that sign up just go into a queue for approval by an admin. I also want

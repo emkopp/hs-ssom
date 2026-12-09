@@ -20,7 +20,7 @@ Results and owner confirmations for this feature. No private values.
 | SC-002 | Not timed. Approving works (owner, 2026-12-08) |
 | SC-003 | Passed 2026-12-09 for every route, in tests ([record](#polish-t058t062)) |
 | SC-004 | Not timed. Role changes and suspension work (owner, 2026-12-08) |
-| SC-005 | Not yet checked: the owner's check of release E (T057) is where the records are seen |
+| SC-005 | Not seen on dev: left open when closed ([record](#close-2026-12-09)) |
 | SC-006 | Passed 2026-12-08: the owner found all earlier notes |
 | SC-007 | Read to 2026-12-09 only: about USD 0.008 before credits (read-only); the month's check is the owner's (T061) |
 
@@ -182,3 +182,15 @@ fresh price check.
 - A page test for adding a text (spec 005) failed twice in full runs on a busy computer, because
   the editor loads on first use and the first test waited for it. The test now loads it first;
   the three full runs above followed that change.
+
+## Close 2026-12-09
+
+The owner closed this spec on 2026-12-09. Left unchecked, with no recorded result:
+
+- T057: the owner's check of release E (support view as a role and as a person).
+- SC-005: that every impersonation and access change appears in the records, which that check
+  would have shown (the database tests cover it, but it was not seen on dev).
+- T061 and SC-007: the whole month's cost. December to the 9th was about USD 0.008 before
+  credits (read-only).
+- SC-001, SC-002, SC-004: not timed.
+
