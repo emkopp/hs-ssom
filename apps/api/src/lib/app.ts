@@ -13,6 +13,8 @@ import { createLogger, currentTraceId, type Logger } from './logger.ts';
 
 export interface Identity {
   userId: string;
+  /** The account's name in Cognito. Shows whether the sign-in came from a provider. */
+  username?: string;
 }
 
 export type Authenticate = (c: Context<AppEnv>) => Identity | null | Promise<Identity | null>;
@@ -32,6 +34,7 @@ export interface AppEnv {
     correlationId: string;
     logger: Logger;
     userId: string;
+    username?: string | undefined;
     /** Set by the access check, for routes that need more than a yes or no. */
     access?: Access;
   };
@@ -83,6 +86,7 @@ export function createApp(options: AppOptions = {}): Hono<AppEnv> {
     const identity = await authenticate(c);
     if (!identity?.userId) return unauthorized(c);
     c.set('userId', identity.userId);
+    c.set('username', identity.username);
     await next();
   });
 

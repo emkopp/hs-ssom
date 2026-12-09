@@ -5,9 +5,10 @@ import type { Identity } from './app.ts';
 
 export function identityFromClaims(claims: unknown): Identity | null {
   if (typeof claims !== 'object' || claims === null) return null;
-  const { sub, token_use: tokenUse } = claims as Record<string, unknown>;
+  const { sub, username, token_use: tokenUse } = claims as Record<string, unknown>;
   // An ID token describes the user to the web app. Only an access token may call the API.
   if (tokenUse !== 'access') return null;
   // "sub" is the user's permanent ID. It owns the notes.
-  return typeof sub === 'string' && sub !== '' ? { userId: sub } : null;
+  if (typeof sub !== 'string' || sub === '') return null;
+  return { userId: sub, ...(typeof username === 'string' && username ? { username } : {}) };
 }

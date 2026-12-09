@@ -177,5 +177,7 @@ components:
                 - conflict
                 - last_administrator
                 - not_accepted
+                - too_many_requests
+                - link_expired
             message: { type: string }
         correlationId: { type: string }

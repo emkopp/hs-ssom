@@ -80,4 +80,13 @@ The pull request that adds the button can then be released.
 | When | Do |
 |------|----|
 | You change the secret in Amazon's console | Run step 4 again, then approve a release |
-| After a [teardown and rebuild](operations.md) | The sign-in address is new: print it again, replace both addresses at Amazon (step 3), run step 4, then approve a release |
+| You want the button gone | Take `LoginWithAmazon` out of the app client's providers in `infra/modules/auth/main.tf`, by pull request. People who joined with Amazon cannot sign in until it is back |
+
+## After a teardown and rebuild
+
+The two entries are new and empty, and the sign-in address has changed.
+
+1. The rebuild stops partway, saying the Amazon ID and secret are not stored.
+2. Run step 4 above with the same ID and secret.
+3. Run the rebuild again and type `finish rebuild`.
+4. Print the addresses (step 3 above) and replace both at Amazon.

@@ -73,7 +73,7 @@ Merge marker: `[fast ci]`.
 Amazon and finds everything as it was, and every takeover attempt is refused. Needs T005; its
 plan and release also need T006. No merge marker: the full release runs.
 
-- [ ] T007 [US1] [US2] Record pull request 1 in `verification.md`. Tests first: the sign-in
+- [X] T007 [US1] [US2] Record pull request 1 in `verification.md`. Tests first: the sign-in
   states of `data-model.md` "States of an Amazon sign-in with no person record" in
   `apps/api/tests/unit/signin.test.ts`; the five routes and both triggers with every refusal in
   `contracts/api.md`, and each takeover attempt of `plan.md` "Test strategy", including that
@@ -82,7 +82,7 @@ plan and release also need T006. No merge marker: the full release runs.
   `apps/api/tests/contract/access-matrix.test.ts`; the once-only writes in
   `apps/api/tests/integration/people.test.ts`; each connect state in
   `apps/web/tests/connect.test.tsx`
-- [ ] T008 [US1] Join with Amazon, in the service: schemas in `packages/shared/` first; the one
+- [X] T008 [US1] Join with Amazon, in the service: schemas in `packages/shared/` first; the one
   list of providers and the interface to Cognito in `apps/api/src/data/accounts.ts`, with the
   pinned `@aws-sdk/client-cognito-identity-provider`; the token's username in
   `apps/api/src/lib/identity.ts` and `apps/api/src/local/auth.ts`; the address reservation and
@@ -91,22 +91,22 @@ plan and release also need T006. No merge marker: the full release runs.
   routes in `apps/api/src/routes/me/`; pre sign-up and the two new skips in
   `apps/api/src/triggers/post-confirmation/handler.ts`; the log events of `plan.md`
   "Observability"
-- [ ] T009 [US2] Connect an existing account, in the service: link requests and the link record
+- [X] T009 [US2] Connect an existing account, in the service: link requests and the link record
   in `apps/api/src/data/people.ts` (`data-model.md` `Link request.providerUserId`,
   `Link request.email`, `Link request.expiresAt`, `Link request.usedBy`,
   `Change record.action`); the two link routes in `apps/api/src/routes/me/`; the new actions'
   wording in `apps/web/src/features/admin/names.ts`
-- [ ] T010 [US1] [US2] The pages: the connect page and its messages in
+- [X] T010 [US1] [US2] The pages: the connect page and its messages in
   `apps/web/src/features/account/`; going to `/account` after an Amazon sign-in that has no
   account in `apps/web/src/routes/auth-callback.tsx`; the fresh password sign-in and the link
   token kept in the tab in `apps/web/src/auth/auth.ts`; the home page sentence in
   `apps/web/src/routes/home.tsx`
-- [ ] T011 [US1] [US2] Infrastructure per `plan.md` "Infra changes": the provider, the pool
+- [X] T011 [US1] [US2] Infrastructure per `plan.md` "Infra changes": the provider, the pool
   attribute (`data-model.md` "In Cognito"), the app client, the pre sign-up trigger, the
   `not-set` precondition, and the function's read permission in `infra/modules/auth/`; the five
   routes, permissions, settings, and timeout in `infra/modules/api/`; wiring in
   `infra/envs/dev/` and `infra/envs/prod/`
-- [ ] T012 Run all checks and a read-only dev plan, and **confirm the user pool is changed, not
+- [X] T012 Run all checks and a read-only dev plan, and **confirm the user pool is changed, not
   replaced**; check no secret shows in the plan output; update `README.md`,
   `docs/amazon-sign-in.md` (anything the owner found different), the cost note, and
   `verification.md`

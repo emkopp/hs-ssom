@@ -129,6 +129,8 @@ export const CHANGE_ACTIONS = [
   'impersonate-end',
   'view-start',
   'view-end',
+  'joined-with-provider',
+  'link-provider',
 ] as const;
 
 const standing = z.strictObject({

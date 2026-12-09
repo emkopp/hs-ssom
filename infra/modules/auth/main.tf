@@ -2,7 +2,8 @@
 #
 # A "user pool" is Cognito's directory of users. Its "managed login" pages handle sign-up,
 # sign-in, and password reset, so this project builds none of them. A "trigger" is a function
-# Cognito calls at a step of these, here after an address is verified.
+# Cognito calls at a step of these, here before a sign-up and after an address is verified.
+# An "identity provider" is somewhere else people can sign in, here Amazon (ADR 0021).
 
 data "aws_region" "current" {}
 
@@ -20,7 +21,8 @@ locals {
   sites = concat([var.site_url], var.additional_sites, var.allow_localhost ? ["http://localhost:5173"] : [])
 }
 
-# Cognito calls this after someone verifies their address. It writes their record.
+# Cognito calls this before a password sign-up, which it refuses for an address that signs
+# in with Amazon, and after someone verifies their address, when it writes their record.
 module "post_confirmation" {
   source = "../function"
 
@@ -38,6 +40,12 @@ module "post_confirmation" {
     Sid      = "RecordPerson"
     Effect   = "Allow"
     Action   = ["dynamodb:PutItem"]
+    Resource = var.people_table_arn
+    }, {
+    # Whether an address is reserved for signing in with Amazon.
+    Sid      = "ReadReservation"
+    Effect   = "Allow"
+    Action   = ["dynamodb:GetItem"]
     Resource = var.people_table_arn
   }]
   permissions_boundary_arn = var.permissions_boundary_arn
@@ -63,6 +71,23 @@ resource "aws_cognito_user_pool" "this" {
   }
 
   mfa_configuration = "OFF"
+
+  # The address Amazon gives, which is not proven. It is kept apart from "email", because
+  # Cognito rewrites it at every Amazon sign-in, also on a linked password account.
+  #
+  # NEVER REMOVE OR CHANGE THIS BLOCK. A pool attribute cannot be taken away, so OpenTofu
+  # would replace the pool and every account in it.
+  schema {
+    name                = "provider_email"
+    attribute_data_type = "String"
+    mutable             = true
+    required            = false
+
+    string_attribute_constraints {
+      min_length = "0"
+      max_length = "2048"
+    }
+  }
 
   # Length is the only rule: required symbol types add little and are harder to remember.
   password_policy {
@@ -93,6 +118,7 @@ resource "aws_cognito_user_pool" "this" {
   }
 
   lambda_config {
+    pre_sign_up       = module.post_confirmation.arn
     post_confirmation = module.post_confirmation.arn
   }
 }
@@ -113,6 +139,54 @@ resource "aws_cognito_user_pool_domain" "this" {
   managed_login_version = 2
 }
 
+# The ID and secret from Amazon, which the owner stores with "npm run amazon:credentials".
+# OpenTofu treats the values as sensitive: plans show "(sensitive value)".
+data "aws_ssm_parameter" "amazon_client_id" {
+  name = var.amazon_client_id_parameter
+}
+
+data "aws_ssm_parameter" "amazon_client_secret" {
+  name = var.amazon_client_secret_parameter
+}
+
+# "Continue with Amazon" on the sign-in and sign-up pages.
+resource "aws_cognito_identity_provider" "amazon" {
+  user_pool_id  = aws_cognito_user_pool.this.id
+  provider_name = "LoginWithAmazon"
+  provider_type = "LoginWithAmazon"
+
+  provider_details = {
+    client_id     = data.aws_ssm_parameter.amazon_client_id.value
+    client_secret = data.aws_ssm_parameter.amazon_client_secret.value
+    # "profile" is the name, the email address, and Amazon's ID for the person.
+    authorize_scopes = "profile"
+    # Cognito fills these in itself. They are written here so that a plan does not show
+    # them as changes every time.
+    authorize_url                 = "https://www.amazon.com/ap/oa"
+    token_url                     = "https://api.amazon.com/auth/o2/token"
+    token_request_method          = "POST"
+    attributes_url                = "https://api.amazon.com/user/profile"
+    attributes_url_add_attributes = "false"
+  }
+
+  # Never to "email": see the pool's "provider_email" attribute.
+  attribute_mapping = {
+    "custom:provider_email" = "email"
+    name                    = "name"
+    username                = "user_id"
+  }
+
+  lifecycle {
+    precondition {
+      condition = nonsensitive(
+        data.aws_ssm_parameter.amazon_client_id.value != "not-set" &&
+        data.aws_ssm_parameter.amazon_client_secret.value != "not-set"
+      )
+      error_message = "The Amazon ID and secret are not stored yet. Follow docs/amazon-sign-in.md."
+    }
+  }
+}
+
 resource "aws_cognito_user_pool_client" "web" {
   name         = "${var.name_prefix}-web"
   user_pool_id = aws_cognito_user_pool.this.id
@@ -124,8 +198,10 @@ resource "aws_cognito_user_pool_client" "web" {
   allowed_oauth_flows                  = ["code"]
   # Without "aws.cognito.signin.user.admin", these tokens cannot change the account,
   # including its email address.
-  allowed_oauth_scopes         = ["openid", "email"]
-  supported_identity_providers = ["COGNITO"]
+  allowed_oauth_scopes = ["openid", "email"]
+  # "COGNITO" is the pool's own passwords. Removing Amazon from this list takes its button
+  # away at once.
+  supported_identity_providers = ["COGNITO", aws_cognito_identity_provider.amazon.provider_name]
   callback_urls                = [for site in local.sites : "${site}/auth/callback"]
   logout_urls                  = [for site in local.sites : "${site}/"]
 
@@ -147,8 +223,9 @@ resource "aws_cognito_user_pool_client" "web" {
   }
 
   read_attributes = ["email", "email_verified"]
-  # Sign-up needs to set the address.
-  write_attributes = ["email"]
+  # Sign-up needs to set the address, and Cognito can copy from Amazon only into what the
+  # client may write. The site's tokens cannot change any of them (see the scopes above).
+  write_attributes = ["email", "name", "custom:provider_email"]
 }
 
 # The school's look for the managed login pages: colors and shapes in branding/settings.json,

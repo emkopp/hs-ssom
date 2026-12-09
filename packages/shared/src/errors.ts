@@ -14,6 +14,8 @@ export const errorCodeSchema = z.enum([
   'conflict',
   'last_administrator',
   'not_accepted',
+  'too_many_requests',
+  'link_expired',
 ]);
 
 export const errorBodySchema = z.strictObject({

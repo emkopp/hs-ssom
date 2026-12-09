@@ -16,6 +16,9 @@ const PUBLIC_QUERIES: ReadonlySet<unknown> = new Set(['runtime-config', 'auth'])
 
 const REQUEST_TIMEOUT_SECONDS = 10;
 
+/** Where the tab keeps the token that connects an Amazon sign-in to a password account. */
+const LINK_TOKEN_KEY = 'hs-ssom.link-token';
+
 export interface Auth {
   /** Restores a sign-in kept from an earlier page load. */
   load(): Promise<void>;
@@ -27,6 +30,15 @@ export interface Auth {
   signIn(): void;
   /** Leaves for the sign-up page. A new user comes back signed in. */
   signUp(): void;
+  /**
+   * Leaves to sign in with a password, asking for it even if Cognito remembers a sign-in.
+   * Used to prove an account is the person's before Amazon is connected to it.
+   */
+  signInWithPassword(): void;
+  /** The token for a connection this tab started, or null. */
+  linkToken(): string | null;
+  keepLinkToken(token: string): void;
+  forgetLinkToken(): void;
   /** Takes the full address Cognito returned to. */
   completeSignIn(callbackUrl: string): Promise<void>;
   signOut(): Promise<void>;
@@ -141,6 +153,19 @@ export function createAuth(options: AuthOptions): Auth {
       void signUpManager.signinRedirect();
     },
 
+    signInWithPassword() {
+      signingOut = false;
+      void manager.signinRedirect({
+        prompt: 'login',
+        // "COGNITO" is the user pool's own passwords, not another provider.
+        extraQueryParams: { identity_provider: 'COGNITO' },
+      });
+    },
+
+    linkToken: () => window.sessionStorage.getItem(LINK_TOKEN_KEY),
+    keepLinkToken: (token) => window.sessionStorage.setItem(LINK_TOKEN_KEY, token),
+    forgetLinkToken: () => window.sessionStorage.removeItem(LINK_TOKEN_KEY),
+
     completeSignIn(callbackUrl) {
       // A code works only once, so handling the same address again shares the result.
       if (completion?.url !== callbackUrl) {
@@ -166,6 +191,7 @@ export function createAuth(options: AuthOptions): Auth {
         // Signing out here must work even when Cognito cannot be reached.
       }
       await manager.removeUser();
+      window.sessionStorage.removeItem(LINK_TOKEN_KEY);
       user = null;
       completion = undefined;
       queryClient.removeQueries({ predicate: (query) => !PUBLIC_QUERIES.has(query.queryKey[0]) });

@@ -4,7 +4,7 @@
 // The table is shared by every test, so each test uses its own people.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createPeopleStore } from '../../src/data/people.ts';
 
@@ -40,6 +40,7 @@ const item = async (pk: string, sk: string) =>
   (await client.send(new GetCommand({ TableName: TABLE, Key: { pk, sk }, ConsistentRead: true })))
     .Item;
 const profile = (userId: string) => item(`PERSON#${userId}`, 'PROFILE');
+const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 
 describe('creating a person', () => {
   it('stores a new person with no roles and no queue place', async () => {
@@ -149,5 +150,139 @@ describe('making an administrator', () => {
     expect(await store.changes(person.userId)).toEqual([
       expect.objectContaining({ actor: 'owner', action: 'make-administrator' }),
     ]);
+  });
+});
+
+describe('joining with a provider', () => {
+  const standing = { status: 'waiting', roles: [], placements: [] };
+
+  it('writes the person, the reservation, and the record together', async () => {
+    const { userId, email } = newPerson();
+    const joined = await store.joinWithProvider({
+      userId,
+      email: ` ${email.toUpperCase()} `,
+      name: 'Ada',
+    });
+
+    expect(joined).toMatchObject({ userId, email, name: 'Ada', status: 'waiting', roles: [] });
+    expect(await profile(userId)).toMatchObject({
+      nameKey: 'ada',
+      queue: 'waiting',
+      queuedAt: NOW.toISOString(),
+      version: 1,
+    });
+    expect(await item(`ADDRESS#${sha256(email)}`, 'RESERVED')).toEqual({
+      pk: `ADDRESS#${sha256(email)}`,
+      sk: 'RESERVED',
+      userId,
+      createdAt: NOW.toISOString(),
+    });
+    expect(await store.reservedBy(email.toUpperCase())).toBe(userId);
+    expect(await store.changes(userId)).toEqual([
+      {
+        actor: userId,
+        action: 'joined-with-provider',
+        at: NOW.toISOString(),
+        before: standing,
+        after: standing,
+      },
+    ]);
+  });
+
+  it('leaves one without a name new, and out of the queue', async () => {
+    const person = newPerson();
+    expect(await store.joinWithProvider(person)).toMatchObject({ status: 'new' });
+    expect(await profile(person.userId)).not.toHaveProperty('queue');
+  });
+
+  it('happens once, also when asked twice at the same time', async () => {
+    const person = newPerson();
+    const [one, other] = await Promise.all([
+      store.joinWithProvider({ ...person, name: 'Ada' }),
+      store.joinWithProvider({ ...person, name: 'Ada' }),
+    ]);
+    expect(one).toEqual(other);
+    expect(await store.joinWithProvider({ ...person, name: 'Ada' })).toEqual(one);
+    expect(await store.changes(person.userId)).toHaveLength(1);
+  });
+
+  it('gives an address to one account only', async () => {
+    const person = newPerson();
+    await store.joinWithProvider(person);
+    const second = randomUUID();
+    await expect(
+      store.joinWithProvider({ userId: second, email: person.email }),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(await store.get(second)).toBeUndefined();
+    expect(await store.reservedBy(person.email)).toBe(person.userId);
+    expect(await store.changes(second)).toEqual([]);
+  });
+
+  it('reserves nothing for a password account', async () => {
+    const person = newPerson();
+    await store.createIfAbsent(person);
+    expect(await store.reservedBy(person.email)).toBeUndefined();
+  });
+});
+
+describe('link requests', () => {
+  const request = (email: string) => ({
+    providerUserId: 'amzn1.account.A',
+    providerUsername: 'LoginWithAmazon_amzn1.account.A',
+    email,
+  });
+
+  it('keeps only the hash of the token, for ten minutes', async () => {
+    const { email } = newPerson();
+    const token = await store.startLink(request(email.toUpperCase()));
+    expect(token).toMatch(/^[A-Za-z0-9_-]{43}$/);
+    const stored = await item(`LINK#${sha256(token)}`, 'LINK');
+    expect(stored).toEqual({
+      pk: `LINK#${sha256(token)}`,
+      sk: 'LINK',
+      ...request(email),
+      expiresAt: NOW.getTime() / 1000 + 600,
+    });
+    expect(JSON.stringify(stored)).not.toContain(token);
+    expect(await store.linkRequest(token)).toEqual(request(email));
+    expect(await store.startLink(request(email))).not.toBe(token);
+  });
+
+  it('finds nothing for another token, or after the time has passed', async () => {
+    const token = await store.startLink(request(newPerson().email));
+    expect(await store.linkRequest('A'.repeat(43))).toBeUndefined();
+    const later = createPeopleStore({
+      client,
+      tableName: TABLE,
+      now: () => new Date(NOW.getTime() + 600_000),
+    });
+    expect(await later.linkRequest(token)).toBeUndefined();
+  });
+
+  it('is marked used once, with one record, and refuses another account', async () => {
+    const person = newPerson();
+    await store.createIfAbsent({ ...person, status: 'suspended', roles: ['student'] });
+    const token = await store.startLink(request(person.email));
+
+    await Promise.all([
+      store.completeLink(token, person.userId),
+      store.completeLink(token, person.userId),
+    ]);
+    await store.completeLink(token, person.userId);
+
+    expect(await store.linkRequest(token)).toMatchObject({ usedBy: person.userId });
+    expect(await store.get(person.userId)).toMatchObject({
+      status: 'suspended',
+      roles: ['student'],
+      version: 1,
+    });
+    expect(await store.changes(person.userId)).toEqual([
+      expect.objectContaining({ actor: person.userId, action: 'link-provider' }),
+    ]);
+
+    const other = newPerson();
+    await store.createIfAbsent(other);
+    await expect(store.completeLink(token, other.userId)).rejects.toMatchObject({ status: 410 });
+    expect(await store.changes(other.userId)).toEqual([]);
   });
 });

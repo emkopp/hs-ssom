@@ -1,12 +1,15 @@
 // Where a signed-in person sees their status, and where a new one gives their name. The
 // status sentences are fixed by specs/004-roles-and-admin/contracts/pages-and-text.md.
+// Setting up or connecting an Amazon sign-in is in connect.tsx.
 import { personNameSchema, type Me } from '@hs-ssom/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState, type FormEvent } from 'react';
+import type { Auth } from '../../auth/auth.ts';
 import { SignInRequiredError, type NotesAuth } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
 import { setName } from './api.ts';
+import { ConnectQuestion, ConnectSteps } from './connect.tsx';
 import { ME_KEY } from './use-me.ts';
 import './account.css';
 
@@ -73,11 +76,19 @@ function NameForm({ auth }: { auth: NotesAuth }) {
   );
 }
 
-export function AccountPage({ auth, account }: { auth: NotesAuth; account: Me }) {
+export function AccountPage({ auth, account }: { auth: Auth; account: Me }) {
+  const known = account.status !== 'none';
   return (
     <>
       <h1>Your account</h1>
-      <p>{TEXT[account.status]}</p>
+      {known ? (
+        <>
+          <p>{TEXT[account.status]}</p>
+          <ConnectQuestion auth={auth} />
+        </>
+      ) : (
+        <ConnectSteps auth={auth} otherwise={TEXT.none} />
+      )}
       {account.status === 'new' && <NameForm auth={auth} />}
       {account.status === 'approved' && account.placements.length > 0 && (
         <>
