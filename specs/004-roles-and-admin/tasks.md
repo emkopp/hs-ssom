@@ -78,7 +78,7 @@ description: "Task list for the approval queue, roles, and admin section"
 - [X] T030 [US1] Observability: replace the sign-up alarm with `sign-up-record-errors` and `people-failures` in `infra/modules/monitoring/alarms.tf`, remove `signUpDenied`, and confirm the total is still 10 alarm metrics
 - [X] T031 [US1] Remove the pre sign-up handler, `scripts/emails.ts`, and their tests and `package.json` script; update `scripts/test-users.ts` messages, `docs/setup.md`, `docs/operations.md`, and the browser tests so that the two test users keep passing and are refused by `/api/admin` (`tests/e2e/notes.spec.ts`, `landing.spec.ts`)
 - [X] T032 [US1] Run all local checks and a read-only dev plan; record results and the cost note in `verification.md`
-- [ ] T033 [US1] **OWNER** After T019, merge release B and approve it (U4)
+- [X] T033 [US1] **OWNER** After T019, merge release B and approve it (U4)
 - [ ] T034 [US1] **OWNER** [Quickstart release B](quickstart.md#release-b-queue-and-open-sign-up); an agent records it (SC-001, SC-002, SC-006)
 
 ## Phase 4: User Story 2 - Assign roles and control access (P2, release C)

@@ -8,8 +8,8 @@ Results and owner confirmations for this feature. No private values.
 |----|------|--------|
 | U1 | The post confirmation event carries the account ID and address | Confirmed 2026-12-08: a test sign-up got a record |
 | U2 | CI needs no new permission | Confirmed 2026-12-08: release A applied with no bootstrap change |
-| U3 | Alarm metrics stay within the free 10 after the swap | Not yet checked (release B) |
-| U4 | Reserved concurrency fits the account's limit | Read 2026-12-08: limit 400, 380 unreserved, so 10 and 5 more fit. Release B's apply confirms it |
+| U3 | Alarm metrics stay within the free 10 after the swap | Confirmed 2026-12-08: 9 alarms in dev, 10 alarm metrics |
+| U4 | Reserved concurrency fits the account's limit | Read 2026-12-08: limit 400, 380 unreserved, so 10 and 5 more fit. Confirmed 2026-12-08: release B applied |
 | U5 | The daily verification email limit | Checked 2026-12-08 ([research](research.md#checked-limits)) |
 
 ## Success criteria
@@ -70,5 +70,15 @@ at 10. Not a fresh price check.
 - 2026-12-08: signed up a test address; `show` gave status `new` (T019 done).
 
 - 2026-12-08: approved the added wording for the account and admin pages.
+
+- 2026-12-08: merged release B and approved it (T033). The release succeeded: 12 added,
+  7 changed, 6 destroyed, and its 9 browser tests passed, including the admin refusal for a
+  guest. Read-only check afterwards: the admin function exists, the pre sign-up trigger and
+  function are gone, and all 9 alarms are OK.
+- 2026-12-08: added a test user and approved them as a student (part of T034).
+
+- 2026-12-08: declining a test user failed with `400`. Cause: the decision route required a
+  standard UUID, and most Cognito account IDs are not (1 of 7 in dev passed). Tests used
+  standard ones. Fixed by checking the shape only; the fix is not yet released.
 
 ## Cost checks

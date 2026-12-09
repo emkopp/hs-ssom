@@ -155,6 +155,29 @@ describe('POST /api/admin/people/{userId}/decision', () => {
     });
   });
 
+  // Cognito's account IDs have the shape of a UUID but often not its version or variant
+  // digits. This one is made up to be like that.
+  it('accepts an account ID that is not a standard UUID', async () => {
+    const t = setup();
+    const userId = '91cb1234-a001-70a1-1234-0123456789ab';
+    const response = await t.admin.request(
+      `/api/admin/people/${userId}/decision`,
+      send('POST', { version: 2, decision: 'decline' }),
+    );
+    expect(response.status).toBe(200);
+    expect(t.store.decide).toHaveBeenCalledWith(expect.objectContaining({ userId }));
+  });
+
+  it.each(['abc', 'LIST%23CLASS'])('refuses %s as an account ID', async (userId) => {
+    const t = setup();
+    const response = await t.admin.request(
+      `/api/admin/people/${userId}/decision`,
+      send('POST', approve),
+    );
+    expect(response.status).toBe(400);
+    expect(t.store.decide).not.toHaveBeenCalled();
+  });
+
   it('declines without a role', async () => {
     const t = setup();
     expect((await t.admin.request(...decide({ version: 2, decision: 'decline' }))).status).toBe(

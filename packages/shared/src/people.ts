@@ -39,8 +39,11 @@ export const meSchema = z.strictObject({
 export const PEOPLE_BODY_MAX_BYTES = 4 * 1024;
 export const QUEUE_PAGE_SIZE = 25;
 
-/** A Cognito account ID. */
-export const userIdSchema = z.uuid();
+/**
+ * A Cognito account ID. "guid" checks the shape only: Cognito's IDs often do not follow the
+ * version and variant digits that "uuid" requires.
+ */
+export const userIdSchema = z.guid();
 
 export const setNameSchema = z.strictObject({ name: personNameSchema });
 
