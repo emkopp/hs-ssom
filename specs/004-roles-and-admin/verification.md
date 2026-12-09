@@ -124,5 +124,11 @@ fresh price check.
   narrow (T042 done).
 
 - 2026-12-08: approved the wording for classes and placements.
+- 2026-12-08: merged release D and approved it as a fast release, without the browser tests.
+  The release succeeded: 5 added, 5 changed, 0 destroyed. Read-only check afterwards: the 11
+  admin routes exist, the site serves the new pages, and all 9 alarms are OK.
+- 2026-12-08: added a class and a year level, placed a test student and a test teacher (two
+  placements), filtered by class and year, saw the placement on the account page, and checked
+  the pages on a narrow screen (T050 done).
 
 ## Cost checks

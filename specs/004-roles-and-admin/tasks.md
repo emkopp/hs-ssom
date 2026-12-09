@@ -105,7 +105,7 @@ description: "Task list for the approval queue, roles, and admin section"
 - [X] T047 [P] [US3] Web tests in `apps/web/tests/admin-classes.test.tsx`
 - [X] T048 [US3] Implement `/admin/classes`, placement editing and filters, and placement on `/account`
 - [X] T049 [US3] Run all checks and a read-only dev plan; record in `verification.md`
-- [ ] T050 [US3] **OWNER** Merge, approve, and run [quickstart release D](quickstart.md#release-d-classes-and-years)
+- [X] T050 [US3] **OWNER** Merge, approve, and run [quickstart release D](quickstart.md#release-d-classes-and-years)
 
 ## Phase 6: User Story 4 - Support (P4, release E)
 
