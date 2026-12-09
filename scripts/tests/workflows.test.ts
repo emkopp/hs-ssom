@@ -1,16 +1,18 @@
 // Safety rules for the GitHub Actions workflows. The repository is public, so a mistake
 // here could hand AWS access to a stranger. These tests read the workflow files; they do
 // not prove how GitHub behaves.
-import { readdirSync, readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { parse } from 'yaml';
 
 interface Step {
-  id?: string;
-  if?: string;
   name?: string;
+  if?: string;
+  id?: string;
   uses?: string;
   run?: string;
   with?: Record<string, unknown>;
@@ -185,6 +187,10 @@ describe('pr.yml', () => {
     expect(run).not.toMatch(/tofu[^\n]*\bapply\b/);
   });
 
+  it('previews alongside the checks, not after them', () => {
+    expect(workflow().jobs.preview!.needs).toBeUndefined();
+  });
+
   // GitHub counts a skipped required check as passing, so the gate must always run.
   it('has a gate that always runs and fails unless every job succeeded', () => {
     const gate = workflow().jobs.gate!;
@@ -211,17 +217,70 @@ describe('release.yml', () => {
 
   // Starting by hand offers every branch.
   it('releases nothing but main', () => {
-    expect(workflow().jobs.plan!.if).toBe("github.ref == 'refs/heads/main'");
-    expect(workflow().jobs.release!.if).toBeUndefined();
+    expect(workflow().jobs.plan!.if).toContain("github.ref == 'refs/heads/main'");
+    expect(workflow().jobs.release!.needs).toContain('plan');
   });
 
   it('runs one release at a time and never cancels one part way', () => {
     expect(workflow().concurrency).toEqual({ group: 'release-dev', 'cancel-in-progress': false });
   });
 
-  it('checks, then plans, then releases', () => {
-    expect(workflow().jobs.plan!.needs).toBe('checks');
-    expect(workflow().jobs.release!.needs).toBe('plan');
+  // Without "always" or "cancelled" in its condition, GitHub also skips a job when an
+  // earlier one was skipped. These conditions then have to require success themselves.
+  it('checks, then plans, then releases, skipping the checks only for a fast release', () => {
+    const { checks, plan, release } = workflow().jobs;
+    expect(checks!.needs).toBe('mode');
+    expect(checks!.if).toBe("needs.mode.outputs.fast != 'true'");
+    expect(plan!.needs).toEqual(['mode', 'checks']);
+    expect(plan!.if!.replace(/\s+/g, ' ').trim()).toBe(
+      "!cancelled() && github.ref == 'refs/heads/main' && needs.mode.result == 'success' && " +
+        "(needs.checks.result == 'success' || " +
+        "(needs.mode.outputs.fast == 'true' && needs.checks.result == 'skipped'))",
+    );
+    expect(release!.needs).toEqual(['mode', 'plan']);
+    expect(release!.if).toBe("!cancelled() && needs.plan.result == 'success'");
+  });
+
+  describe('the fast tag', () => {
+    // The runner uses bash. On Windows, plain "bash" would start the Linux subsystem, so
+    // the one that comes with Git is used.
+    const bash =
+      process.platform === 'win32'
+        ? join(process.env.ProgramFiles ?? 'C:/Program Files', 'Git', 'bin', 'bash.exe')
+        : 'bash';
+    const step = () => workflow().jobs.mode!.steps![0]!;
+    const decide = (message: string) => {
+      const folder = mkdtempSync(join(tmpdir(), 'mode-'));
+      const output = join(folder, 'output');
+      writeFileSync(output, '');
+      execFileSync(bash, ['-c', step().run!], {
+        env: { ...process.env, MESSAGE: message, GITHUB_OUTPUT: output.replaceAll('\\', '/') },
+      });
+      const result = readFileSync(output, 'utf8').trim();
+      rmSync(folder, { recursive: true });
+      return result;
+    };
+
+    it('takes the message from the pushed commit, which a run started by hand lacks', () => {
+      expect(step().env).toEqual({ MESSAGE: '${{ github.event.head_commit.message }}' });
+    });
+
+    it('counts only in the title', () => {
+      expect(decide('Change a page [fast ci] (#30)')).toBe('fast=true');
+      expect(decide('Change a page (#30)\n\nNot a [fast ci] release.')).toBe('fast=false');
+      expect(decide('')).toBe('fast=false');
+      expect(decide('$(exit 1) fast ci')).toBe('fast=false');
+    });
+
+    it('skips only the browser tests in the release job', () => {
+      const skippable = (workflow().jobs.release!.steps ?? []).filter(
+        (one) => one.if === "needs.mode.outputs.fast != 'true'",
+      );
+      expect(skippable.map((one) => one.name)).toEqual([
+        'Install the test browser',
+        'End-to-end tests',
+      ]);
+    });
   });
 
   it('puts only the release job in the dev environment, with the deploy role', () => {
