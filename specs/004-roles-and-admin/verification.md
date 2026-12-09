@@ -16,12 +16,12 @@ Results and owner confirmations for this feature. No private values.
 
 | ID | Result |
 |----|--------|
-| SC-001 | Not yet checked |
-| SC-002 | Not yet checked |
+| SC-001 | Not timed. The sign-up and waiting page work (owner, 2026-12-08) |
+| SC-002 | Not timed. Approving works (owner, 2026-12-08) |
 | SC-003 | Not yet checked |
 | SC-004 | Not yet checked |
 | SC-005 | Not yet checked |
-| SC-006 | Not yet checked |
+| SC-006 | Passed 2026-12-08: the owner found all earlier notes |
 | SC-007 | Not yet checked |
 
 ## Local checks
@@ -80,5 +80,8 @@ at 10. Not a fresh price check.
 - 2026-12-08: declining a test user failed with `400`. Cause: the decision route required a
   standard UUID, and most Cognito account IDs are not (1 of 7 in dev passed). Tests used
   standard ones. Fixed by checking the shape only; the fix is not yet released.
+- 2026-12-08: the fix was released. The owner declined the test user, found their earlier
+  notes, saw a waiting account refused the notes and admin pages, and checked the home page
+  text (T034 done).
 
 ## Cost checks
