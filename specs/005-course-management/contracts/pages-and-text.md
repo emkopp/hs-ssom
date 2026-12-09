@@ -24,6 +24,8 @@
   "Numbered list", "Link", "Table", "Add row", "Add column", "Delete table", "Link address",
   "This text is too long.", "Someone else changed this text. Your writing is still here: copy it
   before reloading.", "The text could not be loaded."
+- Editor (approved 2026-12-09): the editor is named "Text" and its toolbar "Formatting". A link
+  address that is not a web or mail address is not applied, with no message.
 - Documents: "Add a document", "PDF or Word (.docx), up to 10 MB.", "Uploading…", "Download",
   "Word document", "PDF", "Only PDF and Word (.docx) files can be added.", "This file is larger
   than 10 MB.", "The file was not added. Try again.", "The document could not be opened."

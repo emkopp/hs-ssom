@@ -2,7 +2,13 @@
 import {
   courseListSchema,
   courseSchema,
+  createdTextSchema,
+  savedTextSchema,
+  textSchema,
+  type AddText,
   type Course,
+  type SaveText,
+  type Text,
   type CourseSummary,
   type SaveCourse,
 } from '@hs-ssom/shared';
@@ -31,4 +37,55 @@ export function saveCourse(
     headers: { 'content-type': 'application/json', 'idempotency-key': idempotencyKey },
     body: JSON.stringify(change),
   });
+}
+
+export function getText(
+  auth: NotesAuth,
+  classId: string,
+  yearId: string,
+  itemId: string,
+): Promise<Text> {
+  return request(
+    auth,
+    `${pathOf(classId, yearId)}/texts/${encodeURIComponent(itemId)}`,
+    textSchema,
+  );
+}
+
+const send = (method: 'POST' | 'PUT', body: unknown, idempotencyKey: string) => ({
+  method,
+  headers: { 'content-type': 'application/json', 'idempotency-key': idempotencyKey },
+  body: JSON.stringify(body),
+});
+
+export function addText(
+  auth: NotesAuth,
+  classId: string,
+  yearId: string,
+  sectionId: string,
+  text: AddText,
+  idempotencyKey: string,
+) {
+  return request(
+    auth,
+    `${pathOf(classId, yearId)}/sections/${encodeURIComponent(sectionId)}/texts`,
+    createdTextSchema,
+    send('POST', text, idempotencyKey),
+  );
+}
+
+export function saveText(
+  auth: NotesAuth,
+  classId: string,
+  yearId: string,
+  itemId: string,
+  change: SaveText,
+  idempotencyKey: string,
+) {
+  return request(
+    auth,
+    `${pathOf(classId, yearId)}/texts/${encodeURIComponent(itemId)}`,
+    savedTextSchema,
+    send('PUT', change, idempotencyKey),
+  );
 }

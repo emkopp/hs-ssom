@@ -52,6 +52,10 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
       version: 3,
       sections: sections.map((one) => ({ ...one, items: [] })),
     })),
+    // Texts have their own tests.
+    text: vi.fn<CourseStore['text']>(),
+    addText: vi.fn<CourseStore['addText']>(),
+    saveText: vi.fn<CourseStore['saveText']>(),
   };
   const app = createCoursesApp({
     authenticate: () => ({ userId: CALLER }),

@@ -63,15 +63,15 @@ support see every course as the access contract says, and everyone else is refus
 **Done when**: a teacher writes and pastes formatted text, a student reads it, and hostile
 content is refused. Needs T004's release.
 
-- [ ] T005 [US2] Record PR 1. Tests first: the text schema against hostile input in
+- [X] T005 [US2] Record PR 1. Tests first: the text schema against hostile input in
   `apps/api/tests/unit/course-text.test.ts`; the three text routes and deletion with their item
   in `apps/api/tests/contract/course-texts.test.ts` and the integration tests; writing, pasting,
   conflicts, and reading in `apps/web/tests/course-text.test.tsx`
-- [ ] T006 [US2] Build the slice: the text schema in `packages/shared/` (`data-model.md` "Text
+- [X] T006 [US2] Build the slice: the text schema in `packages/shared/` (`data-model.md` "Text
   body"); routes and storage in `apps/api/`; the lazily loaded TipTap editor and a reader that
   never inserts HTML in `apps/web/src/features/courses/`; routes in `infra/modules/api/`. Check
   the built editor adds no styles the security rules would block (U1)
-- [ ] T007 Run all checks and a read-only dev plan; update `verification.md`
+- [X] T007 Run all checks and a read-only dev plan; update `verification.md`
 - [ ] T008 **OWNER** Merge, approve, and do [quickstart PR 2](quickstart.md#pr-2-text)
 
 ## Block 3 — PR 3: Documents (Story 3)
