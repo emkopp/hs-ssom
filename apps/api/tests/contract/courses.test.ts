@@ -56,6 +56,9 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
     text: vi.fn<CourseStore['text']>(),
     addText: vi.fn<CourseStore['addText']>(),
     saveText: vi.fn<CourseStore['saveText']>(),
+    startUpload: vi.fn<CourseStore['startUpload']>(),
+    addDocument: vi.fn<CourseStore['addDocument']>(),
+    documentLink: vi.fn<CourseStore['documentLink']>(),
   };
   const app = createCoursesApp({
     authenticate: () => ({ userId: CALLER }),

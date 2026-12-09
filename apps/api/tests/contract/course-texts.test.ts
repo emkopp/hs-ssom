@@ -73,6 +73,9 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
     text: vi.fn<CourseStore['text']>(async () => ({ version: 3, body: body('Stored words') })),
     addText: vi.fn<CourseStore['addText']>(async () => ({ id: TEXT_ITEM, version: 1 })),
     saveText: vi.fn<CourseStore['saveText']>(async ({ version }) => ({ version: version + 1 })),
+    startUpload: vi.fn<CourseStore['startUpload']>(),
+    addDocument: vi.fn<CourseStore['addDocument']>(),
+    documentLink: vi.fn<CourseStore['documentLink']>(),
   };
   const app = createCoursesApp({
     authenticate: () => ({ userId: CALLER }),

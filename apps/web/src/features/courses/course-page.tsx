@@ -2,9 +2,11 @@
 // them. Each change sends the whole outline with the version it was made from, so a change
 // made meanwhile by someone else is refused rather than overwritten.
 import {
+  FILE_MAX_BYTES,
   MAX_SECTIONS,
   MAX_SECTION_ITEMS,
   TITLE_MAX_LENGTH,
+  fileTypeOf,
   type Course,
   type Item,
   type SaveCourse,
@@ -13,10 +15,10 @@ import {
 } from '@hs-ssom/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { useRef, useState, type FormEvent } from 'react';
+import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { ApiError, SignInRequiredError, type NotesAuth } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
-import { addText, getCourse, saveCourse } from './api.ts';
+import { addDocument, addText, getCourse, saveCourse, sendFile, startUpload } from './api.ts';
 import { Failure } from './failure.tsx';
 import { TextForm } from './text-form.tsx';
 import './courses.css';
@@ -87,6 +89,114 @@ function useAddText({ auth, classId, yearId }: Props, sectionId: string, onAdded
   });
 }
 
+/** A document's title starts as its file name, without the ending that says its kind. */
+function titleOf(fileName: string): string {
+  const name = fileName
+    .replace(/\.[A-Za-z0-9]+$/, '')
+    .replace(/[\p{Cc}\p{Surrogate}]/gu, '')
+    .trim();
+  return [...name].slice(0, TITLE_MAX_LENGTH).join('').trim() || 'Document';
+}
+
+/**
+ * Sends a file to a section: asks for a signed form, sends the file straight to storage, and
+ * then asks for it to be added. The same keys are used for the same file until it is added,
+ * so trying again after a failure cannot add it twice.
+ */
+function useAddDocument({ auth, classId, yearId }: Props, sectionId: string) {
+  const queryClient = useQueryClient();
+  const keys = useRef(new Map<string, { upload: string; add: string }>());
+  return useMutation({
+    mutationFn: async (file: File) => {
+      const id = `${file.name}
+${file.size}
+${file.lastModified}`;
+      const held = keys.current.get(id) ?? {
+        upload: crypto.randomUUID(),
+        add: crypto.randomUUID(),
+      };
+      keys.current.set(id, held);
+      const form = await startUpload(
+        auth,
+        classId,
+        yearId,
+        sectionId,
+        { fileName: file.name, size: file.size },
+        held.upload,
+      );
+      await sendFile(form, file);
+      return addDocument(
+        auth,
+        classId,
+        yearId,
+        sectionId,
+        { uploadId: form.uploadId, title: titleOf(file.name) },
+        held.add,
+      );
+    },
+    async onSuccess() {
+      keys.current.clear();
+      await queryClient.invalidateQueries({ queryKey: ['course', classId, yearId] });
+    },
+    onError(error) {
+      if (error instanceof SignInRequiredError) auth.signIn();
+      else if (error instanceof ApiError && error.code === 'conflict') {
+        return queryClient.invalidateQueries({ queryKey: ['course', classId, yearId] });
+      }
+    },
+  });
+}
+
+/** "Add a document": chooses a file and sends it at once. */
+function AddDocument({ page, sectionId }: { page: Props; sectionId: string }) {
+  const adding = useAddDocument(page, sectionId);
+  const chooser = useRef<HTMLInputElement>(null);
+  const [refused, setRefused] = useState<string>();
+
+  function chosen(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    // So that the same file can be chosen again.
+    event.target.value = '';
+    setRefused(undefined);
+    adding.reset();
+    if (!file) return;
+    if (!fileTypeOf(file.name)) setRefused('Only PDF and Word (.docx) files can be added.');
+    else if (file.size > FILE_MAX_BYTES) setRefused('This file is larger than 10 MB.');
+    else if (file.size > 0) adding.mutate(file);
+    else setRefused('The file was not added. Try again.');
+  }
+
+  const code = adding.error instanceof ApiError ? adding.error.code : undefined;
+  return (
+    <>
+      <button type="button" disabled={adding.isPending} onClick={() => chooser.current?.click()}>
+        Add a document
+      </button>
+      <input
+        ref={chooser}
+        type="file"
+        hidden
+        tabIndex={-1}
+        aria-hidden="true"
+        accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        onChange={chosen}
+      />
+      <span className="muted">PDF or Word (.docx), up to 10 MB.</span>
+      {adding.isPending && <p role="status">Uploading…</p>}
+      {refused && <p role="alert">{refused}</p>}
+      {adding.error &&
+        !(adding.error instanceof SignInRequiredError) &&
+        (code === 'conflict' ? (
+          <Failure error={adding.error} of="course" />
+        ) : code === 'not_accepted' ? (
+          <p role="alert">Only PDF and Word (.docx) files can be added.</p>
+        ) : (
+          <p role="alert">The file was not added. Try again.{referenceOf(adding.error)}</p>
+        ))}
+    </>
+  );
+}
+
 interface Where {
   classId: string;
   yearId: string;
@@ -146,6 +256,9 @@ function ItemRow(props: {
           >
             {item.title}
           </Link>
+          {item.kind === 'document' && (
+            <span className="muted">{item.fileType === 'pdf' ? 'PDF' : 'Word document'}</span>
+          )}
           {course.mayEdit && (
             <span className="course-actions">
               <button
@@ -287,6 +400,7 @@ function SectionCard(props: {
             <button type="button" onClick={() => setWriting(true)}>
               Add text
             </button>
+            <AddDocument page={page} sectionId={section.id} />
           </div>
         ))}
       {course.mayEdit &&

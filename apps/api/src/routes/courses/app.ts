@@ -2,16 +2,24 @@
 // caller's access to that course itself: hiding the screen protects nothing.
 import {
   COURSE_BODY_MAX_BYTES,
+  FILE_MAX_BYTES,
+  addDocumentSchema,
   addTextSchema,
   createdTextSchema,
   courseAccess,
   courseListSchema,
   courseSchema,
+  createdDocumentSchema,
+  documentLinkQuerySchema,
+  documentLinkSchema,
+  fileTypeOf,
   idempotencyKeySchema,
   saveCourseSchema,
   saveTextSchema,
   savedTextSchema,
   textSchema,
+  uploadFormSchema,
+  uploadRequestSchema,
 } from '@hs-ssom/shared';
 import type { Context, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
@@ -161,6 +169,71 @@ export function createCoursesApp(options: CoursesAppOptions) {
     });
     return c.json(savedTextSchema.parse(saved), 200);
   });
+
+  const uploadsOf = '/api/courses/:classId/:yearId/sections/:sectionId/uploads';
+  app.post(uploadsOf, countFailures, viewer, async (c) => {
+    const { course } = await allowed(c, 'edit');
+    const { sectionId } = sectionParams.parse(c.req.param());
+    const body = await readJson(c, COURSE_BODY_MAX_BYTES);
+    const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+    const { fileName, size } = uploadRequestSchema.parse(body);
+    // Only the kind is taken from the name. It is not stored or logged (FR-016).
+    const fileType = fileTypeOf(fileName);
+    if (!fileType || size > FILE_MAX_BYTES) {
+      throw new AppError(
+        400,
+        'not_accepted',
+        'Only PDF and Word (.docx) files up to 10 MB can be added.',
+      );
+    }
+    const form = await store.startUpload({
+      ...course,
+      sectionId,
+      fileType,
+      actorId: c.get('userId'),
+      idempotencyKey,
+    });
+    return c.json(uploadFormSchema.parse(form), 201);
+  });
+
+  const documentsOf = '/api/courses/:classId/:yearId/sections/:sectionId/documents';
+  app.post(documentsOf, countFailures, viewer, async (c) => {
+    const { course } = await allowed(c, 'edit');
+    const { sectionId } = sectionParams.parse(c.req.param());
+    const body = await readJson(c, COURSE_BODY_MAX_BYTES);
+    const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+    const added = addDocumentSchema.parse(body);
+    const created = await store.addDocument({
+      ...course,
+      sectionId,
+      ...added,
+      actorId: c.get('userId'),
+      idempotencyKey,
+    });
+    return c.json(createdDocumentSchema.parse(created), 201);
+  });
+
+  app.get(
+    '/api/courses/:classId/:yearId/documents/:itemId/link',
+    countFailures,
+    viewer,
+    async (c) => {
+      const { course } = await allowed(c, 'read');
+      const { itemId } = itemParams.parse(c.req.param());
+      const { as } = documentLinkQuerySchema.parse(
+        // A repeated name stays a list, which the schema refuses.
+        Object.fromEntries(
+          Object.entries(c.req.queries()).map(([name, all]) => [
+            name,
+            all.length === 1 ? all[0] : all,
+          ]),
+        ),
+      );
+      const url = await store.documentLink(course, itemId, as);
+      if (!url) throw new AppError(404, 'not_found', 'There is no such document.');
+      return c.json(documentLinkSchema.parse({ url }), 200);
+    },
+  );
 
   return app;
 }

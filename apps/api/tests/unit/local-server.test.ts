@@ -82,3 +82,35 @@ describe('local API server', () => {
     expect(() => createLocalApi({ AUTH_ISSUER, AUTH_CLIENT_ID: 'client' })).toThrow(/Cognito/);
   });
 });
+
+describe('local file stand-in', () => {
+  const upload = async (fields: Record<string, string>, file?: Blob) => {
+    const { createLocalApi } = await load();
+    const { app } = createLocalApi({});
+    const form = new FormData();
+    for (const [name, value] of Object.entries(fields)) form.append(name, value);
+    if (file) form.append('file', file, 'x.pdf');
+    return { app, response: await app.request('/api/local-files', { method: 'POST', body: form }) };
+  };
+
+  it('keeps an uploaded file and gives it back with the saving rule it was asked for', async () => {
+    const { app, response } = await upload({ key: 'pending/one' }, new Blob(['%PDF-1.7']));
+    expect(response.status).toBe(204);
+    const saved = await app.request(
+      `/api/local-files/pending/one?${new URLSearchParams({ disposition: 'attachment; filename="a.pdf"' })}`,
+    );
+    expect(saved.status).toBe(200);
+    expect(await saved.text()).toBe('%PDF-1.7');
+    expect(saved.headers.get('content-disposition')).toBe('attachment; filename="a.pdf"');
+    expect((await app.request('/api/local-files/pending/none')).status).toBe(404);
+  });
+
+  it.each([
+    ['a key outside pending/', { key: 'files/a/b/c' }, new Blob(['x'])],
+    ['no key', {}, new Blob(['x'])],
+    ['no file', { key: 'pending/two' }, undefined],
+    ['an empty file', { key: 'pending/two' }, new Blob([])],
+  ])('refuses %s', async (_what, fields, file) => {
+    expect((await upload(fields, file)).response.status).toBe(400);
+  });
+});

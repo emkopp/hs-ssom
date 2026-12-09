@@ -176,5 +176,6 @@ components:
                 - not_found
                 - conflict
                 - last_administrator
+                - not_accepted
             message: { type: string }
         correlationId: { type: string }

@@ -7,6 +7,7 @@ import '../src/lib/csp.ts';
 import { runtimeConfigSchema } from '@hs-ssom/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { z } from 'zod';
+import { PDF_SETTINGS } from '../src/features/courses/pdf-settings.ts';
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -28,5 +29,68 @@ describe('Content Security Policy compatibility', () => {
     ).toBe(true);
     expect(z.object({ name: z.string() }).safeParse({ name: 'x' }).success).toBe(true);
     expect(blocked).not.toHaveBeenCalled();
+  });
+});
+
+// The rules themselves are written in OpenTofu. These checks keep them, the PDF reader, and
+// the course pages in step (specs/005-course-management, ADR 0020).
+const infra = import.meta.glob<string>('../../../infra/{modules/web,envs/*}/main.tf', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+const read = (path: string) => infra[`../../../infra/${path}/main.tf`] ?? '';
+const sources = import.meta.glob<string>('../src/features/courses/*.{ts,tsx}', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+describe('the security rules for course documents', () => {
+  const web = read('modules/web');
+  const rules = web.slice(web.indexOf('content_security_policy = join'), web.indexOf('"base-uri'));
+
+  it('are read by these checks', () => {
+    expect(web).toContain('content_security_policy = join');
+    expect(read('envs/dev')).toContain('module "web"');
+    expect(read('envs/prod')).toContain('module "web"');
+  });
+
+  it('let workers, and connections to the files bucket, come only from where they should', () => {
+    expect(rules).toContain(`"worker-src 'self'"`);
+    expect(rules).toMatch(
+      /"connect-src \$\{join\(" ", concat\(\["'self'"\], var\.auth_origins, var\.files_origins\)\)\}"/,
+    );
+  });
+
+  it('still allow no inline code, styles, or addresses made in the browser', () => {
+    expect(rules).toContain(`"default-src 'none'"`);
+    expect(rules).toContain(`"script-src 'self'"`);
+    expect(rules).toContain(`"style-src 'self'"`);
+    expect(rules).toContain(`"font-src 'self'"`);
+    expect(rules).toContain(`"img-src 'self'"`);
+    expect(rules).not.toMatch(/unsafe-|blob:|data:|\*/);
+  });
+
+  it('name no other address than the bucket and the sign-in service', () => {
+    expect(rules).not.toMatch(/https?:\/\//);
+    for (const environment of ['dev', 'prod']) {
+      const main = read(`envs/${environment}`);
+      expect(main).toContain('files_origins = [module.data.files_origin]');
+    }
+  });
+
+  it('is matched by the PDF reader: shapes for fonts, no WebAssembly, no fetching in the worker', () => {
+    expect(PDF_SETTINGS).toEqual({ disableFontFace: true, useWasm: false, useWorkerFetch: false });
+  });
+
+  it('is not got around by the course pages', () => {
+    const files = Object.keys(sources);
+    expect(files.length).toBeGreaterThan(5);
+    const using = (pattern: RegExp) => files.filter((file) => pattern.test(sources[file] ?? ''));
+    expect(
+      using(/createObjectURL|new Function\(|eval\(|\.innerHTML|dangerouslySetInnerHTML/),
+    ).toEqual([]);
+    expect(using(/<iframe|<object|<embed/)).toEqual([]);
   });
 });

@@ -174,12 +174,12 @@ User Story 1 adds one more step: [set up the two test users](#test-users).
 ## Releases that replace data
 
 A release stops at **Protect the user pool and tables** if its plan would delete or replace
-either. Approve nothing; read the plan first. If losing the data is not intended, fix the
+the user pool, a table, or the bucket of course documents. Approve nothing; read the plan first. If losing the data is not intended, fix the
 change in a new pull request.
 
 If it is intended, open **Actions → release → Run workflow**, choose `main`, tick **Allow
 deleting or replacing the user pool or a table**, run it, and approve it. All accounts,
-notes, or people records in the replaced resource are lost, so set up the
+notes, people records, courses, or documents in the replaced resource are lost, so set up the
 [test users](#test-users) again if needed. The tick counts only for you and only on the
 first attempt; to try again, start a new run
 ([ADR 0016](adr/0016-owner-override-for-releases-that-lose-data.md)).

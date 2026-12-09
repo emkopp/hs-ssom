@@ -12,7 +12,9 @@ locals {
   assigned_url = "https://${aws_cloudfront_distribution.web.domain_name}"
   domain_url   = var.domain == null ? "" : "https://${var.domain.name}"
 
-  # The app loads only its own files. Connections may also go to the sign-in service.
+  # The app loads only its own files. Connections may also go to the sign-in service, and
+  # to the bucket of course files, which the browser sends to and fetches from with signed
+  # links. Workers (the PDF reader's) come from the app's own files too.
   content_security_policy = join("; ", [
     "default-src 'none'",
     "script-src 'self'",
@@ -20,7 +22,8 @@ locals {
     "img-src 'self'",
     "font-src 'self'",
     "manifest-src 'self'",
-    "connect-src ${join(" ", concat(["'self'"], var.auth_origins))}",
+    "connect-src ${join(" ", concat(["'self'"], var.auth_origins, var.files_origins))}",
+    "worker-src 'self'",
     "form-action ${join(" ", concat(["'self'"], var.auth_origins))}",
     "base-uri 'self'",
     "frame-ancestors 'none'",

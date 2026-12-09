@@ -34,3 +34,17 @@ output "approved_emails_table_arn" {
 output "test_user_parameter_names" {
   value = [for parameter in aws_ssm_parameter.test_user : parameter.name]
 }
+
+output "files_bucket_name" {
+  value = aws_s3_bucket.files.bucket
+}
+
+output "files_bucket_arn" {
+  value = aws_s3_bucket.files.arn
+}
+
+# Where the browser sends and fetches files: the bucket's own Regional address, which the
+# signed links use.
+output "files_origin" {
+  value = "https://${aws_s3_bucket.files.bucket_regional_domain_name}"
+}

@@ -14,13 +14,17 @@ const base = {
   distribution_id: { value: 'EXAMPLE123' },
 };
 
-function run(outputs: Record<string, { value: unknown }>, failAt?: number) {
+function run(
+  outputs: Record<string, { value: unknown }>,
+  failAt?: number,
+  files = ['index.html', 'assets/app-1.js', 'config.json'],
+) {
   const commands: string[][] = [];
   const written: string[] = [];
   const publish = () =>
     publishWeb({
       distDir: '/build',
-      files: ['index.html', 'assets/app-1.js', 'config.json'],
+      files,
       outputs,
       writeConfig: (text) => {
         written.push(text);
@@ -47,6 +51,15 @@ describe('publishWeb', () => {
     expect(t.lines()[1]).toContain('--cache-control no-cache');
     expect(t.lines()[2]).toContain('cloudfront create-invalidation --distribution-id EXAMPLE123');
     expect(t.lines()).toHaveLength(3);
+  });
+
+  // The PDF reader's worker is a module file. A browser refuses to start a worker that is
+  // not served as JavaScript, so its type is stated rather than guessed.
+  it('uploads module files as JavaScript', () => {
+    const t = run(base, undefined, ['index.html', 'assets/pdf.worker.min-1.mjs']);
+    t.publish();
+    const upload = t.lines().find((line) => line.includes('pdf.worker.min-1.mjs'));
+    expect(upload).toContain('--content-type text/javascript; charset=utf-8');
   });
 
   // Old hashed files must stay, so pages that are already open keep working.

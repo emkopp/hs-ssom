@@ -42,6 +42,10 @@ module "data" {
   parameter_path = "/hs-ssom/${local.environment}"
   # Dev can be torn down completely, including its data (FR-017).
   deletion_protection = false
+  files_force_destroy = true
+  # The pages that send files to the bucket and fetch them: the assigned address, and the
+  # name once it is attached or main.
+  files_cors_origins = compact(distinct([module.web.assigned_url, module.web.domain_url]))
 }
 
 module "web" {
@@ -52,6 +56,7 @@ module "web" {
   force_destroy = true
   api_origin    = { domain_name = module.api.domain_name }
   auth_origins  = [module.auth.auth_origin]
+  files_origins = [module.data.files_origin]
   domain = local.domain_stage == "none" ? null : {
     name            = local.domain_name
     certificate_arn = data.aws_acm_certificate.dev[0].arn
@@ -95,6 +100,8 @@ module "api" {
   courses_table_name       = module.data.courses_table_name
   courses_table_arn        = module.data.courses_table_arn
   courses_zip_path         = "${local.lambda_dir}/courses.zip"
+  files_bucket_name        = module.data.files_bucket_name
+  files_bucket_arn         = module.data.files_bucket_arn
   permissions_boundary_arn = local.permissions_boundary_arn
 }
 

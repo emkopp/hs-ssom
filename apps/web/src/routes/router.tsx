@@ -10,7 +10,7 @@ import { CALLBACK_PATH } from '../auth/auth.ts';
 import { AccountRoute } from './account.tsx';
 import { AdminRoute, ClassesRoute, PeopleRoute, PersonRoute } from './admin.tsx';
 import { AuthCallbackRoute } from './auth-callback.tsx';
-import { CourseRoute, CoursesRoute, TextRoute } from './courses.tsx';
+import { CourseRoute, CoursesRoute, ItemRoute } from './courses.tsx';
 import { HomePage } from './home.tsx';
 import { NotesRoute } from './notes.tsx';
 import { NotFoundPage } from './not-found.tsx';
@@ -107,7 +107,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     path: '/courses/$classId/$yearId/items/$itemId',
     component: function OneText() {
       const { classId, yearId, itemId } = textRoute.useParams();
-      return <TextRoute navigate={navigate} classId={classId} yearId={yearId} itemId={itemId} />;
+      return <ItemRoute navigate={navigate} classId={classId} yearId={yearId} itemId={itemId} />;
     },
   });
 

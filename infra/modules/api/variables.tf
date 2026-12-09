@@ -65,3 +65,12 @@ variable "courses_zip_path" {
   description = "The bundle made by \"npm run build\"."
   type        = string
 }
+
+variable "files_bucket_name" {
+  description = "The private bucket of course documents."
+  type        = string
+}
+
+variable "files_bucket_arn" {
+  type = string
+}

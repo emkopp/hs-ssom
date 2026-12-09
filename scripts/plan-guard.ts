@@ -1,5 +1,5 @@
-// Stops a release whose plan would delete or replace the user pool or a table, because that
-// loses accounts or notes. The owner can allow it for one release (docs/setup.md).
+// Stops a release whose plan would delete or replace the user pool, a table, or the bucket
+// of course documents, because that loses accounts, notes, courses, or teachers' files. The owner can allow it for one release (docs/setup.md).
 //
 //   tofu -chdir=infra/envs/dev show -json release.tfplan | node scripts/plan-guard.ts
 //
@@ -10,6 +10,9 @@ import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 
 const PROTECTED_TYPES = new Set(['aws_cognito_user_pool', 'aws_dynamodb_table']);
+// The web bucket is rebuilt from source on every release, so it is not protected. The
+// course documents' bucket is the one named "files", in whichever module holds it.
+const PROTECTED_BUCKET = /(^|\.)aws_s3_bucket\.files(\[[^\]]*\])?$/;
 // "forget" drops a resource from state, which a replacement can do instead of deleting.
 const LOSING_ACTIONS = new Set(['delete', 'forget']);
 
@@ -37,7 +40,10 @@ export function findProtectedChanges(plan: unknown): ProtectedChange[] {
     const { actions } = entry.change;
     if (typeof entry.type !== 'string' || !Array.isArray(actions)) throw incomplete();
     const loses = actions.some((action) => LOSING_ACTIONS.has(String(action)));
-    return loses && PROTECTED_TYPES.has(entry.type)
+    const protectedResource =
+      PROTECTED_TYPES.has(entry.type) ||
+      (entry.type === 'aws_s3_bucket' && PROTECTED_BUCKET.test(entry.address));
+    return loses && protectedResource
       ? [{ address: entry.address, actions: actions.map(String) }]
       : [];
   });
@@ -54,7 +60,9 @@ async function main(): Promise<number> {
   }
 
   if (changes.length === 0) {
-    console.log('Plan guard: the user pool and tables are neither deleted nor replaced.');
+    console.log(
+      'Plan guard: the user pool, tables, and course documents are neither deleted nor replaced.',
+    );
     return 0;
   }
 
