@@ -131,4 +131,18 @@ fresh price check.
   placements), filtered by class and year, saw the placement on the account page, and checked
   the pages on a narrow screen (T050 done).
 
+## Release E: support (T051–T056)
+
+- 2026-12-08: new tests were seen failing before the code (API unit and contract, and all 11
+  web tests). The database tests for sessions were written with the code.
+- 2026-12-08: `npm run check` passed; `npm test` 53 files, 1072 tests; integration 7 files,
+  89 tests; `npm run build` and `npm run infra:check` passed.
+- 2026-12-08: read-only dev plan: 3 to add (two routes and one invoke permission), 5 to change
+  (admin permissions and the code of four functions), 0 to destroy.
+- Permissions match `plan.md`: only `admin` gained `DeleteItem`, for ending a session. `people`
+  and `notes` read sessions with the `GetItem` they already had. Cost note unchanged.
+- The home page now asks the API for the account when someone is signed in, so that the
+  banner shows there too. Signed-out visitors still cause no API call.
+- 2026-12-08: the owner approved the wording for support.
+
 ## Cost checks

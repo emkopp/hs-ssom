@@ -223,3 +223,75 @@ describe('the last administrator', () => {
     expect(left).toHaveLength(1);
   });
 });
+
+describe('support sessions', () => {
+  const start = (supportId: string, target: { userId: string } | { role: Role }) => ({
+    supportId,
+    target,
+    idempotencyKey: randomUUID(),
+  });
+  const actions = async (userId: string) =>
+    (await store.changes(userId)).map(({ action, actor }) => ({ action, actor }));
+
+  it('keeps one, records its start and end on the member, and changes nothing else', async () => {
+    const supportId = await member('Support One', ['support']);
+    const target = await member('Helped One');
+    const before = await current(target);
+
+    const request = start(supportId, { userId: target });
+    const session = await store.startSession(request);
+    expect(session).toMatchObject({ userId: target });
+    // The same request again answers the same, and records nothing more.
+    expect(await store.startSession(request)).toEqual(session);
+    expect(await store.session(supportId)).toEqual(session);
+    await expect(store.startSession(start(supportId, { role: 'guest' }))).rejects.toMatchObject({
+      status: 403,
+    });
+
+    await store.endSession(supportId);
+    await store.endSession(supportId);
+    expect(await store.session(supportId)).toBeUndefined();
+    expect((await actions(target)).slice(0, 2)).toEqual([
+      { action: 'impersonate-end', actor: supportId },
+      { action: 'impersonate-start', actor: supportId },
+    ]);
+    expect((await actions(target)).filter((one) => one.action.startsWith('imp'))).toHaveLength(2);
+    expect(await current(target)).toEqual(before);
+  });
+
+  it('records a role view on the support person', async () => {
+    const supportId = await member('Support Two', ['support']);
+    await store.startSession(start(supportId, { role: 'teacher' }));
+    expect(await store.session(supportId)).toMatchObject({ role: 'teacher' });
+    await store.endSession(supportId);
+    expect((await actions(supportId)).slice(0, 2).map((one) => one.action)).toEqual([
+      'view-end',
+      'view-start',
+    ]);
+  });
+
+  it('ends by itself after 30 minutes, and another can then start', async () => {
+    const supportId = await member('Support Three', ['support']);
+    const session = await store.startSession(start(supportId, { role: 'guest' }));
+    expect(Date.parse(session.expiresAt) - clock).toBeLessThanOrEqual(30 * 60 * 1000);
+    expect(Date.parse(session.expiresAt) - clock).toBeGreaterThan(29 * 60 * 1000);
+    clock += 30 * 60 * 1000;
+    expect(await store.session(supportId)).toBeUndefined();
+    await store.endSession(supportId);
+    expect((await actions(supportId)).map((one) => one.action)).not.toContain('view-end');
+    await store.startSession(start(supportId, { role: 'student' }));
+    expect(await store.session(supportId)).toMatchObject({ role: 'student' });
+  });
+
+  it('refuses a member who may not be impersonated', async () => {
+    const supportId = await member('Support Four', ['support']);
+    const administrator = await member('Boss', ['guest', 'administrator']);
+    await expect(
+      store.startSession(start(supportId, { userId: administrator })),
+    ).rejects.toMatchObject({ status: 403 });
+    await expect(
+      store.startSession(start(supportId, { userId: randomUUID() })),
+    ).rejects.toMatchObject({ status: 404 });
+    expect(await store.session(supportId)).toBeUndefined();
+  });
+});

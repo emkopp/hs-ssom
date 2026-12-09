@@ -30,6 +30,9 @@ const waiting = {
 function setup(caller: Person = person()) {
   const store = {
     get: vi.fn<PeopleStore['get']>(async () => caller),
+    session: vi.fn<PeopleStore['session']>(),
+    startSession: vi.fn<PeopleStore['startSession']>(),
+    endSession: vi.fn<PeopleStore['endSession']>(),
     queue: vi.fn<PeopleStore['queue']>(async () => ({ people: [waiting], nextCursor: null })),
     decide: vi.fn<PeopleStore['decide']>(async () =>
       person({ userId: TARGET, roles: ['student'], version: 3 }),

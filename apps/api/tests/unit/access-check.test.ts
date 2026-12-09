@@ -26,10 +26,14 @@ async function ask(get: () => Promise<Person | undefined>) {
     loggerFor: (correlationId) =>
       createLogger({ functionName: 'test', correlationId, write: (line) => lines.push(line) }),
   });
-  app.get('/thing', requireAbility({ get: getPerson }, 'notes.own'), (c) => {
-    handled();
-    return c.body(null, 204);
-  });
+  app.get(
+    '/thing',
+    requireAbility({ get: getPerson, session: async () => undefined }, 'notes.own'),
+    (c) => {
+      handled();
+      return c.body(null, 204);
+    },
+  );
   const response = await app.request('/thing');
   return { response, handled, getPerson, lines };
 }

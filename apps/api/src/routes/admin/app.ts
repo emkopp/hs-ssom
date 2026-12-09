@@ -1,6 +1,7 @@
 // The admin routes (specs/004-roles-and-admin/contracts/api.md). Every route checks the
 // caller's ability itself: hiding the screen protects nothing.
 import {
+  abilitiesOf,
   classListSchema,
   classSchema,
   decisionResultSchema,
@@ -18,6 +19,8 @@ import {
   setPlacementsSchema,
   setRolesSchema,
   setStatusSchema,
+  startSessionSchema,
+  supportSessionSchema,
   userIdSchema,
   yearListSchema,
   yearSchema,
@@ -25,6 +28,7 @@ import {
 import type { Context, MiddlewareHandler } from 'hono';
 import type { PeopleStore, Person } from '../../data/people.ts';
 import { requireAbility } from '../../lib/access.ts';
+import { describeSession } from '../../lib/session-view.ts';
 import { createApp, type AppEnv, type AppOptions } from '../../lib/app.ts';
 import { readJson } from '../../lib/body.ts';
 import { AppError } from '../../lib/errors.ts';
@@ -45,6 +49,9 @@ export type AdminAppOptions = AppOptions & {
     | 'entries'
     | 'entry'
     | 'saveEntry'
+    | 'session'
+    | 'startSession'
+    | 'endSession'
   >;
   metrics: Metrics;
 };
@@ -197,6 +204,30 @@ export function createAdminApp(options: AdminAppOptions) {
       },
     );
   }
+
+  // Support sessions. These check the caller's own record rather than requireAbility,
+  // which during a session answers for what is being viewed and refuses every change.
+  const supportOnly: MiddlewareHandler<AppEnv> = async (c, next) => {
+    const caller = await store.get(c.get('userId'));
+    if (!abilitiesOf(caller).includes('support.impersonate')) {
+      throw new AppError(403, 'forbidden', 'You do not have access to this.');
+    }
+    await next();
+  };
+
+  app.put('/api/support/session', countFailures, supportOnly, async (c) => {
+    const body = await readJson(c, PEOPLE_BODY_MAX_BYTES);
+    const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+    const target = startSessionSchema.parse(body);
+    const supportId = c.get('userId');
+    const session = await store.startSession({ supportId, target, idempotencyKey });
+    return c.json(supportSessionSchema.parse(await describeSession(store, session)), 200);
+  });
+
+  app.delete('/api/support/session', countFailures, supportOnly, async (c) => {
+    await store.endSession(c.get('userId'));
+    return c.body(null, 204);
+  });
 
   return app;
 }

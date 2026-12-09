@@ -105,17 +105,26 @@ export async function request<T>(
   return parsed.data;
 }
 
+/** For a change that answers with nothing. */
+export async function requestNothing(
+  auth: NotesAuth,
+  path: string,
+  options: RequestOptions,
+): Promise<void> {
+  const response = await send(auth, path, options);
+  // Exactly 204: another success, such as a web page, would not mean it was done.
+  if (response.status === 204) return;
+  throw failureOf(response, await response.json().catch(() => undefined));
+}
+
 export function listNotes(auth: NotesAuth, cursor: string | null) {
   const query = cursor === null ? '' : `?${new URLSearchParams({ cursor })}`;
   return request(auth, `/api/notes${query}`, noteListSchema);
 }
 
 /** Succeeds also when the note is already gone, for example deleted in another tab. */
-export async function deleteNote(auth: NotesAuth, id: string): Promise<void> {
-  const response = await send(auth, `/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
-  // Exactly 204: another success, such as a web page, would not mean the note is gone.
-  if (response.status === 204) return;
-  throw failureOf(response, await response.json().catch(() => undefined));
+export function deleteNote(auth: NotesAuth, id: string): Promise<void> {
+  return requestNothing(auth, `/api/notes/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }
 
 /** Sending the same key and text again returns the first note instead of adding another. */

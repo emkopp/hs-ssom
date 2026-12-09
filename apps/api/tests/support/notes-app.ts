@@ -18,6 +18,7 @@ export type NotesAppOptions = AppOptions & {
 
 /** Every caller is an approved guest, unless a test says otherwise. */
 export const approvedGuest: PeopleLookup = {
+  session: async () => undefined,
   get: async (userId): Promise<Person> => ({
     userId,
     email: 'someone@example.com',

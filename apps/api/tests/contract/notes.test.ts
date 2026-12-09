@@ -266,7 +266,7 @@ describe('identity and logs', () => {
 });
 
 describe('without the ability to keep notes', () => {
-  const noRecord = { get: async () => undefined };
+  const noRecord = { get: async () => undefined, session: async () => undefined };
 
   it.each([
     ['listing', get, {}],
@@ -283,6 +283,7 @@ describe('without the ability to keep notes', () => {
   it('counts a check that cannot be made as a note failure', async () => {
     const t = await setupNotesApp({
       people: {
+        session: async () => undefined,
         get: async () => {
           throw new Error('down');
         },

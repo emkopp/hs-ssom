@@ -111,12 +111,12 @@ description: "Task list for the approval queue, roles, and admin section"
 
 **Independent test**: view as a role and as a member, look only, no note text, recorded.
 
-- [ ] T051 [P] [US4] Tests that during a session abilities are the target's, every change except ending it is refused, no note text is returned, administrators and support cannot be targets, and an expired session has no effect, in `apps/api/tests/unit/support-session.test.ts` and `apps/api/tests/contract/support.test.ts`
-- [ ] T052 [US4] Implement sessions in `apps/api/src/data/people.ts`, the check in `apps/api/src/lib/access.ts`, and `PUT` and `DELETE /api/support/session`
-- [ ] T053 [US4] Infrastructure: the two routes in `infra/modules/api/`; confirm each function's permissions still match `plan.md`
-- [ ] T054 [P] [US4] Web tests for starting, the banner on every page, hidden notes, and Stop, in `apps/web/tests/support.test.tsx`
-- [ ] T055 [US4] Implement `apps/web/src/features/support/`, `/support`, and the banner in `apps/web/src/ui/page-frame.tsx`
-- [ ] T056 [US4] Run all checks and a read-only dev plan; record in `verification.md`
+- [X] T051 [P] [US4] Tests that during a session abilities are the target's, every change except ending it is refused, no note text is returned, administrators and support cannot be targets, and an expired session has no effect, in `apps/api/tests/unit/support-session.test.ts` and `apps/api/tests/contract/support.test.ts`
+- [X] T052 [US4] Implement sessions in `apps/api/src/data/people.ts`, the check in `apps/api/src/lib/access.ts`, and `PUT` and `DELETE /api/support/session`
+- [X] T053 [US4] Infrastructure: the two routes in `infra/modules/api/`; confirm each function's permissions still match `plan.md`
+- [X] T054 [P] [US4] Web tests for starting, the banner on every page, hidden notes, and Stop, in `apps/web/tests/support.test.tsx`
+- [X] T055 [US4] Implement `apps/web/src/features/support/`, `/support`, and the banner in `apps/web/src/ui/page-frame.tsx`
+- [X] T056 [US4] Run all checks and a read-only dev plan; record in `verification.md`
 - [ ] T057 [US4] **OWNER** Merge, approve, and run [quickstart release E](quickstart.md#release-e-support) (SC-005)
 
 ## Phase 7: Polish

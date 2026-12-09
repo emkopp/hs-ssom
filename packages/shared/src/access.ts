@@ -40,3 +40,14 @@ export function placementLimit(roles: readonly Role[]): number {
   if (roles.includes('teacher')) return MAX_PLACEMENTS;
   return roles.includes('student') ? 1 : 0;
 }
+
+/** Whom support may impersonate: members who are not administrators or support. */
+export function supportTarget(person: { status: Status; roles: readonly Role[] }): boolean {
+  return (
+    (person.status === 'approved' || person.status === 'suspended') &&
+    !person.roles.includes('administrator') &&
+    !person.roles.includes('support')
+  );
+}
+
+export const SUPPORT_SESSION_MINUTES = 30;

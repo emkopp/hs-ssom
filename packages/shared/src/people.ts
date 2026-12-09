@@ -24,6 +24,15 @@ export const placementSchema = z.strictObject({
   yearId: z.string().min(1).max(64),
 });
 
+/** A running support session: either one member or one role, and when it ends. */
+export const supportSessionSchema = z.strictObject({
+  userId: z.string().nullable(),
+  /** The member's name, or address while there is none. Null for a role view. */
+  name: z.string().nullable(),
+  role: roleSchema.nullable(),
+  expiresAt: z.string(),
+});
+
 /** What a signed-in person learns about their own account. */
 export const meSchema = z.strictObject({
   name: z.string().nullable(),
@@ -34,6 +43,8 @@ export const meSchema = z.strictObject({
   placements: z
     .array(placementSchema.extend({ className: z.string(), yearName: z.string() }))
     .max(MAX_PLACEMENTS),
+  /** Present only during a support session. The rest is then what the session views. */
+  session: supportSessionSchema.optional(),
 });
 
 /** The largest body the people and admin routes accept. */
@@ -114,6 +125,10 @@ export const CHANGE_ACTIONS = [
   'restore',
   'placements',
   'make-administrator',
+  'impersonate-start',
+  'impersonate-end',
+  'view-start',
+  'view-end',
 ] as const;
 
 const standing = z.strictObject({
@@ -190,3 +205,14 @@ export const yearListSchema = z.strictObject({ items: z.array(yearSchema) });
 export type ListKind = (typeof LIST_KINDS)[number];
 /** A class, or a year level, which also has its place in the order. */
 export type ListEntry = z.infer<typeof classSchema> & { order?: number | undefined };
+
+export const userIdTargetSchema = z.strictObject({ userId: userIdSchema });
+
+/** Whom to view as: one member or one role, never both. */
+export const startSessionSchema = z.union([
+  userIdTargetSchema,
+  z.strictObject({ role: roleSchema }),
+]);
+
+export type SupportSessionView = z.infer<typeof supportSessionSchema>;
+export type SessionTarget = z.infer<typeof startSessionSchema>;
