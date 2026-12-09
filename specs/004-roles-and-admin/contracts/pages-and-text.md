@@ -65,3 +65,17 @@ The owner also approved these on 2026-12-08, for classes and placements:
   "Choose a class and a year level.", "Each placement can be given once.", "Placement
   changed", "none"
 - Account page: "Class and year"
+
+The owner also approved these on 2026-12-08, for support:
+
+- Header and page: "Support", "View as a role", "Role", "View as this role", "View as a
+  person", "Email address", "Find", "View as this person"
+- Messages: "Administrators and support cannot be viewed.", "Only approved or suspended
+  people can be viewed.", "The view was not started. Try again.", "No one matches.", "The
+  list could not be loaded."
+- Banner: "Viewing as {name}. You can look, but not change anything." and "Viewing as the
+  {role} role. You can look, but not change anything.", "Stop", "The view was not stopped.
+  Try again."
+- Notes page during a view: "Notes are hidden during a support view."
+- History: "Support view started", "Support view stopped", "Role view started", "Role view
+  stopped"

@@ -14,6 +14,7 @@ import { HomePage } from './home.tsx';
 import { NotesRoute } from './notes.tsx';
 import { NotFoundPage } from './not-found.tsx';
 import { RootLayout } from './root.tsx';
+import { SupportRoute } from './support.tsx';
 
 export interface RouterOptions {
   /** Leaves the site, for Cognito's pages. Tests replace it. */
@@ -31,7 +32,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
 
   const rootRoute = createRootRoute({
     component: RootLayout,
-    notFoundComponent: NotFoundPage,
+    notFoundComponent: () => <NotFoundPage navigate={navigate} />,
   });
 
   const homeRoute = createRoute({
@@ -79,6 +80,12 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     component: () => <ClassesRoute navigate={navigate} />,
   });
 
+  const supportRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/support',
+    component: () => <SupportRoute navigate={navigate} />,
+  });
+
   const callbackRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: CALLBACK_PATH,
@@ -95,6 +102,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     peopleRoute,
     personRoute,
     classesRoute,
+    supportRoute,
     callbackRoute,
   ]);
   return createRouter({ routeTree, ...(history ? { history } : {}) });

@@ -46,6 +46,7 @@ function Session({ auth, title, heading, children }: PageProps & { auth: Auth })
       {abilities.includes('notes.own') && <Link to="/notes">Notes</Link>}
       <Link to="/account">Account</Link>
       {abilities.includes('admin.view') && <Link to="/admin">Admin</Link>}
+      {abilities.includes('support.impersonate') && <Link to="/support">Support</Link>}
       <button
         type="button"
         onClick={() => {

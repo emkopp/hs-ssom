@@ -93,6 +93,7 @@ export function createLocalApi(env: Record<string, string | undefined>) {
   app.all('/api/me', (c) => me.fetch(c.req.raw));
   app.all('/api/me/*', (c) => me.fetch(c.req.raw));
   app.all('/api/admin/*', (c) => admin.fetch(c.req.raw));
+  app.all('/api/support/*', (c) => admin.fetch(c.req.raw));
   app.all('*', (c) => notes.fetch(c.req.raw));
   return { app, signInConfigured: authenticate !== undefined };
 }

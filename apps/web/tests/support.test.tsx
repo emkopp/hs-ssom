@@ -1,0 +1,146 @@
+// Starting a support session, the banner, hidden notes, and Stop
+// (specs/004-roles-and-admin/contracts/pages-and-text.md).
+import type { Me, SupportSessionView } from '@hs-ssom/shared';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App, createQueryClient } from '../src/app.tsx';
+import { createAppRouter } from '../src/routes/router.tsx';
+import { config, json, me, signedIn } from './support.ts';
+
+const ID = '019a0000-0000-4000-8000-000000000002';
+const until = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+const asPat: SupportSessionView = { userId: ID, name: 'Pat', role: null, expiresAt: until };
+
+let session: SupportSessionView | undefined;
+let found: { roles: string[] };
+let calls: { method: string; path: string; body: unknown }[];
+
+const account = (): Me =>
+  session
+    ? me({ name: 'Pat', roles: ['guest'], abilities: ['notes.own'], session })
+    : me({ roles: ['support'], abilities: ['notes.own', 'admin.view', 'support.impersonate'] });
+
+beforeEach(() => {
+  session = undefined;
+  found = { roles: ['guest'] };
+  calls = [];
+  signedIn();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async (input, init) => {
+      const url = new URL(String(input), 'https://site.example');
+      if (url.pathname === '/config.json') return json(config);
+      const method = init?.method ?? 'GET';
+      const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, string>) : null;
+      calls.push({ method, path: url.pathname, body });
+      if (url.pathname === '/api/me') return json(account());
+      if (url.pathname === '/api/notes') return json({ notes: [], nextCursor: null });
+      if (url.pathname === '/api/admin/people') {
+        const person = { userId: ID, name: 'Pat', email: 'pat@example.com', status: 'approved' };
+        return json({ people: [{ ...person, ...found, version: 3 }], nextCursor: null });
+      }
+      if (url.pathname === '/api/support/session' && method === 'DELETE') {
+        session = undefined;
+        return new Response(null, { status: 204 });
+      }
+      if (url.pathname === '/api/support/session') {
+        session = body?.role
+          ? { userId: null, name: null, role: 'student', expiresAt: until }
+          : asPat;
+        return json(session);
+      }
+      return json({}, 404);
+    }),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+});
+
+function open(address: string) {
+  const router = createAppRouter(createMemoryHistory({ initialEntries: [address] }), {
+    navigate: vi.fn(),
+  });
+  render(<App router={router} queryClient={createQueryClient()} />);
+}
+
+const button = (name: string) => screen.findByRole('button', { name });
+const banner = () => screen.findByText(/^Viewing as/);
+const sent = (path: string) => calls.filter((one) => one.path === path);
+
+describe('/support', () => {
+  it('is linked from the header and starts a role view', async () => {
+    open('/support');
+    expect(await screen.findByRole('link', { name: 'Support' })).toBeDefined();
+    fireEvent.change(await screen.findByLabelText('Role'), { target: { value: 'student' } });
+    fireEvent.click(await button('View as this role'));
+    expect((await banner()).textContent).toBe(
+      'Viewing as the Student role. You can look, but not change anything.',
+    );
+    expect(sent('/api/support/session')[0]).toMatchObject({
+      method: 'PUT',
+      body: { role: 'student' },
+    });
+  });
+
+  it('finds a person by address and starts viewing as them', async () => {
+    open('/support');
+    fireEvent.change(await screen.findByLabelText('Email address'), {
+      target: { value: 'pat@example.com' },
+    });
+    fireEvent.click(await button('Find'));
+    fireEvent.click(await button('View as this person'));
+    expect((await banner()).textContent).toContain('Viewing as Pat.');
+    expect(sent('/api/support/session')[0]?.body).toEqual({ userId: ID });
+  });
+
+  it('offers no view of an administrator', async () => {
+    found = { roles: ['administrator'] };
+    open('/support');
+    fireEvent.change(await screen.findByLabelText('Email address'), {
+      target: { value: 'pat@example.com' },
+    });
+    fireEvent.click(await button('Find'));
+    expect(await screen.findByText('Administrators and support cannot be viewed.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'View as this person' })).toBeNull();
+  });
+
+  it('is refused to anyone else', async () => {
+    session = asPat;
+    open('/support');
+    expect(await screen.findByText('You do not have access to this page.')).toBeDefined();
+  });
+});
+
+describe('during a session', () => {
+  beforeEach(() => {
+    session = asPat;
+  });
+
+  it.each(['/', '/account', '/notes', '/admin', '/nowhere'])(
+    'shows the banner and Stop on %s',
+    async (address) => {
+      open(address);
+      expect(await banner()).toBeDefined();
+      expect(await button('Stop')).toBeDefined();
+    },
+  );
+
+  it('hides notes, and asks for none', async () => {
+    open('/notes');
+    expect(await screen.findByText('Notes are hidden during a support view.')).toBeDefined();
+    expect(sent('/api/notes')).toHaveLength(0);
+  });
+
+  it('returns to the support person’s own view after Stop', async () => {
+    open('/account');
+    fireEvent.click(await button('Stop'));
+    expect(await screen.findByRole('link', { name: 'Support' })).toBeDefined();
+    expect(screen.queryByText(/^Viewing as/)).toBeNull();
+    expect(sent('/api/support/session')[0]?.method).toBe('DELETE');
+  });
+});

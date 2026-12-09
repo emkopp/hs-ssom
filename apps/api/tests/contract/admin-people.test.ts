@@ -52,6 +52,9 @@ const change = (actor: string) => ({
 function setup(caller: Person | undefined = person()) {
   const store = {
     get: vi.fn<PeopleStore['get']>(async (userId) => (userId === TARGET ? target : caller)),
+    session: vi.fn<PeopleStore['session']>(),
+    startSession: vi.fn<PeopleStore['startSession']>(),
+    endSession: vi.fn<PeopleStore['endSession']>(),
     queue: vi.fn<PeopleStore['queue']>(),
     decide: vi.fn<PeopleStore['decide']>(),
     members: vi.fn<PeopleStore['members']>(async () => ({ people: [summary], nextCursor: null })),

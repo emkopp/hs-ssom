@@ -1,0 +1,14 @@
+/* A separate file, because the Content Security Policy allows no styles inside the page. */
+
+.support-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-related);
+  padding: var(--space-related) var(--space-page);
+  border-bottom: 2px solid var(--color-ember);
+  background: var(--color-white);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}

@@ -81,7 +81,9 @@ describe('DELETE /api/notes/{noteId}', () => {
 
 describe('DELETE /api/notes/{noteId} without the ability', () => {
   it('answers 403 and deletes nothing', async () => {
-    const t = await setupNotesApp({ people: { get: async () => undefined } });
+    const t = await setupNotesApp({
+      people: { get: async () => undefined, session: async () => undefined },
+    });
     expect((await t.app.request(...remove(SAMPLE_NOTE.id))).status).toBe(403);
     expect(Object.keys(operation.responses)).toContain('403');
     expect(t.store.delete).not.toHaveBeenCalled();

@@ -11,7 +11,13 @@ export function NotesRoute({ navigate }: { navigate: (url: string) => void }) {
   return (
     <SignedInPage navigate={navigate} title={pageTitle('Your notes')} heading={<NotesTitle />}>
       {(auth, account) =>
-        account.abilities.includes('notes.own') ? (
+        account.session ? (
+          // The API sends no note text during a session, so none is asked for.
+          <>
+            <NotesTitle />
+            <p>Notes are hidden during a support view.</p>
+          </>
+        ) : account.abilities.includes('notes.own') ? (
           <NotesPage auth={auth} />
         ) : (
           <Navigate to="/account" replace />

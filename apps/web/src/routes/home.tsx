@@ -1,5 +1,6 @@
-// The public home page (contracts/web-and-auth.md "Pages"). It needs no sign-in and calls
-// no API: it only reads the sign-in already kept in this tab, to decide what to offer.
+// The public home page (contracts/web-and-auth.md "Pages"). It needs no sign-in: it reads
+// the sign-in already kept in this tab, to decide what to offer. Only when there is one does
+// the page frame ask the API whether a support session is running.
 //
 // Its words are fixed by specs/003-site-branding/contracts/home-page.md, with the changes in
 // specs/004-roles-and-admin/contracts/pages-and-text.md, both approved by the owner. Change

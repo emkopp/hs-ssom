@@ -5,6 +5,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import dove from '../assets/dove.svg';
+import { SupportBanner } from '../features/support/support-banner.tsx';
 import { runtimeConfigQuery } from '../lib/config.ts';
 import { SCHOOL_NAME } from './school.ts';
 import { usePageTitle } from './use-page-title.ts';
@@ -37,6 +38,7 @@ export function PageFrame(props: {
         </Link>
         {props.action}
       </header>
+      <SupportBanner />
       <main className={props.wide ? 'site-main site-main-wide' : 'site-main'}>
         {/* Public pages still work without it; only sign-in needs the configuration. */}
         {config.isError && <p role="alert">Sign-in is not available right now.</p>}

@@ -1,8 +1,8 @@
 // People in DynamoDB (specs/004-roles-and-admin/data-model.md).
 //
 // Each change is written with a condition on the item's "version" (an optimistic lock): it
-// succeeds only if nothing changed the item since it was read. Only PutItem is used for
-// writes, which is all the functions' permissions allow.
+// succeeds only if nothing changed the item since it was read. Writes are PutItem, except
+// that ending a support session deletes its item, which only the admin function may do.
 import {
   ConditionalCheckFailedException,
   TransactionCanceledException,
@@ -19,6 +19,8 @@ import {
   MEMBER_PAGE_SIZE,
   placementLimit,
   QUEUE_PAGE_SIZE,
+  SUPPORT_SESSION_MINUTES,
+  supportTarget,
   type ChangeAction,
   type Decision,
   type ListEntry,
@@ -27,6 +29,7 @@ import {
   type Placement,
   type Queue,
   type Role,
+  type SessionTarget,
   type Status,
 } from '@hs-ssom/shared';
 import { createHash, randomUUID } from 'node:crypto';
@@ -79,7 +82,20 @@ export type DecisionInput = Decision & {
   idempotencyKey: string;
 };
 
+/** A support session that has not ended. */
+export type SupportSession = SessionTarget & { expiresAt: string };
+
 export interface PeopleStore {
+  /** The support person's running session. One whose time has passed is not returned. */
+  session(supportId: string): Promise<SupportSession | undefined>;
+  /** Refused while another runs, and for members who may not be impersonated. */
+  startSession(input: {
+    supportId: string;
+    target: SessionTarget;
+    idempotencyKey: string;
+  }): Promise<SupportSession>;
+  /** Does nothing when no session is running. */
+  endSession(supportId: string): Promise<void>;
   /** Classes by name, or year levels in their order, including retired ones. */
   entries(kind: ListKind): Promise<ListEntry[]>;
   entry(kind: ListKind, id: string): Promise<ListEntry | undefined>;
@@ -130,6 +146,7 @@ const key = (userId: string) => ({ pk: `PERSON#${userId}`, sk: 'PROFILE' });
 const LIST_KEYS: Record<ListKind, string> = { class: 'LIST#CLASS', year: 'LIST#YEAR' };
 const ADMIN_COUNT = { pk: 'COUNT#ADMIN', sk: 'COUNT' };
 const CHANGE_PREFIX = 'CHANGE#';
+const sessionKey = (supportId: string) => ({ pk: `PERSON#${supportId}`, sk: 'SESSION' });
 
 const noSuchPerson = () => new AppError(404, 'not_found', 'There is no such person.');
 const changedMeanwhile = () =>
@@ -372,8 +389,91 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0) || a.name.localeCompare(b.name));
   }
 
+  async function session(supportId: string): Promise<SupportSession | undefined> {
+    const { Item } = await client.send(
+      new GetCommand({ TableName, Key: sessionKey(supportId), ConsistentRead: true }),
+    );
+    // DynamoDB removes expired items late, so the time is compared here too.
+    if (!Item || Number(Item.expiresAt) <= now().getTime() / 1000) return undefined;
+    const expiresAt = new Date(Number(Item.expiresAt) * 1000).toISOString();
+    return Item.targetId === undefined
+      ? { role: Item.targetRole as Role, expiresAt }
+      : { userId: String(Item.targetId), expiresAt };
+  }
+
   return {
     entries,
+    session,
+
+    async startSession({ supportId, target, idempotencyKey }) {
+      const fingerprint = fingerprintOf('session', target);
+      const repeated = async () =>
+        (await alreadyDone(supportId, idempotencyKey, fingerprint))
+          ? await session(supportId)
+          : undefined;
+      const earlier = await repeated();
+      if (earlier) return earlier;
+      const refused = () => new AppError(403, 'forbidden', 'You do not have access to this.');
+      if (await session(supportId)) throw refused();
+
+      // The record goes on the member's history, or on the support person's for a role.
+      const subject = await read('userId' in target ? target.userId : supportId);
+      if (!subject) throw noSuchPerson();
+      if ('userId' in target && !supportTarget(toPerson(subject))) throw refused();
+
+      const seconds = Math.floor(now().getTime() / 1000);
+      const expiresAt = seconds + SUPPORT_SESSION_MINUTES * 60;
+      const action = 'userId' in target ? 'impersonate-start' : 'view-start';
+      const written = await transact([
+        {
+          TableName,
+          Item: {
+            ...sessionKey(supportId),
+            ...('userId' in target ? { targetId: target.userId } : { targetRole: target.role }),
+            startedAt: now().toISOString(),
+            expiresAt,
+          },
+          ConditionExpression: 'attribute_not_exists(pk) OR expiresAt <= :now',
+          ExpressionAttributeValues: { ':now': seconds },
+        },
+        changeRecord(subject, subject, supportId, action),
+        rememberRequest(supportId, idempotencyKey, fingerprint),
+      ]);
+      if (!written) {
+        const same = await repeated();
+        if (same) return same;
+        throw changedMeanwhile();
+      }
+      return { ...target, expiresAt: new Date(expiresAt * 1000).toISOString() };
+    },
+
+    async endSession(supportId) {
+      const running = await session(supportId);
+      if (!running) return;
+      const subject = await read('userId' in running ? running.userId : supportId);
+      const action = 'userId' in running ? 'impersonate-end' : 'view-end';
+      const record = subject ? changeRecord(subject, subject, supportId, action) : undefined;
+      try {
+        await client.send(
+          new TransactWriteCommand({
+            TransactItems: [
+              // The condition makes two stops at once write one record.
+              {
+                Delete: {
+                  TableName,
+                  Key: sessionKey(supportId),
+                  ConditionExpression: 'attribute_exists(pk)',
+                },
+              },
+              ...(record ? [put(record)] : []),
+            ],
+          }),
+        );
+      } catch (error) {
+        if (!(error instanceof TransactionCanceledException)) throw error;
+        if (await session(supportId)) throw changedMeanwhile();
+      }
+    },
 
     async entry(kind, id) {
       const { Item } = await client.send(

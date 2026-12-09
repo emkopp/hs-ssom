@@ -27,6 +27,10 @@ const ACTION_NAMES: Record<ChangeAction, string> = {
   restore: 'Restored',
   placements: 'Placement changed',
   'make-administrator': 'Made administrator',
+  'impersonate-start': 'Support view started',
+  'impersonate-end': 'Support view stopped',
+  'view-start': 'Role view started',
+  'view-end': 'Role view stopped',
 };
 
 const roleList = (roles: Role[]) => roles.map((one) => ROLE_NAMES[one]).join(', ');
@@ -247,7 +251,10 @@ export function PersonPage(props: { auth: NotesAuth; userId: string; mayChange: 
                 </time>
                 {change.action === 'placements'
                   ? ` · Class and year: ${placementList(change.after.placements)}`
-                  : change.after.roles.length > 0 && ` · Roles: ${roleList(change.after.roles)}`}
+                  : // A support view changes nothing about the person.
+                    !/-(start|end)$/.test(change.action) &&
+                    change.after.roles.length > 0 &&
+                    ` · Roles: ${roleList(change.after.roles)}`}
               </p>
             </li>
           ))}

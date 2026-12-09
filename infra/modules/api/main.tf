@@ -58,7 +58,8 @@ module "people" {
   permissions_boundary_arn = var.permissions_boundary_arn
 }
 
-# The admin section: the approval queue, decisions, members, classes, and years.
+# The admin section: the approval queue, decisions, members, classes, and years, and the
+# starting and ending of support sessions.
 module "admin" {
   source = "../function"
 
@@ -72,11 +73,11 @@ module "admin" {
     PEOPLE_TABLE_NAME = var.people_table_name
     ENVIRONMENT       = var.environment
   }
-  # The indexes are named separately from their table.
+  # The indexes are named separately from their table. DeleteItem is for ending a session.
   statements = [{
     Sid      = "PeopleRecords"
     Effect   = "Allow"
-    Action   = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem"]
+    Action   = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:DeleteItem"]
     Resource = var.people_table_arn
     }, {
     Sid      = "PeopleIndexes"
@@ -166,6 +167,8 @@ resource "aws_apigatewayv2_route" "admin" {
     "GET /api/admin/years",
     "PUT /api/admin/classes/{id}",
     "PUT /api/admin/years/{id}",
+    "PUT /api/support/session",
+    "DELETE /api/support/session",
   ])
 
   api_id    = aws_apigatewayv2_api.this.id
@@ -258,6 +261,14 @@ resource "aws_lambda_permission" "admin" {
   function_name = module.admin.name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/admin/*"
+}
+
+resource "aws_lambda_permission" "support" {
+  statement_id  = "AllowThisApiSupport"
+  action        = "lambda:InvokeFunction"
+  function_name = module.admin.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/support/session"
 }
 
 moved {
