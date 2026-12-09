@@ -173,6 +173,20 @@ standard parameters have no storage charge. Include the choice in I.1.
 - **VII.4** At least the critical user journey MUST have a Playwright test.
 - **VII.5** A task MUST NOT be marked done until tests pass, `tofu validate` and
   `tofu plan` are clean, lint and typecheck are clean, and the cost note is updated.
+- **VII.6** Every pull request MUST be given a merge marker, or none, with a reason,
+  by the author. A change that cannot alter what runs on dev or what the tests prove
+  (specs, records, documentation, issue text) SHOULD get `[skip ci]`, which releases
+  nothing. Any other change SHOULD get `[fast ci]`, which skips the repeat of the checks
+  and the browser tests on `main`, because the pull request already ran them; the plan,
+  the owner's approval, the apply, and the smoke test still happen. A change that is
+  large, or whose risk the pull request's checks do not cover, SHOULD get neither, so that
+  the full release runs. The reason is stated in the pull request description.
+- **VII.7** The marker MUST be in the title of the squash commit that reaches `main`
+  (the pull request title, or the owner's edit of it when merging), because the release
+  reads only that title for `[fast ci]`. `[skip ci]` MUST NOT be put in any commit
+  message on the branch: it would skip the pull request's own checks, and the required
+  check would never report, so the pull request could not be merged. Agents MUST NOT merge;
+  they state the chosen marker in the pull request description for the owner to apply.
 
 Note: a contract test checks that requests and responses match the agreed API schema.
 DynamoDB Local runs on your machine but does not reproduce all AWS behavior, including
@@ -262,4 +276,4 @@ dependency must support it.
   document, before merge. An ADR alone does not waive a rule unless that rule
   provides for it.
 
-**Version**: 2.0.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-04
+**Version**: 2.1.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-09
