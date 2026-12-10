@@ -2,6 +2,10 @@
 # both call this, so they run the same checks. It uses no secrets, so it is also safe for
 # pull requests from forks.
 #
+# A pull request that changes only documents skips lint, typecheck, and the tests. It
+# still runs the format check, the build, and the infrastructure checks (constitution
+# II.5). Releases always run everything.
+#
 # Actions are pinned to commits (ADR 0009). Versions are listed in
 # specs/001-walking-skeleton/verification.md.
 name: checks
@@ -20,6 +24,33 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          # Two commits, to compare a pull request with the branch it goes into.
+          fetch-depth: 2
+
+      # Two files under specs/ are read by tests, so they do not count as documents:
+      # the API schema (not a .md file) and the record of action versions.
+      - name: See whether only documents changed
+        id: changes
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          set -euo pipefail
+          docs_only=false
+          if [ "$EVENT" = "pull_request" ]; then
+            # "--no-renames" lists both names of a moved file.
+            changed=$(git diff --name-only --no-renames HEAD^1 HEAD)
+            if [ -n "$changed" ]; then
+              docs_only=true
+              while IFS= read -r file; do
+                case "$file" in
+                  specs/001-walking-skeleton/verification.md) docs_only=false ;;
+                  docs/* | specs/*.md | README.md) ;;
+                  *) docs_only=false ;;
+                esac
+              done <<< "$changed"
+            fi
+          fi
+          echo "docs_only=$docs_only" | tee -a "$GITHUB_OUTPUT"
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -30,12 +61,19 @@ jobs:
         run: npm ci
 
       - name: Format, lint, and typecheck
+        if: steps.changes.outputs.docs_only != 'true'
         run: npm run check
 
+      - name: Format check (documents only)
+        if: steps.changes.outputs.docs_only == 'true'
+        run: npm run format:check
+
       - name: Unit, web, and contract tests
+        if: steps.changes.outputs.docs_only != 'true'
         run: npm test
 
       - name: Integration tests with DynamoDB Local
+        if: steps.changes.outputs.docs_only != 'true'
         run: |
           set -euo pipefail
           docker compose up -d

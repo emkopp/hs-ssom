@@ -2,7 +2,7 @@
 // here could hand AWS access to a stranger. These tests read the workflow files; they do
 // not prove how GitHub behaves.
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -154,6 +154,77 @@ describe('checks.yml', () => {
     ]) {
       expect(run).toContain(command);
     }
+  });
+
+  describe('a pull request that changes only documents', () => {
+    // As in "the fast tag" below: on Windows, use the bash that comes with Git.
+    const bash =
+      process.platform === 'win32'
+        ? join(process.env.ProgramFiles ?? 'C:/Program Files', 'Git', 'bin', 'bash.exe')
+        : 'bash';
+    const steps = () => load('checks.yml').jobs.checks!.steps!;
+    const detect = () => steps().find((s) => s.id === 'changes')!;
+
+    /** Runs the step in a new repository whose last commit adds these files. */
+    const decide = (event: string, changed: string[]) => {
+      const repo = mkdtempSync(join(tmpdir(), 'changes-'));
+      const git = (...args: string[]) =>
+        execFileSync(
+          'git',
+          ['-c', 'user.name=test', '-c', 'user.email=test@example.com', ...args],
+          { cwd: repo, stdio: 'pipe' },
+        );
+      git('init');
+      git('commit', '--allow-empty', '-m', 'base');
+      for (const file of changed) {
+        mkdirSync(dirname(join(repo, file)), { recursive: true });
+        writeFileSync(join(repo, file), 'text');
+      }
+      git('add', '-A');
+      git('commit', '--allow-empty', '-m', 'change');
+      writeFileSync(join(repo, '.output'), '');
+      execFileSync(bash, ['-c', detect().run!], {
+        cwd: repo,
+        env: { ...process.env, EVENT: event, GITHUB_OUTPUT: '.output' },
+        stdio: 'pipe',
+      });
+      const result = readFileSync(join(repo, '.output'), 'utf8').trim();
+      rmSync(repo, { recursive: true, force: true });
+      return result;
+    };
+
+    it('is recognised', () => {
+      const documents = ['README.md', 'docs/a/diagram.svg', 'specs/009-x/tasks.md'];
+      expect(decide('pull_request', documents)).toBe('docs_only=true');
+    });
+
+    it.each([
+      ['code', 'apps/web/src/app.tsx'],
+      ['a workflow', '.github/workflows/pr.yml'],
+      [
+        'the API schema the contract tests read',
+        'specs/001-walking-skeleton/contracts/api.openapi.yaml',
+      ],
+      ['the record the workflow tests read', 'specs/001-walking-skeleton/verification.md'],
+    ])('is not when it also changes %s', (_, file) => {
+      expect(decide('pull_request', ['README.md', file])).toBe('docs_only=false');
+    });
+
+    it('is never assumed outside a pull request, or when nothing changed', () => {
+      expect(decide('push', ['README.md'])).toBe('docs_only=false');
+      expect(decide('pull_request', [])).toBe('docs_only=false');
+    });
+
+    it('skips only lint, typecheck, and the tests', () => {
+      const skipped = steps().filter((s) => s.if === "steps.changes.outputs.docs_only != 'true'");
+      expect(skipped.map((s) => s.name)).toEqual([
+        'Format, lint, and typecheck',
+        'Unit, web, and contract tests',
+        'Integration tests with DynamoDB Local',
+      ]);
+      const instead = steps().find((s) => s.if === "steps.changes.outputs.docs_only == 'true'");
+      expect(instead?.run).toBe('npm run format:check');
+    });
   });
 
   it('uses the tool versions in the verification record and checks the Trivy download', () => {
