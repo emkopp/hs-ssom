@@ -1,5 +1,5 @@
 // The design tokens (named colors and sizes that every style refers to) and the contrast of
-// the color pairs the site puts together (contracts/brand.md, FR-004, FR-016).
+// the color pairs the site puts together (specs/008-bright-flame-branding FR-001, FR-013).
 import { describe, expect, it } from 'vitest';
 
 // "?raw" asks Vite for a file's text instead of loading it as a style or a module.
@@ -39,34 +39,45 @@ function contrast(a: string, b: string) {
 describe('design tokens', () => {
   it.each([
     ['flame', '#ff7f00'],
-    ['ember', '#a84e00'],
-    ['ember-dark', '#8a4000'],
+    ['deep-flame', '#b33a06'],
+    ['deep-flame-dark', '#8a2c04'],
+    ['peach', '#fff1e3'],
+    ['flame-light', '#ff9a3c'],
     ['ink', '#1f1a17'],
     ['stone', '#5c534d'],
     ['field-line', '#8a817a'],
     ['line', '#e6e1dc'],
-    ['mist', '#f8f6f4'],
     ['white', '#ffffff'],
     ['alert', '#b3261e'],
   ])('defines %s as in the brand style', (name, value) => {
     expect(color(name)).toBe(value);
   });
 
-  const textPairs = ['ink', 'stone', 'ember', 'ember-dark', 'alert'].flatMap((text) => [
+  const textPairs = ['ink', 'stone', 'deep-flame', 'deep-flame-dark', 'alert'].flatMap((text) => [
     [text, 'white'],
-    [text, 'mist'],
+    [text, 'peach'],
   ]) as [string, string][];
 
-  it.each([...textPairs, ['white', 'ember'], ['white', 'ember-dark']] as [string, string][])(
-    '%s text on %s meets WCAG AA',
-    (text, background) => {
-      expect(contrast(color(text), color(background))).toBeGreaterThanOrEqual(4.5);
-    },
-  );
+  it.each([
+    ...textPairs,
+    ['white', 'deep-flame'],
+    ['white', 'deep-flame-dark'],
+    ['white', 'ink'],
+    ['flame-light', 'ink'],
+  ] as [string, string][])('%s text on %s meets WCAG AA', (text, background) => {
+    expect(contrast(color(text), color(background))).toBeGreaterThanOrEqual(4.5);
+  });
 
-  it.each(['white', 'mist'])('field borders and the focus outline stand out on %s', (back) => {
+  it.each(['white', 'peach'])('field borders and the focus outline stand out on %s', (back) => {
     expect(contrast(color('field-line'), color(back))).toBeGreaterThanOrEqual(3);
     expect(contrast(color('ink'), color(back))).toBeGreaterThanOrEqual(3);
+  });
+
+  it.each(['deep-flame', 'ink'])('uses a white focus outline, which stands out on %s', (back) => {
+    expect(sources['../src/styles/base.css']).toMatch(
+      /\.on-dark :focus-visible \{\s*outline-color: var\(--color-white\);/,
+    );
+    expect(contrast(color('white'), color(back))).toBeGreaterThanOrEqual(3);
   });
 
   it('never uses Flame, the logo orange, as a text color', () => {

@@ -1,6 +1,6 @@
 /*
  * Design tokens: the named colors, fonts, sizes, and shapes that every style refers to
- * (contracts/brand.md). Change a value here and the whole site follows. The sign-in pages
+ * (docs/design/README.md). Change a value here and the whole site follows. The sign-in pages
  * repeat these colors in infra/modules/auth.
  *
  * Sizes are in "rem", multiples of the reader's own text size (16 px unless they changed
@@ -8,13 +8,14 @@
  */
 :root {
   --color-flame: #ff7f00; /* logo and thin accents, never text */
-  --color-ember: #a84e00; /* buttons and links */
-  --color-ember-dark: #8a4000; /* hover */
+  --color-deep-flame: #b33a06; /* the home panel, main buttons, and links */
+  --color-deep-flame-dark: #8a2c04; /* hover */
+  --color-peach: #fff1e3; /* card panels and the closing band */
+  --color-flame-light: #ff9a3c; /* footer headings, on Ink only */
   --color-ink: #1f1a17;
   --color-stone: #5c534d;
   --color-field-line: #8a817a;
   --color-line: #e6e1dc;
-  --color-mist: #f8f6f4;
   --color-white: #ffffff;
   --color-alert: #b3261e;
 
@@ -22,8 +23,8 @@
   --font-heading: 'Montserrat Variable', 'Segoe UI', sans-serif;
   --font-body: 'Source Sans 3 Variable', 'Segoe UI', sans-serif;
 
-  --size-welcome-title: 2.625rem; /* 42px */
-  --size-welcome-title-narrow: 1.875rem; /* 30px */
+  --size-welcome-title: 3.5rem; /* 56px */
+  --size-welcome-title-narrow: 2.125rem; /* 34px */
   --size-page-title: 2rem; /* 32px */
   --size-page-title-narrow: 1.6875rem; /* 27px */
   --size-section-title: 1.375rem; /* 22px */
@@ -35,8 +36,9 @@
   --line-height-body: 1.5;
   --line-height-heading: 1.2;
 
-  --radius-control: 8px;
-  --radius-card: 12px;
+  --radius-control: 8px; /* fields */
+  --radius-button: 999px; /* fully round ends */
+  --radius-card: 20px;
   --height-target: 2.75rem; /* 44px */
   --height-action: 3rem; /* 48px */
   --height-welcome-action: 3.25rem; /* 52px */

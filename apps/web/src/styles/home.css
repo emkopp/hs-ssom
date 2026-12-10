@@ -1,19 +1,40 @@
-/* The school's home page: the name and actions beside the logo, then short sections. */
+/* The school's home page: bands that run from edge to edge, with their content in the
+   middle. Only this page shows headings in capitals. */
 
-.home-top {
+.home-width {
+  width: 100%;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding-inline: var(--space-page);
+}
+
+.home-header-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-related);
+}
+
+.home-header-actions .button-primary {
+  min-height: var(--height-target);
+}
+
+.home-panel {
+  background: var(--color-deep-flame);
+}
+
+/* The words and the dove sit side by side while both fit, and stack when not. */
+.home-panel-inside {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-page);
-  width: 100%;
-  padding: var(--space-page) 0;
+  padding-block: 3.5rem;
 }
 
-/* The two halves sit side by side while both fit, and stack, logo below, when not. */
 .home-intro {
   display: flex;
-  flex: 1 1 24rem;
+  flex: 1 1 22rem;
   flex-direction: column;
   align-items: flex-start;
   gap: 1.25rem;
@@ -26,6 +47,12 @@
 
 .home-intro h1 {
   font-size: var(--size-welcome-title);
+  line-height: 1.05;
+  text-transform: uppercase;
+}
+
+.home-intro [role='alert'] {
+  color: var(--color-white);
 }
 
 .home-purpose {
@@ -38,50 +65,98 @@
   gap: var(--space-related);
 }
 
-.home-actions > * {
+.home-actions > *,
+.home-band button {
   min-height: var(--height-welcome-action);
   padding-inline: var(--space-page);
 }
 
-.home-note {
-  color: var(--color-stone);
-}
-
-.home-logo {
-  display: flex;
-  flex: 0 1 26rem;
-  justify-content: center;
+.home-dove {
+  flex: 0 1 15rem;
+  max-width: 15rem;
   margin: 0 auto;
 }
 
-.home-logo img {
-  width: 100%;
-  max-width: 26rem;
+.home-links {
+  background: var(--color-ink);
 }
 
-.home-sections {
+.home-links .home-width {
   display: flex;
-  flex-direction: column;
-  gap: var(--space-section);
-  width: 100%;
-  max-width: var(--width-column);
+  flex-wrap: wrap;
+  column-gap: var(--space-page);
+  padding-block: var(--space-related);
 }
 
-.home-sections section {
+.home-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--height-target);
+  font-family: var(--font-heading);
+  font-weight: 800;
+}
+
+/* As many columns as fit, down to one on a phone. */
+.home-cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
+  gap: var(--space-page);
+  padding-block: 3rem;
+}
+
+.home-card {
   display: flex;
   flex-direction: column;
   gap: var(--space-related);
-  padding-top: var(--space-section);
-  border-top: 1px solid var(--color-line);
+  min-width: 0;
+}
+
+.home-card-picture {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  border-radius: var(--radius-card);
+  background: var(--color-peach);
+}
+
+.home-card h2,
+.home-band h2 {
+  text-transform: uppercase;
+}
+
+.home-band {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-section);
+  padding: 3rem var(--space-page);
+  background: var(--color-peach);
+  text-align: center;
+}
+
+/* The "sign-in is not available" notice, which has no band of its own. */
+.site-main-bands > [role='alert'] {
+  padding: var(--space-related) var(--space-page);
 }
 
 /* Under 600 px at the usual text size. In "em", so larger text gets this layout too. */
 @media (max-width: 37.4375em) {
-  .home-top {
-    padding-top: 0;
+  .home-width,
+  .home-band {
+    padding-inline: 1rem;
+  }
+
+  .home-panel-inside {
+    padding-block: var(--space-page);
   }
 
   .home-intro h1 {
     font-size: var(--size-welcome-title-narrow);
+  }
+
+  .home-dove {
+    max-width: 8rem;
   }
 }

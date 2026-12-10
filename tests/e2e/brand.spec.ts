@@ -1,10 +1,13 @@
 // The brand on a deployed site, signed out (specs/003-site-branding/spec.md SC-002 to
-// SC-005): accessibility, narrow screens, page weight, and nothing loaded from elsewhere.
+// SC-005, kept by specs/008-bright-flame-branding): accessibility, narrow screens, page
+// weight, and nothing loaded from elsewhere.
 import { expect, test, type Page } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from './brand-checks.ts';
 
+const HOME_HEADING = 'Come hungry. Leave on fire.';
+
 const PAGES = [
-  { name: 'home', path: '/', heading: 'Holy Spirit Supernatural School of Ministry' },
+  { name: 'home', path: '/', heading: HOME_HEADING },
   { name: 'not-found', path: '/no-such-page', heading: 'Page not found' },
 ];
 
@@ -56,7 +59,7 @@ test('a first visit to the home page is light, and shows its text quickly', asyn
     sizes.push(request.sizes().then((size) => size.responseHeadersSize + size.responseBodySize));
   });
 
-  await open(page, '/', 'Holy Spirit Supernatural School of Ministry');
+  await open(page, '/', HOME_HEADING);
 
   const bytes = (await Promise.all(sizes)).reduce((total, size) => total + size, 0);
   const firstText = await page.evaluate<number>(

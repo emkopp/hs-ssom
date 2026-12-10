@@ -1,10 +1,10 @@
 # Brand style
 
-The school's brand style for this site. Follow it for new pages. The build's rules are in
-[spec 003's brand contract](../../specs/003-site-branding/contracts/brand.md), and the
-colors, fonts, and sizes the site uses are set in one place:
-[tokens.css](../../apps/web/src/styles/tokens.css). The values below explain them; if the
-two ever differ, that file is right.
+The school's brand style for this site, **Bright Flame**. Follow it for new pages. It was
+set by [spec 008](../../specs/008-bright-flame-branding/spec.md), which replaced the colors,
+shapes, header, footer, and home page of spec 003. The colors, fonts, and sizes the site uses
+are set in one place: [tokens.css](../../apps/web/src/styles/tokens.css). The values below
+explain them; if the two ever differ, that file is right.
 
 ## Contents
 
@@ -17,27 +17,28 @@ two ever differ, that file is right.
 | [mockups/notes-phone.html](mockups/notes-phone.html) | Notes page, 390 px phone |
 | [assets/](assets/) | Logo files (SVG) and the original image |
 
-The mockups are the first drawings, kept for reference. The built site differs: the home
-page replaced the welcome page, the logo has no card around it, and some wording changed.
+The mockups are the first drawings, kept for reference. They show the earlier, quieter
+style, so go by this page instead.
 They are static pictures that load fonts from Google Fonts and write styles inline, so do
 not copy their markup into the app.
 
 A copy of the first drawings is also on a private
 [design canvas](https://claude.ai/artifact/4cuDTf7hy9sb5BfgiSKFM2). It is not kept in step.
 
-## Direction: warm, clear, focused
+## Direction: bold welcome, calm work
 
-The dove carries the energy. The interface stays quiet: white space, near-black text, and
-one main orange action on each screen.
+The home page is confident: a Deep flame panel, large headlines, and a clear way to join.
+The pages where people work stay quiet: white background, near-black text, no large color
+panels, and one main action on each screen.
 
 ## Logo
 
 | File | Use |
 |------|-----|
-| `assets/logo-full.svg` | The full logo; white or very light backgrounds, with no box around it. Home and sign-in |
+| `assets/logo-full.svg` | The full logo; white or very light backgrounds, with no box around it. Sign-in pages |
 | `assets/logo-horizontal.svg` | Dove beside the name on two lines, for wide, short spaces |
 | `assets/dove.svg` | The dove alone, in Flame; header mark |
-| `assets/dove-white.svg` | The dove alone, in white, for dark or orange backgrounds |
+| `assets/dove-white.svg` | The dove alone, in white, for Deep flame or Ink backgrounds |
 | `assets/favicon.svg` | The dove in a square, for the browser tab |
 | `assets/logo-original.png` | The image supplied by the owner, unchanged, for comparison |
 
@@ -58,46 +59,52 @@ They are a **reconstruction** from the 489 px original, not the designer's artwo
 - The lettering was rebuilt in League Spartan Bold (SIL Open Font License), chosen because
   it looks like the original, and fitted to its measurements. The original font is not
   confirmed. The letters are outlines, so the files need no font.
-- `logo-horizontal.svg` is a new arrangement. Its school-name line is Ember, not Flame.
+- `logo-horizontal.svg` is a new arrangement. Its school-name line is Ember (`#A84E00`), the
+  link color of the earlier style, not Flame.
 
 If the designer's original vector file turns up, it should replace these.
 
 ## Color
 
-Contrast is measured against white and against the page background (Mist).
+| Name | Value | Use |
+|------|-------|-----|
+| Deep flame | `#B33A06` | Home panel, main buttons, links, the school-name line |
+| Deep flame dark | `#8A2C04` | Link and button hover |
+| Flame | `#FF7F00` | Logo and thin lines. Never text |
+| Ink | `#1F1A17` | Text, quick-links bar, footer |
+| Peach | `#FFF1E3` | Card pictures, closing band, support banner |
+| Light flame | `#FF9A3C` | Footer headings, on Ink only |
+| White | `#FFFFFF` | Page background, cards, text on Deep flame and Ink |
+| Stone | `#5C534D` | Dates, help text, quiet buttons |
+| Field line | `#8A817A` | Borders of text fields |
+| Line | `#E6E1DC` | Card and divider borders (decoration only) |
+| Alert | `#B3261E` | Errors, always with words |
 
-| Name | Value | Use | On white | On Mist |
-|------|-------|-----|----------|---------|
-| Flame | `#FF7F00` | Logo and thin accents. Never text | 2.5:1 | 2.4:1 |
-| Ember | `#A84E00` | Buttons, links, the school-name line | 5.6:1 | 5.2:1 |
-| Ember dark | `#8A4000` | Link and button hover | 7.5:1 | 6.9:1 |
-| Ink | `#1F1A17` | Headings and body text | 17.2:1 | 16.0:1 |
-| Stone | `#5C534D` | Dates, help text, quiet buttons | 7.5:1 | 7.0:1 |
-| Field line | `#8A817A` | Borders of text fields | 3.8:1 | 3.5:1 |
-| Line | `#E6E1DC` | Card and divider borders (decoration only) | | |
-| Mist | `#F8F6F4` | Page background | | |
-| White | `#FFFFFF` | Cards, header, text on Ember | | |
-| Alert | `#B3261E` | Errors, always with words | 6.5:1 | 6.1:1 |
+Text pairs meet WCAG AA, which the tests check: Deep flame, Ink, Stone, and Alert on White
+and Peach; White on Deep flame and Ink; Light flame on Ink. Flame on White does not.
 
 ## Type
 
 | Role | Font | Size and weight |
 |------|------|-----------------|
-| Welcome title | Montserrat | 42 px, 700 |
-| Page title | Montserrat | 32 px (27 px on phones), 700 |
-| Section title | Montserrat | 22 px, 700 |
+| Home headline | Montserrat | 56 px (34 px on phones), 900, capitals |
+| Page title | Montserrat | 32 px (27 px on phones), 900 |
+| Section title | Montserrat | 22 px, 800 |
 | Note text | Source Sans 3 | 18 px (17 px on phones), 400 |
 | Body, fields, buttons | Source Sans 3 | 17 px; 600 for labels and buttons |
 | Dates and detail | Source Sans 3 | 15 px |
 
-Line height is 1.5 for body text. Keep lines near 65 characters. Use sentence case, except
-the "SCHOOL OF MINISTRY" line.
+Line height is 1.5 for body text. Keep lines near 65 characters. Use sentence case. Capitals
+are only for the home page's main headings, and the "SCHOOL OF MINISTRY" line. Titles that
+people typed are shown as typed.
 
 ## Shape and spacing
 
-- Corner radius: 8 px for buttons and fields, 12 px for cards.
-- Buttons and fields: at least 44 px tall; main actions 48 px (52 px on the welcome page).
-- Header: white, 4 px Flame line on top, 1 px Line border below.
+- Buttons have fully round ends. Fields have 8 px corners; cards and panels 20 px.
+- Buttons and fields: at least 44 px tall; main actions 48 px (52 px on the home page). The
+  text editor's toolbar buttons are smaller (36 px), so that they fit one row.
+- Header: white, with a 4 px Flame line below.
+- Footer: Ink, with the school's name and links in headed columns that stack on phones.
 - Notes column: one column, at most 720 px wide.
 - Gaps: 12 px between related items, 24 px between sections.
 
@@ -105,12 +112,13 @@ the "SCHOOL OF MINISTRY" line.
 
 | Component | Look |
 |-----------|------|
-| Primary button | Ember fill, white text |
-| Secondary button | White fill, 2 px Ember border, Ember text |
+| Primary button | Deep flame fill, white text |
+| Secondary button | White fill, 2 px Deep flame border and text |
 | Quiet button | No fill or border, underlined Stone text. Used for Delete |
+| On Deep flame or Ink | Primary: white fill, Deep flame text. Secondary: white outline. Add the class `on-dark` to that part of the page |
 | Text field | Visible label above, 1 px Field line border |
 | Card | White, 1 px Line border |
-| Keyboard focus | 3 px Ink outline, 3 px away from the control |
+| Keyboard focus | 3 px Ink outline (white on Deep flame and Ink) |
 | Error | Alert color and a sentence saying what happened and what to do |
 
 ## Structure rules
@@ -123,17 +131,19 @@ and cognitive load ideas, from general knowledge not checked against those sourc
 - Every field has a visible label. A placeholder never replaces it.
 - Everything works from the keyboard, with visible focus.
 - Loading, empty, and error states are written out, never shown by color alone.
-- Nothing decorative competes with the writing.
+- Nothing decorative competes with the writing. The home page's dove pictures are the one
+  decoration.
 
 ## Screens
 
 ### Home
 
-Header, then the school's name, one line of purpose, **Sign in** (primary), **Sign up**
-(secondary), and the note about approved email addresses. The full logo sits beside them,
-and below them on narrow screens, with no card or border. Short headed sections follow. The
-words are fixed by the
-[approved home page text](../../specs/003-site-branding/contracts/home-page.md).
+In order: the header (visitors get **Sign in** and **Sign up**); a Deep flame panel with the
+headline, one line of purpose, **Sign up** (primary), **Sign in**, a note, and the white dove;
+for members, in place of those buttons, an Ink bar of links to their pages; three cards, each
+with a Peach picture of the dove (a photo can replace it later); for visitors, a "Ready to
+start?" band; the footer. The words are fixed by the
+[approved text](../../specs/008-bright-flame-branding/contracts/pages-and-text.md).
 
 ### Notes
 
@@ -159,9 +169,9 @@ message, and the way forward where there is one.
 
 ### Sign-in pages
 
-Cognito's managed login pages carry the full logo, the dove as the tab icon, Mist
-background, Ember buttons and links, and 8 px and 12 px corners, in a light appearance only.
-The settings and image files are in
+Cognito's managed login pages carry the full logo, the dove as the tab icon, a white
+background, Deep flame buttons with round ends, and Deep flame links, in a light appearance
+only. The settings and image files are in
 [infra/modules/auth/branding](../../infra/modules/auth/branding/).
 
 What those pages cannot show:
@@ -169,6 +179,7 @@ What those pages cannot show:
 - **Wording.** Cognito does not let it be changed, apart from choosing a language
   ([AWS documentation](https://docs.aws.amazon.com/cognito/latest/developerguide/managed-login-branding.html)).
 - **Fonts.** No font setting was found, so the pages keep Cognito's own.
+- **The header, footer, and Deep flame panel.** Only colors, shapes, and the logo can be set.
 
 ## Not decided
 

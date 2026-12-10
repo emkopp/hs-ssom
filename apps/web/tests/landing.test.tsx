@@ -1,13 +1,14 @@
 // The public landing page (spec.md User Story 4, contracts/web-and-auth.md "Pages"). It
-// needs no sign-in, calls no API, and offers "Sign in" and "Sign up".
+// needs no sign-in, and offers "Sign up" and "Sign in". For a visitor it calls no API.
 //
 // Only the network, and leaving the site, are replaced.
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createQueryClient } from '../src/app.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
+import { me } from './support.ts';
 
 const config = {
   region: 'us-east-2',
@@ -60,6 +61,7 @@ beforeEach(() => {
       if (url.pathname === '/config.json') return configReply();
       if (url.href === `${config.authDomain}/oauth2/token`) return json(tokens);
       if (url.pathname === '/api/notes') return json({ notes: [], nextCursor: null });
+      if (url.pathname === '/api/me') return json(me({ abilities: ['notes.own'] }));
       throw new Error(`Unexpected request: ${url.href}`);
     }),
   );
@@ -82,7 +84,11 @@ function open(path: string) {
   return router;
 }
 
-const button = (name: string) => screen.findByRole<HTMLButtonElement>('button', { name });
+/** The button in the headline panel. The header and the closing band repeat them. */
+const button = async (name: string) =>
+  within(
+    await screen.findByRole('region', { name: 'Come hungry. Leave on fire.' }),
+  ).getByRole<HTMLButtonElement>('button', { name });
 
 /** Waits until the button can be used, which is once sign-in is ready. */
 async function press(name: string) {
@@ -102,10 +108,7 @@ describe('the landing page, signed out', () => {
   it('explains the site and offers sign-in and sign-up', async () => {
     open('/');
     expect(
-      await screen.findByRole('heading', {
-        level: 1,
-        name: 'Holy Spirit Supernatural School of Ministry',
-      }),
+      await screen.findByRole('heading', { level: 1, name: 'Come hungry. Leave on fire.' }),
     ).toBeTruthy();
     expect(screen.getByText('The online home for students of HS-SSOM.')).toBeTruthy();
     expect(screen.getByText(/school reviews each new account/i)).toBeTruthy();
@@ -152,7 +155,7 @@ describe('the landing page, signed out', () => {
 });
 
 describe('the landing page, signed in', () => {
-  it('offers the notes instead of signing in again, and calls no API', async () => {
+  it('links to the member’s pages instead of offering to sign in again', async () => {
     open('/');
     await press('Sign in');
     const left = await destination();
@@ -164,10 +167,14 @@ describe('the landing page, signed in', () => {
     requests = [];
 
     await router.navigate({ to: '/' });
-    expect(await screen.findByRole('link', { name: 'Your notes' })).toBeTruthy();
+    const links = await screen.findByRole('navigation', { name: 'Your pages' });
+    expect((await within(links).findByRole('link', { name: 'Notes' })).getAttribute('href')).toBe(
+      '/notes',
+    );
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sign up' })).toBeNull();
-    expect(apiRequests()).toEqual([]);
+    // At most the one read of their own account, which may already be kept.
+    expect(apiRequests().filter((url) => url.pathname !== '/api/me')).toEqual([]);
   });
 });
 
@@ -177,13 +184,11 @@ describe('the landing page without a sign-in service', () => {
     open('/');
     expect((await screen.findByRole('alert')).textContent).toMatch(/sign-in is not available/i);
     expect(
-      screen.getByRole('heading', {
-        level: 1,
-        name: 'Holy Spirit Supernatural School of Ministry',
-      }),
+      screen.getByRole('heading', { level: 1, name: 'Come hungry. Leave on fire.' }),
     ).toBeTruthy();
-    const signUp = screen.queryByRole<HTMLButtonElement>('button', { name: 'Sign up' });
-    expect(signUp === null || signUp.disabled).toBe(true);
+    for (const signUp of screen.queryAllByRole<HTMLButtonElement>('button', { name: 'Sign up' })) {
+      expect(signUp.disabled).toBe(true);
+    }
     expect(navigate).not.toHaveBeenCalled();
   });
 });

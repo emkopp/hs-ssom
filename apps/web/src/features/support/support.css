@@ -7,8 +7,8 @@
   justify-content: center;
   gap: var(--space-related);
   padding: var(--space-related) var(--space-page);
-  border-bottom: 2px solid var(--color-ember);
-  background: var(--color-white);
+  border-bottom: 3px solid var(--color-deep-flame);
+  background: var(--color-peach);
   font-weight: 600;
   overflow-wrap: anywhere;
 }

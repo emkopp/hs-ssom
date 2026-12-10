@@ -31,10 +31,7 @@ describe('web shell', () => {
   it('shows the home page, requesting nothing but the configuration', async () => {
     const fetchFn = open('/', ok);
     expect(
-      await screen.findByRole('heading', {
-        level: 1,
-        name: 'Holy Spirit Supernatural School of Ministry',
-      }),
+      await screen.findByRole('heading', { level: 1, name: 'Come hungry. Leave on fire.' }),
     ).toBeTruthy();
     await vi.waitFor(() => expect(fetchFn).toHaveBeenCalled());
     expect(fetchFn.mock.calls.map(([url]) => url)).toEqual(['/config.json']);
@@ -44,10 +41,7 @@ describe('web shell', () => {
   it('still shows the home page, with a notice, when the configuration is missing', async () => {
     open('/', missing);
     expect(
-      await screen.findByRole('heading', {
-        level: 1,
-        name: 'Holy Spirit Supernatural School of Ministry',
-      }),
+      await screen.findByRole('heading', { level: 1, name: 'Come hungry. Leave on fire.' }),
     ).toBeTruthy();
     expect((await screen.findByRole('alert')).textContent).toMatch(/sign-in is not available/i);
   });

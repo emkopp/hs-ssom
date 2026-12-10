@@ -7,8 +7,12 @@ import { ApiError, SignInRequiredError, type NotesAuth } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
 import { getCourse, getText, saveText } from './api.ts';
 import { TextForm } from './text-form.tsx';
+import { hasTable } from './text.ts';
 import { TextReader } from './text-reader.tsx';
 import './courses.css';
+
+const TABLE_WARNING =
+  'This text has a table, which the editor cannot keep. If you save, the table is removed and its words stay. Edit anyway?';
 
 interface Props {
   auth: NotesAuth;
@@ -90,7 +94,12 @@ export function TextPage({ auth, classId, yearId, itemId }: Props) {
           <TextReader body={text.body} />
           {text.mayEdit && (
             <div className="course-actions">
-              <button type="button" onClick={() => setEditing(true)}>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!hasTable(text.body) || window.confirm(TABLE_WARNING)) setEditing(true);
+                }}
+              >
                 Edit
               </button>
             </div>

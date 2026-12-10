@@ -38,24 +38,21 @@
   font: inherit;
 }
 
-/* Written texts, and the editor. The editor's own styles are here because the Content Security
-   Policy blocks the ones it would add to the page. */
+/* Written texts, and the editor (Quill). Quill's own style file does the basics; these rules
+   fit it to the site. */
 
-.text-body,
-.text-field .ProseMirror {
+.text-body {
   overflow-wrap: anywhere;
 }
 
-.text-body table,
-.text-field table {
+/* Texts written before the editor changed may hold tables. */
+.text-body table {
   border-collapse: collapse;
   max-width: 100%;
 }
 
 .text-body th,
-.text-body td,
-.text-field th,
-.text-field td {
+.text-body td {
   min-width: 3em;
   padding: var(--space-related);
   border: 1px solid var(--color-line);
@@ -63,9 +60,8 @@
   text-align: left;
 }
 
-.text-body th,
-.text-field th {
-  background: var(--color-white);
+.text-body th {
+  background: var(--color-peach);
   font-weight: 600;
 }
 
@@ -94,7 +90,6 @@
   font: inherit;
 }
 
-.text-tools,
 .text-link {
   display: flex;
   flex-wrap: wrap;
@@ -102,41 +97,139 @@
   gap: var(--space-related);
 }
 
-.text-tools button[aria-pressed='true'] {
-  border-color: var(--color-ink);
-  font-weight: 600;
-}
-
-.text-field .ProseMirror {
-  min-height: 8em;
-  padding: var(--space-related);
-  border: 1px solid var(--color-field-line);
-  border-radius: var(--radius-control);
+.text-field .ql-toolbar.ql-snow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border-color: var(--color-field-line);
+  border-radius: var(--radius-control) var(--radius-control) 0 0;
   background: var(--color-white);
-  white-space: pre-wrap;
-  word-wrap: break-word;
 }
 
-.text-field .ProseMirror:focus-visible {
-  outline: 2px solid var(--color-ink);
+/* Small square buttons, in place of the site's large round ones, so that they fit one row. */
+.text-field .ql-toolbar.ql-snow button {
+  width: 2.25rem;
+  height: 2.25rem;
+  min-height: 0;
+  padding: 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+}
+
+.text-field .ql-toolbar.ql-snow button[aria-pressed='true'] {
+  border-color: var(--color-ink);
+  background: var(--color-peach);
+}
+
+/* Quill colors its icons blue when pointed at or in use. */
+.text-field .ql-toolbar.ql-snow button:hover .ql-stroke,
+.text-field .ql-toolbar.ql-snow button:focus-visible .ql-stroke,
+.text-field .ql-toolbar.ql-snow button.ql-active .ql-stroke {
+  stroke: var(--color-deep-flame);
+}
+
+.text-field .ql-toolbar.ql-snow button:hover .ql-fill,
+.text-field .ql-toolbar.ql-snow button:focus-visible .ql-fill,
+.text-field .ql-toolbar.ql-snow button.ql-active .ql-fill {
+  fill: var(--color-deep-flame);
+}
+
+.text-field .ql-container.ql-snow {
+  border-color: var(--color-field-line);
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+  background: var(--color-white);
+  font-family: var(--font-body);
+  font-size: var(--size-body);
+}
+
+.text-field .ql-editor {
+  min-height: 8em;
+  line-height: var(--line-height-body);
+  overflow-wrap: anywhere;
+}
+
+.text-field .ql-editor:focus-visible {
+  outline: 3px solid var(--color-ink);
   outline-offset: 2px;
 }
 
-.text-field .selectedCell {
-  background: var(--color-line);
+.text-field .ql-editor a {
+  color: var(--color-deep-flame);
 }
 
-.pdf-pages {
+/* The PDF reader. Its height follows the screen's, whatever the document's length. */
+
+.pdf-reader {
   display: flex;
   flex-direction: column;
   gap: var(--space-related);
-  align-items: center;
+  width: 100%;
 }
 
-/* Drawn at a fixed size, shown to fit the screen. */
-.pdf-page {
-  max-width: 100%;
-  height: auto;
+.pdf-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-related);
+}
+
+.pdf-controls button {
+  min-width: var(--height-target);
+  padding: 0 var(--space-related);
+}
+
+.pdf-page-number {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.pdf-page-number input {
+  width: 4.5em;
+  text-align: center;
+}
+
+.pdf-pages {
+  /* Pages measure their position from this box. */
+  position: relative;
+  overflow: auto;
+  /* The screen, less what sits above the box, so the title and controls fit with it. */
+  height: calc(100vh - 20rem);
+  height: calc(100dvh - 20rem); /* "dvh" leaves out a phone browser's own bars. */
+  min-height: 16rem;
+  padding: var(--space-related);
   border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-peach);
+}
+
+/* Drawn at a fixed size, shown at the chosen share of the box's width. */
+.pdf-page {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0 auto var(--space-related);
   background: var(--color-white);
+}
+
+.pdf-pages[data-zoom='50'] .pdf-page {
+  width: 50%;
+}
+
+.pdf-pages[data-zoom='75'] .pdf-page {
+  width: 75%;
+}
+
+.pdf-pages[data-zoom='125'] .pdf-page {
+  width: 125%;
+}
+
+.pdf-pages[data-zoom='150'] .pdf-page {
+  width: 150%;
+}
+
+.pdf-pages[data-zoom='200'] .pdf-page {
+  width: 200%;
 }
