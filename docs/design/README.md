@@ -10,20 +10,27 @@ explain them; if the two ever differ, that file is right.
 
 | Path | What it is |
 |------|------------|
-| [mockups/brand-style.html](mockups/brand-style.html) | Brand sheet |
-| [mockups/welcome.html](mockups/welcome.html) | Welcome page, as first drawn |
-| [mockups/sign-in.html](mockups/sign-in.html) | Sign-in page (approximates Cognito's) |
-| [mockups/notes.html](mockups/notes.html) | Notes page, desktop |
-| [mockups/notes-phone.html](mockups/notes-phone.html) | Notes page, 390 px phone |
+| [mockups/bright-flame.html](mockups/bright-flame.html) | The chosen design: home page, desktop |
+| [mockups/bright-flame.png](mockups/bright-flame.png) | A picture of that page |
 | [assets/](assets/) | Logo files (SVG) and the original image |
 
-The mockups are the first drawings, kept for reference. They show the earlier, quieter
-style, so go by this page instead.
-They are static pictures that load fonts from Google Fonts and write styles inline, so do
-not copy their markup into the app.
+## The chosen design
 
-A copy of the first drawings is also on a private
-[design canvas](https://claude.ai/artifact/4cuDTf7hy9sb5BfgiSKFM2). It is not kept in step.
+The owner chose this design on 2026-12-09, from three directions.
+
+[![Bright Flame home page: white header with the dove, a Deep flame panel with a large headline, an Ink bar of links, three Peach picture cards, a closing band, and an Ink footer](mockups/bright-flame.png)](mockups/bright-flame.png)
+
+It shows the look, not the exact page. The site differs where
+[spec 008](../../specs/008-bright-flame-branding/spec.md) says so:
+
+- "Apply now" is **Sign up**. Programs, Events, Give, and Visit are left out until they exist,
+  and so is the "Next intake" box.
+- The cards show the dove instead of photos, and carry the approved text.
+- The bar of links is for members only.
+- The words in the design are placeholders, apart from the headline and "Ready to start?".
+
+The mockup loads fonts from Google Fonts and writes styles inline, so do not copy its markup
+into the app.
 
 ## Direction: bold welcome, calm work
 

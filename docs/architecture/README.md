@@ -1,0 +1,64 @@
+# System design
+
+How the school site runs on AWS. It has no servers to manage: one web address serves both
+the pages and the API, and course files go directly between the browser and private storage.
+
+This shows dev, the environment that releases go to, as defined in code on 2026-12-09. If
+the picture and [infra/](../../infra/) ever differ, the code is right.
+
+[![System design diagram: the browser, AWS services, monitoring, and release steps, joined by numbered arrows](system-design.svg)](system-design.svg)
+
+## Steps
+
+The numbers match the blue markers in the diagram.
+
+### Using the site
+
+1. **Open the site.** The browser loads the React app from CloudFront, which reads it from a
+   private S3 bucket. Only this CloudFront distribution may read that bucket.
+2. **Sign in.** Cognito shows the sign-up, sign-in, and password reset pages, then gives the
+   browser tokens that last 60 minutes.
+3. **Or use Amazon.** People can choose Continue with Amazon. Cognito confirms the sign-in
+   with Amazon.
+4. **Record new people.** Cognito calls a Lambda function around sign-up. It writes the new
+   person to the People table. They can use nothing until an administrator approves them.
+5. **Call the API.** API calls use the same web address, under `/api/*`. CloudFront passes
+   them to API Gateway and never caches them.
+6. **Check the token.** API Gateway refuses any call without a valid token, and slows traffic
+   above 20 requests a second. Each area of the site has its own function.
+7. **Check the person.** The functions look up the caller in the People table to decide what
+   they may do. The People and Admin functions also update it.
+8. **Read and write data.** Notes and course content are kept in their own DynamoDB tables,
+   billed per request.
+9. **Sign a file link.** For a course file, the Courses function checks access, then makes a
+   signed link that lasts 5 minutes. It also checks each upload before adding it to a course.
+10. **Move the file.** The browser sends or fetches the file directly with S3, up to 10 MB.
+    Files never pass through the API or CloudFront.
+
+### Monitoring
+
+11. **Watch the site.** Every 5 minutes a function tries the home page, the API, and the
+    sign-in pages, and reports the result to CloudWatch.
+12. **Email the owner.** All functions send logs and metrics to CloudWatch. When one of 9
+    alarms fires, SNS emails the owner.
+
+### Release
+
+13. **Start a release.** A merge to `main` starts GitHub Actions. It signs in to AWS through
+    IAM roles, so GitHub stores no AWS keys.
+14. **Save the plan.** OpenTofu works out the changes and saves the plan to a private bucket.
+    The release then waits for the owner to approve it.
+15. **Apply and publish.** OpenTofu applies exactly that plan. The release then publishes the
+    web files, clears the CloudFront cache, and tests the live site.
+
+## Not drawn
+
+- **Budget alert:** AWS Budgets emails the owner when the month's cost passes, or is forecast
+  to pass, $1.
+- **Tracing:** every function also sends traces to AWS X-Ray.
+- **Pull requests:** each one gets the checks and a read-only preview of infrastructure
+  changes.
+- **Approved emails table:** still defined in DynamoDB, but no function has access to it.
+- **Prod:** defined with the same modules, but the release workflow does not deploy it.
+
+The reasons behind the design are in the [decision records](../adr/).

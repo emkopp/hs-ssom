@@ -79,6 +79,7 @@ documents. Highlights:
 
 | Document | Contents |
 |----------|----------|
+| [System design](docs/architecture/README.md) | Diagram of the AWS services and how they work together |
 | [Setup](docs/setup.md) | First-time GitHub and AWS setup (owner) |
 | [Operations](docs/operations.md) | Status, teardown, rebuild, addresses, diagnosis, cost |
 | [Own domain](docs/operations.md#own-domain) | The domain's records, alerts, and the way back |
