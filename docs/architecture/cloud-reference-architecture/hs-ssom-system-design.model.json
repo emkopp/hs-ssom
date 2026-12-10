@@ -1,0 +1,1103 @@
+{
+  "schemaVersion": 1,
+  "title": "HS-SSOM system design",
+  "subtitle": "How the school site runs on AWS (dev environment, Region us-east-2).",
+  "description": "A browser reaches CloudFront, which serves web files from S3 and passes API calls to API Gateway, four Lambda functions and DynamoDB. Cognito handles sign-in, with optional Login with Amazon. Course files go directly between the browser and S3. A scheduled function checks the site, CloudWatch alarms email the owner, and GitHub Actions releases changes with OpenTofu.",
+  "provider": "aws",
+  "fileStem": "HS-SSOM_System_Design",
+  "canvas": {
+    "width": 1930,
+    "height": 1270
+  },
+  "zones": [
+    {
+      "kind": "onprem",
+      "x": 20,
+      "y": 80,
+      "w": 280,
+      "h": 1060,
+      "title": "People and outside services"
+    },
+    {
+      "kind": "boundary",
+      "x": 420,
+      "y": 30,
+      "w": 1490,
+      "h": 1225,
+      "title": "AWS account / Region us-east-2"
+    },
+    {
+      "kind": "group",
+      "x": 440,
+      "y": 80,
+      "w": 280,
+      "h": 760,
+      "num": 1,
+      "title": "Web and sign-in"
+    },
+    {
+      "kind": "group",
+      "x": 826,
+      "y": 80,
+      "w": 280,
+      "h": 760,
+      "num": 2,
+      "title": "API"
+    },
+    {
+      "kind": "group",
+      "x": 1216,
+      "y": 80,
+      "w": 280,
+      "h": 760,
+      "num": 3,
+      "title": "Functions"
+    },
+    {
+      "kind": "group",
+      "x": 1606,
+      "y": 80,
+      "w": 284,
+      "h": 760,
+      "num": 4,
+      "title": "Data"
+    },
+    {
+      "kind": "group",
+      "x": 440,
+      "y": 855,
+      "w": 1450,
+      "h": 130,
+      "num": 5,
+      "title": "Monitoring"
+    },
+    {
+      "kind": "group",
+      "x": 440,
+      "y": 1005,
+      "w": 1450,
+      "h": 130,
+      "num": 6,
+      "title": "Release"
+    }
+  ],
+  "nodes": {
+    "BROWSER": {
+      "x": 160,
+      "y": 280,
+      "cls": "onprem",
+      "title": [
+        "Browser"
+      ],
+      "sub": [
+        "React web app"
+      ],
+      "short": "Browser",
+      "roles": [
+        "Client application"
+      ]
+    },
+    "AMZ": {
+      "x": 160,
+      "y": 700,
+      "cls": "saas",
+      "title": [
+        "Login with Amazon"
+      ],
+      "sub": [
+        "Optional sign-in"
+      ],
+      "short": "Login with Amazon",
+      "roles": [
+        "External SaaS platform",
+        "Identity provider"
+      ],
+      "optional": true
+    },
+    "OWNER": {
+      "x": 160,
+      "y": 930,
+      "cls": "onprem",
+      "title": [
+        "Owner"
+      ],
+      "sub": [
+        "Approves each release"
+      ],
+      "short": "Owner",
+      "roles": [
+        "Source system"
+      ]
+    },
+    "GHA": {
+      "x": 160,
+      "y": 1080,
+      "cls": "saas",
+      "title": [
+        "GitHub Actions"
+      ],
+      "sub": [
+        "Runs OpenTofu"
+      ],
+      "short": "GitHub Actions",
+      "roles": [
+        "Orchestrator",
+        "External SaaS platform"
+      ]
+    },
+    "CF": {
+      "x": 580,
+      "y": 280,
+      "cls": "cloud",
+      "title": [
+        "Amazon CloudFront"
+      ],
+      "sub": [
+        "dev.hs-ssom.org"
+      ],
+      "short": "CloudFront",
+      "roles": [
+        "API gateway"
+      ]
+    },
+    "WEB": {
+      "x": 580,
+      "y": 410,
+      "cls": "cloud",
+      "title": [
+        "Amazon S3: web files"
+      ],
+      "sub": [
+        "Private bucket"
+      ],
+      "short": "S3 web files",
+      "roles": [
+        "Data store (raw and curated)"
+      ]
+    },
+    "COG": {
+      "x": 580,
+      "y": 600,
+      "cls": "cloud",
+      "title": [
+        "Amazon Cognito"
+      ],
+      "sub": [
+        "Accounts and sign-in pages"
+      ],
+      "short": "Cognito",
+      "roles": [
+        "Identity provider"
+      ]
+    },
+    "APIGW": {
+      "x": 966,
+      "y": 280,
+      "cls": "cloud",
+      "title": [
+        "Amazon API Gateway"
+      ],
+      "sub": [
+        "Checks the token, limits rate"
+      ],
+      "short": "API Gateway",
+      "roles": [
+        "API gateway"
+      ]
+    },
+    "NOTES": {
+      "x": 1356,
+      "y": 280,
+      "cls": "cloud",
+      "title": [
+        "Lambda: Notes"
+      ],
+      "sub": [
+        "/api/notes"
+      ],
+      "short": "Notes function",
+      "roles": [
+        "API back end"
+      ]
+    },
+    "COURSES": {
+      "x": 1356,
+      "y": 410,
+      "cls": "cloud",
+      "title": [
+        "Lambda: Courses"
+      ],
+      "sub": [
+        "/api/courses"
+      ],
+      "short": "Courses function",
+      "roles": [
+        "API back end"
+      ]
+    },
+    "ADMIN": {
+      "x": 1356,
+      "y": 560,
+      "cls": "cloud",
+      "title": [
+        "Lambda: Admin"
+      ],
+      "sub": [
+        "/api/admin, /api/support"
+      ],
+      "short": "Admin function",
+      "roles": [
+        "API back end"
+      ]
+    },
+    "PEOPLE": {
+      "x": 1356,
+      "y": 660,
+      "cls": "cloud",
+      "title": [
+        "Lambda: People"
+      ],
+      "sub": [
+        "/api/me"
+      ],
+      "short": "People function",
+      "roles": [
+        "API back end"
+      ]
+    },
+    "SIGNUP": {
+      "x": 1356,
+      "y": 780,
+      "cls": "cloud",
+      "title": [
+        "Lambda: Sign-up"
+      ],
+      "sub": [
+        "Before and after sign-up"
+      ],
+      "short": "Sign-up function",
+      "roles": [
+        "Processing stage"
+      ]
+    },
+    "TNOTES": {
+      "x": 1746,
+      "y": 280,
+      "cls": "cloud",
+      "title": [
+        "DynamoDB: Notes"
+      ],
+      "sub": [
+        "One set per person"
+      ],
+      "short": "Notes table",
+      "roles": [
+        "Data store (raw and curated)"
+      ]
+    },
+    "FILES": {
+      "x": 1746,
+      "y": 410,
+      "cls": "cloud",
+      "title": [
+        "Amazon S3: course files"
+      ],
+      "sub": [
+        "PDF and Word, private"
+      ],
+      "short": "S3 course files",
+      "roles": [
+        "Data store (raw and curated)"
+      ]
+    },
+    "TCOURSES": {
+      "x": 1746,
+      "y": 510,
+      "cls": "cloud",
+      "title": [
+        "DynamoDB: Courses"
+      ],
+      "sub": [
+        "Outlines and texts"
+      ],
+      "short": "Courses table",
+      "roles": [
+        "Data store (raw and curated)"
+      ]
+    },
+    "TPEOPLE": {
+      "x": 1746,
+      "y": 660,
+      "cls": "cloud",
+      "title": [
+        "DynamoDB: People"
+      ],
+      "sub": [
+        "Roles; every function checks it"
+      ],
+      "short": "People table",
+      "roles": [
+        "Data store (raw and curated)"
+      ]
+    },
+    "SCHED": {
+      "x": 580,
+      "y": 930,
+      "cls": "cloud",
+      "title": [
+        "EventBridge Scheduler"
+      ],
+      "sub": [
+        "Every 5 minutes"
+      ],
+      "short": "Scheduler",
+      "roles": [
+        "Orchestrator"
+      ]
+    },
+    "PROBE": {
+      "x": 966,
+      "y": 930,
+      "cls": "cloud",
+      "title": [
+        "Lambda: Page checker"
+      ],
+      "sub": [
+        "Tries home, API and sign-in"
+      ],
+      "short": "Page checker",
+      "roles": [
+        "Monitoring"
+      ]
+    },
+    "CW": {
+      "x": 1356,
+      "y": 930,
+      "cls": "cloud",
+      "title": [
+        "Amazon CloudWatch"
+      ],
+      "sub": [
+        "Logs, metrics, 9 alarms"
+      ],
+      "short": "CloudWatch",
+      "roles": [
+        "Monitoring"
+      ]
+    },
+    "SNS": {
+      "x": 1746,
+      "y": 930,
+      "cls": "cloud",
+      "title": [
+        "Amazon SNS"
+      ],
+      "sub": [
+        "Emails the owner"
+      ],
+      "short": "SNS",
+      "roles": [
+        "Message broker"
+      ]
+    },
+    "ROLES": {
+      "x": 580,
+      "y": 1080,
+      "cls": "cloud",
+      "title": [
+        "AWS IAM roles"
+      ],
+      "sub": [
+        "Short-lived access, no stored keys"
+      ],
+      "short": "IAM roles",
+      "roles": [
+        "Identity provider"
+      ]
+    },
+    "STATE": {
+      "x": 966,
+      "y": 1080,
+      "cls": "cloud",
+      "title": [
+        "Amazon S3: state"
+      ],
+      "sub": [
+        "OpenTofu state and saved plans"
+      ],
+      "short": "State bucket",
+      "roles": [
+        "Configuration store"
+      ]
+    },
+    "APPLY": {
+      "x": 1356,
+      "y": 1080,
+      "cls": "cloud",
+      "title": [
+        "Apply to dev"
+      ],
+      "sub": [
+        "Then publish web files and test"
+      ],
+      "short": "Apply to dev",
+      "roles": [
+        "Processing stage"
+      ]
+    }
+  },
+  "edges": [
+    {
+      "from": "BROWSER:r",
+      "to": "CF:l",
+      "label": "Pages and API",
+      "at": [
+        370,
+        266
+      ]
+    },
+    {
+      "from": "BROWSER:t",
+      "to": "FILES:r",
+      "label": "Course file uploads and downloads, with signed links that last 5 minutes",
+      "at": [
+        966,
+        172
+      ],
+      "via": [
+        "y186",
+        "x1884"
+      ]
+    },
+    {
+      "from": "BROWSER:r:15",
+      "to": "COG:l",
+      "label": "Sign in",
+      "at": [
+        368,
+        480
+      ],
+      "via": [
+        "x360"
+      ],
+      "align": "start"
+    },
+    {
+      "from": "COG:l:18",
+      "to": "AMZ:r",
+      "via": [
+        "x340"
+      ],
+      "dashed": true
+    },
+    {
+      "from": "CF:b",
+      "to": "WEB:t",
+      "label": "Web files",
+      "at": [
+        588,
+        345
+      ],
+      "align": "start"
+    },
+    {
+      "from": "CF:r",
+      "to": "APIGW:l",
+      "label": "/api/*",
+      "at": [
+        773,
+        266
+      ]
+    },
+    {
+      "from": "APIGW:r",
+      "to": "NOTES:l"
+    },
+    {
+      "from": "APIGW:b:40",
+      "to": "COURSES:l"
+    },
+    {
+      "from": "APIGW:b",
+      "to": "ADMIN:l"
+    },
+    {
+      "from": "APIGW:b:-40",
+      "to": "PEOPLE:l"
+    },
+    {
+      "from": "COG:b",
+      "to": "SIGNUP:l",
+      "label": "Calls on sign-up",
+      "at": [
+        773,
+        766
+      ]
+    },
+    {
+      "from": "NOTES:r",
+      "to": "TNOTES:l"
+    },
+    {
+      "from": "COURSES:r",
+      "to": "FILES:l",
+      "label": "Signs links",
+      "at": [
+        1551,
+        396
+      ]
+    },
+    {
+      "from": "COURSES:r:15",
+      "to": "TCOURSES:l",
+      "via": [
+        "x1520"
+      ]
+    },
+    {
+      "from": "ADMIN:r",
+      "to": "TPEOPLE:l:-14",
+      "via": [
+        "x1580"
+      ]
+    },
+    {
+      "from": "PEOPLE:r",
+      "to": "TPEOPLE:l:8"
+    },
+    {
+      "from": "SIGNUP:r",
+      "to": "TPEOPLE:b",
+      "label": "Records new people",
+      "at": [
+        1625,
+        766
+      ]
+    },
+    {
+      "from": "SCHED:r",
+      "to": "PROBE:l"
+    },
+    {
+      "from": "PROBE:r",
+      "to": "CW:l",
+      "label": "Results",
+      "at": [
+        1161,
+        916
+      ]
+    },
+    {
+      "from": "CW:r",
+      "to": "SNS:l",
+      "label": "Alarm",
+      "at": [
+        1551,
+        916
+      ]
+    },
+    {
+      "from": "OWNER:b",
+      "to": "GHA:t",
+      "label": "Approves",
+      "at": [
+        168,
+        1005
+      ],
+      "align": "start"
+    },
+    {
+      "from": "GHA:r",
+      "to": "ROLES:l",
+      "label": "Signs in",
+      "at": [
+        370,
+        1066
+      ]
+    },
+    {
+      "from": "ROLES:r",
+      "to": "STATE:l",
+      "label": "Saves plan",
+      "at": [
+        773,
+        1066
+      ]
+    },
+    {
+      "from": "STATE:r",
+      "to": "APPLY:l",
+      "label": "Approved plan",
+      "at": [
+        1161,
+        1066
+      ]
+    }
+  ],
+  "controls": {
+    "x": 440,
+    "y": 1155,
+    "w": 1450,
+    "h": 80,
+    "title": "Cross-cutting controls",
+    "items": [
+      {
+        "id": "CTRL-ID",
+        "short": "IAM",
+        "roles": [
+          "Identity provider"
+        ],
+        "text": "Each function has its own IAM role with only what it needs"
+      },
+      {
+        "id": "CTRL-OPS",
+        "short": "Logs and traces",
+        "roles": [
+          "Monitoring"
+        ],
+        "text": "All functions send logs to CloudWatch and traces to AWS X-Ray"
+      },
+      {
+        "id": "CTRL-SEC",
+        "short": "Certificate and secrets",
+        "roles": [
+          "Secrets store"
+        ],
+        "text": "Certificate Manager (us-east-1) for HTTPS; Parameter Store for the Amazon secret"
+      }
+    ]
+  },
+  "legend": {
+    "x": 20,
+    "y": 1155,
+    "w": 380,
+    "h": 100,
+    "labels": {
+      "onprem": "People and devices",
+      "saas": "Outside service"
+    }
+  },
+  "lens": {
+    "catalogs": [
+      "aws-cloud-design-patterns",
+      "azure-cloud-design-patterns"
+    ],
+    "default": "aws-cloud-design-patterns"
+  },
+  "assessments": {
+    "aws-cloud-design-patterns": {
+      "api-routing-hostname": {
+        "status": "na",
+        "note": "Everything is served under one hostname."
+      },
+      "api-routing-path": {
+        "status": "implemented",
+        "check": "Keep new services under /api/ so they share the same address and checks.",
+        "sites": [
+          {
+            "mark": "CF",
+            "text": "CloudFront sends /api/* to API Gateway and everything else to the web files.",
+            "edges": [
+              "CF>APIGW",
+              "CF>WEB"
+            ]
+          },
+          {
+            "mark": "APIGW",
+            "text": "API Gateway picks the function by path, such as /api/notes or /api/courses.",
+            "edges": [
+              "APIGW>NOTES",
+              "APIGW>COURSES",
+              "APIGW>ADMIN",
+              "APIGW>PEOPLE"
+            ]
+          }
+        ]
+      },
+      "api-routing-http-header": {
+        "status": "na",
+        "note": "Routing uses the path only."
+      },
+      "hexagonal-architecture": {
+        "status": "na",
+        "note": "The diagram shows services, not how the code inside a function is layered."
+      },
+      "saga-choreography": {
+        "status": "na",
+        "note": "No transaction spans several services."
+      },
+      "saga-orchestration": {
+        "status": "na",
+        "note": "No transaction spans several services."
+      },
+      "scatter-gather": {
+        "status": "na",
+        "note": "No request is split across several workers."
+      },
+      "transactional-outbox": {
+        "status": "na",
+        "note": "No function has to save data and publish an event together."
+      }
+    },
+    "azure-cloud-design-patterns": {
+      "ambassador": {
+        "status": "na",
+        "note": "No client needs a helper proxy beside it. Revisit if a function must call an outside service that needs special connection handling."
+      },
+      "anti-corruption-layer": {
+        "status": "na",
+        "note": "There is no older system with a different data model to translate. Cognito handles the Amazon sign-in exchange itself."
+      },
+      "asynchronous-request-reply": {
+        "status": "na",
+        "note": "Every API call finishes within the request. Revisit if a long job, such as a bulk export, is added."
+      },
+      "backends-for-frontends": {
+        "status": "na",
+        "note": "There is one client, the React web app. Revisit if a mobile app needs a different API."
+      },
+      "bulkhead": {
+        "status": "implied",
+        "check": "Confirm which functions have reserved concurrency, so one busy area cannot use up the capacity of the others.",
+        "sites": [
+          {
+            "mark": "NOTES",
+            "text": "Each area of the site has its own function and permissions, so a fault in one does not stop the others.",
+            "edges": [
+              "APIGW>NOTES",
+              "APIGW>COURSES",
+              "APIGW>ADMIN",
+              "APIGW>PEOPLE"
+            ],
+            "nodes": [
+              "COURSES",
+              "ADMIN",
+              "PEOPLE"
+            ]
+          }
+        ]
+      },
+      "cache-aside": {
+        "status": "na",
+        "note": "Functions read DynamoDB directly and traffic is small. Revisit if the same data is read very often."
+      },
+      "choreography": {
+        "status": "na",
+        "note": "No services react to each other through events."
+      },
+      "circuit-breaker": {
+        "status": "na",
+        "note": "The functions call only AWS data services, and Cognito manages the call to Amazon. Revisit if a function calls an outside API."
+      },
+      "claim-check": {
+        "status": "na",
+        "note": "No messages carry large payloads. Course files already go straight to S3."
+      },
+      "compensating-transaction": {
+        "status": "na",
+        "note": "No operation spans several services in steps that would need undoing."
+      },
+      "competing-consumers": {
+        "status": "na",
+        "note": "There is no work queue."
+      },
+      "compute-resource-consolidation": {
+        "status": "implied",
+        "check": "Split the Admin function if administration and support ever need different permissions or scaling.",
+        "sites": [
+          {
+            "mark": "ADMIN",
+            "text": "One function serves both the admin and the support routes.",
+            "edges": [
+              "APIGW>ADMIN"
+            ]
+          }
+        ]
+      },
+      "cqrs": {
+        "status": "na",
+        "note": "Reads and writes use the same API and tables."
+      },
+      "deployment-stamp": {
+        "status": "implied",
+        "check": "Run a read-only plan for prod before relying on it, because the release workflow deploys only dev.",
+        "sites": [
+          {
+            "mark": "APPLY",
+            "text": "The whole stack is defined in OpenTofu modules that dev and prod share, so another copy can be created from the same code.",
+            "edges": [
+              "STATE>APPLY"
+            ]
+          }
+        ]
+      },
+      "event-sourcing": {
+        "status": "na",
+        "note": "The tables hold current state, not a log of events."
+      },
+      "external-configuration-store": {
+        "status": "implied",
+        "check": "Keep the Amazon sign-in secret only in Parameter Store, and never in the repository or logs.",
+        "sites": [
+          {
+            "mark": "CTRL-SEC",
+            "text": "Parameter Store holds the Amazon sign-in credentials, which OpenTofu reads when it configures Cognito."
+          }
+        ]
+      },
+      "federated-identity": {
+        "status": "implemented",
+        "check": "Confirm the linking of an Amazon sign-in to an existing account on dev.",
+        "sites": [
+          {
+            "mark": "COG",
+            "text": "Cognito is the one sign-in for the site and can accept a sign-in from Amazon.",
+            "edges": [
+              "BROWSER>COG",
+              "COG>AMZ"
+            ]
+          },
+          {
+            "mark": "ROLES",
+            "text": "GitHub Actions signs in to AWS with its own identity, so no AWS keys are stored in GitHub.",
+            "edges": [
+              "GHA>ROLES"
+            ]
+          }
+        ]
+      },
+      "gatekeeper": {
+        "status": "implied",
+        "check": "Keep every API route behind the token check, because API Gateway also has its own public address.",
+        "sites": [
+          {
+            "mark": "APIGW",
+            "text": "API Gateway rejects calls without a valid token before any function runs, and the buckets are private.",
+            "edges": [
+              "CF>APIGW",
+              "APIGW>NOTES",
+              "APIGW>COURSES",
+              "APIGW>ADMIN",
+              "APIGW>PEOPLE"
+            ]
+          }
+        ]
+      },
+      "gateway-aggregation": {
+        "status": "na",
+        "note": "Each request goes to one function. Revisit if one screen needs many calls."
+      },
+      "gateway-offloading": {
+        "status": "implemented",
+        "check": "Keep role checks in the functions: the gateway confirms who the caller is, not what they may do.",
+        "sites": [
+          {
+            "mark": "APIGW",
+            "text": "API Gateway checks the token and limits request rate for every function.",
+            "edges": [
+              "APIGW>NOTES",
+              "APIGW>COURSES",
+              "APIGW>ADMIN",
+              "APIGW>PEOPLE"
+            ]
+          },
+          {
+            "mark": "CF",
+            "text": "CloudFront handles HTTPS and adds security headers for pages and API alike.",
+            "edges": [
+              "BROWSER>CF"
+            ]
+          }
+        ]
+      },
+      "gateway-routing": {
+        "status": "implemented",
+        "check": "Add new areas as routes on the same gateway so the browser keeps one address.",
+        "sites": [
+          {
+            "mark": "CF",
+            "text": "One address serves the pages from S3 and sends /api/* to API Gateway.",
+            "edges": [
+              "BROWSER>CF",
+              "CF>WEB",
+              "CF>APIGW"
+            ]
+          },
+          {
+            "mark": "APIGW",
+            "text": "API Gateway sends each path to its own function.",
+            "edges": [
+              "APIGW>NOTES",
+              "APIGW>COURSES",
+              "APIGW>ADMIN",
+              "APIGW>PEOPLE"
+            ]
+          }
+        ]
+      },
+      "geodes": {
+        "status": "na",
+        "note": "The site runs in one Region, which suits its size."
+      },
+      "health-endpoint-monitoring": {
+        "status": "implemented",
+        "check": "Test that the alarm email still arrives after any change to the page checker.",
+        "sites": [
+          {
+            "mark": "PROBE",
+            "text": "Every 5 minutes the page checker tries the home page, the API and the sign-in pages, and an alarm emails the owner if they fail.",
+            "edges": [
+              "SCHED>PROBE",
+              "PROBE>CW",
+              "CW>SNS"
+            ]
+          }
+        ]
+      },
+      "idempotent-consumer": {
+        "status": "na",
+        "note": "There are no message consumers that could receive the same message twice."
+      },
+      "index-table": {
+        "status": "na",
+        "note": "DynamoDB indexes cover the lookups, so no hand-built index table is needed."
+      },
+      "leader-election": {
+        "status": "na",
+        "note": "No group of workers needs a leader."
+      },
+      "materialized-view": {
+        "status": "na",
+        "note": "Pages read the stored data directly."
+      },
+      "messaging-bridge": {
+        "status": "na",
+        "note": "There is only one messaging service."
+      },
+      "pipes-and-filters": {
+        "status": "na",
+        "note": "No data passes through a chain of processing stages."
+      },
+      "priority-queue": {
+        "status": "na",
+        "note": "No work is queued."
+      },
+      "publisher-subscriber": {
+        "status": "na",
+        "note": "The alarm topic has one reader, the owner. Revisit if other systems need to react to alarms or changes."
+      },
+      "quarantine": {
+        "status": "implemented",
+        "check": "Keep the removal rule for uploads that never pass the check.",
+        "sites": [
+          {
+            "mark": "COURSES",
+            "text": "An uploaded course file is held aside and checked before it is added to a course.",
+            "edges": [
+              "COURSES>FILES",
+              "BROWSER>FILES"
+            ]
+          }
+        ]
+      },
+      "queue-based-load-leveling": {
+        "status": "na",
+        "note": "Requests are answered directly, and rate limits cover bursts."
+      },
+      "rate-limiting-pattern": {
+        "status": "na",
+        "note": "The functions do not send bulk traffic to a rate-limited service."
+      },
+      "retry": {
+        "status": "implied",
+        "check": "Rely on the AWS SDK retries for DynamoDB and S3, and make any new write safe to repeat.",
+        "sites": [
+          {
+            "mark": "NOTES",
+            "text": "The AWS SDK in each function retries brief failures when it calls DynamoDB or S3.",
+            "edges": [
+              "NOTES>TNOTES",
+              "COURSES>TCOURSES",
+              "PEOPLE>TPEOPLE"
+            ]
+          }
+        ]
+      },
+      "saga": {
+        "status": "na",
+        "note": "No transaction spans several services."
+      },
+      "scheduler-agent-supervisor": {
+        "status": "na",
+        "note": "The schedule runs one independent check, with nothing to coordinate or recover."
+      },
+      "sequential-convoy": {
+        "status": "na",
+        "note": "No messages need to be processed in order."
+      },
+      "sharding": {
+        "status": "implied",
+        "check": "Choose partition keys that spread load if a table grows large.",
+        "sites": [
+          {
+            "mark": "TNOTES",
+            "text": "DynamoDB splits each table into partitions by key and manages them itself.",
+            "nodes": [
+              "TCOURSES",
+              "TPEOPLE"
+            ]
+          }
+        ]
+      },
+      "sidecar": {
+        "status": "na",
+        "note": "Lambda functions run without companion processes."
+      },
+      "static-content-hosting": {
+        "status": "implemented",
+        "check": "Keep the bucket readable only through CloudFront.",
+        "sites": [
+          {
+            "mark": "WEB",
+            "text": "The web app is static files in a private S3 bucket, served by CloudFront.",
+            "edges": [
+              "CF>WEB",
+              "BROWSER>CF"
+            ]
+          }
+        ]
+      },
+      "strangler-fig": {
+        "status": "na",
+        "note": "No older system is being replaced."
+      },
+      "throttling": {
+        "status": "implemented",
+        "check": "Watch for refused requests and raise the limit of 20 a second only if real use needs it.",
+        "sites": [
+          {
+            "mark": "APIGW",
+            "text": "API Gateway limits traffic to 20 requests a second, with short bursts up to 40.",
+            "edges": [
+              "CF>APIGW"
+            ]
+          }
+        ]
+      },
+      "valet-key": {
+        "status": "implemented",
+        "check": "Keep the links short-lived and issued only after the access check.",
+        "sites": [
+          {
+            "mark": "FILES",
+            "text": "The Courses function checks access, then gives the browser a signed link that lasts 5 minutes, so files move directly to and from S3.",
+            "edges": [
+              "COURSES>FILES",
+              "BROWSER>FILES"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}
