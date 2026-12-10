@@ -8,6 +8,12 @@ the picture and [infra/](../../infra/) ever differ, the code is right.
 
 [![System design diagram: the browser, AWS services, monitoring, and release steps, joined by numbered arrows](system-design.svg)](system-design.svg)
 
+There is also an
+[interactive version](cloud-reference-architecture/hs-ssom-system-design.html). Download it and
+open it in a browser to trace connections and see which cloud design patterns the site uses.
+It is built from the
+[model file](cloud-reference-architecture/hs-ssom-system-design.model.json) beside it.
+
 ## Steps
 
 The numbers match the blue markers in the diagram.
