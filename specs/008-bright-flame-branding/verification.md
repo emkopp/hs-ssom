@@ -40,5 +40,8 @@ The new button corner (22) is first tried by the release; if it is refused, lowe
 
 ## After the release
 
-Not done yet: [quickstart.md](quickstart.md) and
-[007's quickstart](../007-courses-cleanup/quickstart.md), by the owner (T015).
+- Pull request 53 was merged with no marker, and the full release succeeded on 2026-12-10,
+  so the new button corner was accepted (T014).
+- The owner reported that it all looks good, and asked for T015
+  ([quickstart.md](quickstart.md) and [007's quickstart](../007-courses-cleanup/quickstart.md),
+  and approval of the look, SC-007) to be marked done, on 2026-12-10.
