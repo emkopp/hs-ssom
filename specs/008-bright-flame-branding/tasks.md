@@ -126,9 +126,9 @@ when tests, lint, and typecheck are clean (VII.5).
   (`vite preview`), using a temporary Playwright config in the scratchpad with no global setup,
   so no test user is read; delete it afterwards. Record results of T012 and T013 in
   `specs/008-bright-flame-branding/verification.md`
-- [ ] T014 **OWNER** Merge the pull request with no skip or fast marker (a full release, so the
+- [X] T014 **OWNER** Merge the pull request with no skip or fast marker (a full release, so the
   browser tests run) and approve the release
-- [ ] T015 **OWNER** On dev, do the steps in [quickstart.md](quickstart.md) and
+- [X] T015 **OWNER** On dev, do the steps in [quickstart.md](quickstart.md) and
   [007's quickstart](../007-courses-cleanup/quickstart.md), and approve the look (SC-007)
 
 ## Dependencies
