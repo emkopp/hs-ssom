@@ -11,8 +11,7 @@
   justify-content: space-between;
   gap: var(--space-related);
   padding: var(--space-related) var(--space-page);
-  border-top: 4px solid var(--color-flame);
-  border-bottom: 1px solid var(--color-line);
+  border-bottom: 4px solid var(--color-flame);
   background: var(--color-white);
 }
 
@@ -48,11 +47,11 @@
 
 .site-name {
   font-family: var(--font-heading);
-  font-weight: 700;
+  font-weight: 900;
 }
 
 .site-name-detail {
-  color: var(--color-ember);
+  color: var(--color-deep-flame);
   font-family: var(--font-heading);
   font-size: var(--size-mark-detail);
   font-weight: 700;
@@ -86,20 +85,50 @@
   max-width: 68rem;
 }
 
-.site-footer {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: center;
-  column-gap: var(--space-section);
-  padding: var(--space-section) var(--space-page);
-  border-top: 1px solid var(--color-line);
-  color: var(--color-stone);
-  font-size: var(--size-detail);
-  text-align: center;
+/* For a page made of bands that run from edge to edge. Each band sets its own width. */
+.site-main-bands {
+  align-items: stretch;
+  gap: 0;
+  max-width: none;
+  padding: 0;
 }
 
-.site-footer a {
+.site-footer {
+  padding: var(--space-page);
+  background: var(--color-ink);
+  font-size: var(--size-detail);
+}
+
+.site-footer-inner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-section) var(--space-page);
+  max-width: 68rem;
+  margin: 0 auto;
+}
+
+.site-footer-name {
+  flex: 1 1 14rem;
+  font-family: var(--font-heading);
+  font-size: var(--size-note);
+  font-weight: 800;
+}
+
+.site-footer-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 9rem;
+}
+
+.site-footer-heading {
+  color: var(--color-flame-light);
+  font-family: var(--font-heading);
+  font-weight: 800;
+}
+
+.site-footer-column a {
   display: inline-flex;
   align-items: center;
   min-height: var(--height-target);
@@ -111,6 +140,18 @@
   .site-main,
   .site-footer {
     padding-inline: 1rem;
+  }
+
+  .site-main-bands {
+    padding-inline: 0;
+  }
+
+  .site-footer-inner {
+    flex-direction: column;
+  }
+
+  .site-footer-name {
+    flex-basis: auto;
   }
 
   .site-name-wide {

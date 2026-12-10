@@ -1,11 +1,14 @@
 // Written texts: adding, reading, and editing them
-// (specs/005-course-management/contracts/pages-and-text.md).
-import type { Ability, Course, TextBody } from '@hs-ssom/shared';
+// (specs/005-course-management/contracts/pages-and-text.md, and for the editor
+// specs/007-courses-cleanup/contracts/pages.md).
+import { textBodySchema, type Ability, type Course, type TextBody } from '@hs-ssom/shared';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import Quill from 'quill/core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app.tsx';
+import { fromEditorOps, hasTable, toEditorOps } from '../src/features/courses/text.ts';
 import { createAppRouter } from '../src/routes/router.tsx';
 import { config, json, me, signedIn } from './support.ts';
 
@@ -36,6 +39,7 @@ beforeAll(async () => {
   const none = { length: 0, item: () => null, [Symbol.iterator]: [][Symbol.iterator] };
   const box = { x: 0, y: 0, width: 0, height: 0, top: 0, right: 0, bottom: 0, left: 0 };
   Range.prototype.getClientRects = () => none as unknown as DOMRectList;
+  window.scrollTo = () => undefined;
   Range.prototype.getBoundingClientRect = () => ({ ...box, toJSON: () => box });
   document.elementFromPoint = () => null;
   // The editor loads on first use. Loading it here keeps a busy computer from making the first
@@ -250,32 +254,113 @@ describe('writing a text', () => {
     expect(await screen.findByRole('link', { name: 'Reading notes' })).toBeDefined();
   });
 
-  it('formats with the toolbar', async () => {
+  it('has one toolbar with these six buttons, by name', async () => {
+    open(COURSE);
+    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
+    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    await editor();
+    const toolbar = screen.getByRole('toolbar', { name: 'Formatting' });
+    expect(
+      within(toolbar)
+        .getAllByRole('button')
+        .map((one) => one.getAttribute('aria-label')),
+    ).toEqual(['Heading', 'Bold', 'Italic', 'Bulleted list', 'Numbered list', 'Link']);
+    expect(screen.queryByRole('button', { name: 'Table' })).toBeNull();
+  });
+
+  it.each([
+    ['Heading', 'h2'],
+    ['Bulleted list', 'li[data-list="bullet"]'],
+    ['Numbered list', 'li[data-list="ordered"]'],
+  ])('turns a line into "%s", and back', async (name, selector) => {
     open(COURSE);
     const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
     fireEvent.click(section.getByRole('button', { name: 'Add text' }));
     const box = await editor();
-    fireEvent.click(await button('Heading'));
-    await vi.waitFor(() => expect(box.querySelector('h2')).not.toBeNull());
-    fireEvent.click(await button('Heading'));
-    fireEvent.click(await button('Bulleted list'));
-    await vi.waitFor(() => expect(box.querySelector('ul li')).not.toBeNull());
-    fireEvent.click(await button('Bulleted list'));
-    fireEvent.click(await button('Numbered list'));
-    await vi.waitFor(() => expect(box.querySelector('ol li')).not.toBeNull());
-    fireEvent.click(await button('Numbered list'));
+    fireEvent.click(await button(name));
+    await vi.waitFor(() => expect(box.querySelector(selector)).not.toBeNull());
+    expect((await button(name)).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(await button(name));
+    await vi.waitFor(() => expect(box.querySelector(selector)).toBeNull());
+  });
 
-    fireEvent.click(await button('Table'));
-    await vi.waitFor(() => expect(box.querySelector('table')).not.toBeNull());
-    const rows = () => box.querySelectorAll('tr').length;
-    const columns = () => box.querySelectorAll('tr:first-child > *').length;
-    const [before, wide] = [rows(), columns()];
-    fireEvent.click(await button('Add row'));
-    await vi.waitFor(() => expect(rows()).toBe(before + 1));
-    fireEvent.click(await button('Add column'));
-    await vi.waitFor(() => expect(columns()).toBe(wide + 1));
-    fireEvent.click(await button('Delete table'));
-    await vi.waitFor(() => expect(box.querySelector('table')).toBeNull());
+  it.each([
+    ['Bold', 'bold'],
+    ['Italic', 'italic'],
+  ])('writes in %s', async (name, mark) => {
+    open(COURSE);
+    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
+    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Week one' } });
+    const box = await editor();
+    paste(box, '<p>words</p>', 'words');
+    const quill = Quill.find(box.parentElement!) as Quill;
+    quill.setSelection(0, 5);
+    fireEvent.click(await button(name));
+    fireEvent.click(await button('Save text'));
+    await vi.waitFor(() => expect(sent('POST')).toHaveLength(1));
+    expect(lastBody('POST').body).toEqual(doc(paragraph(words('words', [{ type: mark }]))));
+  });
+
+  it('adds a link to the selected words, and takes it away again', async () => {
+    open(COURSE);
+    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
+    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    const box = await editor();
+    paste(box, '<p>words</p>', 'words');
+    const quill = Quill.find(box.parentElement!) as Quill;
+    quill.setSelection(0, 5);
+    fireEvent.click(await button('Link'));
+    fireEvent.change(await screen.findByLabelText('Link address'), {
+      target: { value: 'example.com/page' },
+    });
+    fireEvent.keyDown(screen.getByLabelText('Link address'), { key: 'Enter' });
+    await vi.waitFor(() =>
+      expect(box.querySelector('a')?.getAttribute('href')).toBe('https://example.com/page'),
+    );
+    expect(screen.queryByLabelText('Link address')).toBeNull();
+
+    quill.setSelection(2, 0);
+    fireEvent.click(await button('Link'));
+    await vi.waitFor(() => expect(box.querySelector('a')).toBeNull());
+  });
+
+  // As Google Docs copies: everything inside a "bold" tag that is not bold, and the real
+  // formats as styles.
+  it('keeps bold and italic that were pasted as styles', async () => {
+    open(COURSE);
+    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
+    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Week one' } });
+    paste(
+      await editor(),
+      '<b style="font-weight:normal"><p><span style="font-weight:400">plain </span>' +
+        '<span style="font-weight:700">heavy</span><span style="font-weight:400"> then </span>' +
+        '<span style="color:red;font-style:italic">slanted</span></p></b>',
+    );
+    fireEvent.click(await button('Save text'));
+    await vi.waitFor(() => expect(sent('POST')).toHaveLength(1));
+    expect(lastBody('POST').body).toEqual(
+      doc(
+        paragraph(
+          words('plain '),
+          words('heavy', [{ type: 'bold' }]),
+          words(' then '),
+          words('slanted', [{ type: 'italic' }]),
+        ),
+      ),
+    );
+  });
+
+  it('keeps the words of a pasted table, and no table', async () => {
+    open(COURSE);
+    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
+    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    const box = await editor();
+    paste(box, '<table><tr><td>one</td><td>two</td></tr></table>');
+    await vi.waitFor(() => expect(box.textContent).toContain('two'));
+    expect(box.textContent).toContain('one');
+    expect(box.querySelector('table')).toBeNull();
   });
 
   it('refuses a link address that is not a web or mail address', async () => {
@@ -296,7 +381,7 @@ describe('writing a text', () => {
   it('adds no styles that the security rules would block', async () => {
     // The policy blocks a style attribute written in markup, which is what setAttribute does.
     // Setting a style through the element's own properties is allowed, and is how the editor
-    // sizes a table.
+    // places things.
     const written: string[] = [];
     const setAttribute = Element.prototype.setAttribute;
     vi.spyOn(Element.prototype, 'setAttribute').mockImplementation(function (
@@ -391,7 +476,161 @@ describe('items in a section', () => {
   });
 });
 
+describe('a text with a table', () => {
+  const warning =
+    'This text has a table, which the editor cannot keep. If you save, the table is removed and its words stay. Edit anyway?';
+
+  it('is edited only after a warning, and saving keeps its words', async () => {
+    open(ITEM_PAGE);
+    fireEvent.click(await button('Edit'));
+    expect(confirm).toHaveBeenCalledExactlyOnceWith(warning);
+    const box = await editor();
+    expect(within(box).getByText('In a cell')).toBeDefined();
+    expect(box.querySelector('table')).toBeNull();
+    fireEvent.click(await button('Save text'));
+    await vi.waitFor(() => expect(sent('PUT')).toHaveLength(1));
+    const saved = JSON.stringify(lastBody('PUT').body);
+    expect(saved).toContain('In a cell');
+    expect(saved).not.toContain('table');
+  });
+
+  it('is left alone when the answer is no', async () => {
+    vi.mocked(confirm).mockReturnValue(false);
+    open(ITEM_PAGE);
+    fireEvent.click(await button('Edit'));
+    expect(confirm).toHaveBeenCalledOnce();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.getByRole('cell', { name: 'In a cell' })).toBeDefined();
+    expect(sent('PUT')).toHaveLength(0);
+  });
+
+  it('is the only kind that is warned about', async () => {
+    stored.body = doc(paragraph(words('Plain')));
+    open(ITEM_PAGE);
+    fireEvent.click(await button('Edit'));
+    await editor();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+});
+
+describe('between the stored text and the editor', () => {
+  const item = (...content: object[]) => ({ type: 'listItem', content });
+  const bullets = (...content: object[]) => ({ type: 'bulletList', content });
+  const numbers = (...content: object[]) => ({ type: 'orderedList', content });
+  const line = (text: string) => paragraph(words(text));
+  const heading = (level: number) => ({
+    type: 'heading',
+    attrs: { level },
+    content: [words(`Level ${level}`)],
+  });
+  const link = { type: 'link', attrs: { href: 'https://example.com/' } };
+
+  it.each<[string, TextBody]>([
+    ['nothing written', doc({ type: 'paragraph' })],
+    ['paragraphs, with an empty line', doc(line('One'), { type: 'paragraph' }, line('Two'))],
+    ['headings', doc(heading(2), heading(3), heading(4))],
+    [
+      'bold, italic, and links, alone and together',
+      doc(
+        paragraph(
+          words('a', [{ type: 'bold' }]),
+          words('b', [{ type: 'italic' }]),
+          words('c', [link]),
+          words('d', [link, { type: 'bold' }, { type: 'italic' }]),
+        ),
+      ),
+    ],
+    [
+      'lists of both kinds',
+      doc(bullets(item(line('a')), item(line('b'))), numbers(item(line('c')))),
+    ],
+    [
+      'lists inside lists',
+      doc(
+        bullets(
+          item(line('a'), numbers(item(line('b'), bullets(item(line('c')))))),
+          item(line('d')),
+        ),
+      ),
+    ],
+    ['two paragraphs in one list item', doc(bullets(item(line('a'), line('b'))))],
+    [
+      'a new line inside a paragraph',
+      doc(paragraph(words('a'), { type: 'hardBreak' }, words('b'))),
+    ],
+    ['a list followed by words', doc(numbers(item(line('a'))), line('b'))],
+  ])('keeps %s', (_what, body) => {
+    const back = fromEditorOps(toEditorOps(body));
+    expect(back).toEqual(body);
+    expect(textBodySchema.safeParse(back).success).toBe(true);
+  });
+
+  it('turns a table into its words, line by line', () => {
+    const cell = (text: string) => ({ type: 'tableCell', content: [line(text)] });
+    const body = doc({
+      type: 'table',
+      content: [
+        { type: 'tableRow', content: [cell('a'), cell('b')] },
+        { type: 'tableRow', content: [cell('c')] },
+      ],
+    });
+    expect(hasTable(body)).toBe(true);
+    expect(fromEditorOps(toEditorOps(body))).toEqual(doc(line('a'), line('b'), line('c')));
+    expect(hasTable(doc(line('a')))).toBe(false);
+  });
+
+  it('leaves out what a stored text may not hold', () => {
+    const back = fromEditorOps([
+      { insert: 'a\tb', attributes: { link: 'about:blank', color: 'red' } },
+      { insert: { image: 'https://example.com/a.png' } },
+      { insert: '\n', attributes: { header: 1 } },
+      { insert: 'deep' },
+      { insert: '\n', attributes: { list: 'unchecked', indent: 8 } },
+    ]);
+    expect(back).toEqual(
+      doc(
+        { type: 'heading', attrs: { level: 2 }, content: [words('a b')] },
+        bullets(item(line('deep'))),
+      ),
+    );
+    expect(textBodySchema.safeParse(back).success).toBe(true);
+  });
+
+  it('stays within the allowed depth however far a list is nested', () => {
+    const ops = Array.from({ length: 12 }, (_, indent) => [
+      { insert: 'a' },
+      { insert: '\n', attributes: { list: 'bullet', indent } },
+    ]).flat();
+    expect(textBodySchema.safeParse(fromEditorOps(ops)).success).toBe(true);
+  });
+});
+
 describe('editing a text', () => {
+  it('saves an unchanged text exactly as it was, through the editor', async () => {
+    const item = (...content: object[]) => ({ type: 'listItem', content });
+    stored.body = doc(
+      { type: 'heading', attrs: { level: 3 }, content: [words('Topic')] },
+      paragraph(words('a'), { type: 'hardBreak' }, words('b', [{ type: 'italic' }])),
+      { type: 'paragraph' },
+      {
+        type: 'orderedList',
+        content: [
+          item(paragraph(words('one')), paragraph(words('more')), {
+            type: 'bulletList',
+            content: [item(paragraph(words('inner', [{ type: 'bold' }])))],
+          }),
+          item(paragraph(words('two'))),
+        ],
+      },
+    );
+    open(ITEM_PAGE);
+    fireEvent.click(await button('Edit'));
+    await editor();
+    fireEvent.click(await button('Save text'));
+    await vi.waitFor(() => expect(sent('PUT')).toHaveLength(1));
+    expect(lastBody('PUT').body).toEqual(stored.body);
+  });
+
   it('changes the words and saves from the version that was read', async () => {
     open(ITEM_PAGE);
     fireEvent.click(await button('Edit'));

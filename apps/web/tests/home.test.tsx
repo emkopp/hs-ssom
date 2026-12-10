@@ -1,18 +1,16 @@
-// The school home page. Its words are fixed by contracts/home-page.md, which the owner
-// approved: a change here needs a change there first.
+// The school home page. Its layout and words are in
+// specs/008-bright-flame-branding/contracts/pages-and-text.md, which the owner approved: a
+// change here needs a change there first.
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createQueryClient } from '../src/app.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
+import { config, json, me, signedIn } from './support.ts';
 
-const config = {
-  region: 'us-east-2',
-  userPoolId: 'us-east-2_example',
-  clientId: 'example-client',
-  authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
-};
 const SCHOOL = 'Holy Spirit Supernatural School of Ministry';
+const HEADLINE = 'Come hungry. Leave on fire.';
+const NOTE = 'The school reviews each new account before it can be used.';
 const SECTIONS = [
   [
     'About the school',
@@ -35,14 +33,22 @@ const SECTIONS = [
 ] as const;
 
 let configReply: () => Response;
+let accountReply: () => Response;
+let requested: string[];
 const navigate = vi.fn<(url: string) => void>();
 
 beforeEach(() => {
-  configReply = () => new Response(JSON.stringify(config));
+  configReply = () => json(config);
+  accountReply = () => json(me({ abilities: ['notes.own', 'courses.view'] }));
+  requested = [];
   navigate.mockReset();
   vi.stubGlobal(
     'fetch',
-    vi.fn<typeof fetch>(async () => configReply()),
+    vi.fn<typeof fetch>(async (input) => {
+      const { pathname } = new URL(String(input), 'https://site.example');
+      requested.push(pathname);
+      return pathname === '/config.json' ? configReply() : accountReply();
+    }),
   );
 });
 
@@ -51,20 +57,6 @@ afterEach(() => {
   vi.unstubAllGlobals();
   sessionStorage.clear();
 });
-
-/** Leaves what the sign-in library keeps in the tab after a sign-in. */
-function alreadySignedIn() {
-  const issuer = `https://cognito-idp.${config.region}.amazonaws.com/${config.userPoolId}`;
-  sessionStorage.setItem(
-    `oidc.user:${issuer}:${config.clientId}`,
-    JSON.stringify({
-      access_token: 'example-access',
-      token_type: 'Bearer',
-      profile: { sub: 'user-1' },
-      expires_at: Math.floor(Date.now() / 1000) + 3600,
-    }),
-  );
-}
 
 function open() {
   const router = createAppRouter(createMemoryHistory({ initialEntries: ['/'] }), { navigate });
@@ -75,63 +67,123 @@ function open() {
 const textOf = (element: Element | null | undefined) =>
   element?.textContent?.replace(/\s+/g, ' ').trim();
 
-async function readyButton(name: string) {
-  const button = await screen.findByRole<HTMLButtonElement>('button', { name });
-  await vi.waitFor(() => expect(button.disabled).toBe(false));
-  return button;
+const panel = () => screen.getByRole('region', { name: HEADLINE });
+const closingBand = () => screen.queryByRole('region', { name: 'Ready to start?' });
+const quickLinks = () => screen.findByRole('navigation', { name: 'Your pages' });
+const linkNames = (within_: HTMLElement) =>
+  within(within_)
+    .getAllByRole('link')
+    .map((link) => link.textContent);
+
+async function loaded() {
+  await screen.findByRole('heading', { level: 1, name: HEADLINE });
 }
 
-const mainActions = () => screen.getByRole('main').querySelectorAll('.button-primary');
-
-function expectContent() {
-  const main = screen.getByRole('main');
-  expect(within(main).getByRole('heading', { level: 1, name: SCHOOL })).toBeTruthy();
-  expect(within(main).getByText('The online home for students of HS-SSOM.')).toBeTruthy();
-  expect(within(main).getByRole('img', { name: SCHOOL })).toBeTruthy();
-
-  const headings = within(main).getAllByRole('heading', { level: 2 });
-  expect(headings.map(textOf)).toEqual(SECTIONS.map(([heading]) => heading));
-  headings.forEach((heading, index) => {
-    expect(textOf(heading.nextElementSibling)).toBe(SECTIONS[index]?.[1]);
-  });
+function expectCards() {
+  for (const [heading, text] of SECTIONS) {
+    const found = screen.getByRole('heading', { level: 2, name: heading });
+    expect(textOf(found.nextElementSibling)).toBe(text);
+  }
 }
 
 describe('the home page', () => {
-  it('shows the title, purpose, logo, and the three sections in order', async () => {
+  it('is titled with the school in the tab, with the headline as its main heading', async () => {
     open();
-    await screen.findByRole('heading', { level: 1, name: SCHOOL });
-    expectContent();
+    await loaded();
+    await vi.waitFor(() => expect(document.title).toBe(SCHOOL));
+    expect(within(panel()).getByText('The online home for students of HS-SSOM.')).toBeTruthy();
+    expectCards();
   });
 
-  // The logo sits straight on the page: the owner wants no box or border around it.
-  it('draws no card around the logo', async () => {
+  it('shows a visitor the panel, three cards, and the closing band, in order', async () => {
     open();
-    const logo = await screen.findByRole('img', { name: SCHOOL });
-    expect(logo.closest('.card')).toBeNull();
+    await loaded();
+    const headings = within(screen.getByRole('main')).getAllByRole('heading').map(textOf);
+    expect(headings).toEqual([
+      HEADLINE,
+      ...SECTIONS.map(([heading]) => heading),
+      'Ready to start?',
+    ]);
+    expect(screen.queryByRole('navigation', { name: 'Your pages' })).toBeNull();
   });
 
-  it('offers signed-out visitors "Sign in" first, then "Sign up", with the note', async () => {
+  it('offers a visitor "Sign up" first, then "Sign in", with the note', async () => {
     open();
-    const signIn = await readyButton('Sign in');
-    const signUp = await readyButton('Sign up');
-    expect([...mainActions()]).toEqual([signIn]);
-    expect(signIn.compareDocumentPosition(signUp) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    await loaded();
+    const [signUp, signIn] = within(panel()).getAllByRole<HTMLButtonElement>('button');
+    expect([signUp?.textContent, signIn?.textContent]).toEqual(['Sign up', 'Sign in']);
+    expect(signUp?.className).toBe('button-primary');
+    expect(signIn?.className).toBe('');
+    expect(within(panel()).getByText(NOTE)).toBeTruthy();
+    expect(within(closingBand()!).getByRole('button').textContent).toBe('Sign up');
     expect(
-      screen.getByText('The school reviews each new account before it can be used.'),
-    ).toBeTruthy();
-    expect(screen.queryByRole('link', { name: 'Your notes' })).toBeNull();
+      within(screen.getByRole('banner'))
+        .getAllByRole('button')
+        .map((button) => button.textContent),
+    ).toEqual(['Sign in', 'Sign up']);
+    // "Sign up" is the only main action, wherever it is repeated.
+    expect([...document.querySelectorAll('.button-primary')].map(textOf)).toEqual([
+      'Sign up',
+      'Sign up',
+      'Sign up',
+    ]);
   });
 
-  it('makes "Your notes" the main action for a signed-in member', async () => {
-    alreadySignedIn();
+  it.each(['Sign in', 'Sign up'])('goes to the sign-in service from "%s"', async (name) => {
     open();
-    const notes = await screen.findByRole('link', { name: 'Your notes' });
-    expect(notes.getAttribute('href')).toBe('/notes');
-    expect([...mainActions()]).toEqual([notes]);
+    await loaded();
+    const button = within(panel()).getByRole<HTMLButtonElement>('button', { name });
+    await vi.waitFor(() => expect(button.disabled).toBe(false));
+    button.click();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledOnce());
+  });
+
+  it('asks the API nothing for a visitor', async () => {
+    open();
+    await loaded();
+    expect(requested.filter((path) => path.startsWith('/api/'))).toEqual([]);
+  });
+
+  it('gives a member quick links under the panel, and nothing to sign in or up with', async () => {
+    signedIn();
+    open();
+    const links = await quickLinks();
+    await vi.waitFor(() => expect(linkNames(links)).toEqual(['Notes', 'Courses', 'Account']));
+    expect(panel().compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sign up' })).toBeNull();
-    expect(screen.queryByText(/signing up needs/i)).toBeNull();
+    expect(screen.queryByText(NOTE)).toBeNull();
+    expect(closingBand()).toBeNull();
+    expectCards();
     expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('shows an administrator and support their pages too', async () => {
+    accountReply = () =>
+      json(
+        me({
+          abilities: ['notes.own', 'courses.view', 'admin.view', 'support.impersonate'],
+        }),
+      );
+    signedIn();
+    open();
+    const links = await quickLinks();
+    await vi.waitFor(() =>
+      expect(linkNames(links)).toEqual(['Notes', 'Courses', 'Account', 'Admin', 'Support']),
+    );
+  });
+
+  it.each([
+    ['an account that may open nothing else', () => json(me({ abilities: [] }))],
+    ['an account that cannot be read', () => new Response('', { status: 500 })],
+  ])('links only to Account for %s', async (_what, reply) => {
+    accountReply = reply;
+    signedIn();
+    open();
+    const links = await quickLinks();
+    await vi.waitFor(() => expect(requested).toContain('/api/me'));
+    expect(linkNames(links)).toEqual(['Account']);
+    expectCards();
   });
 
   it('still shows its content, with a notice, when sign-in is not available', async () => {
@@ -140,7 +192,9 @@ describe('the home page', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Sign-in is not available right now.',
     );
-    expectContent();
-    expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Sign in' }).disabled).toBe(true);
+    expectCards();
+    for (const button of screen.getAllByRole<HTMLButtonElement>('button')) {
+      expect(button.disabled).toBe(true);
+    }
   });
 });

@@ -1,13 +1,13 @@
 // What every signed-in page shares: start sign-in when needed, read the caller's account,
 // and offer the links their abilities allow. This only chooses what to show.
 import type { Me } from '@hs-ssom/shared';
-import { Link } from '@tanstack/react-router';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Auth } from '../auth/auth.ts';
 import { useAuth } from '../auth/use-auth.ts';
 import { useMe } from '../features/account/use-me.ts';
 import { SignInRequiredError } from '../features/notes/api.ts';
 import { referenceOf } from '../features/notes/reference.ts';
+import { MemberLinks } from '../ui/member-links.tsx';
 import { PageFrame } from '../ui/page-frame.tsx';
 import { AuthStatus } from './auth-status.tsx';
 
@@ -40,14 +40,9 @@ function Session({ auth, title, heading, children }: PageProps & { auth: Auth })
     auth.signIn();
   }, [auth, signedIn, signingOut]);
 
-  const abilities = account.data?.abilities ?? [];
   const actions = signedIn && !signingOut && (
     <nav className="header-links" aria-label="Your pages">
-      {abilities.includes('notes.own') && <Link to="/notes">Notes</Link>}
-      {abilities.includes('courses.view') && <Link to="/courses">Courses</Link>}
-      <Link to="/account">Account</Link>
-      {abilities.includes('admin.view') && <Link to="/admin">Admin</Link>}
-      {abilities.includes('support.impersonate') && <Link to="/support">Support</Link>}
+      <MemberLinks abilities={account.data?.abilities ?? []} />
       <button
         type="button"
         onClick={() => {

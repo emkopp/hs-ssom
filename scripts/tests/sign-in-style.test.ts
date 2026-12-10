@@ -1,6 +1,6 @@
 // The look of Cognito's sign-in pages, which OpenTofu sends as settings and image files
-// (specs/003-site-branding/contracts/brand.md "Sign-in page settings"). The pages cannot
-// read the web app's style files, so the colors are stated twice; this keeps them in step.
+// (specs/008-bright-flame-branding research R7). The pages cannot read the web app's style
+// files, so the colors are stated twice; this keeps them in step.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -47,7 +47,8 @@ describe('sign-in page settings', () => {
     ['components.form.logo.position', 'TOP'],
     ['components.form.logo.formInclusion', 'IN'],
     ['components.favicon.enabledTypes', ['SVG']],
-    ['componentClasses.buttons.borderRadius', 8],
+    // Half a button's height, so its ends are fully round.
+    ['componentClasses.buttons.borderRadius', 22],
     ['componentClasses.input.borderRadius', 8],
   ])('sets %s to %j', (path, value) => {
     expect(at(path)).toEqual(value);
@@ -56,27 +57,28 @@ describe('sign-in page settings', () => {
   const button = (kind: string, state: string) => `components.${kind}Button.lightMode.${state}`;
 
   it.each([
-    ['components.pageBackground.lightMode.color', 'mist'],
+    ['components.pageBackground.lightMode.color', 'white'],
     ['components.form.lightMode.backgroundColor', 'white'],
     ['components.form.lightMode.borderColor', 'line'],
-    [`${button('primary', 'defaults')}.backgroundColor`, 'ember'],
+    [`${button('primary', 'defaults')}.backgroundColor`, 'deep-flame'],
     [`${button('primary', 'defaults')}.textColor`, 'white'],
-    [`${button('primary', 'hover')}.backgroundColor`, 'ember-dark'],
+    [`${button('primary', 'hover')}.backgroundColor`, 'deep-flame-dark'],
     [`${button('primary', 'hover')}.textColor`, 'white'],
-    [`${button('primary', 'active')}.backgroundColor`, 'ember-dark'],
+    [`${button('primary', 'active')}.backgroundColor`, 'deep-flame-dark'],
     [`${button('primary', 'active')}.textColor`, 'white'],
     [`${button('secondary', 'defaults')}.backgroundColor`, 'white'],
-    [`${button('secondary', 'defaults')}.borderColor`, 'ember'],
-    [`${button('secondary', 'defaults')}.textColor`, 'ember'],
-    ['componentClasses.link.lightMode.defaults.textColor', 'ember'],
-    ['componentClasses.link.lightMode.hover.textColor', 'ember-dark'],
+    [`${button('secondary', 'defaults')}.borderColor`, 'deep-flame'],
+    [`${button('secondary', 'defaults')}.textColor`, 'deep-flame'],
+    [`${button('secondary', 'hover')}.backgroundColor`, 'peach'],
+    ['componentClasses.link.lightMode.defaults.textColor', 'deep-flame'],
+    ['componentClasses.link.lightMode.hover.textColor', 'deep-flame-dark'],
     ['componentClasses.focusState.lightMode.borderColor', 'ink'],
     ['componentClasses.input.lightMode.defaults.borderColor', 'field-line'],
     ['componentClasses.inputLabel.lightMode.textColor', 'ink'],
     ['components.pageText.lightMode.headingColor', 'ink'],
     ['components.pageText.lightMode.bodyColor', 'ink'],
     ['components.pageText.lightMode.descriptionColor', 'stone'],
-    ['componentClasses.optionControls.lightMode.selected.backgroundColor', 'ember'],
+    ['componentClasses.optionControls.lightMode.selected.backgroundColor', 'deep-flame'],
   ])('colors %s as the token %s', (path, token) => {
     expect(at(path)).toBe(color(token));
   });

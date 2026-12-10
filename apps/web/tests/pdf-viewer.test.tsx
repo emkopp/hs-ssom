@@ -1,6 +1,6 @@
-// The PDF viewer, with a stand-in for the PDF library (which needs a real browser to draw).
+// The PDF reader, with a stand-in for the PDF library (which needs a real browser to draw).
 // Whether it draws under the site's security rules is checked on dev (specs/005, U2).
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PdfViewer from '../src/features/courses/pdf-viewer.tsx';
 
@@ -38,7 +38,37 @@ function pretendPdf(pages: number, slow = false) {
   }));
 }
 
+/** jsdom lays nothing out, so this stands in for the browser telling which pages are near
+    view. Every page is, unless a test says otherwise. */
+let nearView: (page: Element) => boolean;
+let watchers: FakeWatcher[];
+
+class FakeWatcher {
+  watched: Element[] = [];
+  disconnected = false;
+  tell: (entries: { target: Element; isIntersecting: boolean }[]) => void;
+  options: IntersectionObserverInit;
+  constructor(tell: FakeWatcher['tell'], options: IntersectionObserverInit) {
+    this.tell = tell;
+    this.options = options;
+    watchers.push(this);
+  }
+  observe(page: Element) {
+    this.watched.push(page);
+    if (nearView(page)) this.show(page);
+  }
+  show(page: Element) {
+    this.tell([{ target: page, isIntersecting: true }]);
+  }
+  disconnect() {
+    this.disconnected = true;
+  }
+}
+
 beforeEach(() => {
+  nearView = () => true;
+  watchers = [];
+  vi.stubGlobal('IntersectionObserver', FakeWatcher);
   library.GlobalWorkerOptions.workerSrc = '';
   pretendPdf(3);
   vi.stubGlobal(
@@ -68,8 +98,8 @@ describe('the PDF viewer', () => {
     expect(pages.every((page) => page.className === 'pdf-page')).toBe(true);
     // Drawn on the canvases that are shown, at the size the library gave.
     expect(rendered.map((one) => one.canvas)).toEqual(pages);
-    expect((pages[0] as HTMLCanvasElement).width).toBe(125);
-    expect((pages[0] as HTMLCanvasElement).height).toBe(187);
+    expect((pages[0] as HTMLCanvasElement).width).toBe(150);
+    expect((pages[0] as HTMLCanvasElement).height).toBe(225);
   });
 
   it('gives the library the bytes, and the settings that fit the security rules', async () => {
@@ -137,5 +167,100 @@ describe('the PDF viewer', () => {
     render(<PdfViewer url="https://files.example/get" onFailure={onFailure} />);
     await waitFor(() => expect(onFailure).toHaveBeenCalledOnce());
     expect(screen.queryAllByRole('img')).toHaveLength(0);
+  });
+});
+
+const control = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement;
+const pageBox = () => screen.getByRole('textbox', { name: 'Page' }) as HTMLInputElement;
+const reader = () => screen.getByRole('region', { name: 'Document pages' });
+
+/** Opens a document whose pages are each 100 tall, so that moving can be measured. */
+async function openAt(pages: number) {
+  pretendPdf(pages);
+  render(<PdfViewer url="https://files.example/get" onFailure={vi.fn()} />);
+  await waitFor(() => expect(pageBox().disabled).toBe(false));
+  screen.getAllByRole('img').forEach((page, index) => {
+    Object.defineProperty(page, 'offsetTop', { value: index * 100 });
+  });
+}
+
+describe('moving around a PDF', () => {
+  it('has its controls by name, and a box the keyboard can reach', async () => {
+    await openAt(3);
+    expect(screen.getByRole('toolbar', { name: 'PDF controls' })).toBeDefined();
+    for (const name of ['Previous page', 'Next page', 'Zoom out', 'Zoom in', 'Fit to width']) {
+      expect(control(name)).toBeDefined();
+    }
+    expect(screen.getByText('of 3')).toBeDefined();
+    expect(reader().getAttribute('tabindex')).toBe('0');
+    expect(pageBox().value).toBe('1');
+  });
+
+  it('goes to the next and previous page, and no further than the ends', async () => {
+    await openAt(3);
+    expect(control('Previous page').disabled).toBe(true);
+    fireEvent.click(control('Next page'));
+    expect([pageBox().value, reader().scrollTop]).toEqual(['2', 100]);
+    fireEvent.click(control('Next page'));
+    expect(control('Next page').disabled).toBe(true);
+    fireEvent.click(control('Previous page'));
+    expect([pageBox().value, reader().scrollTop]).toEqual(['2', 100]);
+  });
+
+  it.each([
+    ['7', '7', 600],
+    ['99', '20', 1900],
+    ['0', '1', 0],
+    ['-3', '1', 0],
+    ['abc', '1', 0],
+  ])('jumps when "%s" is typed, staying inside the document', async (typed, shown, top) => {
+    await openAt(20);
+    fireEvent.change(pageBox(), { target: { value: typed } });
+    fireEvent.keyDown(pageBox(), { key: 'Enter' });
+    expect([pageBox().value, reader().scrollTop]).toEqual([shown, top]);
+  });
+
+  it('shows the page that has been scrolled to', async () => {
+    await openAt(5);
+    reader().scrollTop = 310;
+    fireEvent.scroll(reader());
+    expect(pageBox().value).toBe('4');
+  });
+
+  it('has nowhere to go in a document of one page', async () => {
+    await openAt(1);
+    expect(control('Previous page').disabled).toBe(true);
+    expect(control('Next page').disabled).toBe(true);
+  });
+
+  it('zooms in steps from 50% to 200%, and back to the width', async () => {
+    await openAt(3);
+    const zoom = () => reader().getAttribute('data-zoom');
+    expect(zoom()).toBe('100');
+    for (const expected of ['125', '150', '200']) {
+      fireEvent.click(control('Zoom in'));
+      expect(zoom()).toBe(expected);
+    }
+    expect(control('Zoom in').disabled).toBe(true);
+    fireEvent.click(control('Fit to width'));
+    expect(zoom()).toBe('100');
+    fireEvent.click(control('Zoom out'));
+    fireEvent.click(control('Zoom out'));
+    expect(zoom()).toBe('50');
+    expect(control('Zoom out').disabled).toBe(true);
+  });
+
+  it('draws a page only when it comes near view, and only once', async () => {
+    nearView = (page) => page.getAttribute('aria-label') === 'Page 1 of 20';
+    await openAt(20);
+    expect(screen.getAllByRole('img')).toHaveLength(20);
+    expect(rendered).toHaveLength(1);
+    const watcher = watchers[0]!;
+    expect(watcher.options.root).toBe(reader());
+    watcher.show(watcher.watched[6]!);
+    watcher.show(watcher.watched[6]!);
+    expect(rendered.map((one) => one.canvas)).toEqual([watcher.watched[0], watcher.watched[6]]);
+    cleanup();
+    expect(watcher.disconnected).toBe(true);
   });
 });

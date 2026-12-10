@@ -1,6 +1,6 @@
-// The frame every page shares: header, main area, and footer (contracts/brand.md "Page
-// frame"). Each page names itself and may put one action in the header, so the header does
-// not need to know about sign-in.
+// The frame every page shares: header, main area, and footer
+// (specs/008-bright-flame-branding/contracts/pages-and-text.md). Each page names itself and
+// may put actions in the header, so the header does not need to know about sign-in.
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
@@ -18,10 +18,13 @@ export function PageFrame(props: {
   action?: ReactNode;
   /** For a page laid out wider than one column of text. */
   wide?: boolean;
+  /** For a page made of bands that run from edge to edge. */
+  bands?: boolean;
   children: ReactNode;
 }) {
   const config = useQuery(runtimeConfigQuery);
   usePageTitle(props.title);
+  const width = props.bands ? ' site-main-bands' : props.wide ? ' site-main-wide' : '';
 
   return (
     <div className="page">
@@ -39,14 +42,28 @@ export function PageFrame(props: {
         {props.action}
       </header>
       <SupportBanner />
-      <main className={props.wide ? 'site-main site-main-wide' : 'site-main'}>
+      <main className={`site-main${width}`}>
         {/* Public pages still work without it; only sign-in needs the configuration. */}
         {config.isError && <p role="alert">Sign-in is not available right now.</p>}
         {props.children}
       </main>
-      <footer className="site-footer">
-        <span>{SCHOOL_NAME}</span>
-        <Link to="/privacy">Privacy</Link>
+      <footer className="site-footer on-dark">
+        <div className="site-footer-inner">
+          <p className="site-footer-name">{SCHOOL_NAME}</p>
+          <nav className="site-footer-column" aria-labelledby="footer-school">
+            <p className="site-footer-heading" id="footer-school">
+              School
+            </p>
+            <Link to="/">Home</Link>
+            <Link to="/privacy">Privacy</Link>
+          </nav>
+          <nav className="site-footer-column" aria-labelledby="footer-members">
+            <p className="site-footer-heading" id="footer-members">
+              Members
+            </p>
+            <Link to="/account">Your account</Link>
+          </nav>
+        </div>
       </footer>
     </div>
   );

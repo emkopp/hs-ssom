@@ -12,7 +12,7 @@
 // "navigate" leaves the site. In the browser it sets the address bar.
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createQueryClient } from '../src/app.tsx';
@@ -527,7 +527,8 @@ describe('pages that need sign-in', () => {
   it('shows an error when sign-in fails, and does not start again by itself', async () => {
     open('/auth/callback?error=access_denied&state=unknown-state');
     expect((await screen.findByRole('alert')).textContent).toMatch(/sign-?in/i);
-    expect(screen.getByRole('link', { name: /home/i })).toBeTruthy();
+    // The footer links home too, so this looks in the page's own content.
+    expect(within(screen.getByRole('main')).getByRole('link', { name: /home/i })).toBeTruthy();
     expect(navigate).not.toHaveBeenCalled();
     expect(noteBox()).toBeNull();
   });

@@ -29,7 +29,7 @@
         "enabled": false
       },
       "lightMode": {
-        "color": "f8f6f4ff"
+        "color": "ffffffff"
       }
     },
     "pageText": {
@@ -42,15 +42,15 @@
     "primaryButton": {
       "lightMode": {
         "active": {
-          "backgroundColor": "8a4000ff",
+          "backgroundColor": "8a2c04ff",
           "textColor": "ffffffff"
         },
         "defaults": {
-          "backgroundColor": "a84e00ff",
+          "backgroundColor": "b33a06ff",
           "textColor": "ffffffff"
         },
         "hover": {
-          "backgroundColor": "8a4000ff",
+          "backgroundColor": "8a2c04ff",
           "textColor": "ffffffff"
         }
       }
@@ -58,26 +58,26 @@
     "secondaryButton": {
       "lightMode": {
         "active": {
-          "backgroundColor": "f8f6f4ff",
-          "borderColor": "8a4000ff",
-          "textColor": "8a4000ff"
+          "backgroundColor": "fff1e3ff",
+          "borderColor": "8a2c04ff",
+          "textColor": "8a2c04ff"
         },
         "defaults": {
           "backgroundColor": "ffffffff",
-          "borderColor": "a84e00ff",
-          "textColor": "a84e00ff"
+          "borderColor": "b33a06ff",
+          "textColor": "b33a06ff"
         },
         "hover": {
-          "backgroundColor": "f8f6f4ff",
-          "borderColor": "8a4000ff",
-          "textColor": "8a4000ff"
+          "backgroundColor": "fff1e3ff",
+          "borderColor": "8a2c04ff",
+          "textColor": "8a2c04ff"
         }
       }
     }
   },
   "componentClasses": {
     "buttons": {
-      "borderRadius": 8
+      "borderRadius": 22
     },
     "focusState": {
       "lightMode": {
@@ -101,17 +101,17 @@
     "link": {
       "lightMode": {
         "defaults": {
-          "textColor": "a84e00ff"
+          "textColor": "b33a06ff"
         },
         "hover": {
-          "textColor": "8a4000ff"
+          "textColor": "8a2c04ff"
         }
       }
     },
     "optionControls": {
       "lightMode": {
         "selected": {
-          "backgroundColor": "a84e00ff",
+          "backgroundColor": "b33a06ff",
           "foregroundColor": "ffffffff"
         }
       }

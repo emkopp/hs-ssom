@@ -14,5 +14,8 @@ export const PDF_SETTINGS = {
   useWorkerFetch: false,
 } as const;
 
-/** How large pages are drawn. The page's own width scales it down to fit. */
-export const PDF_SCALE = 1.25;
+/** How large pages are drawn. The reader's width scales them, and zooming in stays sharp. */
+export const PDF_SCALE = 1.5;
+
+/** The zoom steps, as percentages of the reader's width. courses.css has a rule for each. */
+export const PDF_ZOOMS = [50, 75, 100, 125, 150, 200];

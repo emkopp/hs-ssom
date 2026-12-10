@@ -1,5 +1,5 @@
 // The frame every page shares: header, one main area, footer, and the browser tab's title
-// (contracts/brand.md "Page frame" and "Pages").
+// (specs/008-bright-flame-branding/contracts/pages-and-text.md).
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -37,7 +37,7 @@ function open(path: string) {
 }
 
 describe.each([
-  ['/', SCHOOL, SCHOOL],
+  ['/', SCHOOL, 'Come hungry. Leave on fire.'],
   ['/notes', 'Your notes · HS-SSOM', 'Your notes'],
   ['/auth/callback', 'Signing in · HS-SSOM', 'Signing in'],
   ['/no-such-page', 'Page not found · HS-SSOM', 'Page not found'],
@@ -63,8 +63,25 @@ describe.each([
     expect(header.querySelector('img')?.getAttribute('alt')).toBe('');
   });
 
-  it("has a footer with the school's name and the privacy link", async () => {
+  it("has a footer with the school's name and its links in two named groups", async () => {
     open(path);
-    expect((await screen.findByRole('contentinfo')).textContent).toBe(`${SCHOOL}Privacy`);
+    const footer = await screen.findByRole('contentinfo');
+    expect(footer.textContent).toContain(SCHOOL);
+    const links = (group: string) =>
+      within(within(footer).getByRole('navigation', { name: group }))
+        .getAllByRole('link')
+        .map((link) => [link.textContent, link.getAttribute('href')]);
+    expect(links('School')).toEqual([
+      ['Home', '/'],
+      ['Privacy', '/privacy'],
+    ]);
+    expect(links('Members')).toEqual([['Your account', '/account']]);
   });
+});
+
+// "/account" asks a signed-out visitor to sign in, which is a page that works.
+it.each(['/', '/privacy', '/account'])('the footer link to %s leads to a page', async (path) => {
+  open(path);
+  expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Page not found' })).toBeNull();
 });

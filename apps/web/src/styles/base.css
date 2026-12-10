@@ -22,7 +22,7 @@
 
 body {
   margin: 0;
-  background: var(--color-mist);
+  background: var(--color-white);
   color: var(--color-ink);
   font-family: var(--font-body);
   font-size: var(--size-body);
@@ -35,12 +35,15 @@ h1,
 h2 {
   margin: 0;
   font-family: var(--font-heading);
-  font-weight: 700;
+  font-weight: 800;
   line-height: var(--line-height-heading);
+  /* A long course or note title wraps rather than widening the page. */
+  overflow-wrap: anywhere;
 }
 
 h1 {
   font-size: var(--size-page-title);
+  font-weight: 900;
 }
 
 h2 {
@@ -57,11 +60,11 @@ img {
 }
 
 a {
-  color: var(--color-ember);
+  color: var(--color-deep-flame);
 }
 
 a:hover {
-  color: var(--color-ember-dark);
+  color: var(--color-deep-flame-dark);
 }
 
 /* Secondary buttons are the default; a screen's one main action adds "button-primary".
@@ -73,10 +76,10 @@ button,
   justify-content: center;
   min-height: var(--height-target);
   padding: 0 var(--space-section);
-  border: 2px solid var(--color-ember);
-  border-radius: var(--radius-control);
+  border: 2px solid var(--color-deep-flame);
+  border-radius: var(--radius-button);
   background: var(--color-white);
-  color: var(--color-ember);
+  color: var(--color-deep-flame);
   font: inherit;
   font-weight: 600;
   text-decoration: none;
@@ -85,18 +88,18 @@ button,
 
 button:hover,
 .button:hover {
-  border-color: var(--color-ember-dark);
-  color: var(--color-ember-dark);
+  border-color: var(--color-deep-flame-dark);
+  color: var(--color-deep-flame-dark);
 }
 
 .button-primary {
   min-height: var(--height-action);
-  background: var(--color-ember);
+  background: var(--color-deep-flame);
   color: var(--color-white);
 }
 
 .button-primary:hover {
-  background: var(--color-ember-dark);
+  background: var(--color-deep-flame-dark);
   color: var(--color-white);
 }
 
@@ -140,6 +143,43 @@ label {
   border: 1px solid var(--color-line);
   border-radius: var(--radius-card);
   background: var(--color-white);
+}
+
+/* A part of a page on Deep flame or Ink. Text, links, and the focus outline turn white, and
+   buttons are turned inside out so that they still stand out. */
+.on-dark {
+  color: var(--color-white);
+}
+
+.on-dark a:not(.button),
+.on-dark a:not(.button):hover {
+  color: var(--color-white);
+}
+
+.on-dark :focus-visible {
+  outline-color: var(--color-white);
+}
+
+.on-dark button,
+.on-dark .button {
+  border-color: var(--color-white);
+  background: transparent;
+  color: var(--color-white);
+}
+
+.on-dark button:hover,
+.on-dark .button:hover {
+  text-decoration: underline;
+}
+
+.on-dark .button-primary {
+  background: var(--color-white);
+  color: var(--color-deep-flame);
+}
+
+.on-dark .button-primary:hover {
+  background: var(--color-peach);
+  color: var(--color-deep-flame-dark);
 }
 
 /* Under 600 px at the usual text size. In "em", so larger text gets this layout too. */
