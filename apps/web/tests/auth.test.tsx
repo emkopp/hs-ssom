@@ -60,12 +60,14 @@ async function challengeFor(secret: string) {
   return toBase64Url(String.fromCharCode(...new Uint8Array(hash)));
 }
 
+/** Fixed, so that building the same token twice gives the same text, even a second apart. */
+const NOW = Math.floor(Date.now() / 1000);
+
 /** Shaped like a token, with a made-up signature. The web app does not check signatures. */
 function fakeJwt(claims: Record<string, unknown>) {
-  const now = Math.floor(Date.now() / 1000);
   return [
     base64Url({ alg: 'RS256', kid: 'test' }),
-    base64Url({ iss: ISSUER, sub: 'user-1', iat: now, exp: now + 3600, ...claims }),
+    base64Url({ iss: ISSUER, sub: 'user-1', iat: NOW, exp: NOW + 3600, ...claims }),
     'signature',
   ].join('.');
 }
