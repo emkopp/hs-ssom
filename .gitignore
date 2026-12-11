@@ -52,6 +52,9 @@ playwright/.auth/
 *.local.md
 *.local.json
 
+# Replies saved by running a function by hand (aws lambda invoke ... start-out.json)
+*-out.json
+
 # Operating system and editor files
 .DS_Store
 Thumbs.db
