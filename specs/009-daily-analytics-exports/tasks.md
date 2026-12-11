@@ -137,8 +137,8 @@ queries, with no other change.
   the new resources of plan.md section 4. Confirm the cost note in plan.md section 7 still holds.
   Record the results in `specs/009-daily-analytics-exports/verification.md`, with no private
   values
-- [ ] T012 **OWNER** Approve ADR 0023 and merge the pull request with no skip or fast marker
-- [ ] T013 **OWNER** From an unmodified `main`, apply bootstrap, then approve the dev release
+- [X] T012 **OWNER** Approve ADR 0023 and merge the pull request with no skip or fast marker
+- [X] T013 **OWNER** From an unmodified `main`, apply bootstrap, then approve the dev release
   (quickstart.md step 2)
 - [ ] T014 **OWNER** Do quickstart.md steps 1, 3, and 4 the next morning, and step 5 over the
   following month; record the results

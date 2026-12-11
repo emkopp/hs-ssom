@@ -30,3 +30,20 @@ the build changed it.
 The ready-made queries cannot run locally, and the export layout, its timing, and the alarm are
 first seen in dev. See [research.md](research.md#not-proven-until-the-first-release) and
 [quickstart.md](quickstart.md).
+
+## After the release
+
+- Pull request 59 was merged with no marker on 2026-12-10, after the owner applied bootstrap.
+  The full release succeeded: 23 added, 8 changed, 0 destroyed, as planned (T012, T013).
+- Read back from dev: continuous backup on for both tables, both schedules on, the alarm OK,
+  four saved queries, and the two catalog tables.
+- The owner ran the job by hand the same evening, a day `2026-12-11` in UTC. Both exports were
+  complete in under 3 minutes (30 people items, 2 courses items). The finish step published a
+  partition for each table at the expected `AWSDynamoDB/<export ID>/data/` folder, and the
+  alarm stayed OK.
+- The owner ran all four saved queries, and they worked. This proves the folder layout, reading
+  the gzip files as text, and the export time (research "Not proven" items 1 and 2).
+
+Still to do (T014): the next-morning checks after the scheduled runs, the failure-email test
+(quickstart step 4, which also proves research item 3), the Ohio prices (step 1), and the
+month of daily copies (step 5).
