@@ -20,6 +20,7 @@ export const lambdaFunctions = [
   { name: 'courses', entry: 'apps/api/src/routes/courses/lambda.ts' },
   { name: 'post-confirmation', entry: 'apps/api/src/triggers/post-confirmation/handler.ts' },
   { name: 'probe', entry: 'apps/api/src/jobs/probe/handler.ts' },
+  { name: 'analytics', entry: 'apps/api/src/jobs/analytics/handler.ts' },
 ];
 
 /**

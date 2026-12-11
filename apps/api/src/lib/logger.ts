@@ -15,6 +15,12 @@ export interface LogFields {
   operation?: string;
   check?: string;
   outcome?: string;
+  /** The analytics job's step, table, and day (specs/009-daily-analytics-exports). */
+  step?: string;
+  table?: string;
+  day?: string;
+  exportStatus?: string;
+  count?: number;
   /** Only the error's name and stack frames are written, never its message. */
   error?: unknown;
 }
@@ -43,6 +49,11 @@ const ALLOWED_FIELDS = [
   'operation',
   'check',
   'outcome',
+  'step',
+  'table',
+  'day',
+  'exportStatus',
+  'count',
 ] as const;
 
 // Event names are fixed identifiers, so free text (which could hold data) is refused.

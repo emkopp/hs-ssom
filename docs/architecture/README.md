@@ -62,6 +62,9 @@ The numbers match the blue markers in the diagram.
 - **Budget alert:** AWS Budgets emails the owner when the month's cost passes, or is forecast
   to pass, $1.
 - **Tracing:** every function also sends traces to AWS X-Ray.
+- **Analytics copies:** each day a scheduled function has DynamoDB export the People and
+  Courses tables to a private bucket, which the owner queries with Athena
+  ([spec 009](../../specs/009-daily-analytics-exports/spec.md)). The site never reads them.
 - **Pull requests:** each one gets the checks and a read-only preview of infrastructure
   changes.
 - **Approved emails table:** still defined in DynamoDB, but no function has access to it.
