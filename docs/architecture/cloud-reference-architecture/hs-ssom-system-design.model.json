@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "HS-SSOM system design",
   "subtitle": "How the school site runs on AWS (dev environment, Region us-east-2).",
-  "description": "A browser reaches CloudFront, which serves web files from S3 and passes API calls to API Gateway, four Lambda functions and DynamoDB. Cognito handles sign-in, with optional Login with Amazon. Course files go directly between the browser and S3. A scheduled function checks the site, CloudWatch alarms email the owner, and GitHub Actions releases changes with OpenTofu.",
+  "description": "A browser reaches CloudFront, which serves web files from S3 and passes API calls to API Gateway, four Lambda functions and DynamoDB. Cognito handles sign-in, with optional Login with Amazon. Course files go directly between the browser and S3. A scheduled function checks the site, CloudWatch alarms email the owner, and GitHub Actions releases changes with OpenTofu. A daily copy of the People and Courses data for analytics is shown on its own page.",
   "provider": "aws",
   "fileStem": "HS-SSOM_System_Design",
   "canvas": {
@@ -378,7 +378,7 @@
         "Amazon CloudWatch"
       ],
       "sub": [
-        "Logs, metrics, 9 alarms"
+        "Logs, metrics, 10 alarms"
       ],
       "short": "CloudWatch",
       "roles": [

@@ -18,7 +18,8 @@ Keep Parameter Store. The decryption denial now excepts exactly two parameters,
 `/hs-ssom/dev/test-users/1` and `/2`, matched by the encryption context that Parameter
 Store gives KMS. The roles are given no KMS Allow: the AWS-managed `aws/ssm` key already
 allows decryption through Parameter Store. This replaces "plan roles are denied
-`kms:Decrypt`" in [ADR 0011](0011-infrastructure-foundations.md).
+`kms:Decrypt`" in [ADR 0011](0011-infrastructure-foundations.md). [ADR 0024](0024-plan-roles-read-function-variables.md)
+later also excepted dev functions' environment variables.
 
 ## Accepted risk
 

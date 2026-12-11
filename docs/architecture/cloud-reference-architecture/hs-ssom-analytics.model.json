@@ -1,0 +1,753 @@
+{
+  "schemaVersion": 1,
+  "title": "HS-SSOM analytics copies",
+  "subtitle": "How the daily copy of People and Courses is made and queried (dev environment, Region us-east-2).",
+  "description": "Each day EventBridge Scheduler runs the analytics function twice. At 08:00 UTC it asks DynamoDB to export the People and Courses tables from their continuous backup to a private S3 bucket. At 10:00 UTC it registers each finished copy as a day partition in the Glue Data Catalog and removes partitions over 30 days old, then reports the result to CloudWatch, which emails the owner through SNS if a copy is missing. The owner queries the copies in the Athena console with saved queries and views. Notes are not copied.",
+  "provider": "aws",
+  "fileStem": "HS-SSOM_Analytics",
+  "canvas": {
+    "width": 1930,
+    "height": 960
+  },
+  "zones": [
+    {
+      "kind": "onprem",
+      "x": 20,
+      "y": 80,
+      "w": 280,
+      "h": 735,
+      "title": "People"
+    },
+    {
+      "kind": "boundary",
+      "x": 420,
+      "y": 30,
+      "w": 1490,
+      "h": 900,
+      "title": "AWS account / Region us-east-2"
+    },
+    {
+      "kind": "group",
+      "x": 440,
+      "y": 80,
+      "w": 280,
+      "h": 540,
+      "num": 1,
+      "title": "Schedule and job"
+    },
+    {
+      "kind": "group",
+      "x": 826,
+      "y": 80,
+      "w": 280,
+      "h": 540,
+      "num": 2,
+      "title": "Source tables"
+    },
+    {
+      "kind": "group",
+      "x": 1216,
+      "y": 80,
+      "w": 280,
+      "h": 540,
+      "num": 3,
+      "title": "Daily copies"
+    },
+    {
+      "kind": "group",
+      "x": 1606,
+      "y": 80,
+      "w": 284,
+      "h": 540,
+      "num": 4,
+      "title": "Catalog and queries"
+    },
+    {
+      "kind": "group",
+      "x": 440,
+      "y": 640,
+      "w": 1450,
+      "h": 130,
+      "num": 5,
+      "title": "Monitoring"
+    }
+  ],
+  "nodes": {
+    "OWNER": {
+      "x": 160,
+      "y": 440,
+      "cls": "onprem",
+      "title": [
+        "Owner"
+      ],
+      "sub": [
+        "Queries in the AWS console"
+      ],
+      "short": "Owner",
+      "roles": [
+        "Client application"
+      ]
+    },
+    "SCHED": {
+      "x": 580,
+      "y": 280,
+      "cls": "cloud",
+      "title": [
+        "EventBridge Scheduler"
+      ],
+      "sub": [
+        "08:00 and 10:00 UTC daily"
+      ],
+      "short": "Scheduler",
+      "roles": [
+        "Orchestrator"
+      ]
+    },
+    "JOB": {
+      "x": 580,
+      "y": 440,
+      "cls": "cloud",
+      "title": [
+        "Lambda: Analytics"
+      ],
+      "sub": [
+        "Starts exports, then publishes"
+      ],
+      "short": "Analytics function",
+      "roles": [
+        "Processing stage",
+        "Orchestrator"
+      ]
+    },
+    "TPEOPLE": {
+      "x": 966,
+      "y": 280,
+      "cls": "cloud",
+      "title": [
+        "DynamoDB: People"
+      ],
+      "sub": [
+        "Continuous backup on"
+      ],
+      "short": "People table",
+      "roles": [
+        "Source system"
+      ]
+    },
+    "TCOURSES": {
+      "x": 966,
+      "y": 440,
+      "cls": "cloud",
+      "title": [
+        "DynamoDB: Courses"
+      ],
+      "sub": [
+        "Continuous backup on"
+      ],
+      "short": "Courses table",
+      "roles": [
+        "Source system"
+      ]
+    },
+    "BUCKET": {
+      "x": 1356,
+      "y": 440,
+      "cls": "cloud",
+      "title": [
+        "Amazon S3: analytics"
+      ],
+      "sub": [
+        "Copies kept 31 days,",
+        "results 30"
+      ],
+      "short": "Analytics bucket",
+      "roles": [
+        "Data store (raw and curated)"
+      ]
+    },
+    "ATHENA": {
+      "x": 1746,
+      "y": 280,
+      "cls": "cloud",
+      "title": [
+        "Amazon Athena"
+      ],
+      "sub": [
+        "100 MB per query,",
+        "6 saved queries"
+      ],
+      "short": "Athena",
+      "roles": [
+        "Read-optimized store / Read model"
+      ]
+    },
+    "GLUE": {
+      "x": 1746,
+      "y": 470,
+      "cls": "cloud",
+      "title": [
+        "AWS Glue Data Catalog"
+      ],
+      "sub": [
+        "2 tables by day, 6 views"
+      ],
+      "short": "Glue Data Catalog",
+      "roles": [
+        "Configuration store",
+        "View builder"
+      ]
+    },
+    "CW": {
+      "x": 966,
+      "y": 705,
+      "cls": "cloud",
+      "title": [
+        "Amazon CloudWatch"
+      ],
+      "sub": [
+        "Copy result and alarm"
+      ],
+      "short": "CloudWatch",
+      "roles": [
+        "Monitoring"
+      ]
+    },
+    "SNS": {
+      "x": 1356,
+      "y": 705,
+      "cls": "cloud",
+      "title": [
+        "Amazon SNS"
+      ],
+      "sub": [
+        "Existing alert email"
+      ],
+      "short": "SNS",
+      "roles": [
+        "Message broker"
+      ]
+    }
+  },
+  "edges": [
+    {
+      "from": "SCHED:b",
+      "to": "JOB:t",
+      "label": "08:00 start,\n10:00 finish",
+      "at": [
+        588,
+        360
+      ],
+      "align": "start"
+    },
+    {
+      "from": "JOB:r:-20",
+      "to": "TPEOPLE:l",
+      "via": [
+        "x740"
+      ],
+      "label": "Starts exports",
+      "at": [
+        794,
+        266
+      ]
+    },
+    {
+      "from": "JOB:r",
+      "to": "TCOURSES:l"
+    },
+    {
+      "from": "TPEOPLE:r",
+      "to": "BUCKET:t",
+      "via": [
+        "x1356"
+      ],
+      "label": "Full export from backup",
+      "at": [
+        1220,
+        266
+      ]
+    },
+    {
+      "from": "TCOURSES:r",
+      "to": "BUCKET:l"
+    },
+    {
+      "from": "JOB:b:40",
+      "to": "GLUE:b",
+      "via": [
+        "y560"
+      ],
+      "label": "Adds the day's partition,\nremoves those over 30 days",
+      "at": [
+        1400,
+        536
+      ]
+    },
+    {
+      "from": "JOB:b:-40",
+      "to": "CW:t",
+      "via": [
+        "y600"
+      ],
+      "label": "Result: 1 if a copy is missing",
+      "at": [
+        753,
+        586
+      ]
+    },
+    {
+      "from": "CW:r",
+      "to": "SNS:l",
+      "label": "Alarm",
+      "at": [
+        1161,
+        691
+      ]
+    },
+    {
+      "from": "SNS:b",
+      "to": "OWNER:b",
+      "via": [
+        "y800"
+      ],
+      "label": "Email when a day's copy is missing",
+      "at": [
+        700,
+        786
+      ]
+    },
+    {
+      "from": "OWNER:t",
+      "to": "ATHENA:t",
+      "via": [
+        "y186"
+      ],
+      "label": "SQL in the Athena console: saved queries and views",
+      "at": [
+        1100,
+        172
+      ]
+    },
+    {
+      "from": "ATHENA:l",
+      "to": "BUCKET:r",
+      "via": [
+        "x1550"
+      ],
+      "label": "Reads copies,\nwrites results",
+      "at": [
+        1558,
+        360
+      ],
+      "align": "start"
+    },
+    {
+      "from": "ATHENA:b",
+      "to": "GLUE:t",
+      "label": "Tables and\nviews",
+      "at": [
+        1754,
+        375
+      ],
+      "align": "start"
+    }
+  ],
+  "controls": {
+    "x": 440,
+    "y": 830,
+    "w": 1450,
+    "h": 80,
+    "title": "Cross-cutting controls",
+    "items": [
+      {
+        "id": "CTRL-ID",
+        "short": "IAM",
+        "roles": [
+          "Identity provider"
+        ],
+        "text": "The job may export only these two tables and never reads items; CI roles can never read the copies"
+      },
+      {
+        "id": "CTRL-RET",
+        "short": "Retention",
+        "roles": [
+          "Data store (raw and curated)"
+        ],
+        "text": "Lifecycle rules remove copies after 31 days and query results after 30"
+      },
+      {
+        "id": "CTRL-SEC",
+        "short": "Encryption",
+        "roles": [
+          "Secrets store"
+        ],
+        "text": "Bucket private, HTTPS only, encrypted with S3-managed keys"
+      }
+    ]
+  },
+  "legend": {
+    "x": 20,
+    "y": 830,
+    "w": 380,
+    "h": 100,
+    "labels": {
+      "onprem": "People",
+      "saas": "Outside service"
+    }
+  },
+  "lens": {
+    "catalogs": [
+      "aws-cloud-design-patterns",
+      "azure-cloud-design-patterns"
+    ],
+    "default": "aws-cloud-design-patterns"
+  },
+  "assessments": {
+    "aws-cloud-design-patterns": {
+      "api-routing-hostname": {
+        "status": "na",
+        "note": "There is no API in this part of the site."
+      },
+      "api-routing-path": {
+        "status": "na",
+        "note": "There is no API in this part of the site."
+      },
+      "api-routing-http-header": {
+        "status": "na",
+        "note": "There is no API in this part of the site."
+      },
+      "hexagonal-architecture": {
+        "status": "na",
+        "note": "The diagram shows services, not how the function's code is layered."
+      },
+      "saga-choreography": {
+        "status": "na",
+        "note": "Each day's steps stand alone; a failed day is simply missing."
+      },
+      "saga-orchestration": {
+        "status": "na",
+        "note": "Each day's steps stand alone; a failed day is simply missing."
+      },
+      "scatter-gather": {
+        "status": "na",
+        "note": "The two exports are independent; nothing waits to combine replies."
+      },
+      "transactional-outbox": {
+        "status": "na",
+        "note": "The job saves no data of its own that must be published with an event."
+      }
+    },
+    "azure-cloud-design-patterns": {
+      "ambassador": {
+        "status": "na",
+        "note": "Nothing needs a helper proxy."
+      },
+      "anti-corruption-layer": {
+        "status": "implemented",
+        "check": "Update the views when a spec adds item fields (ADR 0023).",
+        "sites": [
+          {
+            "mark": "GLUE",
+            "text": "Views turn DynamoDB's typed JSON items into plain columns, so tools need not know how the tables store data.",
+            "edges": [
+              "ATHENA>GLUE"
+            ]
+          }
+        ]
+      },
+      "asynchronous-request-reply": {
+        "status": "implemented",
+        "check": "If exports start taking close to two hours, move the finish run later.",
+        "sites": [
+          {
+            "mark": "JOB",
+            "text": "The 08:00 run only asks for the exports; the 10:00 run comes back to find which have finished.",
+            "edges": [
+              "SCHED>JOB",
+              "JOB>TPEOPLE",
+              "JOB>TCOURSES"
+            ]
+          }
+        ]
+      },
+      "backends-for-frontends": {
+        "status": "na",
+        "note": "There is one reader, the owner in the console."
+      },
+      "bulkhead": {
+        "status": "implied",
+        "check": "Confirm on export days that the site's alarms show no change (spec 009 SC-004).",
+        "sites": [
+          {
+            "mark": "TPEOPLE",
+            "text": "Exports read the continuous backup rather than table capacity, and queries read only the copies, so analytics cannot slow the site.",
+            "edges": [
+              "TPEOPLE>BUCKET",
+              "TCOURSES>BUCKET"
+            ]
+          }
+        ]
+      },
+      "cache-aside": {
+        "status": "na",
+        "note": "Queries read the copies directly."
+      },
+      "choreography": {
+        "status": "na",
+        "note": "One function runs both steps; nothing reacts to events."
+      },
+      "circuit-breaker": {
+        "status": "na",
+        "note": "The job calls only AWS services once a day."
+      },
+      "claim-check": {
+        "status": "na",
+        "note": "No messages carry payloads."
+      },
+      "compensating-transaction": {
+        "status": "na",
+        "note": "A failed day leaves nothing half done to undo; the next day is independent."
+      },
+      "competing-consumers": {
+        "status": "na",
+        "note": "There is no work queue."
+      },
+      "compute-resource-consolidation": {
+        "status": "implied",
+        "check": "Split the steps only if they ever need different permissions.",
+        "sites": [
+          {
+            "mark": "JOB",
+            "text": "One function does both the start and the finish step, chosen by the schedule's input.",
+            "edges": [
+              "SCHED>JOB"
+            ]
+          }
+        ]
+      },
+      "cqrs": {
+        "status": "implemented",
+        "check": "Keep reporting off the site's tables and API.",
+        "sites": [
+          {
+            "mark": "BUCKET",
+            "text": "The site writes and reads the tables; reporting reads a separate daily copy built for queries.",
+            "edges": [
+              "TPEOPLE>BUCKET",
+              "TCOURSES>BUCKET",
+              "ATHENA>BUCKET"
+            ]
+          }
+        ]
+      },
+      "deployment-stamp": {
+        "status": "na",
+        "note": "The analytics module is part of the same OpenTofu stack shown on the whole-site view."
+      },
+      "event-sourcing": {
+        "status": "na",
+        "note": "The copies are snapshots of current state, not a log of events."
+      },
+      "external-configuration-store": {
+        "status": "na",
+        "note": "The job's settings are set by OpenTofu when it is released."
+      },
+      "federated-identity": {
+        "status": "na",
+        "note": "The owner queries with their own AWS console sign-in; nothing is added for it."
+      },
+      "gatekeeper": {
+        "status": "na",
+        "note": "Nothing here is reachable from the internet."
+      },
+      "gateway-aggregation": {
+        "status": "na",
+        "note": "There is no gateway in this part of the site."
+      },
+      "gateway-offloading": {
+        "status": "na",
+        "note": "There is no gateway in this part of the site."
+      },
+      "gateway-routing": {
+        "status": "na",
+        "note": "There is no gateway in this part of the site."
+      },
+      "geodes": {
+        "status": "na",
+        "note": "Copies stay in the one Region, beside the tables."
+      },
+      "health-endpoint-monitoring": {
+        "status": "na",
+        "note": "No endpoint is probed; the job reports its own result, as under scheduler agent supervisor."
+      },
+      "idempotent-consumer": {
+        "status": "implemented",
+        "check": "Keep the client token as table and day, so a retried start reuses the same export.",
+        "sites": [
+          {
+            "mark": "JOB",
+            "text": "A repeated start asks again with the same token and gets the same export; a repeated finish updates the same partition.",
+            "edges": [
+              "SCHED>JOB",
+              "JOB>TPEOPLE",
+              "JOB>GLUE"
+            ]
+          }
+        ]
+      },
+      "index-table": {
+        "status": "na",
+        "note": "Day partitions already limit what a query reads; no index table is needed."
+      },
+      "leader-election": {
+        "status": "na",
+        "note": "One function runs at a time."
+      },
+      "materialized-view": {
+        "status": "implemented",
+        "check": "Remember the views are computed at query time; only the daily copy is stored.",
+        "sites": [
+          {
+            "mark": "BUCKET",
+            "text": "Each day's export is a stored copy of both tables, ready for queries.",
+            "edges": [
+              "TPEOPLE>BUCKET",
+              "TCOURSES>BUCKET"
+            ]
+          },
+          {
+            "mark": "GLUE",
+            "text": "Views present ready-made answers, such as students per class, over the copies.",
+            "edges": [
+              "ATHENA>GLUE"
+            ]
+          }
+        ]
+      },
+      "messaging-bridge": {
+        "status": "na",
+        "note": "There is only one messaging service."
+      },
+      "pipes-and-filters": {
+        "status": "implemented",
+        "check": "Keep each stage able to rerun alone, as the finish step for a given day can.",
+        "sites": [
+          {
+            "mark": "JOB",
+            "text": "Data moves through separate stages: export to S3, a partition in the catalog, then SQL views.",
+            "edges": [
+              "TPEOPLE>BUCKET",
+              "JOB>GLUE",
+              "ATHENA>GLUE"
+            ]
+          }
+        ]
+      },
+      "priority-queue": {
+        "status": "na",
+        "note": "No work is queued."
+      },
+      "publisher-subscriber": {
+        "status": "na",
+        "note": "The alarm topic has one reader, the owner."
+      },
+      "quarantine": {
+        "status": "na",
+        "note": "No outside data comes in."
+      },
+      "queue-based-load-leveling": {
+        "status": "na",
+        "note": "The job runs twice a day with tiny volumes."
+      },
+      "rate-limiting-pattern": {
+        "status": "na",
+        "note": "The job makes a handful of AWS calls a day."
+      },
+      "retry": {
+        "status": "implemented",
+        "check": "The finish run has no retries, so a missed finish waits for the next day.",
+        "sites": [
+          {
+            "mark": "SCHED",
+            "text": "The scheduler retries the start run twice if it fails.",
+            "edges": [
+              "SCHED>JOB"
+            ]
+          }
+        ]
+      },
+      "saga": {
+        "status": "na",
+        "note": "No transaction spans several services."
+      },
+      "scheduler-agent-supervisor": {
+        "status": "implied",
+        "check": "Add a recovery step only if missed days become common; the alarm does not fire if the job stops running.",
+        "sites": [
+          {
+            "mark": "SCHED",
+            "text": "The scheduler starts each step, and the finish step checks the outcome and reports it.",
+            "edges": [
+              "SCHED>JOB"
+            ]
+          },
+          {
+            "mark": "CW",
+            "text": "An alarm on the reported result emails the owner when a copy is missing.",
+            "edges": [
+              "JOB>CW",
+              "CW>SNS",
+              "SNS>OWNER"
+            ]
+          }
+        ]
+      },
+      "sequential-convoy": {
+        "status": "na",
+        "note": "No messages need ordering."
+      },
+      "sharding": {
+        "status": "implied",
+        "check": "Keep a day filter in queries; the views read only the latest day.",
+        "sites": [
+          {
+            "mark": "GLUE",
+            "text": "Each table's copies are split into one partition per day, so a query reads only the days it names.",
+            "edges": [
+              "JOB>GLUE"
+            ]
+          }
+        ]
+      },
+      "sidecar": {
+        "status": "na",
+        "note": "Lambda functions run without companion processes."
+      },
+      "static-content-hosting": {
+        "status": "na",
+        "note": "Nothing here is served to browsers."
+      },
+      "strangler-fig": {
+        "status": "na",
+        "note": "No older system is being replaced."
+      },
+      "throttling": {
+        "status": "implemented",
+        "check": "Raise the 100 MB cut-off only if the copies outgrow it.",
+        "sites": [
+          {
+            "mark": "ATHENA",
+            "text": "The workgroup stops any query after it reads 100 MB, which caps the cost of a mistake.",
+            "edges": [
+              "OWNER>ATHENA"
+            ]
+          }
+        ]
+      },
+      "valet-key": {
+        "status": "na",
+        "note": "No client gets direct access to storage."
+      }
+    }
+  }
+}

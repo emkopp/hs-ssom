@@ -154,8 +154,10 @@ run "plan_roles_cannot_change_resources_or_decrypt" {
 
   # The only exceptions: the AWS provider decrypts every parameter it reads, so a plan
   # must be able to decrypt the two test-user entries (ADR 0014) and the two entries for
-  # signing in with Amazon (ADR 0021). The whole rule is compared, because a second
-  # condition would be combined with "and", which would deny less.
+  # signing in with Amazon (ADR 0021). Lambda decrypts a function's environment variables
+  # as the caller, so a plan may also decrypt those of dev functions (ADR 0024). The whole
+  # rule is compared, because any further condition would be combined with "and", which
+  # would deny less.
   assert {
     condition = jsonencode(local.no_decrypt_statements) == jsonencode([
       {
@@ -172,10 +174,13 @@ run "plan_roles_cannot_change_resources_or_decrypt" {
               "arn:aws:ssm:us-east-2:000000000000:parameter/hs-ssom/dev/amazon/client-secret",
             ]
           }
+          StringNotLike = {
+            "kms:EncryptionContext:aws:lambda:FunctionArn" = "arn:aws:lambda:us-east-2:000000000000:function:hs-ssom-dev-*"
+          }
         }
       },
     ])
-    error_message = "Plan roles may decrypt only the test-user and Amazon entries."
+    error_message = "Plan roles may decrypt only the test-user and Amazon entries and dev functions' variables."
   }
 
   # The exception comes from the deny rule only: no plan role is given a decrypt Allow.

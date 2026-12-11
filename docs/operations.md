@@ -285,8 +285,14 @@ copy can be queried from about 10:00 UTC and is kept 30 days. Only the owner que
 never read the copies.
 
 In the AWS console, open **Athena → Query editor** and choose workgroup `hs-ssom-dev-analytics`
-and database `hs_ssom_dev_analytics`. **Saved queries** has four ready-made questions. Each
-query stops after reading 100 MB, which is far more than all the copies.
+and database `hs_ssom_dev_analytics`. **Saved queries** has six ready-made queries, including
+`people-all-items` and `courses-all-items`, which list everything in each copy. Each is also a
+view, named with underscores, so other tools can use it like a table:
+`SELECT * FROM students_per_class_and_year ORDER BY class`. Each query stops after reading
+100 MB, which is far more than all the copies.
+
+If Athena says a view is stale, its query's columns no longer match the list in
+`infra/modules/analytics/views.tf`; update the list.
 
 Each row of `people_items` and `courses_items` is one item as DynamoDB JSON, with every value
 wrapped in its type, so fields are read like this:

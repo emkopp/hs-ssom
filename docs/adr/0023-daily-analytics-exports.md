@@ -20,8 +20,8 @@ they need an approved ADR (III.5).
    **Glue Data Catalog** table, and removes partitions older than 30 days.
 3. Each catalog table has one text column holding an item as DynamoDB JSON. Queries read fields
    with JSON functions, so a field added later never breaks them.
-4. The owner queries in **Athena**, in one workgroup that caps each query at 100 MB, with four
-   saved queries defined in OpenTofu.
+4. The owner queries in **Athena**, in one workgroup that caps each query at 100 MB, with saved
+   queries and views defined in OpenTofu.
 
 Details: `specs/009-daily-analytics-exports/research.md`.
 
@@ -36,6 +36,8 @@ Details: `specs/009-daily-analytics-exports/research.md`.
   CI roles can never read them.
 - Copies are a day old. Nothing on the site depends on them.
 - A spec that adds item fields should update the saved queries if they need the new fields.
+- Each saved query is also an Athena view, stored in the catalog by OpenTofu, because CI cannot
+  run queries. Changing a query's columns means changing the view's column list too.
 
 ## Alternatives
 

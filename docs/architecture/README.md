@@ -8,11 +8,13 @@ the picture and [infra/](../../infra/) ever differ, the code is right.
 
 [![System design diagram: the browser, AWS services, monitoring, and release steps, joined by numbered arrows](system-design.svg)](system-design.svg)
 
-There is also an
-[interactive version](cloud-reference-architecture/hs-ssom-system-design.html). Download it and
-open it in a browser to trace connections and see which cloud design patterns the site uses.
-It is built from the
-[model file](cloud-reference-architecture/hs-ssom-system-design.model.json) beside it.
+There is also an interactive version in
+[cloud-reference-architecture](cloud-reference-architecture/). Download the folder and open
+[index.html](cloud-reference-architecture/index.html) in a browser to trace connections and see
+which cloud design patterns the site uses. Its toggle switches between the whole site and the
+daily analytics copies (ETL and analytics). Each view is built from its own model file:
+[whole site](cloud-reference-architecture/hs-ssom-system-design.model.json) and
+[analytics](cloud-reference-architecture/hs-ssom-analytics.model.json).
 
 ## Steps
 
@@ -65,6 +67,7 @@ The numbers match the blue markers in the diagram.
 - **Analytics copies:** each day a scheduled function has DynamoDB export the People and
   Courses tables to a private bucket, which the owner queries with Athena
   ([spec 009](../../specs/009-daily-analytics-exports/spec.md)). The site never reads them.
+  The interactive version's "ETL and analytics" view draws them.
 - **Pull requests:** each one gets the checks and a read-only preview of infrastructure
   changes.
 - **Approved emails table:** still defined in DynamoDB, but no function has access to it.

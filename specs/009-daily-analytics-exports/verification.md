@@ -47,3 +47,11 @@ first seen in dev. See [research.md](research.md#not-proven-until-the-first-rele
 Still to do (T014): the next-morning checks after the scheduled runs, the failure-email test
 (quickstart step 4, which also proves research item 3), the Ohio prices (step 1), and the
 month of daily copies (step 5).
+
+## Added after the release (2026-12-10)
+
+- Two saved queries written by the owner, `people-all-items` and `courses-all-items`, and a view
+  for each of the six saved queries. The views' column names and order were checked against
+  each query's final `SELECT`; they first run in dev after the release.
+- An "ETL and analytics" view of the interactive architecture diagram, with a toggle page.
+
