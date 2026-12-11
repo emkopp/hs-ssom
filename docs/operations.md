@@ -56,7 +56,11 @@ aws logs describe-log-groups --region us-east-1 --query 'logGroups[].logGroupNam
 aws iam list-roles --query "Roles[?starts_with(RoleName, 'hs-ssom-dev')].RoleName"
 aws cloudfront list-distributions --query 'DistributionList.Items[].Comment'
 aws cognito-idp list-user-pools --region us-east-2 --max-results 20 --query 'UserPools[].Name'
+aws glue get-databases --region us-east-2 --query 'DatabaseList[].Name'
+aws athena list-work-groups --region us-east-2 --query 'WorkGroups[].Name'
 ```
+
+The last one always lists `primary`, Athena's built-in workgroup, and nothing else.
 
 The first list can show deleted resources for a while.
 
@@ -273,6 +277,39 @@ npm run people -- dev show <address>
 For local development, run `npm run dev`, sign in, then `npm run people -- local make-admin`.
 It uses only the local database.
 
+## Analytics
+
+Each day the people and courses data is copied for SQL questions
+([spec 009](../specs/009-daily-analytics-exports/spec.md), ADR 0023). Notes are not copied. A
+copy can be queried from about 10:00 UTC and is kept 30 days. Only the owner queries; CI can
+never read the copies.
+
+In the AWS console, open **Athena → Query editor** and choose workgroup `hs-ssom-dev-analytics`
+and database `hs_ssom_dev_analytics`. **Saved queries** has four ready-made questions. Each
+query stops after reading 100 MB, which is far more than all the copies.
+
+Each row of `people_items` and `courses_items` is one item as DynamoDB JSON, with every value
+wrapped in its type, so fields are read like this:
+
+```sql
+SELECT json_extract_scalar(line, '$.Item.name.S') AS name
+FROM people_items
+WHERE day = (SELECT max(day) FROM people_items)
+  AND json_extract_scalar(line, '$.Item.sk.S') = 'PROFILE'
+  AND json_extract_scalar(line, '$.Item.status.S') = 'waiting'
+```
+
+`SHOW PARTITIONS people_items` lists the days that can be queried. The item kinds are in the
+spec's [data model](../specs/009-daily-analytics-exports/data-model.md).
+
+### When the `analytics-copy` alarm fires
+
+A day's copy is missing, so that day cannot be queried; the day before still can. Search the
+`/aws/lambda/hs-ssom-dev-analytics` log group for `analytics.publish` to see which table and
+the export's state. The next day's run is independent. The alarm does not fire if the job stops
+running altogether, so if `SHOW PARTITIONS` stops gaining days, check the two
+`hs-ssom-dev-analytics-*` schedules.
+
 ## Diagnosing a request
 
 1. Take the correlation ID shown in the app, or the `x-correlation-id` response header.
@@ -297,6 +334,9 @@ a defect if one does.
   alerts when actual or forecast cost for the month passes USD 1.
 
 Billing data is delayed by a day or more.
+
+The daily analytics copies add about USD 0.15 a month, most of it their alarm
+([estimate](../specs/009-daily-analytics-exports/plan.md#7-cost-impact)).
 
 Signing in with Amazon is expected to add nothing: those users share Cognito's free monthly
 allowance, and the two stored values are free

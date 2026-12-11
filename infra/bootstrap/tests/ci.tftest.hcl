@@ -210,24 +210,30 @@ run "no_ci_role_is_allowed_stored_data" {
           for s in statements : flatten([s.Action]) if s.Effect == "Allow"
         ]
       ])),
-      # The course files denial is limited to that bucket, and is checked below.
-      toset(flatten([for s in local.no_user_data_statements : s.Action if s.Sid != "NoCourseFiles"])),
+      # The course files and analytics denials are limited to their buckets, and are
+      # checked below.
+      toset(flatten([
+        for s in local.no_user_data_statements : s.Action
+        if !contains(["NoCourseFiles", "NoAnalyticsCopies"], s.Sid)
+      ])),
     )) == 0
     error_message = "An Allow names an action that reads or writes stored data."
   }
 }
 
 # ADR 0020: functions may handle objects in dev's files bucket and nowhere else, and no CI
-# role may.
+# role may. ADR 0023 adds writing exports to the analytics bucket.
 run "course_files_are_for_functions_only" {
   command = plan
 
   assert {
     condition = alltrue([
-      for s in local.boundary_statements : s.Resource == "${local.files_bucket_arns}/*"
+      for s in local.boundary_statements : contains([
+        "${local.files_bucket_arns}/*", "${local.analytics_bucket_arns}/exports/*",
+      ], s.Resource)
       if anytrue([for a in flatten([s.Action]) : startswith(a, "s3:")])
     ])
-    error_message = "The boundary reaches objects outside the files bucket."
+    error_message = "The boundary reaches objects outside the files bucket and analytics exports."
   }
 
   assert {
@@ -293,6 +299,9 @@ run "deploy_creates_roles_only_inside_the_boundary" {
       "dynamodb:DeleteItem", "lambda:InvokeFunction", "s3:GetObject", "s3:PutObject",
       "s3:DeleteObject", "cognito-idp:ListUsers", "cognito-idp:AdminGetUser",
       "cognito-idp:AdminDeleteUser", "cognito-idp:AdminLinkProviderForUser",
+      "dynamodb:ExportTableToPointInTime", "dynamodb:DescribeExport", "dynamodb:ListExports",
+      "s3:AbortMultipartUpload", "s3:PutObjectAcl", "glue:BatchDeletePartition",
+      "glue:CreatePartition", "glue:GetPartitions", "glue:GetTable", "glue:UpdatePartition",
     ])
     error_message = "The boundary allows something unexpected."
   }
@@ -350,6 +359,88 @@ run "no_tag_grants_on_schedules" {
       ]
     ]))
     error_message = "These actions do not apply to schedules."
+  }
+}
+
+# ADR 0023: only the analytics job copies data, only from the people and courses tables, and
+# no CI role can read the copies, query them, or add to them.
+run "analytics_copies_are_for_the_job_only" {
+  command = plan
+
+  assert {
+    condition = alltrue([
+      for s in local.boundary_statements : toset(flatten([s.Resource])) == toset([
+        "arn:aws:dynamodb:us-east-2:000000000000:table/hs-ssom-dev-people",
+        "arn:aws:dynamodb:us-east-2:000000000000:table/hs-ssom-dev-courses",
+      ])
+      if contains(flatten([s.Action]), "dynamodb:ExportTableToPointInTime")
+    ])
+    error_message = "The boundary may export only the people and courses tables."
+  }
+
+  # The checks above would pass with no such statements, so check they exist.
+  assert {
+    condition = alltrue([
+      for action in ["dynamodb:ExportTableToPointInTime", "glue:CreatePartition"] : anytrue([
+        for s in local.boundary_statements : contains(flatten([s.Action]), action)
+      ])
+    ])
+    error_message = "The boundary must let the analytics job export and add partitions."
+  }
+
+  assert {
+    condition = alltrue([
+      for s in local.boundary_statements : toset(flatten([s.Resource])) == toset([
+        "arn:aws:glue:us-east-2:000000000000:catalog",
+        "arn:aws:glue:us-east-2:000000000000:database/hs_ssom_dev_analytics",
+        "arn:aws:glue:us-east-2:000000000000:table/hs_ssom_dev_analytics/*",
+      ])
+      if anytrue([for a in flatten([s.Action]) : startswith(a, "glue:")])
+    ])
+    error_message = "The boundary's catalog actions must be limited to the analytics database."
+  }
+
+  # Every CI role is denied the copies and query results.
+  assert {
+    condition = alltrue([
+      for role in values(local.ci_roles) : anytrue(flatten([
+        for policy in role.policies : [
+          for s in local.ci_policies[policy] :
+          s.Effect == "Deny" && try(s.Resource == "${local.analytics_bucket_arns}/*", false) &&
+          contains(flatten([s.Action]), "s3:GetObject") &&
+          contains(flatten([s.Action]), "s3:PutObject")
+        ]
+      ]))
+    ])
+    error_message = "Every CI role must be denied the analytics copies."
+  }
+
+  # Every CI role is denied exporting, querying, and adding partitions, everywhere.
+  assert {
+    condition = alltrue([
+      for role in values(local.ci_roles) : alltrue([
+        for action in [
+          "dynamodb:ExportTableToPointInTime", "athena:StartQueryExecution",
+          "athena:GetQueryResults", "glue:CreatePartition", "glue:BatchCreatePartition",
+          ] : anytrue(flatten([
+            for policy in role.policies : [
+              for s in local.ci_policies[policy] :
+              s.Effect == "Deny" && try(s.Resource == "*", false) &&
+              contains(flatten([s.Action]), action)
+            ]
+        ]))
+      ])
+    ])
+    error_message = "Every CI role must be denied exports, queries, and new partitions."
+  }
+
+  # Only the deploy role may change the catalog and workgroup.
+  assert {
+    condition = alltrue([
+      for name, role in local.ci_roles :
+      contains(role.policies, "ci-deploy-analytics") == (name == "ci-deploy")
+    ])
+    error_message = "Only the deploy role may manage the analytics catalog and workgroup."
   }
 }
 

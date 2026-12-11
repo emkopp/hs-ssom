@@ -19,6 +19,8 @@ export interface Metrics {
   probeResult(check: ProbeCheck, failed: boolean): void;
   /** A server failure in the people or admin routes. */
   peopleOperationFailure(): void;
+  /** Report every finish run of the analytics job: 1 if a day's copy is missing, else 0. */
+  analyticsCopyResult(failed: boolean): void;
 }
 
 export interface MetricsOptions {
@@ -54,5 +56,6 @@ export function createMetrics(options: MetricsOptions): Metrics {
     noteOperationFailure: (operation) => emit('NoteOperationFailure', 1, { Operation: operation }),
     probeResult: (check, failed) => emit('ProbeFailure', failed ? 1 : 0, { Check: check }),
     peopleOperationFailure: () => emit('PeopleOperationFailure', 1),
+    analyticsCopyResult: (failed) => emit('AnalyticsCopyFailure', failed ? 1 : 0),
   };
 }

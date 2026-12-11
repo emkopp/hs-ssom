@@ -2,7 +2,7 @@
 #
 # CloudWatch's free allowance is 10 "alarm metrics" in the whole account: an alarm that
 # calculates with two metrics counts as two. These use all 10, so another alarm, or a
-# second environment, would be charged.
+# second environment, is charged. The analytics alarm (modules/analytics) is the eleventh.
 #
 # A "period" is the time one data point covers. Unless noted, no data means no problem:
 # these metrics exist only when something happens.

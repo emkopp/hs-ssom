@@ -110,6 +110,23 @@ module "api" {
   permissions_boundary_arn = local.permissions_boundary_arn
 }
 
+# Daily copies of the people and courses data for the owner's SQL questions (ADR 0023).
+module "analytics" {
+  source = "../../modules/analytics"
+
+  name_prefix = local.name_prefix
+  environment = local.environment
+  # Dev can be torn down completely, including its copies (FR-014).
+  force_destroy = true
+  copied_tables = {
+    people  = { name = module.data.people_table_name, arn = module.data.people_table_arn }
+    courses = { name = module.data.courses_table_name, arn = module.data.courses_table_arn }
+  }
+  zip_path                 = "${local.lambda_dir}/analytics.zip"
+  permissions_boundary_arn = local.permissions_boundary_arn
+  alert_topic_arn          = module.monitoring.alerts_topic_arn
+}
+
 module "monitoring" {
   source = "../../modules/monitoring"
 

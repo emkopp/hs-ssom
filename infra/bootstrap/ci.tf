@@ -39,8 +39,22 @@ locals {
   # Course documents (specs/005-course-management, ADR 0020).
   files_bucket_arns = "arn:aws:s3:::${local.env_prefix}-files-*"
   table_arns        = "arn:aws:dynamodb:${local.arn_region}:table/${local.env_prefix}-*"
-  topic_arns        = "arn:aws:sns:${local.arn_region}:${local.env_prefix}-*"
-  parameter_arns    = "arn:aws:ssm:${local.arn_region}:${local.ssm_path}/*"
+
+  # Daily analytics copies (specs/009-daily-analytics-exports, ADR 0023). Only these two
+  # tables are copied. Must match the names in modules/data and modules/analytics.
+  exported_table_arns   = [for t in ["people", "courses"] : "arn:aws:dynamodb:${local.arn_region}:table/${local.env_prefix}-${t}"]
+  analytics_bucket_arns = "arn:aws:s3:::${local.env_prefix}-analytics-*"
+  # Glue names may not contain "-".
+  analytics_database = "${replace(local.env_prefix, "-", "_")}_analytics"
+  # Glue checks each action against the catalog, the database, and the table.
+  analytics_catalog_arns = [
+    "arn:aws:glue:${local.arn_region}:catalog",
+    "arn:aws:glue:${local.arn_region}:database/${local.analytics_database}",
+    "arn:aws:glue:${local.arn_region}:table/${local.analytics_database}/*",
+  ]
+  analytics_workgroup_arn = "arn:aws:athena:${local.arn_region}:workgroup/${local.env_prefix}-analytics"
+  topic_arns              = "arn:aws:sns:${local.arn_region}:${local.env_prefix}-*"
+  parameter_arns          = "arn:aws:ssm:${local.arn_region}:${local.ssm_path}/*"
   # Must match the names in modules/data.
   test_user_parameter_arns = [
     for number in ["1", "2"] :
@@ -138,6 +152,43 @@ locals {
       Resource  = local.user_pool_arns
       Condition = local.dev_resource_tags
     },
+    # The analytics job (ADR 0023): export two tables, write the exports, and register
+    # complete ones in the catalog. It cannot read table items or the copies.
+    {
+      Sid      = "ExportPeopleAndCourses"
+      Effect   = "Allow"
+      Action   = ["dynamodb:ExportTableToPointInTime"]
+      Resource = local.exported_table_arns
+    },
+    {
+      Sid      = "ReadTheirExports"
+      Effect   = "Allow"
+      Action   = ["dynamodb:DescribeExport"]
+      Resource = [for arn in local.exported_table_arns : "${arn}/export/*"]
+    },
+    {
+      Sid    = "ListExports"
+      Effect = "Allow"
+      Action = ["dynamodb:ListExports"]
+      # "*": a list call, which takes no resource. It returns export names and states.
+      Resource = "*"
+    },
+    {
+      # What DynamoDB needs from the caller to write an export into the bucket.
+      Sid      = "WriteExports"
+      Effect   = "Allow"
+      Action   = ["s3:AbortMultipartUpload", "s3:PutObject", "s3:PutObjectAcl"]
+      Resource = "${local.analytics_bucket_arns}/exports/*"
+    },
+    {
+      Sid    = "AnalyticsPartitions"
+      Effect = "Allow"
+      Action = [
+        "glue:BatchDeletePartition", "glue:CreatePartition", "glue:GetPartitions",
+        "glue:GetTable", "glue:UpdatePartition",
+      ]
+      Resource = local.analytics_catalog_arns
+    },
   ]
 
   # ---------------------------------------------------------------------------------------
@@ -166,7 +217,7 @@ locals {
         "s3:GetBucket*", "s3:GetAccelerateConfiguration", "s3:GetEncryptionConfiguration",
         "s3:GetLifecycleConfiguration", "s3:GetReplicationConfiguration", "s3:ListBucket",
       ]
-      Resource = [local.web_bucket_arns, local.files_bucket_arns]
+      Resource = [local.web_bucket_arns, local.files_bucket_arns, local.analytics_bucket_arns]
     },
     {
       Sid    = "ReadCloudFront"
@@ -314,6 +365,24 @@ locals {
       Action   = ["scheduler:GetSchedule"]
       Resource = local.schedule_arns
     },
+    {
+      # Table definitions only. Partitions and the copies themselves are denied below.
+      Sid    = "ReadAnalyticsCatalog"
+      Effect = "Allow"
+      Action = [
+        "glue:GetDatabase", "glue:GetPartitionIndexes", "glue:GetTable", "glue:GetTags",
+      ]
+      Resource = local.analytics_catalog_arns
+    },
+    {
+      # Settings and saved query text. Running queries and reading results are denied below.
+      Sid    = "ReadAnalyticsWorkgroup"
+      Effect = "Allow"
+      Action = [
+        "athena:GetNamedQuery", "athena:GetWorkGroup", "athena:ListTagsForResource",
+      ]
+      Resource = local.analytics_workgroup_arn
+    },
   ]
 
   # ---------------------------------------------------------------------------------------
@@ -335,9 +404,23 @@ locals {
         "dynamodb:Query", "dynamodb:Scan", "dynamodb:UpdateItem", "logs:FilterLogEvents",
         "logs:GetLogEvents", "logs:GetQueryResults", "logs:StartLiveTail", "logs:StartQuery",
         "secretsmanager:GetSecretValue",
+        # Analytics copies (ADR 0023): no queries, no results, no new partitions.
+        "athena:GetQueryResults", "athena:GetQueryResultsStream", "athena:StartQueryExecution",
+        "glue:BatchCreatePartition", "glue:BatchUpdatePartition", "glue:CreatePartition",
+        "glue:UpdatePartition",
       ]
       # "*": the denial applies everywhere.
       Resource = "*"
+    },
+    {
+      # CI manages the analytics bucket, but never touches the copies or query results.
+      Sid    = "NoAnalyticsCopies"
+      Effect = "Deny"
+      Action = [
+        "s3:DeleteObject", "s3:DeleteObjectVersion", "s3:GetObject", "s3:GetObjectVersion",
+        "s3:PutObject",
+      ]
+      Resource = "${local.analytics_bucket_arns}/*"
     },
     {
       # CI manages the files bucket, but never touches what members put in it.
@@ -449,7 +532,7 @@ locals {
   ]
 
   # ---------------------------------------------------------------------------------------
-  # Deploy role only. Split into three policies to stay under AWS's size limit.
+  # Deploy role only. Split into four policies to stay under AWS's size limit.
   # ---------------------------------------------------------------------------------------
   deploy_data_statements = [
     {
@@ -543,14 +626,15 @@ locals {
 
   deploy_edge_statements = [
     {
-      # "PutBucket*" covers the many bucket settings, on dev's web and files buckets only.
+      # "PutBucket*" covers the many bucket settings, on dev's web, files, and analytics
+      # buckets only.
       Sid    = "ManageWebBucket"
       Effect = "Allow"
       Action = [
         "s3:CreateBucket", "s3:DeleteBucket", "s3:DeleteBucketPolicy", "s3:PutBucket*",
         "s3:PutEncryptionConfiguration", "s3:PutLifecycleConfiguration",
       ]
-      Resource = [local.web_bucket_arns, local.files_bucket_arns]
+      Resource = [local.web_bucket_arns, local.files_bucket_arns, local.analytics_bucket_arns]
     },
     {
       Sid      = "PublishWebFiles"
@@ -752,18 +836,44 @@ locals {
     },
   ]
 
+  # The analytics catalog and workgroup (ADR 0023). Its own policy, so the other three stay
+  # under AWS's size limit. The bucket is in "ManageWebBucket" above.
+  deploy_analytics_statements = [
+    {
+      Sid    = "ManageAnalyticsCatalog"
+      Effect = "Allow"
+      Action = [
+        "glue:CreateDatabase", "glue:CreateTable", "glue:DeleteDatabase", "glue:DeleteTable",
+        "glue:TagResource", "glue:UntagResource", "glue:UpdateDatabase", "glue:UpdateTable",
+      ]
+      Resource = local.analytics_catalog_arns
+    },
+    {
+      # Saved queries belong to the workgroup, so Athena checks them against it.
+      Sid    = "ManageAnalyticsWorkgroup"
+      Effect = "Allow"
+      Action = [
+        "athena:CreateNamedQuery", "athena:CreateWorkGroup", "athena:DeleteNamedQuery",
+        "athena:DeleteWorkGroup", "athena:TagResource", "athena:UntagResource",
+        "athena:UpdateNamedQuery", "athena:UpdateWorkGroup",
+      ]
+      Resource = local.analytics_workgroup_arn
+    },
+  ]
+
   # ---------------------------------------------------------------------------------------
   # Which role gets which policy, and who may use each role.
   # ---------------------------------------------------------------------------------------
   ci_policies = {
-    "ci-dev-read"        = local.dev_read_statements
-    "ci-no-user-data"    = local.no_user_data_statements
-    "ci-no-decrypt"      = local.no_decrypt_statements
-    "ci-bootstrap-read"  = local.bootstrap_read_statements
-    "ci-main-plan-write" = local.main_plan_write_statements
-    "ci-deploy-data"     = local.deploy_data_statements
-    "ci-deploy-edge"     = local.deploy_edge_statements
-    "ci-deploy-compute"  = local.deploy_compute_statements
+    "ci-dev-read"         = local.dev_read_statements
+    "ci-no-user-data"     = local.no_user_data_statements
+    "ci-no-decrypt"       = local.no_decrypt_statements
+    "ci-bootstrap-read"   = local.bootstrap_read_statements
+    "ci-main-plan-write"  = local.main_plan_write_statements
+    "ci-deploy-data"      = local.deploy_data_statements
+    "ci-deploy-edge"      = local.deploy_edge_statements
+    "ci-deploy-compute"   = local.deploy_compute_statements
+    "ci-deploy-analytics" = local.deploy_analytics_statements
   }
 
   ci_roles = {
@@ -779,7 +889,7 @@ locals {
       subject = "${var.github_subject_prefix}:environment:dev"
       policies = [
         "ci-dev-read", "ci-no-user-data", "ci-deploy-data", "ci-deploy-edge",
-        "ci-deploy-compute",
+        "ci-deploy-compute", "ci-deploy-analytics",
       ]
     }
   }

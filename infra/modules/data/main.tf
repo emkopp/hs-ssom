@@ -3,9 +3,12 @@
 #
 # "On-demand" bills per request, with nothing to pay for idle capacity.
 
-# Both tables use DynamoDB's default encryption at rest, with a key AWS owns. A
-# customer-managed KMS key has a monthly charge (ADR 0011). Point-in-time recovery
-# (continuous backup) has a storage charge, and this data needs no recovery.
+# Every table uses DynamoDB's default encryption at rest, with a key AWS owns. A
+# customer-managed KMS key has a monthly charge (ADR 0011).
+#
+# Point-in-time recovery ("continuous backup") has a storage charge. Only the people and
+# courses tables have it, because the daily analytics export needs it (ADR 0023). The notes
+# and approved-emails data needs no recovery.
 #trivy:ignore:AVD-AWS-0024
 #trivy:ignore:AVD-AWS-0025
 resource "aws_dynamodb_table" "notes" {
@@ -54,7 +57,6 @@ resource "aws_dynamodb_table" "approved_emails" {
 
 # Who each person is: status, roles, and placements (specs/004-roles-and-admin/data-model.md).
 # pk and sk are general names because the table holds several kinds of item.
-#trivy:ignore:AVD-AWS-0024
 #trivy:ignore:AVD-AWS-0025
 resource "aws_dynamodb_table" "people" {
   name         = "${var.name_prefix}-people"
@@ -97,11 +99,15 @@ resource "aws_dynamodb_table" "people" {
     enabled        = true
   }
 
+  # Continuous backup, which the daily analytics export reads (ADR 0023).
+  point_in_time_recovery {
+    enabled = true
+  }
+
   deletion_protection_enabled = var.deletion_protection
 }
 
 # Courses (specs/005-course-management/data-model.md). One item holds a course's outline.
-#trivy:ignore:AVD-AWS-0024
 #trivy:ignore:AVD-AWS-0025
 resource "aws_dynamodb_table" "courses" {
   name         = "${var.name_prefix}-courses"
@@ -122,6 +128,11 @@ resource "aws_dynamodb_table" "courses" {
   ttl {
     attribute_name = "expiresAt"
     enabled        = true
+  }
+
+  # Continuous backup, which the daily analytics export reads (ADR 0023).
+  point_in_time_recovery {
+    enabled = true
   }
 
   deletion_protection_enabled = var.deletion_protection
