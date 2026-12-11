@@ -44,9 +44,14 @@ first seen in dev. See [research.md](research.md#not-proven-until-the-first-rele
 - The owner ran all four saved queries, and they worked. This proves the folder layout, reading
   the gzip files as text, and the export time (research "Not proven" items 1 and 2).
 
-Still to do (T014): the next-morning checks after the scheduled runs, the failure-email test
-(quickstart step 4, which also proves research item 3), the Ohio prices (step 1), and the
-month of daily copies (step 5).
+- Failure-email test (quickstart step 4), the same evening: the owner ran the finish step for
+  `2026-01-01`, a day with no export. Both tables were reported `not-complete`, no partition was
+  added, and today's copy was untouched. The alarm went from OK to ALARM about two minutes later
+  and the owner received the email. This proves research item 3, except the return to OK an
+  hour later, which was not watched.
+
+Still to do (T014): the next-morning checks after the scheduled runs, the Ohio prices
+(step 1), and the month of daily copies (step 5).
 
 ## Added after the release (2026-12-10)
 
