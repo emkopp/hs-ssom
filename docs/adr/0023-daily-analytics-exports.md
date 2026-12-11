@@ -1,6 +1,6 @@
 # ADR 0023: Daily copies of the data for analytics
 
-- Status: Proposed (for the owner's approval with the spec 009 pull request)
+- Status: Accepted (approved by the owner with pull request 59 on 2026-12-10)
 - Date: 2026-12-10
 
 ## Context
