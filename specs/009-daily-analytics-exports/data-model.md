@@ -26,6 +26,10 @@ addresses, or other values.
 
 A partition exists only for a complete export, and only for the last 30 days.
 
+The database also holds six views, one for each saved query, named like
+`students_per_class_and_year` ([contract](contracts/analytics.md#ready-made-queries)). They
+store no data.
+
 ## Item kinds in the copies
 
 From [spec 004](../004-roles-and-admin/data-model.md) and

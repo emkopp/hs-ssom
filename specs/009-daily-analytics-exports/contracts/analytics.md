@@ -58,6 +58,14 @@ Saved in the workgroup, defined in OpenTofu (FR-008). Each uses the latest copy 
 | `approval-waits` | person ID, decision (`approve` or `decline`), queued at, decided at, wait in hours, sorted by decided at, newest first. From the person's first `approve` or `decline` change record and their `queuedAt` | US1 scenario 2 |
 | `recent-changes` | person ID, actor ID, action, time, before and after as JSON, for change records from the last 30 days, newest first | US1 scenario 3 |
 | `course-contents` | class name, year name, sections, texts, documents, sorted by class then year order | US1 scenario 4 |
+| `people-all-items` | every item in the people copy, with its fields in columns and its kind, roles and placements written out | Added after release |
+| `courses-all-items` | every item in each course outline in reading order with each text's words, then anything else in the courses copy | Added after release |
+
+Each saved query is also a **view** with the same name in underscores, for example
+`students_per_class_and_year`, built from the same file (`infra/modules/analytics/views.tf`).
+A view is computed from the latest copy when queried and does not keep the query's order, so
+sort when selecting from it. Its columns are declared in OpenTofu; a query whose columns change
+must change them there too, or Athena reports the view as stale.
 
 Queries return IDs rather than names or addresses unless they need the name of a class or year.
 The owner can join to a person's `name` or `email` when needed (FR-011).

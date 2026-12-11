@@ -36,7 +36,7 @@ SELECT
   first_decisions.decision,
   queued.queued_at,
   first_decisions.decided_at,
-  round(date_diff('second', queued.queued_at, first_decisions.decided_at) / 3600.0, 1)
+  round(CAST(date_diff('second', queued.queued_at, first_decisions.decided_at) AS double) / 3600, 1)
     AS wait_hours
 FROM queued
 JOIN first_decisions ON first_decisions.pk = queued.pk

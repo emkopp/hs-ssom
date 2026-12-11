@@ -206,6 +206,8 @@ resource "aws_athena_named_query" "ready_made" {
     approval-waits              = "How long each decided person waited between joining the queue and the first decision."
     recent-changes              = "Changes made to people in the last 30 days, newest first, from the latest copy."
     course-contents             = "Sections, texts, and documents in each course, from the latest copy."
+    people-all-items            = "Every item in the people table, one row each, with its fields in columns, from the latest copy."
+    courses-all-items           = "Everything in the courses table in reading order, with each text's words, from the latest copy."
   }
 
   name        = each.key

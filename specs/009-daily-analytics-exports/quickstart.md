@@ -44,6 +44,7 @@ In the Athena console, choose workgroup `hs-ssom-dev-analytics` and database
 | Saved query `approval-waits` | Each decided person, with a wait |
 | Saved query `recent-changes` | The last 30 days of changes |
 | Saved query `course-contents` | Matches the course pages |
+| `SELECT * FROM <view>` for each of the six views | The same rows as its saved query, in any order |
 | Each query's "data scanned" | A few MB at most |
 | CloudWatch alarm `hs-ssom-dev-analytics-copy` | OK |
 | The site's other alarms and the health check | Unchanged |

@@ -21,6 +21,8 @@ variable "timeout" {
 variable "environment" {
   description = "Environment variables. Never secrets (VI.2)."
   type        = map(string)
+  # Not secret, but they hold names and IDs that public plan logs must not print (ADR 0024).
+  sensitive = true
 }
 
 variable "statements" {

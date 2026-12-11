@@ -450,8 +450,15 @@ locals {
   # secret Amazon gave.
   #
   # Parameter Store tells KMS which parameter it is decrypting ("encryption context").
-  # Any other decryption, including one that names no parameter, is still denied. This
-  # grants nothing: AWS's own "aws/ssm" key already allows decryption through SSM.
+  #
+  # Plans may also decrypt dev functions' environment variables, which Lambda decrypts as
+  # the caller with the function's ARN as context. Without this every plan saw them as
+  # missing and every release rewrote them (ADR 0024). They hold no secrets (VI.2).
+  #
+  # The two conditions are combined with "and": decryption is denied unless it names one of
+  # these parameters or a dev function. Any other decryption, including one that names
+  # neither, is still denied. This grants nothing: AWS's own "aws/ssm" and "aws/lambda" keys
+  # already allow decryption through those services.
   no_decrypt_statements = [
     {
       Sid    = "NoDecryption"
@@ -464,6 +471,9 @@ locals {
           "kms:EncryptionContext:PARAMETER_ARN" = concat(
             local.test_user_parameter_arns, local.amazon_parameter_arns,
           )
+        }
+        StringNotLike = {
+          "kms:EncryptionContext:aws:lambda:FunctionArn" = local.function_arns
         }
       }
     },

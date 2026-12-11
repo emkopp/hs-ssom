@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>HS-SSOM architecture</title>
+<!--
+  Switches between the two generated diagram pages. Those pages are built from their
+  .model.json files; change a model and rebuild rather than editing a page. Add #analytics
+  to this page's address to open the analytics view.
+-->
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; margin: 0; }
+  body {
+    display: flex; flex-direction: column;
+    font: 14px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: #f1f4f8; color: #1f2937;
+  }
+  header {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+    padding: 10px 20px; background: #fff; border-bottom: 1px solid #d8dee8;
+  }
+  h1 { font-size: 16px; font-weight: 600; margin: 0; }
+  [role="tablist"] {
+    display: inline-flex; padding: 3px; gap: 3px;
+    background: #eef1f5; border: 1px solid #d8dee8; border-radius: 999px;
+  }
+  [role="tab"] {
+    font: inherit; padding: 6px 16px; border: 0; border-radius: 999px;
+    background: transparent; color: #374151; cursor: pointer;
+  }
+  [role="tab"]:hover { background: #e2e7ee; }
+  [role="tab"][aria-selected="true"] { background: #c45500; color: #fff; }
+  [role="tab"]:focus-visible { outline: 2px solid #1d4ed8; outline-offset: 2px; }
+  .hint { color: #6b7280; font-size: 13px; }
+  iframe { flex: 1; width: 100%; border: 0; background: #f1f4f8; }
+</style>
+</head>
+<body>
+<header>
+  <h1>HS-SSOM architecture</h1>
+  <div role="tablist" aria-label="Diagram">
+    <button role="tab" id="tab-site" aria-controls="view" aria-selected="true"
+      data-page="hs-ssom-system-design.html" data-hash="">Whole site</button>
+    <button role="tab" id="tab-analytics" aria-controls="view" aria-selected="false" tabindex="-1"
+      data-page="hs-ssom-analytics.html" data-hash="analytics">ETL and analytics</button>
+  </div>
+  <span class="hint">Each view has its own design patterns panel and downloads.</span>
+</header>
+<iframe id="view" role="tabpanel" aria-labelledby="tab-site" title="Architecture diagram"
+  src="hs-ssom-system-design.html"></iframe>
+<script>
+  const tabs = [...document.querySelectorAll('[role="tab"]')];
+  const view = document.getElementById('view');
+
+  function show(tab, focus) {
+    for (const t of tabs) {
+      const on = t === tab;
+      t.setAttribute('aria-selected', String(on));
+      t.tabIndex = on ? 0 : -1;
+    }
+    if (!view.src.endsWith(tab.dataset.page)) view.src = tab.dataset.page;
+    view.setAttribute('aria-labelledby', tab.id);
+    const hash = tab.dataset.hash ? '#' + tab.dataset.hash : '';
+    if (location.hash !== hash) history.replaceState(null, '', hash || location.pathname);
+    if (focus) tab.focus();
+  }
+
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => show(tab, false));
+    tab.addEventListener('keydown', (e) => {
+      const i = tabs.indexOf(tab);
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        show(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true);
+      }
+    });
+  }
+
+  function fromHash() {
+    show(tabs.find((t) => t.dataset.hash && '#' + t.dataset.hash === location.hash) || tabs[0], false);
+  }
+  window.addEventListener('hashchange', fromHash);
+  fromHash();
+</script>
+</body>
+</html>

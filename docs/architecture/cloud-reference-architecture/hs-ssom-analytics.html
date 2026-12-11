@@ -1,0 +1,1214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="generator" content="cloud-reference-architecture skill">
+<title>HS-SSOM analytics copies</title>
+<style>
+  :root {
+    --ink: #0f172a;
+    --muted: #526175;
+    --accent: #0078d4;
+    --border: #dbe3ec;
+    --font: "Segoe UI", "Segoe UI Variable Text", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: #f2f5f8; color: var(--ink); font-family: var(--font); }
+  .page { max-width: 1980px; margin: 0 auto; padding: 24px 28px 40px; }
+  header { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; margin-bottom: 16px; }
+  h1 { margin: 0; font-size: 26px; font-weight: 600; letter-spacing: -0.01em; }
+  .subtitle { margin: 6px 0 0; color: var(--muted); font-size: 14px; }
+  .actions { display: flex; gap: 8px; }
+  .actions button { font: 500 13px/1 var(--font); padding: 8px 14px; border: 1px solid #c5d2df; border-radius: 6px; background: #fff; color: var(--ink); cursor: pointer; }
+  .actions button:hover, .actions button:focus-visible { border-color: var(--accent); color: var(--accent); outline: none; }
+  .actions button[aria-pressed="true"] { border-color: var(--accent); background: #f2f7fc; color: var(--accent); }
+  .diagram { background: #fff; border: 1px solid var(--border); border-radius: 12px; box-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 10px 30px rgba(15, 23, 42, .06); overflow-x: auto; }
+  .diagram svg { display: block; width: 100%; min-width: 1200px; height: auto; }
+  .noscript { margin: 0; padding: 16px; }
+  .hint { margin: 10px 2px 0; color: var(--muted); font-size: 13px; }
+  details#flows { margin-top: 20px; padding: 0 18px; border: 1px solid var(--border); border-radius: 12px; background: #fff; }
+  details#flows > summary { padding: 14px 0; font-size: 15px; font-weight: 600; cursor: pointer; }
+  table { width: 100%; margin-bottom: 16px; border-collapse: collapse; font-size: 13.5px; }
+  th, td { padding: 8px 10px; border-top: 1px solid #e6ecf2; text-align: left; vertical-align: top; }
+  th { border-top: 0; color: var(--muted); font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+  td.num { color: var(--muted); font-variant-numeric: tabular-nums; }
+  tbody tr:hover, tbody tr.hl { background: #eef6fd; }
+  .tag { display: inline-block; padding: 2px 8px; border: 1px solid #c5d2df; border-radius: 999px; color: var(--muted); font-size: 11.5px; white-space: nowrap; }
+  .tag.optional { border-style: dashed; }
+  #debug { margin-top: 16px; padding: 12px; border: 1px solid #fdba74; border-radius: 8px; background: #fff7ed; font: 12px/1.45 Consolas, monospace; white-space: pre-wrap; }
+
+  /* Design-pattern lens */
+  .workspace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+  .workspace.lens-open { grid-template-columns: minmax(0, 1fr) 380px; }
+  .workspace:not(.lens-open) .lens { display: none; }
+  .workspace.lens-open .diagram svg { min-width: 1000px; }
+  .workspace.lens-open .node, .workspace.lens-open .ctrl-item { cursor: pointer; }
+  .main { min-width: 0; }
+  .lens { position: sticky; top: 12px; max-height: calc(100vh - 24px); overflow: auto; border: 1px solid var(--border); border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, .05); font-size: 13.5px; }
+  .lens-head { padding: 16px 18px 12px; border-bottom: 1px solid #e6ecf2; }
+  .lens h2 { margin: 0; font-size: 17px; font-weight: 600; }
+  .lens a { color: #005a9e; }
+  .lens-intro { margin: 6px 0 10px; color: var(--muted); line-height: 1.45; }
+  .lens-notice { margin: 0 0 10px; padding: 8px 10px; border: 1px solid #f3d08a; border-radius: 8px; background: #fffaeb; color: #5c4400; font-size: 12.5px; line-height: 1.45; }
+  .catalog-tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .catalog-tabs button { padding: 5px 10px; border: 1px solid #c5d2df; border-radius: 999px; background: #fff; color: var(--ink); font: 500 12.5px/1.2 var(--font); cursor: pointer; }
+  .catalog-tabs button[aria-selected="true"] { border-color: var(--accent); background: var(--accent); color: #fff; }
+  .lens-summary { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .status-chip { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border: 1px solid var(--border); border-radius: 999px; font-size: 12px; }
+  .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+  .method { margin: 0 0 10px; }
+  .method summary { padding: 4px 0; color: #005a9e; font-size: 13px; font-weight: 600; cursor: pointer; }
+  .method ol { margin: 6px 0 10px; padding-left: 20px; color: #334155; line-height: 1.45; }
+  .method dl { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; margin: 0; font-size: 12.5px; }
+  .method dt { display: flex; align-items: center; gap: 6px; font-weight: 600; white-space: nowrap; }
+  .method dd { margin: 0; color: var(--muted); }
+  .lens-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .lens-tools input { flex: 1 1 140px; min-width: 0; padding: 6px 9px; border: 1px solid #c5d2df; border-radius: 6px; font: inherit; font-size: 13px; }
+  .pillar-filter { display: flex; flex-wrap: wrap; gap: 4px; }
+  .pillar-filter button, .pillars abbr { display: inline-grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border: 1px solid #c5d2df; border-radius: 5px; background: #fff; color: var(--muted); font: 600 11px/1 var(--font); text-decoration: none; }
+  .pillar-filter button { cursor: pointer; }
+  .pillar-filter button[aria-pressed="true"] { border-color: #0f4c81; background: #0f4c81; color: #fff; }
+  .node-filter { margin-top: 10px; padding: 8px 10px; border-radius: 8px; background: #eef6fd; font-size: 12.5px; line-height: 1.45; }
+  .node-filter .roles { color: var(--muted); }
+  .node-filter button { margin-left: 6px; padding: 2px 8px; border: 1px solid #9cc3e6; border-radius: 5px; background: #fff; font: inherit; font-size: 12px; cursor: pointer; }
+  .lens-list { padding: 4px 10px 14px; }
+  .status-group { margin-top: 6px; }
+  .status-group > summary { display: flex; align-items: center; gap: 8px; padding: 8px; color: #334155; font-size: 12px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; list-style: none; cursor: pointer; }
+  .status-group > summary::-webkit-details-marker { display: none; }
+  .status-group > summary::after { content: "\25B8"; margin-left: auto; color: var(--muted); }
+  .status-group[open] > summary::after { content: "\25BE"; }
+  .status-group .count { color: var(--muted); font-weight: 600; }
+  .status-group ul { margin: 0; padding: 0; list-style: none; }
+  .pattern { border: 1px solid transparent; border-radius: 8px; }
+  .pattern + .pattern { margin-top: 2px; }
+  .pattern.selected { border-color: var(--c); background: #fbfcfe; box-shadow: inset 3px 0 0 var(--c); }
+  .pattern-head { display: grid; grid-template-columns: 1fr auto; gap: 2px 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .pattern-head:hover, .pattern-head:focus-visible { background: #f2f7fc; outline: none; }
+  .pattern-name { font-weight: 600; }
+  .pillars { display: flex; gap: 3px; }
+  .pillars abbr { min-width: 18px; height: 18px; padding: 0 3px; border-radius: 4px; font-size: 10px; }
+  .pattern-where { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
+  .pattern-body { padding: 0 12px 12px; line-height: 1.45; }
+  .pattern-body p { margin: 6px 0; }
+  .pattern-summary { color: #334155; }
+  .sites { display: grid; gap: 6px; margin: 8px 0; padding: 0; list-style: none; }
+  .sites li { display: grid; grid-template-columns: 20px 1fr; gap: 8px; padding: 6px 8px; border-radius: 6px; background: #f6f9fc; }
+  .sites li:hover, .sites li:focus-visible { background: #eaf3fb; outline: none; }
+  .site-num { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--c); color: #fff; font-size: 11px; font-weight: 700; }
+  .meta { color: var(--muted); font-size: 12.5px; }
+  .meta b { color: var(--ink); }
+  .learn { font-size: 12.5px; }
+  .empty { padding: 10px; color: var(--muted); }
+  .lens-foot { margin: 0; padding: 10px 18px 14px; border-top: 1px solid #e6ecf2; color: var(--muted); font-size: 12px; }
+  @media (max-width: 1500px) {
+    .workspace.lens-open { grid-template-columns: minmax(0, 1fr); }
+    .lens { position: static; max-height: none; }
+  }
+
+  @media print {
+    @page { size: landscape; margin: 8mm; }
+    body { background: #fff; }
+    .page { max-width: none; padding: 0; }
+    .actions, .hint, details:not([open]), .lens-tools, .catalog-tabs { display: none; }
+    .workspace { display: block; }
+    .lens { position: static; max-height: none; overflow: visible; margin-top: 12px; border: 0; box-shadow: none; break-before: page; }
+    .diagram { border: 0; box-shadow: none; overflow: visible; }
+    .diagram svg { min-width: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <div>
+      <h1>HS-SSOM analytics copies</h1>
+      <p class="subtitle">How the daily copy of People and Courses is made and queried (dev environment, Region us-east-2).</p>
+    </div>
+    <div class="actions">
+      <button type="button" id="lens-toggle" aria-pressed="true" aria-controls="lens">Design patterns</button>
+      <button type="button" id="dl-svg">Download SVG</button>
+      <button type="button" id="dl-png">Download PNG</button>
+    </div>
+  </header>
+
+  <div class="workspace lens-open" id="workspace">
+  <main class="main">
+  <div class="diagram">
+    <svg id="arch" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="arch-title arch-desc">
+      <title id="arch-title">HS-SSOM analytics copies</title>
+      <desc id="arch-desc">Each day EventBridge Scheduler runs the analytics function twice. At 08:00 UTC it asks DynamoDB to export the People and Courses tables from their continuous backup to a private S3 bucket. At 10:00 UTC it registers each finished copy as a day partition in the Glue Data Catalog and removes partitions over 30 days old, then reports the result to CloudWatch, which emails the owner through SNS if a copy is missing. The owner queries the copies in the Athena console with saved queries and views. Notes are not copied.</desc>
+      <style>
+        text { font-family: "Segoe UI", "Segoe UI Variable Text", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif; }
+        .p-azure { --c1: #0078d4; --c1-soft: #86b9e6; --zfill: #f1f7fd; --zstroke: #c3dcf2; --ztitle: #0f4c81; --btitle: #005a9e; --bstroke: #0078d4; --bfill: #fcfdff; --hl: #0078d4; }
+        .p-aws { --c1: #e07000; --c1-soft: #f2b878; --zfill: #fff8f0; --zstroke: #f1d4ae; --ztitle: #8a4b08; --btitle: #232f3e; --bstroke: #232f3e; --bfill: #fffdfa; --hl: #e07000; }
+        .p-gcp { --c1: #1a73e8; --c1-soft: #a8c7fa; --zfill: #f3f7fe; --zstroke: #c6dafc; --ztitle: #174ea6; --btitle: #1967d2; --bstroke: #1a73e8; --bfill: #fcfdff; --hl: #1a73e8; }
+        .p-multi { --c1: #3b5b85; --c1-soft: #a9bcd6; --zfill: #f4f7fb; --zstroke: #cfd9e6; --ztitle: #2c4566; --btitle: #2c4566; --bstroke: #3b5b85; --bfill: #fcfdff; --hl: #2563eb; }
+        .zone-box { stroke-width: 1.2; }
+        .zone.onprem .zone-box { fill: #f5f7fa; stroke: #94a3b8; stroke-dasharray: 7 5; }
+        .zone.saas .zone-box { fill: #f8f5fe; stroke: #9a80c8; stroke-dasharray: 7 5; }
+        .zone.boundary .zone-box { fill: var(--bfill); stroke: var(--bstroke); stroke-width: 1.6; }
+        .zone.group .zone-box { fill: var(--zfill); stroke: var(--zstroke); }
+        .zone-title { font-size: 13px; font-weight: 600; }
+        .zone.onprem .zone-title { fill: #334155; }
+        .zone.saas .zone-title { fill: #5b3d8f; }
+        .zone.boundary .zone-title { fill: var(--btitle); }
+        .zone.group .zone-title { fill: var(--ztitle); }
+        .zone.onprem .badge { fill: #64748b; }
+        .zone.saas .badge { fill: #7651a8; }
+        .zone.boundary .badge, .zone.group .badge { fill: var(--c1); }
+        .badge-num { fill: #fff; font-size: 11.5px; font-weight: 700; }
+        .card { fill: #fff; stroke-width: 1.2; filter: url(#card-shadow); }
+        .node.onprem .card { stroke: #8d9bb0; }
+        .node.onprem .accent { fill: #64748b; }
+        .node.cloud .card { stroke: var(--c1-soft); }
+        .node.cloud .accent { fill: var(--c1); }
+        .node.saas .card { stroke: #b49bd8; }
+        .node.saas .accent { fill: #7651a8; }
+        .node.platform.saas .card { fill: #f3eefe; stroke: #7651a8; stroke-width: 2; }
+        .node.platform.cloud .card { fill: var(--zfill); stroke: var(--c1); stroke-width: 2; }
+        .node.platform.onprem .card { fill: #f1f5f9; stroke: #64748b; stroke-width: 2; }
+        .node.optional .card { stroke-dasharray: 5 3; }
+        .n-title { fill: #0f172a; font-size: 14px; font-weight: 600; }
+        .n-sub { fill: #475569; font-size: 12px; }
+        .n-title-lg { fill: #0f172a; font-size: 17px; font-weight: 600; }
+        .n-sub-lg { fill: #475569; font-size: 12.5px; }
+        .node.saas .n-title-lg { fill: #251340; }
+        .node.saas .n-sub-lg { fill: #4a3a68; }
+        .opt-tag rect { fill: #fff; stroke: var(--c1-soft); stroke-dasharray: 3 2; }
+        .opt-text { fill: var(--ztitle); font-size: 9.5px; font-weight: 700; letter-spacing: .06em; }
+        .edge .line { fill: none; stroke: #4b5d73; stroke-width: 1.6; marker-end: url(#ah); pointer-events: none; }
+        .edge.dashed .line { stroke-dasharray: 6 4; }
+        .edge .hit { fill: none; stroke: transparent; stroke-width: 14; pointer-events: stroke; }
+        .lbl rect { fill: #fff; stroke: #d5dde7; }
+        .lbl-text { fill: #334155; font-size: 11px; }
+        .node, .edge, .lbl, .ctrl-item { transition: opacity .15s ease; }
+        .node { outline: none; }
+        svg.focus .edge:not(.hl), svg.focus .lbl:not(.hl) { opacity: .1; }
+        svg.focus .node:not(.hl) { opacity: .3; }
+        svg.focus .ctrl-item:not(.hl) { opacity: .35; }
+        .edge.hl .line { stroke: var(--hl); stroke-width: 2.4; marker-end: url(#ah-hl); }
+        #ah-hl path { fill: var(--hl); }
+        .lbl.hl rect { stroke: var(--hl); }
+        .lbl.hl .lbl-text { fill: #0f172a; }
+        .node:focus-visible .card { stroke: var(--hl); stroke-width: 2.5; }
+        .controls .box { fill: #fff8df; stroke: #ad8400; stroke-width: 1.2; }
+        .ctrl-title { fill: #3d3100; font-size: 14px; font-weight: 600; }
+        .ctrl-chip { fill: #fff; stroke: #e0c25c; }
+        .ctrl-text { fill: #3d3100; font-size: 12.5px; }
+        .ctrl-item.hl .ctrl-chip { stroke: var(--pat, var(--hl)); stroke-width: 2.2; }
+        .legend .box { fill: #fff; stroke: #dbe3ec; }
+        .legend-text { fill: #334155; font-size: 12px; }
+        .sw-box { fill: #fff; stroke-width: 1.2; }
+        .sw.onprem .sw-box { stroke: #8d9bb0; }
+        .sw.onprem .sw-accent { fill: #64748b; }
+        .sw.cloud .sw-box { stroke: var(--c1-soft); }
+        .sw.cloud .sw-accent { fill: var(--c1); }
+        .sw.saas .sw-box { fill: #f3eefe; stroke: #7651a8; stroke-width: 2; }
+        .sw.controls .sw-box { fill: #fff8df; stroke: #ad8400; }
+        .sw.optional .sw-box { stroke: var(--c1-soft); stroke-dasharray: 3 2; }
+        .sw-line { fill: none; stroke: #4b5d73; stroke-width: 1.6; marker-end: url(#ah); }
+        .sw-line.dashed { stroke-dasharray: 5 3; }
+        .node.pat .card { stroke: var(--pat, var(--hl)); stroke-width: 2.6; }
+        .site-marker circle { fill: var(--pat, var(--hl)); stroke: #fff; stroke-width: 2; }
+        .site-marker text { fill: #fff; font-size: 11.5px; font-weight: 700; }
+        .site-marker.dim { opacity: .35; }
+        .cap-title { fill: #0f172a; font-size: 20px; font-weight: 600; }
+        .cap-status { font-size: 10.5px; font-weight: 700; letter-spacing: .06em; }
+        .cap-sub { fill: #526175; font-size: 12.5px; }
+      </style>
+      <defs>
+        <marker id="ah" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+          <path d="M0,0.5 L10,5 L0,9.5 Z" fill="#4b5d73"/>
+        </marker>
+        <marker id="ah-hl" viewBox="0 0 10 10" refX="10" refY="5" markerWidth="10" markerHeight="10" markerUnits="userSpaceOnUse" orient="auto">
+          <path d="M0,0.5 L10,5 L0,9.5 Z"/>
+        </marker>
+        <filter id="card-shadow" x="-5%" y="-10%" width="110%" height="130%">
+          <feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#0f172a" flood-opacity="0.1"/>
+        </filter>
+      </defs>
+    </svg>
+    <noscript><p class="noscript">Enable JavaScript to render the architecture diagram.</p></noscript>
+  </div>
+  <p class="hint">Hover or tab to a component, arrow, or table row to trace its connections. With the patterns panel open, select a pattern to locate it in the diagram, or click a component to list its patterns. Press Esc to clear a selection.</p>
+
+  <details id="flows">
+    <summary>Connection inventory (<span id="flow-count">0</span> flows)</summary>
+    <table>
+      <thead><tr><th>#</th><th>From</th><th>To</th><th>Flow</th><th>Type</th></tr></thead>
+      <tbody id="flow-rows"></tbody>
+    </table>
+  </details>
+  </main>
+
+  <aside class="lens" id="lens" aria-label="Cloud design patterns">
+    <div class="lens-head">
+      <h2 id="lens-title">Cloud design patterns</h2>
+      <p class="lens-intro" id="lens-intro"></p>
+      <p class="lens-notice" id="lens-notice" hidden></p>
+      <div class="catalog-tabs" id="catalog-tabs" role="tablist" aria-label="Pattern catalogs"></div>
+      <div class="lens-summary" id="lens-summary"></div>
+      <details class="method">
+        <summary id="method-title">How patterns are identified</summary>
+        <ol id="method-steps"></ol>
+        <dl id="status-defs"></dl>
+      </details>
+      <div class="lens-tools">
+        <input type="search" id="pattern-search" placeholder="Filter" aria-label="Filter the list">
+        <div class="pillar-filter" id="pillar-filter" role="group" aria-label="Filter by Well-Architected pillar"></div>
+      </div>
+      <div class="node-filter" id="node-filter" hidden></div>
+    </div>
+    <div class="lens-list" id="lens-list"></div>
+    <p class="lens-foot" id="lens-foot"></p>
+  </aside>
+  </div>
+</div>
+
+<script id="model-data" type="application/json">{"schemaVersion":1,"title":"HS-SSOM analytics copies","subtitle":"How the daily copy of People and Courses is made and queried (dev environment, Region us-east-2).","description":"Each day EventBridge Scheduler runs the analytics function twice. At 08:00 UTC it asks DynamoDB to export the People and Courses tables from their continuous backup to a private S3 bucket. At 10:00 UTC it registers each finished copy as a day partition in the Glue Data Catalog and removes partitions over 30 days old, then reports the result to CloudWatch, which emails the owner through SNS if a copy is missing. The owner queries the copies in the Athena console with saved queries and views. Notes are not copied.","provider":"aws","fileStem":"HS-SSOM_Analytics","canvas":{"width":1930,"height":960},"zones":[{"kind":"onprem","x":20,"y":80,"w":280,"h":735,"title":"People"},{"kind":"boundary","x":420,"y":30,"w":1490,"h":900,"title":"AWS account / Region us-east-2"},{"kind":"group","x":440,"y":80,"w":280,"h":540,"num":1,"title":"Schedule and job"},{"kind":"group","x":826,"y":80,"w":280,"h":540,"num":2,"title":"Source tables"},{"kind":"group","x":1216,"y":80,"w":280,"h":540,"num":3,"title":"Daily copies"},{"kind":"group","x":1606,"y":80,"w":284,"h":540,"num":4,"title":"Catalog and queries"},{"kind":"group","x":440,"y":640,"w":1450,"h":130,"num":5,"title":"Monitoring"}],"nodes":{"OWNER":{"x":160,"y":440,"cls":"onprem","title":["Owner"],"sub":["Queries in the AWS console"],"short":"Owner","roles":["Client application"]},"SCHED":{"x":580,"y":280,"cls":"cloud","title":["EventBridge Scheduler"],"sub":["08:00 and 10:00 UTC daily"],"short":"Scheduler","roles":["Orchestrator"]},"JOB":{"x":580,"y":440,"cls":"cloud","title":["Lambda: Analytics"],"sub":["Starts exports, then publishes"],"short":"Analytics function","roles":["Processing stage","Orchestrator"]},"TPEOPLE":{"x":966,"y":280,"cls":"cloud","title":["DynamoDB: People"],"sub":["Continuous backup on"],"short":"People table","roles":["Source system"]},"TCOURSES":{"x":966,"y":440,"cls":"cloud","title":["DynamoDB: Courses"],"sub":["Continuous backup on"],"short":"Courses table","roles":["Source system"]},"BUCKET":{"x":1356,"y":440,"cls":"cloud","title":["Amazon S3: analytics"],"sub":["Copies kept 31 days,","results 30"],"short":"Analytics bucket","roles":["Data store (raw and curated)"]},"ATHENA":{"x":1746,"y":280,"cls":"cloud","title":["Amazon Athena"],"sub":["100 MB per query,","6 saved queries"],"short":"Athena","roles":["Read-optimized store / Read model"]},"GLUE":{"x":1746,"y":470,"cls":"cloud","title":["AWS Glue Data Catalog"],"sub":["2 tables by day, 6 views"],"short":"Glue Data Catalog","roles":["Configuration store","View builder"]},"CW":{"x":966,"y":705,"cls":"cloud","title":["Amazon CloudWatch"],"sub":["Copy result and alarm"],"short":"CloudWatch","roles":["Monitoring"]},"SNS":{"x":1356,"y":705,"cls":"cloud","title":["Amazon SNS"],"sub":["Existing alert email"],"short":"SNS","roles":["Message broker"]}},"edges":[{"from":"SCHED:b","to":"JOB:t","label":"08:00 start,\n10:00 finish","at":[588,360],"align":"start"},{"from":"JOB:r:-20","to":"TPEOPLE:l","via":["x740"],"label":"Starts exports","at":[794,266]},{"from":"JOB:r","to":"TCOURSES:l"},{"from":"TPEOPLE:r","to":"BUCKET:t","via":["x1356"],"label":"Full export from backup","at":[1220,266]},{"from":"TCOURSES:r","to":"BUCKET:l"},{"from":"JOB:b:40","to":"GLUE:b","via":["y560"],"label":"Adds the day's partition,\nremoves those over 30 days","at":[1400,536]},{"from":"JOB:b:-40","to":"CW:t","via":["y600"],"label":"Result: 1 if a copy is missing","at":[753,586]},{"from":"CW:r","to":"SNS:l","label":"Alarm","at":[1161,691]},{"from":"SNS:b","to":"OWNER:b","via":["y800"],"label":"Email when a day's copy is missing","at":[700,786]},{"from":"OWNER:t","to":"ATHENA:t","via":["y186"],"label":"SQL in the Athena console: saved queries and views","at":[1100,172]},{"from":"ATHENA:l","to":"BUCKET:r","via":["x1550"],"label":"Reads copies,\nwrites results","at":[1558,360],"align":"start"},{"from":"ATHENA:b","to":"GLUE:t","label":"Tables and\nviews","at":[1754,375],"align":"start"}],"controls":{"x":440,"y":830,"w":1450,"h":80,"title":"Cross-cutting controls","items":[{"id":"CTRL-ID","short":"IAM","roles":["Identity provider"],"text":"The job may export only these two tables and never reads items; CI roles can never read the copies"},{"id":"CTRL-RET","short":"Retention","roles":["Data store (raw and curated)"],"text":"Lifecycle rules remove copies after 31 days and query results after 30"},{"id":"CTRL-SEC","short":"Encryption","roles":["Secrets store"],"text":"Bucket private, HTTPS only, encrypted with S3-managed keys"}]},"legend":{"x":20,"y":830,"w":380,"h":100,"labels":{"onprem":"People","saas":"Outside service"}}}</script>
+<script id="lens-data" type="application/json">{"statusSets":{"patterns":{"implemented":{"label":"Implemented","color":"#107c10","open":true,"def":"Visible in the diagram: components and flows match the pattern signature."},"implied":{"label":"Implied","color":"#0e7490","open":true,"def":"Provided by a chosen service or its standard configuration, but not drawn. Confirm in configuration or code."},"opportunity":{"label":"Opportunity","color":"#b45309","open":true,"def":"Not in the design, but the diagram shows the problem the pattern solves."},"na":{"label":"Not applicable","color":"#64748b","open":false,"def":"The problem the pattern solves doesn't appear in this design."},"unassessed":{"label":"Not assessed","color":"#94a3b8","open":true,"def":"No assessment recorded for this design yet."}},"principles":{"addressed":{"label":"Addressed","color":"#107c10","open":true,"def":"The design visibly applies the principle."},"partial":{"label":"Partially addressed","color":"#0e7490","open":true,"def":"Some components apply the principle, or it depends on configuration that isn't drawn."},"gap":{"label":"Gap","color":"#b45309","open":true,"def":"The principle applies to this design but nothing addresses it yet."},"na":{"label":"Not applicable","color":"#64748b","open":false,"def":"The principle doesn't apply to the scope of this design."},"unassessed":{"label":"Not assessed","color":"#94a3b8","open":true,"def":"No assessment recorded for this design yet."}}},"frameworks":{"azure-waf":{"name":"Azure Well-Architected Framework","url":"https://learn.microsoft.com/azure/well-architected/","pillars":[{"code":"R","name":"Reliability"},{"code":"S","name":"Security"},{"code":"C","name":"Cost Optimization"},{"code":"O","name":"Operational Excellence"},{"code":"P","name":"Performance Efficiency"}],"source":{"url":"https://learn.microsoft.com/en-us/azure/well-architected/pillars"}},"aws-waf":{"name":"AWS Well-Architected Framework","url":"https://docs.aws.amazon.com/wellarchitected/latest/framework/welcome.html","pillars":[{"code":"O","name":"Operational excellence"},{"code":"S","name":"Security"},{"code":"R","name":"Reliability"},{"code":"P","name":"Performance efficiency"},{"code":"C","name":"Cost optimization"},{"code":"Su","name":"Sustainability"}],"source":{"url":"https://docs.aws.amazon.com/wellarchitected/latest/framework/workloads.html"}}},"catalogs":[{"id":"aws-cloud-design-patterns","name":"AWS Prescriptive Guidance cloud design patterns","shortName":"AWS patterns","publisher":"AWS","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/introduction.html","type":"patterns","framework":"aws-waf","verifiedAt":"2026-12-10","sourceUpdatedAt":"2024-05-07","pillarsAssigned":true,"items":[{"id":"acl","name":"Anti-corruption layer pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/acl.html","summary":"Put a translation layer between a monolith and new services so neither side adopts the other's model.","pillars":["O"],"signature":"An adapter or facade service translates calls and data between a legacy system and new services.","problem":"New services must call a legacy system whose model or interface would otherwise leak into them.","crossRefs":[{"kind":"Equivalent","text":"Azure patterns: Anti-Corruption Layer"}],"assessment":{"status":"implemented","sites":[{"mark":"GLUE","text":"Views turn DynamoDB's typed JSON items into plain columns, so tools need not know how the tables store data.","edges":["ATHENA>GLUE"]}],"derivedFrom":"Azure patterns: Anti-Corruption Layer","check":"Update the views when a spec adds item fields (ADR 0023)."}},{"id":"api-routing","name":"API routing patterns","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/api-routing.html","summary":"Ways to expose several services' APIs to consumers, routing requests by hostname, URL path or HTTP header.","pillars":["R","O","P"],"signature":"A gateway, load balancer or CDN routes API requests to different back-end services.","problem":"Consumers need one consistent way to reach many independently deployed and versioned services.","crossRefs":[{"kind":"Equivalent","text":"Azure patterns: Gateway Routing"}],"assessment":{"status":"na","sites":[],"derivedFrom":"Azure patterns: Gateway Routing","note":"There is no gateway in this part of the site."}},{"id":"api-routing-hostname","name":"Hostname routing pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/api-routing-hostname.html","summary":"Give each service its own hostname, so teams own their endpoints but consumers track many hostnames.","pillars":["O"],"signature":"Each service is exposed on its own subdomain or DNS name.","problem":"Teams need to own and deploy their service endpoints independently.","crossRefs":[{"kind":"Related","text":"Azure patterns: Gateway Routing"}],"assessment":{"status":"na","note":"There is no API in this part of the site."}},{"id":"api-routing-path","name":"Path routing pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/api-routing-path.html","summary":"Serve all APIs from one hostname and route each request to a service by its URL path.","pillars":["O","P"],"signature":"A reverse proxy, API gateway or CDN routes requests to services by URL path under one hostname.","problem":"Consumers must call many services without tracking a hostname for each.","crossRefs":[{"kind":"Related","text":"Azure patterns: Gateway Routing"}],"assessment":{"status":"na","note":"There is no API in this part of the site."}},{"id":"api-routing-http-header","name":"HTTP header routing pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/api-routing-http-header.html","summary":"Choose the target service from a request header, which also supports versions, feature flags and A/B tests.","pillars":["O","P"],"signature":"A gateway or proxy reads a request header to pick the back-end service or version.","problem":"Requests must reach different service versions or variants without changing URLs.","crossRefs":[{"kind":"Related","text":"Azure patterns: Gateway Routing"}],"assessment":{"status":"na","note":"There is no API in this part of the site."}},{"id":"circuit-breaker","name":"Circuit breaker pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/circuit-breaker.html","summary":"Stop calling a failing service for a while, then probe to detect when it has recovered.","pillars":["R","P"],"signature":"Calls to a remote service pass through a breaker that fails fast after repeated errors.","problem":"A caller keeps calling a dependency that is down, wasting resources and adding latency.","crossRefs":[{"kind":"Equivalent","text":"Azure patterns: Circuit Breaker"}],"assessment":{"status":"na","sites":[],"derivedFrom":"Azure patterns: Circuit Breaker","note":"The job calls only AWS services once a day."}},{"id":"event-sourcing-pattern","name":"Event sourcing pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/event-sourcing-pattern.html","summary":"Store every state change as an ordered event, giving full history for audit, tracing and replay.","pillars":["R","P"],"signature":"Services append state-change events to an event store, and current state is rebuilt from them.","problem":"The history of changes must be audited, traced or replayed, not just the latest state.","crossRefs":[{"kind":"Equivalent","text":"Azure patterns: Event Sourcing"},{"kind":"Related","text":"Azure patterns: CQRS"},{"kind":"Related","text":"Azure patterns: Materialized View"}],"assessment":{"status":"na","sites":[],"derivedFrom":"Azure patterns: Event Sourcing","note":"The copies are snapshots of current state, not a log of events."}},{"id":"hexagonal-architecture","name":"Hexagonal architecture pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/hexagonal-architecture.html","summary":"Isolate business logic behind ports, with adapters for data stores, user interfaces and other external systems.","pillars":["O"],"signature":"Core domain logic reaches infrastructure only through defined ports implemented by swappable adapters.","problem":"Business logic is tangled with databases, user interfaces or SDKs, making it hard to test or change.","assessment":{"status":"na","note":"The diagram shows services, not how the function's code is layered."}},{"id":"publish-subscribe","name":"Publish-subscribe pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/publish-subscribe.html","summary":"Send events through a broker to any number of subscribers, without publishers knowing who receives them.","pillars":["R","S","C","O","P"],"signature":"A topic or event bus delivers each event to several independent subscribers.","problem":"A producer must notify several consumers without being coupled to them.","crossRefs":[{"kind":"Equivalent","text":"Azure patterns: Publisher-Subscriber"}],"assessment":{"status":"na","sites":[],"derivedFrom":"Azure patterns: Publisher-Subscriber","note":"The alarm topic has one reader, the owner."}},{"id":"retry-backoff","name":"Retry with backoff pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/retry-backoff.html","summary":"Retry operations that fail for transient reasons, waiting progressively longer between attempts.","pillars":["R"],"signature":"Calls across a network boundary retry transient failures with exponential backoff and jitter.","problem":"Calls across networks fail transiently and surface errors that a retry would fix.","crossRefs":[{"kind":"Equivalent","text":"Azure patterns: Retry"}],"assessment":{"status":"implemented","sites":[{"mark":"SCHED","text":"The scheduler retries the start run twice if it fails.","edges":["SCHED>JOB"]}],"derivedFrom":"Azure patterns: Retry","check":"The finish run has no retries, so a missed finish waits for the next day."}},{"id":"saga-patterns","name":"Saga patterns","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga-patterns.html","summary":"Keep data consistent across services with local transactions and compensating actions, choreographed or orchestrated.","pillars":["R"],"signature":"A multistep business transaction spans services, with compensating steps for failures.","problem":"A business transaction spans several services or data stores without a distributed transaction.","crossRefs":[{"kind":"Equivalent","text":"Azure patterns: Saga"},{"kind":"Related","text":"Azure patterns: Compensating Transaction"}],"assessment":{"status":"na","sites":[],"derivedFrom":"Azure patterns: Saga","note":"No transaction spans several services."}},{"id":"saga-choreography","name":"Saga choreography pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga-choreography.html","summary":"Services complete a distributed transaction by reacting to each other's events, with no central coordinator.","pillars":["R","O"],"signature":"Each service performs its step when an event arrives and publishes the next event or a compensation.","problem":"A short distributed transaction needs consistency without a central coordinator.","crossRefs":[{"kind":"Related","text":"Azure patterns: Choreography"},{"kind":"Related","text":"Azure patterns: Saga"}],"assessment":{"status":"na","note":"Each day's steps stand alone; a failed day is simply missing."}},{"id":"saga-orchestration","name":"Saga orchestration pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/saga-orchestration.html","summary":"A central orchestrator runs each service's step and compensation to keep a distributed transaction consistent.","pillars":["R","O"],"signature":"A workflow engine calls each service in turn and triggers compensations when a step fails.","problem":"A complex distributed transaction needs centrally managed, visible state and recovery.","crossRefs":[{"kind":"Related","text":"Azure patterns: Saga"},{"kind":"Related","text":"Azure patterns: Scheduler Agent Supervisor"}],"assessment":{"status":"na","note":"Each day's steps stand alone; a failed day is simply missing."}},{"id":"scatter-gather","name":"Scatter-gather pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/scatter-gather.html","summary":"Send related requests to many recipients in parallel, then combine their replies into one result.","pillars":["P"],"signature":"A component fans a request out to several services or workers in parallel and aggregates the responses.","problem":"One result needs input from many independent sources, and calling them one after another is too slow.","crossRefs":[{"kind":"Related","text":"Azure patterns: Gateway Aggregation"}],"assessment":{"status":"na","note":"The two exports are independent; nothing waits to combine replies."}},{"id":"strangler-fig","name":"Strangler fig pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/strangler-fig.html","summary":"Migrate a monolith gradually by routing one capability at a time to new services.","pillars":["R","C","O"],"signature":"A facade or router sends some requests to new services and the rest to the legacy system.","problem":"A legacy system must be modernized incrementally while it stays in service.","crossRefs":[{"kind":"Equivalent","text":"Azure patterns: Strangler Fig"}],"assessment":{"status":"na","sites":[],"derivedFrom":"Azure patterns: Strangler Fig","note":"No older system is being replaced."}},{"id":"transactional-outbox","name":"Transactional outbox pattern","url":"https://docs.aws.amazon.com/prescriptive-guidance/latest/cloud-design-patterns/transactional-outbox.html","summary":"Write a data change and its outgoing event in one transaction through an outbox, avoiding inconsistent dual writes.","pillars":["R"],"signature":"A service writes state and an outbox record together, and a relay or change data capture publishes the outbox.","problem":"A service must update its database and publish an event, and a failure between the two leaves them inconsistent.","crossRefs":[{"kind":"Related","text":"Azure patterns: Idempotent Consumer"}],"assessment":{"status":"na","note":"The job saves no data of its own that must be published with an event."}}]},{"id":"azure-cloud-design-patterns","name":"Azure Architecture Center cloud design patterns","shortName":"Azure patterns","publisher":"Microsoft","url":"https://learn.microsoft.com/azure/architecture/patterns/","type":"patterns","framework":"azure-waf","verifiedAt":"2026-12-10","sourceUpdatedAt":"2026-11-24","items":[{"id":"ambassador","name":"Ambassador","url":"https://learn.microsoft.com/azure/architecture/patterns/ambassador","summary":"Put a helper proxy next to a client to handle its outbound calls, such as retries, routing and TLS.","pillars":["R","S"],"signature":"A helper proxy co-located with a client (same host or pod) handles its outbound calls: retries, TLS, routing or telemetry.","problem":"A legacy or hard-to-change client needs resilient, secure outbound connectivity without code changes.","assessment":{"status":"na","note":"Nothing needs a helper proxy."}},{"id":"anti-corruption-layer","name":"Anti-Corruption Layer","url":"https://learn.microsoft.com/azure/architecture/patterns/anti-corruption-layer","summary":"Translate between systems with different models or protocols so one system's model doesn't leak into the other.","pillars":["O"],"signature":"An adapter sits on a flow between two systems with different models or protocols.","problem":"A component must integrate with a legacy or external system whose model would otherwise leak into it.","crossRefs":[{"kind":"Equivalent","text":"AWS patterns: Anti-corruption layer pattern"}],"assessment":{"status":"implemented","check":"Update the views when a spec adds item fields (ADR 0023).","sites":[{"mark":"GLUE","text":"Views turn DynamoDB's typed JSON items into plain columns, so tools need not know how the tables store data.","edges":["ATHENA>GLUE"]}]}},{"id":"asynchronous-request-reply","name":"Asynchronous Request-Reply","url":"https://learn.microsoft.com/azure/architecture/patterns/asynchronous-request-reply","summary":"Let a front end start long-running back-end work and check for the result later instead of waiting.","pillars":["P"],"signature":"An HTTP endpoint accepts work, returns 202 with a status URL, and a back end completes the work asynchronously.","problem":"Client requests trigger long-running back-end work that can exceed HTTP timeouts.","assessment":{"status":"implemented","check":"If exports start taking close to two hours, move the finish run later.","sites":[{"mark":"JOB","text":"The 08:00 run only asks for the exports; the 10:00 run comes back to find which have finished.","edges":["SCHED>JOB","JOB>TPEOPLE","JOB>TCOURSES"]}]}},{"id":"backends-for-frontends","name":"Backends for Frontends","url":"https://learn.microsoft.com/azure/architecture/patterns/backends-for-frontends","summary":"Give each type of front end its own tailored back end.","pillars":["R","S","P"],"signature":"Each client type (for example web, mobile or partner) calls its own tailored back end or API layer.","problem":"Several front ends with different needs share one general-purpose back end.","assessment":{"status":"na","note":"There is one reader, the owner in the console."}},{"id":"bulkhead","name":"Bulkhead","url":"https://learn.microsoft.com/azure/architecture/patterns/bulkhead","summary":"Isolate parts of a system into separate pools so a failure in one doesn't take down the others.","pillars":["R","S","P"],"signature":"Separate paths or resource pools, so overload or failure in one can't exhaust capacity for the others.","problem":"Shared resources let one noisy workload or failing dependency take down unrelated flows.","assessment":{"status":"implied","check":"Confirm on export days that the site's alarms show no change (spec 009 SC-004).","sites":[{"mark":"TPEOPLE","text":"Exports read the continuous backup rather than table capacity, and queries read only the copies, so analytics cannot slow the site.","edges":["TPEOPLE>BUCKET","TCOURSES>BUCKET"]}]}},{"id":"cache-aside","name":"Cache-Aside","url":"https://learn.microsoft.com/azure/architecture/patterns/cache-aside","summary":"Load data into a cache on demand and read from the cache before going to the data store.","pillars":["R","P"],"signature":"A cache sits beside a data store; the application reads the cache first and populates it on a miss.","problem":"A read path repeatedly fetches slowly changing data from a remote or rate-limited store.","assessment":{"status":"na","note":"Queries read the copies directly."}},{"id":"choreography","name":"Choreography","url":"https://learn.microsoft.com/azure/architecture/patterns/choreography","summary":"Let services react to events and decide their own processing instead of following a central orchestrator.","pillars":["O","P"],"signature":"Services consume events from a broker and act on them independently, with no coordinator.","problem":"A central orchestrator becomes a bottleneck or single point of failure for an event-driven flow.","crossRefs":[{"kind":"Related","text":"AWS patterns: Saga choreography pattern"}],"assessment":{"status":"na","note":"One function runs both steps; nothing reacts to events."}},{"id":"circuit-breaker","name":"Circuit Breaker","url":"https://learn.microsoft.com/azure/architecture/patterns/circuit-breaker","summary":"Stop calling a failing dependency for a while instead of retrying it continuously.","pillars":["R","P"],"signature":"Calls to a remote dependency pass through a breaker that fails fast after repeated errors and probes for recovery.","problem":"A component calls a remote dependency that can be unavailable for extended periods.","crossRefs":[{"kind":"Equivalent","text":"AWS patterns: Circuit breaker pattern"}],"assessment":{"status":"na","note":"The job calls only AWS services once a day."}},{"id":"claim-check","name":"Claim Check","url":"https://learn.microsoft.com/azure/architecture/patterns/claim-check","summary":"Send a large payload through storage and pass only a reference through the message bus.","pillars":["R","S","C","P"],"signature":"Large payloads go to storage and only a reference travels on the message bus.","problem":"Messages carry large payloads that exceed broker limits or inflate messaging cost.","assessment":{"status":"na","note":"No messages carry payloads."}},{"id":"compensating-transaction","name":"Compensating Transaction","url":"https://learn.microsoft.com/azure/architecture/patterns/compensating-transaction","summary":"Undo completed steps of an eventually consistent operation when a later step fails.","pillars":["R"],"signature":"A multistep operation records undo actions and runs them when a later step fails.","problem":"An eventually consistent, multistep business operation can fail midway and must be rolled back.","crossRefs":[{"kind":"Related","text":"AWS patterns: Saga patterns"}],"assessment":{"status":"na","note":"A failed day leaves nothing half done to undo; the next day is independent."}},{"id":"competing-consumers","name":"Competing Consumers","url":"https://learn.microsoft.com/azure/architecture/patterns/competing-consumers","summary":"Run several consumers on the same messaging channel so messages are processed concurrently.","pillars":["R","C","P"],"signature":"Multiple instances of one consumer share the messages on a channel to scale out.","problem":"A single consumer can't keep up with the message volume on a queue or stream.","assessment":{"status":"na","note":"There is no work queue."}},{"id":"compute-resource-consolidation","name":"Compute Resource Consolidation","url":"https://learn.microsoft.com/azure/architecture/patterns/compute-resource-consolidation","summary":"Run several tasks or operations in one compute unit to reduce cost and management overhead.","pillars":["C","O","P"],"signature":"One compute component hosts several distinct responsibilities.","problem":"Many small, lightly used compute units add cost and management overhead.","assessment":{"status":"implied","check":"Split the steps only if they ever need different permissions.","sites":[{"mark":"JOB","text":"One function does both the start and the finish step, chosen by the schedule's input.","edges":["SCHED>JOB"]}]}},{"id":"cqrs","name":"CQRS","url":"https://learn.microsoft.com/azure/architecture/patterns/cqrs","summary":"Use separate interfaces, and often separate models, for reading and updating data.","pillars":["P"],"signature":"Writes and reads reach a system through different interfaces, with read-optimized copies kept elsewhere.","problem":"Read and write workloads have very different shapes, scale or performance needs.","crossRefs":[{"kind":"Related","text":"AWS patterns: Event sourcing pattern"}],"assessment":{"status":"implemented","check":"Keep reporting off the site's tables and API.","sites":[{"mark":"BUCKET","text":"The site writes and reads the tables; reporting reads a separate daily copy built for queries.","edges":["TPEOPLE>BUCKET","TCOURSES>BUCKET","ATHENA>BUCKET"]}]}},{"id":"deployment-stamp","name":"Deployment Stamps","url":"https://learn.microsoft.com/azure/architecture/patterns/deployment-stamp","summary":"Deploy independent copies of the whole stack, including data stores, as units of scale.","pillars":["O","P"],"signature":"The full stack, including data stores, is deployed as repeatable, independent units per tenant group, region or site.","problem":"One deployment must scale to many tenants, regions or sites, with isolation and limits per unit.","assessment":{"status":"na","note":"The analytics module is part of the same OpenTofu stack shown on the whole-site view."}},{"id":"event-sourcing","name":"Event Sourcing","url":"https://learn.microsoft.com/azure/architecture/patterns/event-sourcing","summary":"Record every change as an event in an append-only store and derive current state from those events.","pillars":["R","P"],"signature":"State changes are appended as events to an immutable store, and current state is rebuilt from them.","problem":"The full history of changes must be preserved, audited or replayed to derive state.","crossRefs":[{"kind":"Equivalent","text":"AWS patterns: Event sourcing pattern"}],"assessment":{"status":"na","note":"The copies are snapshots of current state, not a log of events."}},{"id":"external-configuration-store","name":"External Configuration Store","url":"https://learn.microsoft.com/azure/architecture/patterns/external-configuration-store","summary":"Keep configuration in a central store instead of in each deployment package.","pillars":["O"],"signature":"Settings, secrets or definitions live in a central store that workloads read at run time.","problem":"Configuration is duplicated in deployment packages and is hard to change consistently.","assessment":{"status":"na","note":"The job's settings are set by OpenTofu when it is released."}},{"id":"federated-identity","name":"Federated Identity","url":"https://learn.microsoft.com/azure/architecture/patterns/federated-identity","summary":"Delegate authentication to an external identity provider.","pillars":["R","S","P"],"signature":"Users and services authenticate with a shared identity provider instead of credentials managed by each service.","problem":"Each component manages its own users or credentials.","assessment":{"status":"na","note":"The owner queries with their own AWS console sign-in; nothing is added for it."}},{"id":"gatekeeper","name":"Gatekeeper","url":"https://learn.microsoft.com/azure/architecture/patterns/gatekeeper","summary":"Validate and sanitize requests in a dedicated front end before passing them to private back ends.","pillars":["S","P"],"signature":"A hardened front end sits in front of back ends that clients can't reach directly.","problem":"Back ends that hold sensitive data or logic are directly exposed to clients.","crossRefs":[{"kind":"Related","text":"Google hybrid patterns: Gated egress and gated ingress"},{"kind":"Related","text":"Google hybrid patterns: Gated ingress"}],"assessment":{"status":"na","note":"Nothing here is reachable from the internet."}},{"id":"gateway-aggregation","name":"Gateway Aggregation","url":"https://learn.microsoft.com/azure/architecture/patterns/gateway-aggregation","summary":"Have a gateway combine several back-end calls into a single client request.","pillars":["R","S","O","P"],"signature":"A gateway fans one client request out to several back ends and returns a combined response.","problem":"A client gathers data from several back ends to complete one task.","crossRefs":[{"kind":"Related","text":"AWS patterns: Scatter-gather pattern"}],"assessment":{"status":"na","note":"There is no gateway in this part of the site."}},{"id":"gateway-offloading","name":"Gateway Offloading","url":"https://learn.microsoft.com/azure/architecture/patterns/gateway-offloading","summary":"Move shared concerns such as TLS, authentication and rate limits into a gateway.","pillars":["R","S","C","O","P"],"signature":"A gateway in front of services handles cross-cutting request concerns on their behalf.","problem":"Each service reimplements TLS, authentication, rate limiting or caching.","assessment":{"status":"na","note":"There is no gateway in this part of the site."}},{"id":"gateway-routing","name":"Gateway Routing","url":"https://learn.microsoft.com/azure/architecture/patterns/gateway-routing","summary":"Expose one endpoint that routes requests to multiple back-end services.","pillars":["R","O","P"],"signature":"Clients call a single gateway endpoint that forwards each request to the right back end.","problem":"Clients must know many service endpoints, coupling them to the back-end topology.","crossRefs":[{"kind":"Equivalent","text":"AWS patterns: API routing patterns"},{"kind":"Related","text":"AWS patterns: Hostname routing pattern"},{"kind":"Related","text":"AWS patterns: HTTP header routing pattern"},{"kind":"Related","text":"AWS patterns: Path routing pattern"}],"assessment":{"status":"na","note":"There is no gateway in this part of the site."}},{"id":"geodes","name":"Geode","url":"https://learn.microsoft.com/azure/architecture/patterns/geodes","summary":"Deploy back ends in several regions, each able to serve requests from any region.","pillars":["R","P"],"signature":"Identical back ends run active-active in several regions, and any region can serve any request.","problem":"Users worldwide need low latency and continuity when a region fails.","assessment":{"status":"na","note":"Copies stay in the one Region, beside the tables."}},{"id":"health-endpoint-monitoring","name":"Health Endpoint Monitoring","url":"https://learn.microsoft.com/azure/architecture/patterns/health-endpoint-monitoring","summary":"Expose health-check endpoints that external tools probe at regular intervals.","pillars":["R","O","P"],"signature":"A monitoring service probes health endpoints that each service exposes.","problem":"Failures go unnoticed until users report them.","assessment":{"status":"na","note":"No endpoint is probed; the job reports its own result, as under scheduler agent supervisor."}},{"id":"idempotent-consumer","name":"Idempotent Consumer","url":"https://learn.microsoft.com/azure/architecture/patterns/idempotent-consumer","summary":"Make message processing safe to repeat when the same message is delivered more than once.","pillars":["R"],"signature":"Consumers deduplicate or use upserts so repeated deliveries have no extra effect.","problem":"At-least-once delivery or retries can hand a consumer the same message or write twice.","crossRefs":[{"kind":"Related","text":"AWS patterns: Transactional outbox pattern"}],"assessment":{"status":"implemented","check":"Keep the client token as table and day, so a retried start reuses the same export.","sites":[{"mark":"JOB","text":"A repeated start asks again with the same token and gets the same export; a repeated finish updates the same partition.","edges":["SCHED>JOB","JOB>TPEOPLE","JOB>GLUE"]}]}},{"id":"index-table","name":"Index Table","url":"https://learn.microsoft.com/azure/architecture/patterns/index-table","summary":"Build secondary indexes over fields that queries reference often.","pillars":["R","P"],"signature":"Index tables map frequently queried fields to primary keys in a store without native secondary indexes.","problem":"Queries filter on non-key fields in a store that only indexes primary keys.","assessment":{"status":"na","note":"Day partitions already limit what a query reads; no index table is needed."}},{"id":"leader-election","name":"Leader Election","url":"https://learn.microsoft.com/azure/architecture/patterns/leader-election","summary":"Elect one instance to coordinate a group of collaborating instances.","pillars":["R"],"signature":"Instances of a service coordinate through a lease or lock so exactly one acts as leader.","problem":"Several instances must coordinate work without duplicating it.","assessment":{"status":"na","note":"One function runs at a time."}},{"id":"materialized-view","name":"Materialized View","url":"https://learn.microsoft.com/azure/architecture/patterns/materialized-view","summary":"Precompute views shaped for queries when the source data isn't.","pillars":["P"],"signature":"A process writes precomputed, query-shaped data to a separate store that readers use instead of the source.","problem":"Queries need data in a shape the source store doesn't provide efficiently.","crossRefs":[{"kind":"Related","text":"AWS patterns: Event sourcing pattern"}],"assessment":{"status":"implemented","check":"Remember the views are computed at query time; only the daily copy is stored.","sites":[{"mark":"BUCKET","text":"Each day's export is a stored copy of both tables, ready for queries.","edges":["TPEOPLE>BUCKET","TCOURSES>BUCKET"]},{"mark":"GLUE","text":"Views present ready-made answers, such as students per class, over the copies.","edges":["ATHENA>GLUE"]}]}},{"id":"messaging-bridge","name":"Messaging Bridge","url":"https://learn.microsoft.com/azure/architecture/patterns/messaging-bridge","summary":"Connect two messaging systems that can't talk to each other directly.","pillars":["C","O"],"signature":"An intermediary moves messages between two different messaging systems.","problem":"Two messaging systems or protocols that can't talk directly must exchange messages.","assessment":{"status":"na","note":"There is only one messaging service."}},{"id":"pipes-and-filters","name":"Pipes and Filters","url":"https://learn.microsoft.com/azure/architecture/patterns/pipes-and-filters","summary":"Split complex processing into a series of independent, reusable stages.","pillars":["R"],"signature":"A chain of single-purpose stages connected through channels or stores, each able to scale on its own.","problem":"A monolithic processing job is hard to scale, reuse or change.","assessment":{"status":"implemented","check":"Keep each stage able to rerun alone, as the finish step for a given day can.","sites":[{"mark":"JOB","text":"Data moves through separate stages: export to S3, a partition in the catalog, then SQL views.","edges":["TPEOPLE>BUCKET","JOB>GLUE","ATHENA>GLUE"]}]}},{"id":"priority-queue","name":"Priority Queue","url":"https://learn.microsoft.com/azure/architecture/patterns/priority-queue","summary":"Process higher-priority requests ahead of lower-priority ones.","pillars":["R","P"],"signature":"Requests are routed into separate queues or priorities so urgent work is processed first.","problem":"Urgent messages wait behind routine ones.","assessment":{"status":"na","note":"No work is queued."}},{"id":"publisher-subscriber","name":"Publisher-Subscriber","url":"https://learn.microsoft.com/azure/architecture/patterns/publisher-subscriber","summary":"Announce events to many consumers asynchronously, without coupling senders to receivers.","pillars":["R","S","C","O","P"],"signature":"A broker delivers each event to several independent subscribers; publishers don't know who consumes them.","problem":"A producer must notify several consumers without being coupled to them.","crossRefs":[{"kind":"Equivalent","text":"AWS patterns: Publish-subscribe pattern"}],"assessment":{"status":"na","note":"The alarm topic has one reader, the owner."}},{"id":"quarantine","name":"Quarantine","url":"https://learn.microsoft.com/azure/architecture/patterns/quarantine","summary":"Hold external assets until they meet an agreed quality bar before the workload uses them.","pillars":["S","O"],"signature":"External artifacts such as images, packages or models land in a holding area and are validated before use.","problem":"Third-party artifacts enter the workload without validation.","assessment":{"status":"na","note":"No outside data comes in."}},{"id":"queue-based-load-leveling","name":"Queue-Based Load Leveling","url":"https://learn.microsoft.com/azure/architecture/patterns/queue-based-load-leveling","summary":"Put a buffer between producers and a service to smooth out load spikes.","pillars":["R","C","P"],"signature":"A durable buffer between producers and consumers absorbs bursts so consumers work at their own pace.","problem":"Bursty producers overwhelm a downstream service.","assessment":{"status":"na","note":"The job runs twice a day with tiny volumes."}},{"id":"rate-limiting-pattern","name":"Rate Limiting","url":"https://learn.microsoft.com/azure/architecture/patterns/rate-limiting-pattern","summary":"Pace your own requests to a throttled service to avoid throttling errors.","pillars":["R"],"signature":"Clients pace their requests (batching, token buckets, backoff) to stay within a service's limits.","problem":"Bulk or bursty clients call an external API that enforces limits.","assessment":{"status":"na","note":"The job makes a handful of AWS calls a day."}},{"id":"retry","name":"Retry","url":"https://learn.microsoft.com/azure/architecture/patterns/retry","summary":"Retry operations that fail for transient reasons.","pillars":["R"],"signature":"Calls that cross a network or service boundary retry transient failures with backoff.","problem":"Calls across networks fail transiently and surface errors that a retry would fix.","crossRefs":[{"kind":"Equivalent","text":"AWS patterns: Retry with backoff pattern"}],"assessment":{"status":"implemented","check":"The finish run has no retries, so a missed finish waits for the next day.","sites":[{"mark":"SCHED","text":"The scheduler retries the start run twice if it fails.","edges":["SCHED>JOB"]}]}},{"id":"saga","name":"Saga","url":"https://learn.microsoft.com/azure/architecture/patterns/saga","summary":"Keep data consistent across services with a sequence of local transactions and compensating actions.","pillars":["R"],"signature":"A distributed transaction runs as local transactions with compensations, coordinated by events or an orchestrator.","problem":"A business transaction spans several services or data stores without a distributed transaction.","crossRefs":[{"kind":"Equivalent","text":"AWS patterns: Saga patterns"},{"kind":"Related","text":"AWS patterns: Saga choreography pattern"},{"kind":"Related","text":"AWS patterns: Saga orchestration pattern"}],"assessment":{"status":"na","note":"No transaction spans several services."}},{"id":"scheduler-agent-supervisor","name":"Scheduler Agent Supervisor","url":"https://learn.microsoft.com/azure/architecture/patterns/scheduler-agent-supervisor","summary":"Coordinate distributed steps with a scheduler, agents that run the steps, and a supervisor that recovers failures.","pillars":["R","P"],"signature":"An orchestrator schedules steps that remote agents run, and watches for failures to retry or recover.","problem":"A multistep process across distributed resources needs coordination and recovery.","crossRefs":[{"kind":"Related","text":"AWS patterns: Saga orchestration pattern"}],"assessment":{"status":"implied","check":"Add a recovery step only if missed days become common; the alarm does not fire if the job stops running.","sites":[{"mark":"SCHED","text":"The scheduler starts each step, and the finish step checks the outcome and reports it.","edges":["SCHED>JOB"]},{"mark":"CW","text":"An alarm on the reported result emails the owner when a copy is missing.","edges":["JOB>CW","CW>SNS","SNS>OWNER"]}]}},{"id":"sequential-convoy","name":"Sequential Convoy","url":"https://learn.microsoft.com/azure/architecture/patterns/sequential-convoy","summary":"Process related messages in order without blocking unrelated groups of messages.","pillars":["R"],"signature":"Related messages share a session or partition key, so each group is processed in order and groups run in parallel.","problem":"Related messages must be processed in order without serializing everything.","assessment":{"status":"na","note":"No messages need ordering."}},{"id":"sharding","name":"Sharding","url":"https://learn.microsoft.com/azure/architecture/patterns/sharding","summary":"Split a data store into horizontal partitions, or shards.","pillars":["R","C"],"signature":"Data or streams are split into partitions that scale independently.","problem":"One data store or stream can't handle the volume or throughput.","assessment":{"status":"implied","check":"Keep a day filter in queries; the views read only the latest day.","sites":[{"mark":"GLUE","text":"Each table's copies are split into one partition per day, so a query reads only the days it names.","edges":["JOB>GLUE"]}]}},{"id":"sidecar","name":"Sidecar","url":"https://learn.microsoft.com/azure/architecture/patterns/sidecar","summary":"Run supporting components in a separate process or container alongside the application.","pillars":["S","O"],"signature":"A helper process or container runs next to the application to provide shared capabilities.","problem":"Cross-cutting capabilities must be added to apps written in different stacks.","assessment":{"status":"na","note":"Lambda functions run without companion processes."}},{"id":"static-content-hosting","name":"Static Content Hosting","url":"https://learn.microsoft.com/azure/architecture/patterns/static-content-hosting","summary":"Serve static files directly from cloud storage instead of application compute.","pillars":["C"],"signature":"Static assets are served from storage and a CDN rather than application compute.","problem":"Application compute spends capacity serving static files.","assessment":{"status":"na","note":"Nothing here is served to browsers."}},{"id":"strangler-fig","name":"Strangler Fig","url":"https://learn.microsoft.com/azure/architecture/patterns/strangler-fig","summary":"Replace a legacy system incrementally, one piece of functionality at a time.","pillars":["R","C","O"],"signature":"A facade routes requests to new services as they replace legacy functionality piece by piece.","problem":"A legacy system must be migrated incrementally while it stays in service.","crossRefs":[{"kind":"Equivalent","text":"AWS patterns: Strangler fig pattern"}],"assessment":{"status":"na","note":"No older system is being replaced."}},{"id":"throttling","name":"Throttling","url":"https://learn.microsoft.com/azure/architecture/patterns/throttling","summary":"Limit how much of a resource applications, tenants or services can consume.","pillars":["R","S","C","P"],"signature":"A shared service caps each client's consumption to protect its capacity.","problem":"A shared service can be overwhelmed by a single client or tenant.","assessment":{"status":"implemented","check":"Raise the 100 MB cut-off only if the copies outgrow it.","sites":[{"mark":"ATHENA","text":"The workgroup stops any query after it reads 100 MB, which caps the cost of a mistake.","edges":["OWNER>ATHENA"]}]}},{"id":"valet-key","name":"Valet Key","url":"https://learn.microsoft.com/azure/architecture/patterns/valet-key","summary":"Give clients a scoped, time-limited token for direct access to a resource.","pillars":["S","C","P"],"signature":"Clients receive scoped, time-limited tokens to read or write storage directly.","problem":"Large uploads or downloads are proxied through application compute.","assessment":{"status":"na","note":"No client gets direct access to storage."}}]}],"defaultCatalog":"aws-cloud-design-patterns"}</script>
+<script>
+(() => {
+  'use strict';
+
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  const MODEL = JSON.parse(document.getElementById('model-data').textContent);
+  const LENS = JSON.parse(document.getElementById('lens-data').textContent);
+  const W = MODEL.canvas.width;
+  const H = MODEL.canvas.height;
+  const NODE_W = MODEL.nodeWidth || 236;
+  const PROVIDER = MODEL.provider || 'azure';
+  const PROVIDER_LABEL = { azure: 'Azure', aws: 'AWS', gcp: 'Google Cloud', multi: 'Cloud' };
+  const PAGE_ACCENT = { azure: '#0078d4', aws: '#b35900', gcp: '#1a73e8', multi: '#2563eb' };
+  const ZONES = MODEL.zones || [];
+  const NODES = MODEL.nodes;
+  const EDGES = MODEL.edges || [];
+  const CONTROLS = MODEL.controls || null;
+  const LEGEND = MODEL.legend || null;
+
+  document.documentElement.style.setProperty('--accent', PAGE_ACCENT[PROVIDER] || PAGE_ACCENT.multi);
+
+  const svg = document.getElementById('arch');
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  svg.classList.add(`p-${PROVIDER}`);
+
+  const el = (tag, attrs = {}, text) => {
+    const node = document.createElementNS(SVG_NS, tag);
+    for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+    if (text !== undefined) node.textContent = text;
+    return node;
+  };
+
+  const layers = {};
+  for (const name of ['zones', 'edges', 'nodes', 'labels', 'extras']) {
+    layers[name] = svg.appendChild(el('g', { class: `layer-${name}` }));
+  }
+
+  const measurer = svg.appendChild(el('text', { x: -1000, y: -1000 }));
+  const textWidth = (str, cls) => {
+    measurer.setAttribute('class', cls);
+    measurer.textContent = str;
+    return measurer.getComputedTextLength();
+  };
+
+  // Word-wraps to maxW, then narrows the limit to balance line lengths without adding lines.
+  function wrap(str, cls, maxW) {
+    const words = str.split(/\s+/);
+    const greedy = limit => {
+      const lines = [];
+      let current = '';
+      for (const word of words) {
+        const next = current ? `${current} ${word}` : word;
+        if (current && textWidth(next, cls) > limit) {
+          lines.push(current);
+          current = word;
+        } else {
+          current = next;
+        }
+      }
+      if (current) lines.push(current);
+      return lines;
+    };
+    const lines = greedy(maxW);
+    if (lines.length < 2) return lines;
+    let lo = 0;
+    let hi = maxW;
+    for (let i = 0; i < 12; i++) {
+      const mid = (lo + hi) / 2;
+      if (greedy(mid).length <= lines.length) hi = mid; else lo = mid;
+    }
+    return greedy(hi);
+  }
+
+  const nodeName = n => n.title.join(' ') + (n.optional ? ' (optional)' : '');
+
+  // Zones
+  const titleBoxes = [];
+  for (const z of ZONES) {
+    const g = layers.zones.appendChild(el('g', { class: `zone ${z.kind}${z.provider ? ` p-${z.provider}` : ''}` }));
+    g.append(el('rect', { class: 'zone-box', x: z.x, y: z.y, width: z.w, height: z.h, rx: 12 }));
+    let tx = z.x + 16;
+    const ty = z.y + 23;
+    if (z.num) {
+      g.append(el('circle', { class: 'badge', cx: tx + 10, cy: ty - 4.5, r: 10 }));
+      g.append(el('text', { class: 'badge-num', x: tx + 10, y: ty - 0.5, 'text-anchor': 'middle' }, String(z.num)));
+      tx += 28;
+    }
+    const lines = wrap(z.title, 'zone-title', z.titleMax || z.x + z.w - 16 - tx);
+    lines.forEach((line, i) => g.append(el('text', { class: 'zone-title', x: tx, y: ty + i * 16 }, line)));
+    titleBoxes.push({
+      text: z.title,
+      x1: z.x + 16,
+      y1: ty - 14,
+      x2: tx + Math.max(...lines.map(line => textWidth(line, 'zone-title'))),
+      y2: ty + (lines.length - 1) * 16 + 4,
+    });
+  }
+
+  // Node sizing (text is measured so cards fit their content)
+  const TYPE = {
+    regular: { tCls: 'n-title', sCls: 'n-sub', tFS: 14, sFS: 12, tLH: 18, sLH: 16 },
+    large: { tCls: 'n-title-lg', sCls: 'n-sub-lg', tFS: 17, sFS: 12.5, tLH: 22, sLH: 17 },
+  };
+  const PAD_Y = 11;
+  const TEXT_GAP = 3;
+  const MIN_H = 54;
+  const TEXT_INSET = 18;
+  const PAD_R = 12;
+
+  for (const [id, n] of Object.entries(NODES)) {
+    n.id = id;
+    n.w = n.w || NODE_W;
+    n.centered = n.variant === 'platform';
+    n.t = n.centered ? TYPE.large : TYPE.regular;
+    const maxW = n.centered ? n.w - 48 : n.w - TEXT_INSET - PAD_R;
+    n.titleLines = n.title.flatMap(s => wrap(s, n.t.tCls, maxW));
+    n.subLines = (n.sub || []).flatMap(s => wrap(s, n.t.sCls, maxW));
+    n.contentH = n.titleLines.length * n.t.tLH + (n.subLines.length ? TEXT_GAP + n.subLines.length * n.t.sLH : 0);
+    n.h = n.h || Math.max(MIN_H, n.contentH + 2 * PAD_Y);
+  }
+
+  // Edge routing: anchors are NODE:side[:offset]; "via" steps move horizontally (xN) or vertically (yN).
+  function anchor(spec) {
+    const [id, side, offset = '0'] = spec.split(':');
+    const n = NODES[id];
+    const o = Number(offset);
+    const pt = {
+      t: [n.x + o, n.y - n.h / 2],
+      b: [n.x + o, n.y + n.h / 2],
+      l: [n.x - n.w / 2, n.y + o],
+      r: [n.x + n.w / 2, n.y + o],
+    }[side];
+    return { id, side, pt };
+  }
+
+  function route(e) {
+    const a = anchor(e.from);
+    const b = anchor(e.to);
+    e.src = a.id;
+    e.dst = b.id;
+    const pts = [a.pt];
+    let [x, y] = a.pt;
+    for (const step of e.via || []) {
+      const value = Number(step.slice(1));
+      if (step[0] === 'x') x = value; else y = value;
+      pts.push([x, y]);
+    }
+    if (b.side === 'l' || b.side === 'r') {
+      if (y !== b.pt[1]) pts.push([x, b.pt[1]]);
+    } else if (x !== b.pt[0]) {
+      pts.push([b.pt[0], y]);
+    }
+    pts.push(b.pt);
+
+    const out = [];
+    for (const p of pts) {
+      const last = out[out.length - 1];
+      if (last && last[0] === p[0] && last[1] === p[1]) continue;
+      if (out.length >= 2) {
+        const prev = out[out.length - 2];
+        const vertical = prev[0] === last[0] && last[0] === p[0];
+        const horizontal = prev[1] === last[1] && last[1] === p[1];
+        if (vertical || horizontal) out.pop();
+      }
+      out.push(p);
+    }
+    return out;
+  }
+
+  function pathData(pts, radius = 10) {
+    let d = `M${pts[0][0]},${pts[0][1]}`;
+    for (let i = 1; i < pts.length - 1; i++) {
+      const [x0, y0] = pts[i - 1];
+      const [x1, y1] = pts[i];
+      const [x2, y2] = pts[i + 1];
+      const l1 = Math.hypot(x1 - x0, y1 - y0);
+      const l2 = Math.hypot(x2 - x1, y2 - y1);
+      const r = Math.min(radius, l1 / 2, l2 / 2);
+      d += ` L${x1 - (x1 - x0) / l1 * r},${y1 - (y1 - y0) / l1 * r}`;
+      d += ` Q${x1},${y1} ${x1 + (x2 - x1) / l2 * r},${y1 + (y2 - y1) / l2 * r}`;
+    }
+    const end = pts[pts.length - 1];
+    return `${d} L${end[0]},${end[1]}`;
+  }
+
+  function longestMidpoint(pts) {
+    let best = pts[0];
+    let bestLen = -1;
+    for (let k = 1; k < pts.length; k++) {
+      const len = Math.hypot(pts[k][0] - pts[k - 1][0], pts[k][1] - pts[k - 1][1]);
+      if (len > bestLen) {
+        bestLen = len;
+        best = [(pts[k][0] + pts[k - 1][0]) / 2, (pts[k][1] + pts[k - 1][1]) / 2];
+      }
+    }
+    return best;
+  }
+
+  const LBL = { lh: 13.5, fs: 11, padX: 7, padY: 4 };
+  const labelBoxes = [];
+  function placeLabel(e, i) {
+    const [ax, ay] = e.at || longestMidpoint(e.pts);
+    const lines = e.label.split('\n');
+    const width = Math.max(...lines.map(line => textWidth(line, 'lbl-text'))) + LBL.padX * 2;
+    const height = lines.length * LBL.lh + LBL.padY * 2;
+    const cx = e.align === 'start' ? ax + width / 2 : e.align === 'end' ? ax - width / 2 : ax;
+    const g = layers.labels.appendChild(el('g', { class: `lbl${e.dashed ? ' dashed' : ''}`, 'data-edge': i }));
+    g.append(el('rect', { x: cx - width / 2, y: ay - height / 2, width, height, rx: 5 }));
+    const text = g.appendChild(el('text', { class: 'lbl-text', 'text-anchor': 'middle' }));
+    const top = ay - (lines.length * LBL.lh) / 2;
+    lines.forEach((line, k) => text.append(el('tspan', { x: cx, y: top + LBL.lh * (k + 0.5) + LBL.fs * 0.35 }, line)));
+    labelBoxes.push({ i, text: lines.join(' '), x1: cx - width / 2, y1: ay - height / 2, x2: cx + width / 2, y2: ay + height / 2 });
+  }
+
+  const flowText = e => (e.label ? e.label.replace(/\n/g, ' ') : '');
+
+  EDGES.forEach((e, i) => {
+    e.pts = route(e);
+    const d = pathData(e.pts);
+    const g = layers.edges.appendChild(el('g', { class: `edge${e.dashed ? ' dashed' : ''}`, 'data-edge': i }));
+    const desc = `${nodeName(NODES[e.src])} → ${nodeName(NODES[e.dst])}${e.label ? `: ${flowText(e)}` : ''}`;
+    g.append(el('title', {}, desc));
+    g.append(el('path', { class: 'hit', d }));
+    g.append(el('path', { class: 'line', d }));
+    if (e.label) placeLabel(e, i);
+  });
+
+  // Nodes
+  for (const n of Object.values(NODES)) {
+    const x0 = n.x - n.w / 2;
+    const y0 = n.y - n.h / 2;
+    const fullText = [nodeName(n), ...(n.sub || [])];
+    const classes = ['node', n.cls];
+    if (n.cls === 'cloud' && n.provider) classes.push(`p-${n.provider}`);
+    if (n.variant) classes.push(n.variant);
+    if (n.optional) classes.push('optional');
+    const g = layers.nodes.appendChild(el('g', {
+      class: classes.join(' '),
+      'data-id': n.id,
+      tabindex: '0',
+      role: 'img',
+      'aria-label': fullText.join('. '),
+    }));
+    const tooltip = n.roles && n.roles.length ? [...fullText, `Role: ${n.roles.join(', ')}`] : fullText;
+    g.append(el('title', {}, tooltip.join('\n')));
+    g.append(el('rect', { class: 'card', x: x0, y: y0, width: n.w, height: n.h, rx: 8 }));
+    if (!n.centered) {
+      g.append(el('rect', { class: 'accent', x: x0 + 7, y: y0 + 9, width: 3.5, height: n.h - 18, rx: 1.75 }));
+    }
+    const tx = n.centered ? n.x : x0 + TEXT_INSET;
+    const textAnchor = n.centered ? 'middle' : 'start';
+    let ty = n.y - n.contentH / 2;
+    for (const line of n.titleLines) {
+      g.append(el('text', { class: n.t.tCls, x: tx, y: ty + n.t.tLH / 2 + n.t.tFS * 0.35, 'text-anchor': textAnchor }, line));
+      ty += n.t.tLH;
+    }
+    if (n.subLines.length) ty += TEXT_GAP;
+    for (const line of n.subLines) {
+      g.append(el('text', { class: n.t.sCls, x: tx, y: ty + n.t.sLH / 2 + n.t.sFS * 0.35, 'text-anchor': textAnchor }, line));
+      ty += n.t.sLH;
+    }
+    if (n.optional) {
+      const tagW = textWidth('OPTIONAL', 'opt-text') + 16;
+      const tag = g.appendChild(el('g', { class: 'opt-tag' }));
+      tag.append(el('rect', { x: x0 + n.w - tagW - 12, y: y0 - 8, width: tagW, height: 16, rx: 8 }));
+      tag.append(el('text', { class: 'opt-text', x: x0 + n.w - 12 - tagW / 2, y: y0 + 3.4, 'text-anchor': 'middle' }, 'OPTIONAL'));
+    }
+  }
+
+  // Cross-cutting controls bar
+  const CTRL_RECTS = {};
+  if (CONTROLS) {
+    const c = CONTROLS;
+    const g = layers.extras.appendChild(el('g', { class: 'controls' }));
+    g.append(el('title', {}, [c.title, ...c.items.map(item => item.text)].join('\n')));
+    g.append(el('rect', { class: 'box', x: c.x, y: c.y, width: c.w, height: c.h, rx: 10 }));
+    const sx = c.x + 18;
+    const sy = c.y + c.h / 2 - 10;
+    g.append(el('path', { d: `M${sx + 8},${sy} l8,3 v6.5 c0,5 -3.5,8.5 -8,10.5 c-4.5,-2 -8,-5.5 -8,-10.5 v-6.5 z`, fill: '#ad8400' }));
+    g.append(el('path', { d: `M${sx + 4.5},${sy + 10} l2.5,2.5 l4.5,-5`, fill: 'none', stroke: '#fff', 'stroke-width': 1.8, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
+    const titleX = sx + 26;
+    g.append(el('text', { class: 'ctrl-title', x: titleX, y: c.y + c.h / 2 + 5 }, c.title));
+    const startX = titleX + textWidth(c.title, 'ctrl-title') + 28;
+    const endX = c.x + c.w - 16;
+    const gap = 14;
+    const chipW = (endX - startX - gap * (c.items.length - 1)) / c.items.length;
+    c.items.forEach((item, k) => {
+      const x = startX + k * (chipW + gap);
+      const lines = wrap(item.text, 'ctrl-text', chipW - 24);
+      const chipH = lines.length * 16 + 18;
+      const y = c.y + (c.h - chipH) / 2;
+      const chip = g.appendChild(el('g', { class: 'ctrl-item', 'data-id': item.id }));
+      chip.append(el('rect', { class: 'ctrl-chip', x, y, width: chipW, height: chipH, rx: 8 }));
+      lines.forEach((line, i) => chip.append(el('text', {
+        class: 'ctrl-text', x: x + chipW / 2, y: y + 9 + 8 + i * 16 + 4.4, 'text-anchor': 'middle',
+      }, line)));
+      CTRL_RECTS[item.id] = { x, y, w: chipW, h: chipH };
+    });
+  }
+
+  // Legend: built from the component kinds and flow styles used in the model
+  let legendRight = 0;
+  if (LEGEND) {
+    const b = LEGEND;
+    const labels = b.labels || {};
+    const nodeList = Object.values(NODES);
+    const kinds = [];
+    if (nodeList.some(n => n.cls === 'onprem')) kinds.push({ cls: 'onprem', text: labels.onprem || 'On-premises component' });
+    const providers = [...new Set(nodeList.filter(n => n.cls === 'cloud').map(n => n.provider || PROVIDER))];
+    for (const p of providers) kinds.push({ cls: 'cloud', provider: p, text: labels[p] || `${PROVIDER_LABEL[p] || p} service` });
+    if (nodeList.some(n => n.cls === 'saas')) kinds.push({ cls: 'saas', text: labels.saas || 'External SaaS' });
+    if (CONTROLS) kinds.push({ cls: 'controls', text: labels.controls || CONTROLS.title || 'Cross-cutting controls' });
+    const styles = [{ line: true, text: labels.primary || 'Primary data flow' }];
+    if (EDGES.some(e => e.dashed)) styles.push({ line: true, dashed: true, text: labels.optionalFlow || 'Optional / metadata flow' });
+    if (nodeList.some(n => n.optional)) styles.push({ cls: 'optional', text: labels.optional || 'Optional component' });
+
+    const g = layers.extras.appendChild(el('g', { class: 'legend', 'aria-hidden': 'true' }));
+    g.append(el('rect', { class: 'box', x: b.x, y: b.y, width: b.w, height: b.h, rx: 10 }));
+    const perColumn = Math.max(1, Math.floor((b.h - 8) / 18));
+    const columns = [];
+    for (const group of [kinds, styles]) {
+      for (let k = 0; k < group.length; k += perColumn) columns.push(group.slice(k, k + perColumn));
+    }
+    let colX = b.x + 16;
+    for (const column of columns) {
+      let colWidth = 0;
+      column.forEach((item, k) => {
+        const cy = b.y + 13 + k * 18;
+        if (item.line) {
+          g.append(el('path', { class: `sw-line${item.dashed ? ' dashed' : ''}`, d: `M${colX},${cy} H${colX + 28}` }));
+        } else {
+          const sw = g.appendChild(el('g', { class: `sw ${item.cls}${item.provider ? ` p-${item.provider}` : ''}` }));
+          sw.append(el('rect', { class: 'sw-box', x: colX + 3, y: cy - 6.5, width: 22, height: 13, rx: 3 }));
+          if (item.cls === 'onprem' || item.cls === 'cloud') {
+            sw.append(el('rect', { class: 'sw-accent', x: colX + 6, y: cy - 3.5, width: 2.5, height: 7, rx: 1 }));
+          }
+        }
+        g.append(el('text', { class: 'legend-text', x: colX + 36, y: cy + 4 }, item.text));
+        colWidth = Math.max(colWidth, 36 + textWidth(item.text, 'legend-text'));
+      });
+      colX += colWidth + 22;
+    }
+    legendRight = colX - 22;
+  }
+
+  measurer.remove();
+
+  // ---------------------------------------------------------------------------
+  // Connection inventory table
+  // ---------------------------------------------------------------------------
+  const tbody = document.getElementById('flow-rows');
+  const rowEls = EDGES.map((e, i) => {
+    const tr = document.createElement('tr');
+    const cells = [String(i + 1), nodeName(NODES[e.src]), nodeName(NODES[e.dst]), flowText(e) || '—'];
+    cells.forEach((value, k) => {
+      const td = document.createElement('td');
+      if (k === 0) td.className = 'num';
+      td.textContent = value;
+      tr.append(td);
+    });
+    const typeCell = document.createElement('td');
+    const tag = document.createElement('span');
+    tag.className = `tag${e.dashed ? ' optional' : ''}`;
+    tag.textContent = e.dashed ? 'Optional / metadata' : 'Primary';
+    typeCell.append(tag);
+    tr.append(typeCell);
+    tbody.append(tr);
+    return tr;
+  });
+  document.getElementById('flow-count').textContent = String(EDGES.length);
+
+  // ---------------------------------------------------------------------------
+  // Interaction: trace connections, or pin a pattern/principle or a component
+  // ---------------------------------------------------------------------------
+  const nodeEls = new Map([...layers.nodes.children].map(g => [g.dataset.id, g]));
+  const ctrlEls = new Map([...svg.querySelectorAll('.ctrl-item')].map(g => [g.dataset.id, g]));
+  const targetEl = id => nodeEls.get(id) || ctrlEls.get(id);
+  const edgeEls = [...layers.edges.children];
+  const labelEls = new Map([...layers.labels.children].map(g => [Number(g.dataset.edge), g]));
+  const EDGE_INDEX = new Map(EDGES.map((e, i) => [`${e.src}>${e.dst}`, i]));
+  const markerLayer = svg.appendChild(el('g', { class: 'layer-markers' }));
+  const captionLayer = svg.appendChild(el('g', { class: 'pattern-caption' }));
+  const META = { ...NODES, ...Object.fromEntries((CONTROLS ? CONTROLS.items : []).map(item => [item.id, item])) };
+  const shortName = id => META[id].short || (NODES[id] ? nodeName(NODES[id]) : META[id].text);
+  const displayName = id => (NODES[id] ? nodeName(NODES[id]) : META[id].text);
+
+  const CATALOGS = (LENS && LENS.catalogs) || [];
+  for (const cat of CATALOGS) {
+    for (const item of cat.items) {
+      const a = item.assessment || { status: 'unassessed' };
+      a.sites = (a.sites || []).map(s => ({ mark: s.mark, nodes: s.nodes || [], edges: s.edges || [], text: s.text }));
+      item.assessment = a;
+    }
+  }
+  const siteTouches = (site, id) => site.mark === id || site.nodes.includes(id)
+    || site.edges.some(key => key.split('>').includes(id));
+
+  const state = { lens: CATALOGS.length > 0, catalog: null, pattern: null, site: null, node: null };
+  let CAT = null;
+  let STATUS = {};
+  let ITEMS = new Map();
+  const pinned = () => state.lens && Boolean(state.pattern || state.node);
+
+  function clearFocus() {
+    svg.classList.remove('focus');
+    svg.style.removeProperty('--pat');
+    for (const item of document.querySelectorAll('.hl, .pat')) item.classList.remove('hl', 'pat');
+    markerLayer.replaceChildren();
+    captionLayer.replaceChildren();
+  }
+
+  function highlight(edgeIdx, ids) {
+    clearFocus();
+    svg.classList.add('focus');
+    for (const i of edgeIdx) {
+      edgeEls[i].classList.add('hl');
+      labelEls.get(i)?.classList.add('hl');
+      rowEls[i].classList.add('hl');
+    }
+    for (const id of ids) targetEl(id)?.classList.add('hl');
+  }
+
+  const focusEdge = i => highlight([i], [EDGES[i].src, EDGES[i].dst]);
+  function focusNode(id) {
+    const idx = [];
+    const ids = new Set([id]);
+    EDGES.forEach((e, i) => {
+      if (e.src === id || e.dst === id) {
+        idx.push(i);
+        ids.add(e.src);
+        ids.add(e.dst);
+      }
+    });
+    highlight(idx, ids);
+  }
+
+  function markerOrigin(id) {
+    if (NODES[id]) return [NODES[id].x - NODES[id].w / 2, NODES[id].y - NODES[id].h / 2];
+    return [CTRL_RECTS[id].x, CTRL_RECTS[id].y];
+  }
+
+  function drawCaption(item) {
+    const info = STATUS[item.assessment.status];
+    const title = captionLayer.appendChild(el('text', { class: 'cap-title', x: 24, y: 44 }, item.name));
+    const pillX = 24 + title.getComputedTextLength() + 12;
+    const pillText = el('text', { class: 'cap-status', x: pillX + 9, y: 40, fill: info.color }, info.label.toUpperCase());
+    captionLayer.append(pillText);
+    const pillW = pillText.getComputedTextLength() + 20;
+    captionLayer.insertBefore(el('rect', { x: pillX, y: 27, width: pillW, height: 18, rx: 9, fill: '#fff', stroke: info.color }), pillText);
+    const sites = item.assessment.sites;
+    let sub = info.label;
+    if (sites.length) {
+      sub = state.site === null
+        ? `${sites.length} location${sites.length > 1 ? 's' : ''} in this design`
+        : `Location ${state.site + 1} of ${sites.length}`;
+    }
+    captionLayer.append(el('text', { class: 'cap-sub', x: 24, y: 66 }, `${sub} · ${CAT.shortName || CAT.name}`));
+  }
+
+  function showPattern() {
+    const item = ITEMS.get(state.pattern);
+    const sites = item.assessment.sites;
+    if (!sites.length) {
+      clearFocus();
+      drawCaption(item);
+      return;
+    }
+    const active = state.site === null ? sites.map((_, k) => k) : [state.site];
+    const ids = new Set();
+    const edgeIdx = new Set();
+    for (const k of active) {
+      const site = sites[k];
+      ids.add(site.mark);
+      site.nodes.forEach(id => ids.add(id));
+      for (const key of site.edges) {
+        if (EDGE_INDEX.has(key)) edgeIdx.add(EDGE_INDEX.get(key));
+        key.split('>').forEach(id => ids.add(id));
+      }
+    }
+    highlight(edgeIdx, ids);
+    svg.style.setProperty('--pat', STATUS[item.assessment.status].color);
+    const perTarget = new Map();
+    sites.forEach((site, k) => {
+      if (!META[site.mark]) return;
+      const isActive = active.includes(k);
+      if (isActive) targetEl(site.mark)?.classList.add('pat');
+      const [x0, y0] = markerOrigin(site.mark);
+      const stack = perTarget.get(site.mark) || 0;
+      perTarget.set(site.mark, stack + 1);
+      const marker = markerLayer.appendChild(el('g', {
+        class: `site-marker${isActive ? '' : ' dim'}`,
+        transform: `translate(${x0 + 14 + stack * 24},${y0 - 1})`,
+      }));
+      marker.append(el('circle', { r: 11 }));
+      marker.append(el('text', { y: 4, 'text-anchor': 'middle' }, String(k + 1)));
+    });
+    drawCaption(item);
+  }
+
+  function render() {
+    if (state.lens && state.pattern) {
+      showPattern();
+    } else if (state.lens && state.node) {
+      focusNode(state.node);
+      targetEl(state.node)?.classList.add('pat');
+    } else {
+      clearFocus();
+    }
+  }
+
+  // Pattern panel
+  const h = (tag, attrs = {}, ...children) => {
+    const node = document.createElement(tag);
+    for (const [key, value] of Object.entries(attrs)) {
+      if (key === 'text') node.textContent = value;
+      else if (key.startsWith('on')) node.addEventListener(key.slice(2), value);
+      else node.setAttribute(key, value);
+    }
+    node.append(...children.filter(child => child !== null && child !== undefined));
+    return node;
+  };
+
+  const workspace = document.getElementById('workspace');
+  const lensToggle = document.getElementById('lens-toggle');
+  const lensList = document.getElementById('lens-list');
+  const searchInput = document.getElementById('pattern-search');
+  const nodeFilter = document.getElementById('node-filter');
+  const activePillars = new Set();
+  const items = new Map();
+  let groups = [];
+  // Statuses that are assessed in the model but not listed on the page: the panel shows only
+  // what applies to this design. The model still records why each hidden item doesn't apply.
+  const HIDDEN_STATUSES = new Set(['na']);
+  const listed = cat => cat.items.filter(i => !HIDDEN_STATUSES.has(i.assessment.status));
+  let emptyNote = null;
+
+  const METHOD = {
+    patterns: {
+      title: 'How patterns are identified',
+      steps: [
+        'Tag each component with its architectural role, such as event broker, API gateway, adapter, orchestrator, processing stage, store, or control.',
+        "Compare components and flows with each pattern's signature: the shape the pattern leaves in a design. Each pattern lists the signature used.",
+        'Grade the evidence with one of the statuses below. Patterns that do not apply to this design are left out of the list.',
+        'Record the components and flows for every match, so selecting a pattern locates it in the diagram.',
+        'Confirm implied patterns in configuration or code, and repeat the review when the architecture changes.',
+      ],
+    },
+    principles: {
+      title: 'How principles are assessed',
+      steps: [
+        'Tag each component with its architectural role and the controls it provides.',
+        "Compare the design with each principle's intent: the practices and capabilities the principle calls for.",
+        'Grade the evidence with one of the statuses below. Principles that do not apply to this design are left out of the list.',
+        'Record the components and flows that address, or should address, each principle.',
+        'Confirm partial items and gaps with workload owners, and repeat the review when the architecture changes.',
+      ],
+    },
+  };
+
+  function pillarsOf(cat) {
+    const fw = (LENS.frameworks || {})[cat.framework];
+    return fw ? fw.pillars : [];
+  }
+
+  function patternItem(item, pillarNames) {
+    const a = item.assessment;
+    const isPatterns = CAT.type === 'patterns';
+    const opportunity = a.status === 'opportunity' || a.status === 'gap';
+    const where = [...new Set(a.sites.filter(s => META[s.mark]).map(s => shortName(s.mark)))].join(' · ') || item.group || '';
+    const head = h('button', { type: 'button', class: 'pattern-head', 'aria-expanded': 'false', onclick: () => selectPattern(item.id) },
+      h('span', { class: 'pattern-name', text: item.name }),
+      h('span', { class: 'pillars' }, ...(item.pillars || []).map(code => h('abbr', { title: pillarNames[code] || code, text: code }))),
+      where ? h('span', { class: 'pattern-where', text: where }) : null);
+    const sites = a.sites.length ? h('ol', { class: 'sites' }, ...a.sites.map((site, k) => h('li', {
+      tabindex: '0',
+      onmouseenter: () => setSite(k),
+      onmouseleave: () => setSite(null),
+      onfocus: () => setSite(k),
+      onblur: () => setSite(null),
+    }, h('span', { class: 'site-num', text: String(k + 1) }), h('span', { text: site.text })))) : null;
+    const signatureLabel = isPatterns ? (opportunity ? 'Problem signature: ' : 'Signature: ') : 'Intent: ';
+    const signatureText = opportunity && item.problem ? item.problem : item.signature;
+    const refs = kind => (item.crossRefs || []).filter(r => r.kind === kind).map(r => r.text).join('; ');
+    const body = h('div', { class: 'pattern-body', hidden: '' },
+      h('p', { class: 'pattern-summary', text: item.summary || '' }),
+      sites,
+      a.note ? h('p', { class: 'meta' }, h('b', { text: 'Assessment: ' }), a.note) : null,
+      a.derivedFrom ? h('p', { class: 'meta' }, h('b', { text: 'Derived from: ' }), a.derivedFrom) : null,
+      signatureText ? h('p', { class: 'meta' }, h('b', { text: signatureLabel }), signatureText) : null,
+      a.check ? h('p', { class: 'meta' }, h('b', { text: opportunity ? 'Next step: ' : 'Validate: ' }), a.check) : null,
+      refs('Equivalent') ? h('p', { class: 'meta' }, h('b', { text: 'Equivalent: ' }), refs('Equivalent')) : null,
+      refs('Related') ? h('p', { class: 'meta' }, h('b', { text: 'Related: ' }), refs('Related')) : null,
+      item.url ? h('a', { class: 'learn', href: item.url, target: '_blank', rel: 'noopener', text: `Guidance from ${CAT.publisher || 'the publisher'} \u2197` }) : null);
+    const li = h('li', { class: 'pattern', 'data-id': item.id, style: `--c:${STATUS[a.status].color}` }, head, body);
+    items.set(item.id, { li, head, body, item });
+    return li;
+  }
+
+  function buildLens() {
+    const pillars = pillarsOf(CAT);
+    const pillarNames = Object.fromEntries(pillars.map(p => [p.code, p.name]));
+    const noun = CAT.type === 'principles' ? 'principles' : 'patterns';
+    document.getElementById('lens-title').textContent = CAT.type === 'principles' ? 'Well-Architected principles' : 'Cloud design patterns';
+    document.getElementById('lens-intro').replaceChildren(
+      CAT.type === 'principles' ? 'How this design addresses the ' : 'Where the ',
+      h('a', { href: CAT.url, target: '_blank', rel: 'noopener', text: CAT.name }),
+      CAT.type === 'principles'
+        ? '. Select a principle to locate it, or click a component to see which principles it supports.'
+        : ' show up in this design. Select a pattern to locate it, or click a component to see which patterns it takes part in.');
+    searchInput.placeholder = `Filter ${noun}`;
+    const statusKeys = Object.keys(STATUS).filter(key => !HIDDEN_STATUSES.has(key)
+      && (key !== 'unassessed' || CAT.items.some(i => i.assessment.status === key)));
+    document.getElementById('lens-summary').replaceChildren(...statusKeys.map(key => h('span',
+      { class: 'status-chip', style: `--c:${STATUS[key].color}` },
+      h('span', { class: 'dot' }), `${STATUS[key].label} `, h('b', { text: String(CAT.items.filter(i => i.assessment.status === key).length) }))));
+    document.getElementById('method-title').textContent = METHOD[CAT.type].title;
+    document.getElementById('method-steps').replaceChildren(...METHOD[CAT.type].steps.map(step => h('li', { text: step })));
+    document.getElementById('status-defs').replaceChildren(...statusKeys.flatMap(key => [
+      h('dt', { style: `--c:${STATUS[key].color}` }, h('span', { class: 'dot' }), STATUS[key].label),
+      h('dd', { text: STATUS[key].def }),
+    ]));
+    activePillars.clear();
+    document.getElementById('pillar-filter').replaceChildren(...pillars.map(p => h('button', {
+      type: 'button', title: p.name, 'aria-label': p.name, 'aria-pressed': 'false', text: p.code,
+      onclick: e => {
+        if (activePillars.has(p.code)) activePillars.delete(p.code); else activePillars.add(p.code);
+        e.currentTarget.setAttribute('aria-pressed', String(activePillars.has(p.code)));
+        applyFilters();
+      },
+    })));
+    items.clear();
+    groups = [];
+    lensList.replaceChildren();
+    for (const key of statusKeys) {
+      const info = STATUS[key];
+      const list = h('ul');
+      const count = h('span', { class: 'count' });
+      const group = h('details', { class: 'status-group', style: `--c:${info.color}` },
+        h('summary', {}, h('span', { class: 'dot' }), info.label, count), list);
+      group.open = info.open;
+      for (const item of CAT.items.filter(x => x.assessment.status === key)) list.append(patternItem(item, pillarNames));
+      groups.push({ status: key, group, count });
+      lensList.append(group);
+    }
+    emptyNote = lensList.appendChild(h('p', { class: 'empty', text: `No ${noun} match the current filters.`, hidden: '' }));
+    const notice = document.getElementById('lens-notice');
+    notice.textContent = CAT.notice || '';
+    notice.hidden = !CAT.notice;
+    const publisher = CAT.publisher || '';
+    const foot = [`Source: ${publisher && !CAT.name.startsWith(publisher) ? `${publisher} ` : ''}${CAT.name}`];
+    if (CAT.sourceUpdatedAt) foot.push(`source updated ${CAT.sourceUpdatedAt}`);
+    if (CAT.verifiedAt) foot.push(`catalog verified ${CAT.verifiedAt}`);
+    if (CAT.pillarsAssigned) foot.push(`pillar tags assigned by the skill; ${CAT.publisher || 'the publisher'} doesn't publish them`);
+    document.getElementById('lens-foot').textContent = foot.join(' · ');
+  }
+
+  function applyFilters() {
+    if (!CAT) return;
+    const query = searchInput.value.trim().toLowerCase();
+    let total = 0;
+    for (const { status, group, count } of groups) {
+      let visible = 0;
+      for (const entry of items.values()) {
+        const item = entry.item;
+        if (item.assessment.status !== status) continue;
+        const show = (!query || `${item.name} ${item.summary || ''} ${item.group || ''}`.toLowerCase().includes(query))
+          && (!activePillars.size || [...activePillars].some(code => (item.pillars || []).includes(code)))
+          && (!state.node || item.assessment.sites.some(site => siteTouches(site, state.node)));
+        entry.li.hidden = !show;
+        if (show) visible++;
+      }
+      count.textContent = String(visible);
+      group.hidden = visible === 0;
+      total += visible;
+    }
+    emptyNote.hidden = total > 0;
+  }
+
+  function updateHash() {
+    if (!state.lens || !CAT) return;
+    const parts = [`catalog=${encodeURIComponent(CAT.id)}`];
+    if (state.pattern) parts.push(`item=${encodeURIComponent(state.pattern)}`);
+    history.replaceState(null, '', `#${parts.join('&')}`);
+  }
+
+  function setExpanded(id, open) {
+    const entry = items.get(id);
+    if (!entry) return;
+    entry.li.classList.toggle('selected', open);
+    entry.head.setAttribute('aria-expanded', String(open));
+    entry.body.hidden = !open;
+  }
+
+  function selectPattern(id) {
+    const next = state.pattern === id ? null : id;
+    if (state.pattern) setExpanded(state.pattern, false);
+    state.pattern = next;
+    state.site = null;
+    if (next) {
+      setExpanded(next, true);
+      items.get(next).li.closest('details').open = true;
+    }
+    updateHash();
+    render();
+  }
+
+  function setSite(k) {
+    if (!state.pattern) return;
+    state.site = k;
+    render();
+  }
+
+  function setNodeFilter(id) {
+    state.node = id && state.node !== id ? id : null;
+    if (state.pattern) selectPattern(state.pattern);
+    nodeFilter.hidden = !state.node;
+    if (state.node) {
+      const roles = META[state.node].roles || [];
+      nodeFilter.replaceChildren(
+        h('span', { text: 'Shown for ' }), h('b', { text: displayName(state.node) }),
+        h('button', { type: 'button', text: 'Clear', onclick: () => setNodeFilter(null) }),
+        roles.length ? h('div', { class: 'roles', text: `Role: ${roles.join(', ')}` }) : null);
+    }
+    applyFilters();
+    render();
+  }
+
+  function setCatalog(id) {
+    const next = CATALOGS.find(c => c.id === id) || CATALOGS[0];
+    if (state.pattern) setExpanded(state.pattern, false);
+    state.pattern = null;
+    state.site = null;
+    CAT = next;
+    STATUS = LENS.statusSets[CAT.type];
+    ITEMS = new Map(CAT.items.map(item => [item.id, item]));
+    for (const button of document.querySelectorAll('#catalog-tabs button')) {
+      button.setAttribute('aria-selected', String(button.dataset.id === CAT.id));
+    }
+    buildLens();
+    applyFilters();
+    updateHash();
+    render();
+  }
+
+  if (state.lens) {
+    document.getElementById('catalog-tabs').append(...CATALOGS.map(cat => h('button', {
+      type: 'button', role: 'tab', 'data-id': cat.id, 'aria-selected': 'false',
+      text: `${cat.shortName || cat.name} (${listed(cat).length})`,
+      onclick: () => setCatalog(cat.id),
+    })));
+    if (CATALOGS.length < 2) document.getElementById('catalog-tabs').hidden = true;
+  } else {
+    lensToggle.hidden = true;
+    workspace.classList.remove('lens-open');
+  }
+
+  searchInput.addEventListener('input', applyFilters);
+
+  const hoverNode = id => { if (!pinned()) focusNode(id); };
+  const hoverEdge = i => { if (!pinned()) focusEdge(i); };
+  for (const [id, g] of nodeEls) {
+    g.addEventListener('mouseenter', () => hoverNode(id));
+    g.addEventListener('mouseleave', render);
+    g.addEventListener('focus', () => hoverNode(id));
+    g.addEventListener('blur', render);
+    g.addEventListener('click', () => { if (state.lens) setNodeFilter(id); });
+    g.addEventListener('keydown', e => {
+      if (state.lens && (e.key === 'Enter' || e.key === ' ')) {
+        e.preventDefault();
+        setNodeFilter(id);
+      }
+    });
+  }
+  for (const [id, g] of ctrlEls) {
+    g.addEventListener('click', () => { if (state.lens) setNodeFilter(id); });
+  }
+  edgeEls.forEach((g, i) => {
+    g.addEventListener('mouseenter', () => hoverEdge(i));
+    g.addEventListener('mouseleave', render);
+  });
+  for (const [i, g] of labelEls) {
+    g.addEventListener('mouseenter', () => hoverEdge(i));
+    g.addEventListener('mouseleave', render);
+  }
+  rowEls.forEach((tr, i) => {
+    tr.addEventListener('mouseenter', () => focusEdge(i));
+    tr.addEventListener('mouseleave', render);
+  });
+
+  svg.addEventListener('click', e => {
+    if (!state.lens || e.target.closest('.node, .ctrl-item')) return;
+    if (state.pattern) selectPattern(state.pattern);
+    if (state.node) setNodeFilter(null);
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Escape' || !state.lens) return;
+    if (state.pattern) selectPattern(state.pattern);
+    else if (state.node) setNodeFilter(null);
+  });
+
+  lensToggle.addEventListener('click', () => {
+    state.lens = !state.lens;
+    workspace.classList.toggle('lens-open', state.lens);
+    lensToggle.setAttribute('aria-pressed', String(state.lens));
+    render();
+  });
+
+  if (state.lens) {
+    const params = new URLSearchParams(location.hash.slice(1));
+    setCatalog(params.get('catalog') || LENS.defaultCatalog || CATALOGS[0].id);
+    const wanted = params.get('item');
+    if (wanted && ITEMS.has(wanted) && !HIDDEN_STATUSES.has(ITEMS.get(wanted).assessment.status)) {
+      selectPattern(wanted);
+      const site = Number(params.get('site'));
+      if (site > 0 && site <= ITEMS.get(wanted).assessment.sites.length) setSite(site - 1);
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Export (includes the pinned pattern or component view, if any)
+  // ---------------------------------------------------------------------------
+  function svgMarkup() {
+    const clone = svg.cloneNode(true);
+    clone.querySelectorAll('[tabindex]').forEach(node => node.removeAttribute('tabindex'));
+    clone.setAttribute('width', W);
+    clone.setAttribute('height', H);
+    return `<?xml version="1.0" encoding="UTF-8"?>\n${new XMLSerializer().serializeToString(clone)}`;
+  }
+
+  const exportName = ext => `${MODEL.fileStem || 'architecture'}${state.lens && state.pattern ? `-${state.pattern}` : ''}.${ext}`;
+
+  function download(blob, name) {
+    const url = URL.createObjectURL(blob);
+    const a = Object.assign(document.createElement('a'), { href: url, download: name });
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  document.getElementById('dl-svg').addEventListener('click', () => {
+    download(new Blob([svgMarkup()], { type: 'image/svg+xml' }), exportName('svg'));
+  });
+
+  document.getElementById('dl-png').addEventListener('click', () => {
+    const name = exportName('png');
+    const img = new Image();
+    img.onload = () => {
+      const scale = 2;
+      const canvas = Object.assign(document.createElement('canvas'), { width: W * scale, height: H * scale });
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#fff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      canvas.toBlob(blob => download(blob, name), 'image/png');
+    };
+    img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgMarkup())}`;
+  });
+
+  // ---------------------------------------------------------------------------
+  // Self-check: open with ?debug to list layout and model issues
+  // ---------------------------------------------------------------------------
+  if (new URLSearchParams(location.search).has('debug')) {
+    const issues = [];
+    const nodeRects = Object.values(NODES).map(n => ({ id: n.id, x1: n.x - n.w / 2, y1: n.y - n.h / 2, x2: n.x + n.w / 2, y2: n.y + n.h / 2 }));
+    const overlaps = (a, b, pad = 0) => !(b.x2 < a.x1 - pad || b.x1 > a.x2 + pad || b.y2 < a.y1 - pad || b.y1 > a.y2 + pad);
+    const segs = [];
+    EDGES.forEach((e, i) => {
+      for (let k = 1; k < e.pts.length; k++) {
+        const [ax, ay] = e.pts[k - 1];
+        const [bx, by] = e.pts[k];
+        segs.push({ i, x1: Math.min(ax, bx), x2: Math.max(ax, bx), y1: Math.min(ay, by), y2: Math.max(ay, by), horizontal: ay === by });
+      }
+    });
+    const edgeName = i => `#${i + 1} ${EDGES[i].src}->${EDGES[i].dst}`;
+
+    for (const s of segs) {
+      const e = EDGES[s.i];
+      if (s.x1 !== s.x2 && s.y1 !== s.y2) issues.push(`edge ${edgeName(s.i)} has a diagonal segment; add via steps`);
+      for (const r of nodeRects) {
+        const own = r.id === e.src || r.id === e.dst;
+        const box = own ? { x1: r.x1 + 1, y1: r.y1 + 1, x2: r.x2 - 1, y2: r.y2 - 1 } : r;
+        if (overlaps(box, s, own ? 0 : 6)) issues.push(`edge ${edgeName(s.i)} runs through or too close to node ${r.id}`);
+      }
+    }
+    for (let p = 0; p < segs.length; p++) {
+      for (let q = p + 1; q < segs.length; q++) {
+        const a = segs[p];
+        const b = segs[q];
+        if (a.i === b.i) continue;
+        if (a.horizontal !== b.horizontal) {
+          const [hz, v] = a.horizontal ? [a, b] : [b, a];
+          if (v.x1 > hz.x1 + 0.5 && v.x1 < hz.x2 - 0.5 && hz.y1 > v.y1 + 0.5 && hz.y1 < v.y2 - 0.5) {
+            issues.push(`edges ${edgeName(a.i)} and ${edgeName(b.i)} cross at (${v.x1}, ${hz.y1})`);
+          }
+        } else if (a.horizontal && Math.abs(a.y1 - b.y1) < 8 && Math.min(a.x2, b.x2) - Math.max(a.x1, b.x1) > 0) {
+          issues.push(`edges ${edgeName(a.i)} and ${edgeName(b.i)} run nearly collinear (horizontal)`);
+        } else if (!a.horizontal && Math.abs(a.x1 - b.x1) < 8 && Math.min(a.y2, b.y2) - Math.max(a.y1, b.y1) > 0) {
+          issues.push(`edges ${edgeName(a.i)} and ${edgeName(b.i)} run nearly collinear (vertical)`);
+        }
+      }
+    }
+    labelBoxes.forEach((lb, k) => {
+      for (const r of nodeRects) if (overlaps(r, lb, 3)) issues.push(`label "${lb.text}" overlaps node ${r.id}`);
+      labelBoxes.forEach((other, j) => {
+        if (j > k && overlaps(lb, other, 3)) issues.push(`label "${lb.text}" overlaps label "${other.text}"`);
+      });
+      for (const s of segs) if (s.i !== lb.i && overlaps(lb, s, 2)) issues.push(`label "${lb.text}" overlaps edge ${edgeName(s.i)}`);
+    });
+    for (const tb of titleBoxes) {
+      for (const s of segs) if (overlaps(tb, s, 3)) issues.push(`zone title "${tb.text}" is crossed by edge ${edgeName(s.i)}`);
+      for (const lb of labelBoxes) if (overlaps(tb, lb, 3)) issues.push(`zone title "${tb.text}" overlaps label "${lb.text}"`);
+    }
+    nodeRects.forEach((a, k) => nodeRects.forEach((b, j) => {
+      if (j > k && overlaps(a, b, 10)) issues.push(`nodes ${a.id} and ${b.id} are too close`);
+    }));
+    for (const r of nodeRects) {
+      if (r.x1 < 0 || r.y1 < 0 || r.x2 > W || r.y2 > H) issues.push(`node ${r.id} extends outside the canvas`);
+    }
+    if (LEGEND && legendRight > LEGEND.x + LEGEND.w) issues.push(`legend content (${Math.round(legendRight)}) overflows its box (${LEGEND.x + LEGEND.w}); widen it or set fewer labels`);
+
+    for (const cat of CATALOGS) {
+      const statuses = LENS.statusSets[cat.type];
+      for (const item of cat.items) {
+        const a = item.assessment;
+        if (!statuses[a.status]) issues.push(`${cat.id}/${item.id} has unknown status ${a.status}`);
+        a.sites.forEach((site, k) => {
+          for (const id of [site.mark, ...site.nodes]) if (!META[id]) issues.push(`${cat.id}/${item.id} site ${k + 1}: unknown component ${id}`);
+          for (const key of site.edges) if (!EDGE_INDEX.has(key)) issues.push(`${cat.id}/${item.id} site ${k + 1}: unknown flow ${key}`);
+        });
+      }
+    }
+    const tally = CATALOGS.map(cat => `${cat.id}: ${Object.keys(LENS.statusSets[cat.type]).map(key => `${key} ${cat.items.filter(i => i.assessment.status === key).length}`).join(', ')}`).join('\n');
+    const sizes = Object.values(NODES).map(n => `${n.id}:${Math.round(n.h)}`).join(' ');
+    const pre = Object.assign(document.createElement('pre'), { id: 'debug' });
+    pre.textContent = `${issues.length ? issues.join('\n') : 'No layout issues detected.'}\nNode heights: ${sizes}\n${tally}`;
+    document.querySelector('.page').append(pre);
+  }
+})();
+</script>
+</body>
+</html>
