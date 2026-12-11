@@ -52,6 +52,11 @@ month of daily copies (step 5).
 
 - Two saved queries written by the owner, `people-all-items` and `courses-all-items`, and a view
   for each of the six saved queries. The views' column names and order were checked against
-  each query's final `SELECT`; they first run in dev after the release.
+  each query's final `SELECT`.
 - An "ETL and analytics" view of the interactive architecture diagram, with a toggle page.
+- Pull request 61 was merged with no marker. The full release succeeded on 2026-12-10: 9 added
+  (the six views, two saved queries, and `approval-waits` recreated), 7 changed (the functions'
+  variables marked sensitive, values unchanged), 1 destroyed (the old `approval-waits`). A
+  read-only plan afterwards showed no changes.
+- The owner ran all six views, and they worked, so their declared columns match their queries.
 
