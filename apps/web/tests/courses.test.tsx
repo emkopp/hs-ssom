@@ -75,7 +75,7 @@ beforeEach(() => {
         const section = course.sections.find((one) => url.pathname.endsWith(one.id))!;
         const content = [{ type: 'paragraph', content: [{ type: 'text', text: 'Come rested.' }] }];
         const texts = { [TEXT]: { version: 1, body: { type: 'doc', content } } };
-        return json({ section, texts: section.id === TWO ? texts : {} });
+        return json({ section, texts: section.id === TWO ? texts : {}, pictures: {} });
       }
       return json(course);
     }),

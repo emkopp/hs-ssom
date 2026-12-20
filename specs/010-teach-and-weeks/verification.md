@@ -49,9 +49,9 @@ destroyed, as planned, and passed its smoke and end-to-end tests. Checked afterw
 | Errors in the courses function's log since the merge | None |
 | The two changed views | In the catalog, with 8 and 30 columns |
 
-**Still to be reported by the owner** (T012): that existing courses show students everything
-(SC-006), reading a real PDF from an open week, the support views on dev, and both Athena views. See
-[quickstart.md](quickstart.md#pr-1-weeks).
+The owner reported on 2026-12-20 that the rest of [the steps on dev](quickstart.md#pr-1-weeks) had
+passed (T012): existing courses show students everything (SC-006), a PDF opens from an open week, the
+support views work, and both Athena views run.
 
 ## PR 2, editor, tables, and syllabus: before the pull request (2026-12-19)
 
@@ -83,6 +83,67 @@ Found by the browser tests and put right:
 - After Bold was pressed and a table cell clicked, the cursor left the cell and typing was lost.
 - A link added with no words selected was lost. Its address is now used as its words.
 
-**Not yet verified**: Firefox and Safari, and pasting from a real word processor (T021). Three
+Firefox, Safari, and pasting from a real word processor were left for the owner (T021). Three
 messages were added to [contracts/pages.md](contracts/pages.md). The owner approved all five that this
 pull request uses on 2026-12-19 (T020).
+
+## PR 2, editor, tables, and syllabus: the release (2026-12-20)
+
+Pull request 65 was merged and released, and every job of the release passed. Checked afterwards: the
+site, Teach, and Courses load, and the syllabus route refuses a request without signing in (401).
+
+The owner reported on 2026-12-20 that [the steps on dev](quickstart.md#pr-2-editor-tables-and-syllabus)
+had passed (T021), including Firefox, Safari, pasting from a word processor, and the changed Athena
+view.
+
+## PR 3, pictures and videos: before the pull request (2026-12-20)
+
+The owner approved ADR 0025, the privacy text, and three picture messages on 2026-12-20 (T022).
+
+| Check | Result |
+|-------|--------|
+| `npm run check` | Pass |
+| `npm test` | Pass (3,051 tests) |
+| Integration tests, on a separate local database | Pass (161 tests) |
+| `npm run build` | Pass |
+| `npm run test:browser` | Pass (23 tests, in Chromium only) |
+| `npm run infra:check` | Pass |
+| `tofu plan` for dev (read-only) | 1 to add, 6 to change, 0 to destroy |
+
+The plan adds the pictures route, changes the two security rules (`img-src` and `frame-src`, in one
+response headers policy), and gives new code to the five functions that share the changed rules. No
+stored data is touched.
+
+- **Alarms, logs, and tracing**: the new route uses the existing courses function, so its logs,
+  tracing, and the alarm for failed API requests cover it. All 10 alarms are OK, and no function
+  logged an error in the last 7 days.
+- **Cost**: as in [plan.md](plan.md#cost-impact). No service, permission, or library was added.
+- **Private values**: none found in the changed and new files.
+
+Found by the browser tests and put right:
+
+- The video button's spoken name left out words that can be read on it.
+- Undoing the deletion of a picture also took back what was typed just before.
+
+One message was added to [contracts/pages.md](contracts/pages.md), and the owner approved it on 2026-12-20: "A
+text can hold at most 10 pictures."
+
+After the release, a course page that was already open must be reloaded, because the service's answers
+gained a part.
+
+## Success criteria
+
+| Criterion | Result | Still needs dev |
+|-----------|--------|-----------------|
+| SC-001, 12 weeks in under 1 minute | One dialog with two fields; not timed | A timed try |
+| SC-002, open the next week in 3 presses | The browser journey opens a week from Teach; presses not counted | A count |
+| SC-003, a student reaches this week in 2 presses | The class opens on this week; presses from the home page not counted | A count |
+| SC-004, every kind of person and action | Pass: the access tests cover every course route, the new one included | |
+| SC-005, hostile content | Pass: in unit, page, and browser tests under the real security rules | |
+| SC-006, earlier content can still be read | Pass on dev after PR 1, by the owner | A look after PR 3 |
+| SC-007, accessibility | Pass: no serious or critical fault on the pages the browser tests check | |
+| SC-008, a video in under 30 seconds | One press, the address, a title, and Enter; not timed | A timed try |
+| SC-009, nothing to YouTube before Play | Pass: with a stand-in player, no request before Play and one after | A real video, with no "Error 153" |
+
+YouTube's real player, a photo from a real phone, the files bucket's own checks, Firefox, and Safari
+were not tried here. They are part of [the steps on dev](quickstart.md#pr-3-pictures-and-video) (T028).

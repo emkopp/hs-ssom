@@ -119,6 +119,14 @@ const ROUTES: {
     success: 201,
   },
   {
+    name: 'start a picture',
+    method: 'POST',
+    path: `${COURSE}/pictures`,
+    body: { size: 10 },
+    needs: 'edit',
+    success: 201,
+  },
+  {
     name: 'get a document link',
     method: 'GET',
     path: `${COURSE}/documents/${FILE_ITEM}/link?as=download`,
@@ -217,6 +225,13 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
     })),
     addDocument: vi.fn<CourseStore['addDocument']>(async () => ({ id: FILE_ITEM, version: 3 })),
     documentLink: vi.fn<CourseStore['documentLink']>(async () => 'https://files.example/get'),
+    startPicture: vi.fn<CourseStore['startPicture']>(async () => ({
+      id: UPLOAD,
+      url: 'https://files.example/form',
+      fields: { key: `pending/${UPLOAD}` },
+      viewUrl: 'https://files.example/get',
+    })),
+    pictureLinks: vi.fn<CourseStore['pictureLinks']>(async () => ({})),
   };
   const app = createCoursesApp({
     authenticate: () => ({ userId: CALLER }),
@@ -258,6 +273,7 @@ function untouched(t: ReturnType<typeof setup>) {
     store.saveText,
     store.startUpload,
     store.addDocument,
+    store.startPicture,
   ]) {
     expect(change).not.toHaveBeenCalled();
   }
@@ -265,6 +281,7 @@ function untouched(t: ReturnType<typeof setup>) {
   expect(store.text).not.toHaveBeenCalled();
   expect(store.syllabus).not.toHaveBeenCalled();
   expect(store.documentLink).not.toHaveBeenCalled();
+  expect(store.pictureLinks).not.toHaveBeenCalled();
 }
 
 describe('every role against every course route', () => {

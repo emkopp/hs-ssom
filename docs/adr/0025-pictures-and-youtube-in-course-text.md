@@ -1,6 +1,6 @@
 # ADR 0025: Pictures, tables, and YouTube videos in course text
 
-- Status: Proposed (pull request 3 of spec 010 waits for the owner's approval)
+- Status: Accepted (approved by the owner on 2026-12-20)
 - Date: 2026-12-19
 
 ## Context

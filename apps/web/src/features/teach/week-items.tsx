@@ -11,7 +11,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
-import { getWeek, type CoursePlace } from '../courses/api.ts';
+import { askAgainWith, getWeek, type CoursePlace } from '../courses/api.ts';
 import { TextReader } from '../courses/text-reader.tsx';
 import { documentKind } from '../courses/words.ts';
 import { ApiError, SignInRequiredError } from '../notes/api.ts';
@@ -31,7 +31,8 @@ interface Props {
   onDeleted: () => void;
 }
 
-type SavedText = Week['texts'][string];
+/** A text's words, with links to the pictures of the week's texts. */
+type SavedText = Week['texts'][string] & Pick<Week, 'pictures'> & { askAgain: () => void };
 type NamedItems = { id: string; title: string }[];
 
 /** "Add a document": chooses a file and sends it at once. */
@@ -98,6 +99,7 @@ function AddItems({ place, week, say }: Props) {
     return (
       <div className="week-item">
         <TextForm
+          place={place}
           withTitle
           saving={adding.isPending}
           error={adding.error}
@@ -166,6 +168,9 @@ function EditText(props: {
   const save = useSaveText(place, itemId);
   return (
     <TextForm
+      place={place}
+      pictures={props.text.pictures}
+      askAgain={props.text.askAgain}
       withTitle={false}
       initial={start.body}
       saving={save.isPending}
@@ -315,7 +320,9 @@ function ItemBlock(props: Props & { item: Item; text: SavedText | undefined }) {
           }}
         />
       )}
-      {text && doing !== 'editing' && <TextReader body={text.body} />}
+      {text && doing !== 'editing' && (
+        <TextReader body={text.body} pictures={text.pictures} askAgain={text.askAgain} />
+      )}
     </section>
   );
 }
@@ -327,6 +334,11 @@ export function WeekItems(props: Props) {
     queryFn: () => getWeek(place, week.id, true),
     enabled: week.items.some((item) => item.kind === 'text'),
   });
+  const askAgain = askAgainWith(content);
+  function textOf({ id }: Item): SavedText | undefined {
+    const text = content.data?.texts[id];
+    return text && { ...text, pictures: content.data!.pictures, askAgain };
+  }
   return (
     <>
       {week.items.length === 0 && (
@@ -339,7 +351,7 @@ export function WeekItems(props: Props) {
       )}
       {content.isLoading && <p className="muted">Loading…</p>}
       {week.items.map((item) => (
-        <ItemBlock key={item.id} {...props} item={item} text={content.data?.texts[item.id]} />
+        <ItemBlock key={item.id} {...props} item={item} text={textOf(item)} />
       ))}
       {outline.course.mayEdit && <AddItems {...props} />}
     </>

@@ -4,7 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate } from '@tanstack/react-router';
 import { ApiError } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
-import { getText } from './api.ts';
+import { askAgainWith, getText } from './api.ts';
 import { CourseNotShown, useCourse } from './class-layout.tsx';
 import { DocumentView } from './document-view.tsx';
 import { ReadingLayout, type ReadingProps } from './reading-layout.tsx';
@@ -23,7 +23,11 @@ function TextView(props: Props) {
     return (
       <>
         <h1 className="course-title">{text.data.title}</h1>
-        <TextReader body={text.data.body} />
+        <TextReader
+          body={text.data.body}
+          pictures={text.data.pictures}
+          askAgain={askAgainWith(text)}
+        />
       </>
     );
   }

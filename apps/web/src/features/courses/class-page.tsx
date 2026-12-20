@@ -4,7 +4,7 @@ import { type Course, type Section } from '@hs-ssom/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate } from '@tanstack/react-router';
 import { referenceOf } from '../notes/reference.ts';
-import { getWeek } from './api.ts';
+import { askAgainWith, getWeek } from './api.ts';
 import { CourseNotShown, isCode, useCourse } from './class-layout.tsx';
 import { goToHeading, useNewHeading } from './new-heading.ts';
 import { ReadingLayout, type ReadingProps } from './reading-layout.tsx';
@@ -41,7 +41,8 @@ function OpenWeek(props: Props) {
     return <p role="alert">The week could not be loaded.{referenceOf(content.error)}</p>;
   }
   if (!content.data) return <p className="muted">Loading…</p>;
-  const { section, texts } = content.data;
+  const { section, texts, pictures } = content.data;
+  const askAgain = askAgainWith(content);
   if (section.items.length === 0) {
     return <p className="muted">Nothing has been added to this week yet.</p>;
   }
@@ -53,7 +54,7 @@ function OpenWeek(props: Props) {
         <h2 id={headingId} className="course-title">
           {item.title}
         </h2>
-        {text && <TextReader body={text.body} />}
+        {text && <TextReader body={text.body} pictures={pictures} askAgain={askAgain} />}
       </section>
     ) : (
       <div key={item.id} className="document-row">

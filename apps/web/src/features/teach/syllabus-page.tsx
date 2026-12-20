@@ -2,7 +2,7 @@
 import type { Syllabus, TextBody } from '@hs-ssom/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
-import { getSyllabus, type CoursePlace } from '../courses/api.ts';
+import { askAgainWith, getSyllabus, type CoursePlace } from '../courses/api.ts';
 import { useNewHeading } from '../courses/new-heading.ts';
 import { Schedule } from '../courses/schedule.tsx';
 import { TextReader } from '../courses/text-reader.tsx';
@@ -64,6 +64,7 @@ function Gate({ outline, say }: Pick<Props, 'outline' | 'say'>) {
 function EditSyllabus(props: {
   place: CoursePlace;
   syllabus: Syllabus;
+  askAgain: () => void;
   onSaved: () => void;
   onCancel: () => void;
 }) {
@@ -72,6 +73,9 @@ function EditSyllabus(props: {
   return (
     <TextForm
       name="Syllabus"
+      place={props.place}
+      pictures={props.syllabus.pictures}
+      askAgain={props.askAgain}
       withTitle={false}
       initial={start.version === 0 ? SUGGESTED : start.body}
       saving={save.isPending}
@@ -94,6 +98,7 @@ function SyllabusToPrepare({ place, outline, say, addWeeks }: Props & { addWeeks
     queryKey: ['teach-syllabus', classId, yearId],
     queryFn: () => getSyllabus(place, true),
   });
+  const askAgain = askAgainWith(syllabus);
   return (
     <>
       <div>
@@ -122,6 +127,7 @@ function SyllabusToPrepare({ place, outline, say, addWeeks }: Props & { addWeeks
           <EditSyllabus
             place={place}
             syllabus={syllabus.data}
+            askAgain={askAgain}
             onCancel={() => setEditing(false)}
             onSaved={() => {
               setEditing(false);
@@ -129,7 +135,11 @@ function SyllabusToPrepare({ place, outline, say, addWeeks }: Props & { addWeeks
             }}
           />
         ) : (
-          <TextReader body={syllabus.data.body} />
+          <TextReader
+            body={syllabus.data.body}
+            pictures={syllabus.data.pictures}
+            askAgain={askAgain}
+          />
         ))}
       <Schedule classId={classId} yearId={yearId} course={course} teaching />
     </>

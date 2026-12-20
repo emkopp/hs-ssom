@@ -89,6 +89,8 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
     startUpload: vi.fn<CourseStore['startUpload']>(),
     addDocument: vi.fn<CourseStore['addDocument']>(),
     documentLink: vi.fn<CourseStore['documentLink']>(),
+    startPicture: vi.fn<CourseStore['startPicture']>(),
+    pictureLinks: vi.fn<CourseStore['pictureLinks']>(async () => ({})),
   };
   const app = createCoursesApp({
     authenticate: () => ({ userId: CALLER }),
@@ -278,6 +280,7 @@ describe('GET a week', () => {
     expect(weekSchema.parse(await response.json())).toEqual({
       section: week({ items }),
       texts: { [TEXT_ITEM]: { version: 3, body: words } },
+      pictures: {},
     });
     // Documents are not texts, so none is read for them.
     expect(t.store.text).toHaveBeenCalledTimes(2);

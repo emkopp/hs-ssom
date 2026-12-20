@@ -32,6 +32,8 @@ const doc = (...content: object[]): TextBody => ({ type: 'doc', content }) as Te
 let abilities: Ability[];
 let course: Course;
 let stored: { title: string; body: TextBody; version: number; mayEdit: boolean };
+/** Links to the pictures of the text, as the service gives them. */
+let pictures: Record<string, string>;
 let requests: { method: string; path: string; key: string | null; body: unknown }[];
 let textReply: ((method: string) => Response | undefined) | undefined;
 
@@ -95,6 +97,7 @@ beforeEach(() => {
     version: 3,
     mayEdit: true,
   };
+  pictures = {};
   requests = [];
   textReply = undefined;
   signedIn();
@@ -121,13 +124,17 @@ beforeEach(() => {
         if (early) return early;
         if (method === 'POST') return json({ id: ITEM, version: 1 }, 201);
         if (method === 'PUT') return json({ version: stored.version + 1 });
-        return json({ ...stored, mayEdit: course.mayEdit });
+        return json({ ...stored, mayEdit: course.mayEdit, pictures });
       }
       if (url.pathname.includes('/sections/')) {
         const early = textReply?.(method);
         if (early) return early;
         const { version, body } = stored;
-        return json({ section: course.sections[0], texts: { [ITEM]: { version, body } } });
+        return json({
+          section: course.sections[0],
+          texts: { [ITEM]: { version, body } },
+          pictures,
+        });
       }
       if (method === 'PUT') {
         const change = body as { version: number; sections: Course['sections'] };
@@ -311,7 +318,9 @@ describe('writing a text', () => {
       'Add a box',
       'Dividing line',
       'Link',
+      'Picture',
       'Table',
+      'YouTube video',
       'Clear formatting',
     ]);
     // One stop for the Tab key, whichever control was used last.
@@ -619,6 +628,131 @@ describe('a text with a table', () => {
     fireEvent.click(await button('Save text'));
     await vi.waitFor(() => expect(sent('PUT')).toHaveLength(2));
     expect(JSON.stringify(lastBody('PUT').body)).not.toContain('table');
+  });
+});
+
+describe('pictures and videos', () => {
+  const idOf = (n: number) => `019a0000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const picture = (n: number, alt = `Picture ${n}`) => ({
+    type: 'picture',
+    attrs: { id: idOf(n), alt, width: 1600, height: 800 },
+  });
+  const video = {
+    type: 'video',
+    attrs: { id: 'dQw4w9WgXcQ', title: 'How to listen', start: 65 },
+  };
+  const linkTo = (n: number) => `https://files.example/${n}`;
+  const refusal = (code: string, status: number) => {
+    textReply = (method) =>
+      method === 'PUT'
+        ? json({ error: { code, message: 'No.' }, correlationId: 'r' }, status)
+        : undefined;
+  };
+  const GONE =
+    'A picture you added is no longer available. Delete it, add it again, and save. Your writing is still here.';
+
+  it('shows a picture with its description, from the link that came with the text', async () => {
+    stored.body = doc(picture(1), picture(2, ''), picture(3));
+    pictures = { [idOf(1)]: linkTo(1), [idOf(2)]: linkTo(2), [idOf(3)]: 'http://files.example/3' };
+    open(ITEM_PAGE);
+    const shown = await screen.findByRole('img', { name: 'Picture 1' });
+    expect(shown.getAttribute('src')).toBe(linkTo(1));
+    expect([shown.getAttribute('width'), shown.getAttribute('height')]).toEqual(['1600', '800']);
+    // Decoration is not read aloud.
+    expect(document.querySelector(`img[src="${linkTo(2)}"]`)?.getAttribute('alt')).toBe('');
+    // Any other address than storage's is not asked.
+    expect(screen.getByAltText('Picture 3').hasAttribute('src')).toBe(false);
+  });
+
+  it('asks for a new link once when one has run out', async () => {
+    stored.body = doc(picture(1));
+    pictures = { [idOf(1)]: linkTo(1) };
+    open(ITEM_PAGE);
+    const asked = () => sent('GET').filter((one) => one.path.includes('/texts/')).length;
+    const shown = await screen.findByAltText('Picture 1');
+    const before = asked();
+    pictures = { [idOf(1)]: linkTo(2) };
+    fireEvent.error(shown);
+    await vi.waitFor(() => expect(shown.getAttribute('src')).toBe(linkTo(2)));
+    fireEvent.error(shown);
+    await act(async () => Promise.resolve());
+    expect(asked()).toBe(before + 1);
+  });
+
+  it('shows a video as a button, and the player only after it is pressed', async () => {
+    stored.body = doc(video);
+    open(ITEM_PAGE);
+    const play = await button('Play video: How to listen. Playing connects you to YouTube.');
+    expect(document.querySelector('iframe')).toBeNull();
+    expect(document.body.innerHTML).not.toContain('youtube-nocookie');
+    const link = screen.getByRole('link', { name: 'Watch on YouTube' });
+    expect(link.getAttribute('href')).toBe('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=65s');
+    fireEvent.click(play);
+    const player = screen.getByTitle<HTMLIFrameElement>('How to listen');
+    expect(player.src).toMatch(/^https:\/\/www\.youtube-nocookie\.com\/embed\/dQw4w9WgXcQ\?/);
+    expect(player.getAttribute('referrerpolicy')).toBe('strict-origin');
+    expect(document.activeElement).toBe(player);
+  });
+
+  it('are edited and saved exactly as they were', async () => {
+    stored.body = doc(
+      picture(1),
+      paragraph(words('Between')),
+      video,
+      picture(2, ''),
+      paragraph(words('After')),
+    );
+    pictures = { [idOf(1)]: linkTo(1), [idOf(2)]: linkTo(2) };
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
+    const box = await editor();
+    expect((await within(box).findByAltText('Picture 1')).getAttribute('src')).toBe(linkTo(1));
+    expect(within(box).getByRole('button', { name: /^Play video: How to listen/ })).toBeDefined();
+    fireEvent.click(await button('Save text'));
+    await vi.waitFor(() => expect(sent('PUT')).toHaveLength(1));
+    expect(lastBody('PUT').body).toEqual(stored.body);
+  });
+
+  it('stop at 10 pictures in a text', async () => {
+    const ten = Array.from({ length: 10 }, (_, n) => picture(n + 1));
+    stored.body = doc(...ten, paragraph(words('After')));
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
+    await editor();
+    fireEvent.click(await button('Picture'));
+    expect(await screen.findByText('A text can hold at most 10 pictures.')).toBeDefined();
+    expect(screen.queryByRole('button', { name: 'Add picture' })).toBeNull();
+
+    const body = fromEditorOps([
+      ...[...ten, picture(11), picture(1)].map(({ attrs }) => ({ insert: { picture: attrs } })),
+      { insert: 'After\n' },
+    ]);
+    expect(body).toEqual(stored.body);
+  });
+
+  it('cannot be anything else than a right picture or video', () => {
+    const { attrs } = picture(1);
+    const back = fromEditorOps([
+      { insert: { picture: { ...attrs, id: '../../secret' } } },
+      { insert: { picture: { ...attrs, src: 'https://example.com/a.png' } } },
+      { insert: { video: { ...video.attrs, id: '"><script>' } } },
+      { insert: 'Left\n' },
+    ]);
+    expect(back).toEqual(doc(paragraph(words('Left'))));
+  });
+
+  it.each([
+    ['picture_missing', 400],
+    ['not_accepted', 400],
+  ])('keep the writing when the service no longer has one (%s)', async (code, status) => {
+    stored.body = doc(picture(1), paragraph(words('My writing')));
+    refusal(code, status);
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
+    await editor();
+    fireEvent.click(await button('Save text'));
+    expect(await screen.findByText(GONE)).toBeDefined();
+    expect(within(await editor()).getByText('My writing')).toBeDefined();
   });
 });
 

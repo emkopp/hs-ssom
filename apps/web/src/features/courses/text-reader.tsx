@@ -1,7 +1,17 @@
 // Shows a stored text. It builds the page from the text's structure, element by element,
 // and never inserts HTML: words are only ever words, whatever they look like.
-import type { BoxKind, TextBody, TextMark, TextNode } from '@hs-ssom/shared';
-import { Fragment, type ReactNode } from 'react';
+import type {
+  BoxKind,
+  PictureAttrs,
+  PictureLinks,
+  TextBody,
+  TextMark,
+  TextNode,
+  VideoAttrs,
+} from '@hs-ssom/shared';
+import { Fragment, useMemo, type ReactNode } from 'react';
+import { Picture, Pictures } from './picture.tsx';
+import { Video } from './video.tsx';
 import './courses.css';
 
 /** The name that each kind of box shows. A quote needs none. */
@@ -65,6 +75,15 @@ function show(node: TextNode, key: number): ReactNode {
     }
     case 'rule':
       return <hr key={key} />;
+    // Their keys say which they are, so that one put in another's place starts afresh.
+    case 'picture': {
+      const picture = node.attrs as PictureAttrs;
+      return <Picture key={picture.id} {...picture} />;
+    }
+    case 'video': {
+      const video = node.attrs as VideoAttrs;
+      return <Video key={`${key} ${video.id} ${video.start}`} {...video} />;
+    }
     case 'bulletList':
       return <ul key={key}>{children}</ul>;
     case 'orderedList':
@@ -100,6 +119,20 @@ function show(node: TextNode, key: number): ReactNode {
   }
 }
 
-export function TextReader({ body }: { body: TextBody }) {
-  return <div className="text-body">{body.content.map(show)}</div>;
+const NO_LINKS: PictureLinks = {};
+
+interface Props {
+  body: TextBody;
+  /** Links to its pictures, and how to get new ones when those have run out. */
+  pictures?: PictureLinks | undefined;
+  askAgain?: (() => void) | undefined;
+}
+
+export function TextReader({ body, pictures = NO_LINKS, askAgain }: Props) {
+  const links = useMemo(() => ({ links: pictures, askAgain }), [pictures, askAgain]);
+  return (
+    <Pictures value={links}>
+      <div className="text-body">{body.content.map(show)}</div>
+    </Pictures>
+  );
 }

@@ -14,16 +14,19 @@ locals {
 
   # The app loads only its own files. Connections may also go to the sign-in service, and
   # to the bucket of course files, which the browser sends to and fetches from with signed
-  # links. Workers (the PDF reader's) come from the app's own files too.
+  # links. Pictures may come from that bucket too. Workers (the PDF reader's) come from the
+  # app's own files. The only other site that may appear in a page is YouTube's
+  # privacy-enhanced player, in a frame (ADR 0025).
   content_security_policy = join("; ", [
     "default-src 'none'",
     "script-src 'self'",
     "style-src 'self'",
-    "img-src 'self'",
+    "img-src ${join(" ", concat(["'self'"], var.files_origins))}",
     "font-src 'self'",
     "manifest-src 'self'",
     "connect-src ${join(" ", concat(["'self'"], var.auth_origins, var.files_origins))}",
     "worker-src 'self'",
+    "frame-src https://www.youtube-nocookie.com",
     "form-action ${join(" ", concat(["'self'"], var.auth_origins))}",
     "base-uri 'self'",
     "frame-ancestors 'none'",

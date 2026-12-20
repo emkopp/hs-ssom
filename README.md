@@ -4,11 +4,11 @@ The website of the Holy Spirit Supernatural School of Ministry (HS-SSOM), and a 
 cloud practice project: a dynamic website on AWS, built to practice running a scalable
 service at very low cost. Its look is set by the [brand style](docs/design/README.md).
 
-> **Status (2026-12-09): dev runs at <https://dev.hs-ssom.org>.** Approved users sign up
+> **Status (2026-12-20): dev runs at <https://dev.hs-ssom.org>.** Approved users sign up
 > and keep private notes. Administrators manage people, classes, and years; support can look
 > as a role or a person. In Teach, teachers prepare a syllabus and each week of a class (written
-> text with tables, PDF and Word documents) and open each when it is ready; the students placed
-> there read what is open ([spec 010](specs/010-teach-and-weeks/spec.md)). The
+> text with tables, pictures, and YouTube videos, and PDF and Word documents) and open each when it
+> is ready; the students placed there read what is open ([spec 010](specs/010-teach-and-weeks/spec.md)). The
 > [first feature](specs/001-walking-skeleton/verification.md), the
 > [domain work](specs/002-custom-domain/verification.md), and the
 > [branding](specs/003-site-branding/verification.md) are closed; each record says what
@@ -20,6 +20,7 @@ service at very low cost. Its look is set by the [brand style](docs/design/READM
 Browser ─> CloudFront ─┬─> S3 (React app)
                        └─> /api/* ─> API Gateway ─> Lambda (Hono) ─> DynamoDB
 Course files: browser <─> private S3 bucket, by short-lived signed links
+Videos: browser ─> YouTube's privacy-enhanced player, only after Play (ADR 0025)
 Sign-in: Cognito, with a password or Login with Amazon
 Name: dev.hs-ssom.org (records at Squarespace, certificate from ACM)
 ```

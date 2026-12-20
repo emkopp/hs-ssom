@@ -277,6 +277,20 @@ npm run people -- dev show <address>
 For local development, run `npm run dev`, sign in, then `npm run people -- local make-admin`.
 It uses only the local database.
 
+## Course pictures and videos
+
+Pictures in texts and syllabuses are in the private files bucket, beside the documents
+([spec 010](../specs/010-teach-and-weeks/spec.md)). One that was added but never saved is removed
+after a day, and the others go when they are taken out of the text. Videos stay at YouTube: the site
+keeps only each one's ID, title, and start time.
+
+- **A video shows "Error 153"**: YouTube was not told which site is asking. Check that the player in
+  `apps/web/src/features/courses/video.tsx` still has `referrerPolicy="strict-origin"`.
+- **A video says it is unavailable**: its owner removed it or does not let other sites show it. The
+  "Watch on YouTube" link may still work.
+- **Pictures or players do not appear at all**: check `img-src` and `frame-src` in
+  `infra/modules/web/main.tf` against the browser's console.
+
 ## Analytics
 
 Each day the people and courses data is copied for SQL questions

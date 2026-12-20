@@ -48,6 +48,8 @@ Use a teacher and a student placed in the same class. Use the browser's own tool
    until Play. Then **the video plays, with no "Error 153"**.
 3. Close the week. The picture no longer loads on a reload.
 4. Read the new sentence on the privacy page.
+5. Repeat steps 1 and 2 in **Firefox and Safari**, with a photo held upright. It must not be turned.
+6. Open a course from before this release. Its texts and documents still show.
 
 ## Cost
 

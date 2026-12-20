@@ -54,7 +54,12 @@ describe('the privacy page', () => {
     // What Amazon is asked for must be stated (FR-018).
     expect(main.textContent).toContain('Continue with Amazon');
     expect(main.textContent).toContain('We ask Amazon for nothing else');
-    expect(main.textContent).toContain('Last updated:');
+    // Playing a video connects the reader to YouTube (spec 010 FR-030).
+    expect(main.textContent).toContain(
+      'Nothing is sent to YouTube until you press Play. Then YouTube receives your network ' +
+        'address and the name of this website, and may store information on your device.',
+    );
+    expect(main.textContent).toContain('Last updated: 20 December 2026');
   });
 });
 

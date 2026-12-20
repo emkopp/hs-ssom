@@ -128,7 +128,7 @@ export function createLocalApi(env: Record<string, string | undefined>) {
     const bytes = files.get(c.req.path.slice('/api/local-files/'.length));
     if (!bytes) return c.body(null, 404);
     return c.body(Uint8Array.from(bytes), 200, {
-      'content-type': 'application/octet-stream',
+      'content-type': c.req.query('picture') ? 'image/jpeg' : 'application/octet-stream',
       'content-disposition': c.req.query('disposition') ?? 'attachment',
     });
   });

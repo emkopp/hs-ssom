@@ -68,12 +68,23 @@ describe('the security rules for course documents', () => {
     expect(rules).toContain(`"script-src 'self'"`);
     expect(rules).toContain(`"style-src 'self'"`);
     expect(rules).toContain(`"font-src 'self'"`);
-    expect(rules).toContain(`"img-src 'self'"`);
     expect(rules).not.toMatch(/unsafe-|blob:|data:|\*/);
   });
 
-  it('name no other address than the bucket and the sign-in service', () => {
-    expect(rules).not.toMatch(/https?:\/\//);
+  // specs/010-teach-and-weeks/contracts/api.md "Security headers" (FR-029, ADR 0025).
+  it('let pictures come only from the site and the files bucket', () => {
+    expect(rules).toContain(`"img-src \${join(" ", concat(["'self'"], var.files_origins))}"`);
+  });
+
+  it("let only YouTube's privacy-enhanced player appear in a page, and run none of its code", () => {
+    expect(rules).toContain('"frame-src https://www.youtube-nocookie.com"');
+    expect(rules.match(/youtube/g)).toHaveLength(1);
+    expect(web).toMatch(/referrer_policy = "no-referrer"/);
+    expect(web).toContain(`"frame-ancestors 'none'"`);
+  });
+
+  it('name no other address than these and the sign-in service', () => {
+    expect(rules.replace('https://www.youtube-nocookie.com', '')).not.toMatch(/https?:\/\//);
     for (const environment of ['dev', 'prod']) {
       const main = read(`envs/${environment}`);
       expect(main).toContain('files_origins = [module.data.files_origin]');
@@ -93,6 +104,6 @@ describe('the security rules for course documents', () => {
     expect(
       using(/createObjectURL|new Function\(|eval\(|\.innerHTML|dangerouslySetInnerHTML/),
     ).toEqual([]);
-    expect(using(/<iframe|<object|<embed/)).toEqual([]);
+    expect(using(/<iframe|<object|<embed/)).toEqual(['../src/features/courses/video.tsx']);
   });
 });

@@ -92,6 +92,8 @@ function setup(
     })),
     addDocument: vi.fn<CourseStore['addDocument']>(async () => ({ id: DOCUMENT, version: 5 })),
     documentLink: vi.fn<CourseStore['documentLink']>(async () => 'https://files.example/get?x=1'),
+    startPicture: vi.fn<CourseStore['startPicture']>(),
+    pictureLinks: vi.fn<CourseStore['pictureLinks']>(async () => ({})),
   };
   const app = createCoursesApp({
     authenticate: () => ({ userId: CALLER }),

@@ -40,7 +40,13 @@ const config = {
 };
 
 const table = createMemoryTable();
-const files = createMemoryFileStore();
+const memory = createMemoryFileStore();
+let links = 0;
+const files = {
+  ...memory,
+  // Each link to a picture is a new one, as from the storage service.
+  pictureLink: async (key: string) => `${await memory.pictureLink(key)}&link=${(links += 1)}`,
+};
 function startAfresh() {
   table.clear();
   TABLE_ITEMS.forEach(table.put);
@@ -102,7 +108,9 @@ app.post('/api/local-files', async (c) => {
 });
 app.get('/api/local-files/*', (c) => {
   const bytes = files.get(c.req.path.slice('/api/local-files/'.length));
-  return bytes ? c.body(Uint8Array.from(bytes), 200) : c.body(null, 404);
+  if (!bytes) return c.body(null, 404);
+  const type = c.req.query('picture') ? 'image/jpeg' : 'application/octet-stream';
+  return c.body(Uint8Array.from(bytes), 200, { 'content-type': type });
 });
 app.all('/api/courses', (c) => courses.fetch(c.req.raw));
 app.all('/api/courses/*', (c) => courses.fetch(c.req.raw));

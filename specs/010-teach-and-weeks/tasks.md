@@ -126,7 +126,7 @@ course, read this week, go to an earlier week, and try an unopened week's addres
   views. Confirm the failure alarm, logs, and tracing cover the new route, and that plan.md "Cost
   impact" still holds. Start `verification.md` with the results and update `README.md` briefly. Put right
   anything this or T010 finds
-- [ ] T012 **OWNER** Do step 1 of [quickstart PR 1](quickstart.md#pr-1-weeks) **before** merging;
+- [X] T012 **OWNER** Do step 1 of [quickstart PR 1](quickstart.md#pr-1-weeks) **before** merging;
   then merge, approve, and do the rest
 
 ## Block 2 — PR 2: Editor, tables, and syllabus (Stories 3 and 4, part of 5)
@@ -194,7 +194,7 @@ sees the same.
 - [X] T020 Ask the owner to approve the ● wording PR 2 uses (leaving, table that cannot be edited).
   Run the same checks, plan review, alarm and log check, and cost check as T011, expecting only the
   syllabus routes, code, website, and saved queries and views to change; update `verification.md`
-- [ ] T021 **OWNER** Merge, approve, and do
+- [X] T021 **OWNER** Merge, approve, and do
   [quickstart PR 2](quickstart.md#pr-2-editor-tables-and-syllabus), including Firefox and Safari
 
 ## Block 3 — PR 3: Pictures and videos (rest of Story 5)
@@ -209,28 +209,28 @@ nothing reaches YouTube before Play. Needs T021 and T022. Suggested merge marker
 **Independent test**: Add a picture and a video to a text in an unopened week. Open the week, and
 confirm a student sees both, the video plays, and nothing went to YouTube before Play.
 
-- [ ] T022 [US5] **OWNER** Approve `docs/adr/0025-pictures-and-youtube-in-course-text.md`, the
+- [X] T022 [US5] **OWNER** Approve `docs/adr/0025-pictures-and-youtube-in-course-text.md`, the
   privacy text, and the picture messages marked ● in `contracts/pages.md`. Nothing below starts before
   this (III.5)
-- [ ] T023 [US5] Record PR 2 in `verification.md` and set the ADR's status. Tests first, then the
+- [X] T023 [US5] Record PR 2 in `verification.md` and set the ADR's status. Tests first, then the
   security rules: `apps/web/tests/csp.test.ts` expects exactly `contracts/api.md` "Security headers";
   then change only `img-src` and `frame-src` in `infra/modules/web/main.tf`. The referrer header and
   everything else stay
-- [ ] T024 [US5] Tests first: the JPEG check and removal of details, with files from several sources
+- [X] T024 [US5] Tests first: the JPEG check and removal of details, with files from several sources
   that hold no real data, in `apps/api/tests/unit/course-pictures.test.ts`; YouTube addresses, good
   and bad, and both new nodes in `course-text.test.ts`; the pictures route, saving, every refusal, and
   who may see a picture in `apps/api/tests/contract/course-pictures.test.ts`; moving, dropping, and
   deleting with a text, week, or syllabus in `apps/api/tests/integration/course-pictures.test.ts`;
   adding, reading, an expired link, and a stand-in player with no request before Play (SC-009) in
   `tests/browser/media.spec.ts`
-- [ ] T025 [US5] Build the shared rules and the service: `packages/shared/src/course-pictures.ts`
+- [X] T025 [US5] Build the shared rules and the service: `packages/shared/src/course-pictures.ts`
   (research.md R8); the nodes of data-model.md `Picture.id`, `Picture.alt`, `Picture.width`,
   `Picture.height`, `Video.id`, `Video.title`, and `Video.start` in `course-text.ts`;
   `picture_missing` in `errors.ts`; the form, links, and moving of pictures (research.md R9 and R10;
   data-model.md `Upload.type`, `Upload.expiresAt`, and "Bucket `files`") in
   `apps/api/src/data/files.ts`, `apps/api/src/data/courses.ts`, and
   `apps/api/src/routes/courses/app.ts`; the route in `infra/modules/api/main.tf`
-- [ ] T026 [US5] Build the pages: adding a picture (redrawn in the browser, with its description) and
+- [X] T026 [US5] Build the pages: adding a picture (redrawn in the browser, with its description) and
   a video by its address in `apps/web/src/features/teach/`; showing both in
   `apps/web/src/features/courses/`, with the Play button and frame of research.md R11; the privacy
   text in `apps/web/src/routes/privacy.tsx`, `apps/web/tests/privacy.test.tsx`, and its source
@@ -240,7 +240,7 @@ confirm a student sees both, the video plays, and nothing went to YouTube before
 
 ### Phase 11: Polish and finish PR 3
 
-- [ ] T027 Run the same checks, plan review, alarm and log check, and cost check as T011, expecting
+- [X] T027 Run the same checks, plan review, alarm and log check, and cost check as T011, expecting
   only the pictures route, code, website, and the two security rules to change. Record SC-001 to
   SC-009 in `verification.md`, with what still needs dev; update `README.md` and
   `docs/operations.md`; search tracked files for private values; set the spec's status

@@ -10,6 +10,7 @@ import {
   FILE_MAX_BYTES,
   MAX_SUMMARIES,
   OUTLINE_BODY_MAX_BYTES,
+  PICTURE_MAX_BYTES,
   addDocumentSchema,
   addTextSchema,
   createdTextSchema,
@@ -23,6 +24,8 @@ import {
   forReaders,
   idempotencyKeySchema,
   listedItem,
+  pictureFormSchema,
+  pictureRequestSchema,
   saveCourseSchema,
   saveSyllabusSchema,
   saveTextSchema,
@@ -181,8 +184,12 @@ export function createCoursesApp(options: CoursesAppOptions) {
         .map(async ({ id }) => [id, await store.text(course, id)] as const),
     );
     // A text deleted since the outline was read is left out.
-    const found = Object.fromEntries(texts.filter(([, text]) => text !== undefined));
-    return c.json(weekSchema.parse({ section, texts: found }), 200);
+    const found = texts.flatMap(([id, text]) => (text ? [[id, text] as const] : []));
+    const pictures = await store.pictureLinks(
+      course,
+      found.map(([, { body }]) => body),
+    );
+    return c.json(weekSchema.parse({ section, texts: Object.fromEntries(found), pictures }), 200);
   });
 
   const syllabusOf = '/api/courses/:classId/:yearId/syllabus';
@@ -190,8 +197,9 @@ export function createCoursesApp(options: CoursesAppOptions) {
     const { course, outline } = await allowed(c, 'read');
     // A reader is told the same of one that is not open as of one that is not there.
     if (!(await outline()).syllabusOpen && !isTeaching(c)) throw missing('syllabus');
-    const stored = await store.syllabus(course);
-    return c.json(syllabusSchema.parse(stored ?? { version: 0, body: EMPTY_TEXT }), 200);
+    const stored = (await store.syllabus(course)) ?? { version: 0, body: EMPTY_TEXT };
+    const pictures = await store.pictureLinks(course, [stored.body]);
+    return c.json(syllabusSchema.parse({ ...stored, pictures }), 200);
   });
 
   app.put(syllabusOf, countFailures, viewer, async (c) => {
@@ -239,7 +247,8 @@ export function createCoursesApp(options: CoursesAppOptions) {
     const item = listedText(await outline(), itemId);
     const stored = await store.text(course, itemId);
     if (!stored) throw missing('text');
-    return c.json(textSchema.parse({ title: item.title, mayEdit, ...stored }), 200);
+    const pictures = await store.pictureLinks(course, [stored.body]);
+    return c.json(textSchema.parse({ title: item.title, mayEdit, ...stored, pictures }), 200);
   });
 
   app.put(textOf, countFailures, viewer, async (c) => {
@@ -257,6 +266,22 @@ export function createCoursesApp(options: CoursesAppOptions) {
       idempotencyKey,
     });
     return c.json(savedTextSchema.parse(saved), 200);
+  });
+
+  // The browser sends the picture to storage. It is checked when a text that shows it is saved.
+  app.post('/api/courses/:classId/:yearId/pictures', countFailures, viewer, async (c) => {
+    const { course } = await allowed(c, 'edit');
+    const body = await readJson(c, COURSE_BODY_MAX_BYTES);
+    const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+    if (pictureRequestSchema.parse(body).size > PICTURE_MAX_BYTES) {
+      throw new AppError(400, 'not_accepted', 'Only JPEG pictures up to 2 MB can be added.');
+    }
+    const form = await store.startPicture({
+      ...course,
+      actorId: c.get('userId'),
+      idempotencyKey,
+    });
+    return c.json(pictureFormSchema.parse(form), 201);
   });
 
   const uploadsOf = '/api/courses/:classId/:yearId/sections/:sectionId/uploads';

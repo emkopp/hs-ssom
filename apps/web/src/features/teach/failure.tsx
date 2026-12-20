@@ -20,6 +20,15 @@ export function Failure({ error, of }: Props) {
       </p>
     );
   }
+  // Both leave a picture in the text that the service no longer has.
+  if (of !== 'weeks' && (code === 'picture_missing' || code === 'not_accepted')) {
+    return (
+      <p role="alert">
+        A picture you added is no longer available. Delete it, add it again, and save. Your writing
+        is still here.
+      </p>
+    );
+  }
   if (code === 'too_large' || (code === 'payload_too_large' && of === 'weeks')) {
     return (
       <p role="alert">This class has too many long names to save. Shorten some and try again.</p>

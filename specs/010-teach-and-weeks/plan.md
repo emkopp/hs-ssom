@@ -38,7 +38,7 @@ content of unopened weeks reaches readers; no course words in logs
 |------|--------|
 | I Cost | Pass: no new service; under USD 0.10 a month added |
 | II Infrastructure | Pass: OpenTofu only, released by CI. No bootstrap change |
-| III Fixed stack; III.5 ADR | Pass **for PRs 1 and 2**. PR 3 waits for the owner to approve [ADR 0025](../../docs/adr/0025-pictures-and-youtube-in-course-text.md) |
+| III Fixed stack; III.5 ADR | Pass: the owner approved [ADR 0025](../../docs/adr/0025-pictures-and-youtube-in-course-text.md) on 2026-12-20 |
 | IV DynamoDB | Pass: access patterns in the spec, no index, no `Scan` |
 | V Resilience | Pass: request keys on every change; existing logs, tracing, and alarm cover the new routes |
 | VI Security | Pass: checks in the service, schemas at the boundary, private bucket, no new permission |

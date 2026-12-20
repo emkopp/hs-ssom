@@ -3,7 +3,7 @@ import type { Course } from '@hs-ssom/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Navigate } from '@tanstack/react-router';
 import { referenceOf } from '../notes/reference.ts';
-import { getSyllabus } from './api.ts';
+import { askAgainWith, getSyllabus } from './api.ts';
 import { CourseNotShown, useCourse } from './class-layout.tsx';
 import { useNewHeading } from './new-heading.ts';
 import { ReadingLayout, type ReadingProps } from './reading-layout.tsx';
@@ -22,7 +22,11 @@ export function OpenSyllabus(props: ReadingProps & { course: Course }) {
     <ReadingLayout {...props} current="syllabus">
       <h1 {...heading}>Syllabus</h1>
       {syllabus.data ? (
-        <TextReader body={syllabus.data.body} />
+        <TextReader
+          body={syllabus.data.body}
+          pictures={syllabus.data.pictures}
+          askAgain={askAgainWith(syllabus)}
+        />
       ) : syllabus.error ? (
         <p role="alert">The syllabus could not be loaded.{referenceOf(syllabus.error)}</p>
       ) : (

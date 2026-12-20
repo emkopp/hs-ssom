@@ -1,6 +1,16 @@
 // What a written text may hold (specs/005-course-management/data-model.md "Text body").
 // Anything else is refused, so that nothing unknown can be saved, shown, or run.
-import { MAX_TEXT_DEPTH, TEXT_BODY_MAX_BYTES, textBodySchema } from '@hs-ssom/shared';
+import {
+  MAX_PICTURES,
+  MAX_TEXT_DEPTH,
+  TEXT_BODY_MAX_BYTES,
+  picturesIn,
+  textBodySchema,
+  videoOf,
+  videoPage,
+  videoPlayer,
+  type TextBody,
+} from '@hs-ssom/shared';
 import { describe, expect, it } from 'vitest';
 
 type Json = Record<string, unknown>;
@@ -254,5 +264,154 @@ describe('a text that is refused', () => {
     const paragraphs = Array.from({ length: 200 }, () => paragraph(text('x'.repeat(1000))));
     expect(JSON.stringify(doc(...paragraphs)).length).toBeGreaterThan(TEXT_BODY_MAX_BYTES);
     expect(accepts(doc(...paragraphs))).toBe(false);
+  });
+});
+
+// specs/010-teach-and-weeks/data-model.md "Text and syllabus body".
+describe('pictures and videos in a text', () => {
+  const pictureId = (n: number) => `019a0000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+  const pictureAttrs = { id: pictureId(1), alt: 'Morning light', width: 1600, height: 900 };
+  const videoAttrs = { id: 'a1B2c3D4e-_', title: 'Watch before class', start: 90 };
+  const picture = (over: Json = {}) => ({ type: 'picture', attrs: { ...pictureAttrs, ...over } });
+  const video = (over: Json = {}) => ({ type: 'video', attrs: { ...videoAttrs, ...over } });
+  const without = (attrs: Json, name: string) =>
+    Object.fromEntries(Object.entries(attrs).filter(([key]) => key !== name));
+
+  it('are allowed, and the pictures are found in order', () => {
+    const body = doc(
+      picture(),
+      paragraph(text('words')),
+      video(),
+      video({ start: 0 }),
+      picture({ id: pictureId(2), alt: '', width: 1, height: 1 }),
+    );
+    expect(accepts(body)).toBe(true);
+    expect(picturesIn(body as unknown as TextBody).map(({ id }) => id)).toEqual([
+      pictureId(1),
+      pictureId(2),
+    ]);
+  });
+
+  it.each<[string, Json]>([
+    ['an ID that is an address', picture({ id: 'https://example.com/a.jpg' })],
+    ['an ID that is a path', picture({ id: '../../files/secret' })],
+    ['a description that is too long', picture({ alt: 'x'.repeat(251) })],
+    ['a description with a control character', picture({ alt: 'a\u0000b' })],
+    ['no width', picture({ width: 0 })],
+    ['a size over the limit', picture({ height: 1601 })],
+    ['a size in words', picture({ width: '100' })],
+    ['part of a pixel', picture({ width: 1.5 })],
+    ['an address', picture({ src: 'https://example.com/a.jpg' })],
+    ['an event', picture({ onerror: 'x()' })],
+    ['content', { ...picture(), content: [] }],
+    ['no attributes', { type: 'picture' }],
+    ...Object.keys(pictureAttrs).map((name): [string, Json] => [
+      `no "${name}"`,
+      { type: 'picture', attrs: without(pictureAttrs, name) },
+    ]),
+  ])('refuses a picture with %s', (_what, node) => {
+    expect(accepts(doc(node))).toBe(false);
+  });
+
+  it.each<[string, Json]>([
+    ['an address as its ID', video({ id: 'https://youtu.be/a1B2c3D4e-_' })],
+    ['an ID that is too short', video({ id: 'a1B2c3D4e-' })],
+    ['an ID that is too long', video({ id: 'a1B2c3D4e-_x' })],
+    ['an ID that goes somewhere else', video({ id: '../a?b=c&d/' })],
+    ['an ID with a new line', video({ id: 'a1B2c3D4e-_\n' })],
+    ['an empty title', video({ title: ' ' })],
+    ['a title that is too long', video({ title: 'x'.repeat(101) })],
+    ['a start below 0', video({ start: -1 })],
+    ['a start after a day', video({ start: 86_401 })],
+    ['a start in words', video({ start: '90' })],
+    ['an address', video({ src: 'https://example.com' })],
+    ['content', { ...video(), content: [] }],
+    ['no attributes', { type: 'video' }],
+    ...Object.keys(videoAttrs).map((name): [string, Json] => [
+      `no "${name}"`,
+      { type: 'video', attrs: without(videoAttrs, name) },
+    ]),
+  ])('refuses a video with %s', (_what, node) => {
+    expect(accepts(doc(node))).toBe(false);
+  });
+
+  it.each(['picture', 'video'])('refuses a %s inside anything else', (kind) => {
+    const node = kind === 'picture' ? picture() : video();
+    expect(accepts(doc({ type: 'box', attrs: { kind: 'key' }, content: [node] }))).toBe(false);
+    expect(accepts(doc(paragraph(node)))).toBe(false);
+    const item = { type: 'listItem', content: [node] };
+    expect(accepts(doc({ type: 'bulletList', content: [item] }))).toBe(false);
+    const inCell = { type: 'tableCell', content: [node] };
+    const table = { type: 'table', content: [{ type: 'tableRow', content: [inCell] }] };
+    expect(accepts(doc(table))).toBe(false);
+  });
+
+  it('refuses the same picture twice, and more pictures than the limit', () => {
+    const many = (count: number) =>
+      doc(...Array.from({ length: count }, (_, n) => picture({ id: pictureId(n + 1) })));
+    expect(accepts(many(MAX_PICTURES))).toBe(true);
+    expect(accepts(many(MAX_PICTURES + 1))).toBe(false);
+    expect(accepts(doc(picture(), picture()))).toBe(false);
+    // A video may be shown twice.
+    expect(accepts(doc(video(), video()))).toBe(true);
+  });
+});
+
+describe('the address of a YouTube video', () => {
+  const id = 'a1B2c3D4e-_';
+
+  it.each<[string, number]>([
+    [`https://www.youtube.com/watch?v=${id}`, 0],
+    [`http://youtube.com/watch?v=${id}`, 0],
+    [`youtube.com/watch?v=${id}`, 0],
+    [`  https://m.youtube.com/watch?v=${id}  `, 0],
+    [`https://music.youtube.com/watch?v=${id}&feature=share`, 0],
+    [`HTTPS://WWW.YouTube.com/watch?v=${id}`, 0],
+    [`https://www.youtube.com/watch?list=PL123&v=${id}&index=2`, 0],
+    [`https://www.youtube.com/watch?v=${id}&t=90s`, 90],
+    [`https://www.youtube.com/watch?v=${id}&t=1h2m3s`, 3723],
+    [`https://youtu.be/${id}`, 0],
+    [`https://youtu.be/${id}?si=abc&t=90`, 90],
+    [`https://youtu.be/${id}?t=1m30s`, 90],
+    [`https://www.youtube.com/shorts/${id}`, 0],
+    [`https://www.youtube.com/live/${id}?si=abc`, 0],
+    [`https://www.youtube.com/embed/${id}?start=45`, 45],
+    [`https://www.youtube-nocookie.com/embed/${id}`, 0],
+    // A time that makes no sense is left out.
+    [`https://youtu.be/${id}?t=soon`, 0],
+    [`https://youtu.be/${id}?t=99999`, 0],
+  ])('is understood: %s', (address, start) => {
+    expect(videoOf(address)).toEqual({ id, start });
+  });
+
+  it.each([
+    '',
+    id,
+    'https://www.youtube.com/',
+    'https://www.youtube.com/watch',
+    'https://www.youtube.com/watch?v=short',
+    `https://www.youtube.com/watch?v=${id}x`,
+    'https://www.youtube.com/playlist?list=PL1234567890',
+    'https://www.youtube.com/@someone',
+    'https://www.youtube.com/channel/UC123456789',
+    `https://vimeo.com/${id}`,
+    `https://youtube.com.example.com/watch?v=${id}`,
+    `https://notyoutube.com/watch?v=${id}`,
+    `https://youtube.com@example.com/watch?v=${id}`,
+    `https://example.com/?x=https://youtu.be/${id}`,
+    `https://youtube.com:8443/watch?v=${id}`,
+    `javascript:alert("youtu.be/${id}")`,
+    `ftp://youtube.com/watch?v=${id}`,
+    `https://youtu.be/${id}/more`,
+    `<iframe src="https://www.youtube.com/embed/${id}"></iframe>`,
+  ])('is refused: %j', (address) => {
+    expect(videoOf(address)).toBeUndefined();
+  });
+
+  it('is made again from the ID and the start alone', () => {
+    expect(videoPage(id, 0)).toBe(`https://www.youtube.com/watch?v=${id}`);
+    expect(videoOf(videoPage(id, 90))).toEqual({ id, start: 90 });
+    expect(videoPlayer(id, 0)).toBe(`https://www.youtube-nocookie.com/embed/${id}?autoplay=1`);
+    expect(videoOf(videoPlayer(id, 90))).toEqual({ id, start: 90 });
   });
 });

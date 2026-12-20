@@ -108,7 +108,7 @@ beforeEach(() => {
         return json({ url: `https://files.example/get?as=${url.searchParams.get('as')}` });
       }
       if (url.pathname.includes('/sections/')) {
-        return json({ section: course.sections[0], texts: {} });
+        return json({ section: course.sections[0], texts: {}, pictures: {} });
       }
       return json(course);
     }),

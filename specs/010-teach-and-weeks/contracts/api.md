@@ -29,7 +29,8 @@ Every `GET` takes `teaching=true`, or leaves it out.
 | `POST /api/courses/{course}/pictures` | edit | `{size}` returns `201 {id, url, fields, viewUrl}`: a form to send one JPEG of up to 2 MB, and a link to show it while writing. Both are valid 5 minutes | **New** | 3 |
 | Text, document, and upload routes of spec 005 | As before | As before, with `teaching` on the `GET`s | Extended | 1 |
 
-Saving a text or syllabus that mentions a new picture checks it and moves it into place.
+Saving a text or syllabus that mentions a new picture checks it and moves it into place. Reading one
+text by itself also returns `pictures`, as a week does.
 
 ## Refusals
 

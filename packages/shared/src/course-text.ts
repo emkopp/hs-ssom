@@ -6,6 +6,13 @@
 // makes the text invalid, so nothing unknown can be saved, shown, or run. The API checks every
 // text with it, and the page checks again before showing one.
 import { z } from 'zod';
+import {
+  ALT_MAX_LENGTH,
+  MAX_PICTURES,
+  PICTURE_MAX_SIDE,
+  pictureLinksSchema,
+} from './course-pictures.ts';
+import { isVideoId, VIDEO_MAX_START } from './course-videos.ts';
 import { sectionSchema, titleSchema } from './courses.ts';
 
 export const MAX_TEXT_DEPTH = 20;
@@ -33,6 +40,15 @@ export interface TextAttrs {
   /** Table cells. */
   colspan?: number;
   rowspan?: number;
+  /** Pictures and videos: which one. Its address is never stored. */
+  id?: string;
+  /** Pictures: what it shows, or nothing for decoration, and its size in pixels. */
+  alt?: string;
+  width?: number;
+  height?: number;
+  /** Videos: the title, and where it starts, in seconds. */
+  title?: string;
+  start?: number;
 }
 
 export interface TextNode {
@@ -52,7 +68,7 @@ const BLOCKS = ['paragraph', 'heading', 'bulletList', 'orderedList', 'table'];
 
 /** For each kind of node: what it may hold, and whether it must hold something. */
 const CONTAINERS: Record<string, { children: string[]; required: boolean }> = {
-  doc: { children: [...BLOCKS, 'box', 'rule'], required: true },
+  doc: { children: [...BLOCKS, 'box', 'rule', 'picture', 'video'], required: true },
   box: { children: ['paragraph', 'heading', 'bulletList', 'orderedList'], required: true },
   paragraph: { children: ['text', 'hardBreak'], required: false },
   heading: { children: ['text', 'hardBreak'], required: false },
@@ -104,6 +120,43 @@ function validMarks(marks: unknown): boolean {
   return true;
 }
 
+export interface PictureAttrs {
+  id: string;
+  alt: string;
+  width: number;
+  height: number;
+}
+export interface VideoAttrs {
+  id: string;
+  title: string;
+  start: number;
+}
+
+const pictureId = z.guid();
+
+export function isPicture(attrs: unknown): attrs is PictureAttrs {
+  if (!isRecord(attrs) || !hasOnly(attrs, ['id', 'alt', 'width', 'height'])) return false;
+  const { id, alt, width, height } = attrs;
+  return (
+    pictureId.safeParse(id).success &&
+    typeof alt === 'string' &&
+    [...alt].length <= ALT_MAX_LENGTH &&
+    !/[\p{Cc}\p{Surrogate}]/u.test(alt) &&
+    whole(width, 1, PICTURE_MAX_SIDE) &&
+    whole(height, 1, PICTURE_MAX_SIDE)
+  );
+}
+
+export function isVideo(attrs: unknown): attrs is VideoAttrs {
+  return (
+    isRecord(attrs) &&
+    hasOnly(attrs, ['id', 'title', 'start']) &&
+    isVideoId(attrs.id) &&
+    titleSchema.safeParse(attrs.title).success &&
+    whole(attrs.start, 0, VIDEO_MAX_START)
+  );
+}
+
 function validAttrs(type: string, node: Record<string, unknown>): boolean {
   if (type === 'heading' || (type === 'paragraph' && node.attrs !== undefined)) {
     if (!isRecord(node.attrs)) return false;
@@ -141,6 +194,8 @@ function validNode(node: unknown, allowed: string[], depth: number): boolean {
     return node.marks === undefined || validMarks(node.marks);
   }
   if (type === 'hardBreak' || type === 'rule') return hasOnly(node, ['type']);
+  if (type === 'picture') return hasOnly(node, ['type', 'attrs']) && isPicture(node.attrs);
+  if (type === 'video') return hasOnly(node, ['type', 'attrs']) && isVideo(node.attrs);
 
   const container = CONTAINERS[type];
   if (!container || !hasOnly(node, ['type', 'attrs', 'content'])) return false;
@@ -162,11 +217,18 @@ function utf8Length(text: string): number {
   return bytes;
 }
 
+/** The pictures that a text shows, in order. */
+export const picturesIn = (body: TextBody): PictureAttrs[] =>
+  body.content.filter(({ type }) => type === 'picture').map(({ attrs }) => attrs as PictureAttrs);
+
 function isTextBody(value: unknown): value is TextBody {
   if (!isRecord(value) || value.type !== 'doc' || !hasOnly(value, ['type', 'content'])) {
     return false;
   }
   if (!validNode(value, ['doc'], 1)) return false;
+  const pictures = picturesIn(value as unknown as TextBody);
+  if (pictures.length > MAX_PICTURES) return false;
+  if (new Set(pictures.map(({ id }) => id)).size < pictures.length) return false;
   return utf8Length(JSON.stringify(value)) <= TEXT_BODY_MAX_BYTES;
 }
 
@@ -187,17 +249,18 @@ export const saveTextSchema = z.strictObject({ version: versionSchema, body: tex
 export const EMPTY_TEXT: TextBody = { type: 'doc', content: [{ type: 'paragraph' }] };
 
 /** A course has one syllabus. Until it is first saved, it is empty and at version 0. */
-export const syllabusSchema = z.strictObject({
+export const saveSyllabusSchema = z.strictObject({
   version: z.number().int().min(0),
   body: textBodySchema,
 });
-export const saveSyllabusSchema = syllabusSchema;
+export const syllabusSchema = saveSyllabusSchema.extend({ pictures: pictureLinksSchema });
 
 export const textSchema = z.strictObject({
   title: z.string(),
   body: textBodySchema,
   version: versionSchema,
   mayEdit: z.boolean(),
+  pictures: pictureLinksSchema,
 });
 
 export const createdTextSchema = z.strictObject({ id: z.guid(), version: versionSchema });
@@ -207,6 +270,8 @@ export const savedTextSchema = z.strictObject({ version: versionSchema });
 export const weekSchema = z.strictObject({
   section: sectionSchema,
   texts: z.record(z.guid(), savedTextSchema.extend({ body: textBodySchema })),
+  /** Links to the pictures of all those texts. */
+  pictures: pictureLinksSchema,
 });
 
 export type Week = z.infer<typeof weekSchema>;
