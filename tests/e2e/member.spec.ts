@@ -1,6 +1,7 @@
 // The journey of a signed-in member on a deployed site (specs/011-hide-notes, R4): sign in,
-// stay signed in after a refresh, be refused what a guest may not use, and sign out. It saves
-// nothing. The test users are approved guests, so they arrive at their account page.
+// stay signed in after a refresh, be refused what a guest or student may not use, and sign out.
+// It saves nothing. The test users are approved guests or students: guests arrive at their
+// account page, and students at Courses.
 import { expect, test } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { NOTES_SHOWN } from '../../packages/shared/src/notes-shown.ts';
@@ -12,8 +13,10 @@ test('a member signs in, reaches only what they may use, and signs out', async (
   const approved = page.getByText('Your account is approved.');
   const signOut = page.getByRole('button', { name: 'Sign out' });
 
-  await test.step('sign in and arrive at the account page', async () => {
-    await signIn(page, member);
+  let arrival = '';
+  await test.step('sign in, and open the account page', async () => {
+    arrival = await signIn(page, member);
+    if (arrival !== '/account') await page.goto('/account');
     await expect(approved).toBeVisible();
   });
 
@@ -30,16 +33,15 @@ test('a member signs in, reaches only what they may use, and signs out', async (
     await expect(approved).toBeVisible();
   });
 
-  await test.step('a guest is refused by the admin API', async () => {
+  await test.step('someone who is not an administrator is refused by the admin API', async () => {
     expect(await statusFromPage(page, 'GET', '/api/admin/queue')).toBe(403);
   });
 
   if (!NOTES_SHOWN) {
-    await test.step('notes are offered nowhere, and an old link leads back here', async () => {
+    await test.step('notes are offered nowhere, and an old link leads where sign-in did', async () => {
       await expect(page.getByRole('link', { name: /notes/i })).toHaveCount(0);
       await page.goto('/notes');
-      await expect(approved).toBeVisible();
-      expect(new URL(page.url()).pathname).toBe('/account');
+      await expect.poll(() => new URL(page.url()).pathname).toBe(arrival);
     });
 
     await test.step('the service refuses to list, add, or delete notes', async () => {

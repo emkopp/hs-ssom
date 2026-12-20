@@ -43,3 +43,21 @@ the one that records a sign-up. No table, permission, route, or alarm changes.
 - `apps/api/tests/unit/auth.test.ts` and `apps/web/tests/frame.test.tsx` also needed notes shown. They were
   not named in the plan.
 - `docs/setup.md` said that the tests after a release check notes. It now says what they do.
+
+## Release of pull request 70 (2026-12-20)
+
+| Step | Result |
+|------|--------|
+| Checks, plan, apply, publish | Pass |
+| Smoke test | Pass |
+| Tests after the release | 8 passed, 1 skipped (`notes.spec.ts`, as planned), 1 failed: `member.spec.ts` |
+
+The failure was in the test, not the site. On dev, both test users had been made students in a class,
+so signing in took them to Courses, while the test expected the account page that a guest arrives at.
+The owner chose on 2026-12-20 to keep them as students and let the test accept either: it now opens
+the account page itself after signing in, and checks that an old notes link leads where signing in
+did. `docs/setup.md` now allows test users to be guests or students, but never administrators or
+support. The next release without the fast marker proves the fix.
+
+The release of pull request 71 (spec 012) followed with the fast marker, so it ran no tests after
+the release.

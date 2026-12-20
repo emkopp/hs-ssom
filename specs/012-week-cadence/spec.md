@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-20
 
-**Status**: Built on 2026-12-20. The release and the dev checks (T013) are still to come
+**Status**: Released on 2026-12-20. The dev checks (T013) are still to come
 
 **Input**: User description: "add weeks every week, every 2 weeks, or monthly". Said earlier the same
 day: "I want to update the class builder so that I can say a class is every week, a class is every 2

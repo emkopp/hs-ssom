@@ -216,7 +216,8 @@ own account.
 1. For each user, open the site, choose **Sign up**, and enter the code sent by email. Give
    a name when asked. Sign out before the second one.
 2. Sign in as yourself, an [administrator](operations.md#people), open `/admin`, and approve
-   both as **Guest**. Leave them as guests: the tests expect the admin API to refuse them.
+   both as **Guest**. They may later be made students, but never administrators or support:
+   the tests expect the admin API to refuse them.
 3. Store their sign-in details in Parameter Store:
 
 ```powershell

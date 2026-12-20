@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-20
 
-**Status**: Built on 2026-12-20. The release and the dev checks (T011) are still to come
+**Status**: Released on 2026-12-20. The dev checks (T011) are still to come
 
 **Input**: User description: "remove the notes functionality from the site. you can hide it but dont
 remove it since in the future I may link some of its functionality with other features and re-show

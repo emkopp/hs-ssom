@@ -28,11 +28,15 @@ async function fillSecret(field: Locator, value: string, name: string) {
   }
 }
 
+/** Where signing in leads: Courses for those who may see courses, or else the account page. */
+const ARRIVAL = /^\/(courses|account)$/;
+
 /**
- * Opens the account page, which sends a signed-out visitor to sign in, and signs in. The test
- * users are approved guests, so signing in leads back there.
+ * Opens the account page, which sends a signed-out visitor to sign in, and signs in. Returns
+ * where signing in led. The test users may be guests, who arrive at their account page, or
+ * students, who arrive at Courses (apps/web/src/routes/arrival.tsx).
  */
-export async function signIn(page: Page, user: TestUser) {
+export async function signIn(page: Page, user: TestUser): Promise<string> {
   await page.goto('/account');
   await expect(emailField(page), 'the sign-in page shows an email field').toBeVisible();
   await fillSecret(emailField(page), user.email, 'email address');
@@ -44,10 +48,12 @@ export async function signIn(page: Page, user: TestUser) {
   await fillSecret(passwordField(page), user.password, 'password');
   await passwordField(page).press('Enter');
 
-  await expect(
-    page.getByRole('heading', { name: 'Your account' }),
-    'sign-in returns to the account page',
-  ).toBeVisible();
+  await expect
+    .poll(() => new URL(page.url()).pathname, {
+      message: 'sign-in arrives at Courses or the account page',
+    })
+    .toMatch(ARRIVAL);
+  return new URL(page.url()).pathname;
 }
 
 /**
