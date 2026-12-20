@@ -244,7 +244,7 @@ confirm a student sees both, the video plays, and nothing went to YouTube before
   only the pictures route, code, website, and the two security rules to change. Record SC-001 to
   SC-009 in `verification.md`, with what still needs dev; update `README.md` and
   `docs/operations.md`; search tracked files for private values; set the spec's status
-- [ ] T028 **OWNER** Merge, approve, and do
+- [X] T028 **OWNER** Merge, approve, and do
   [quickstart PR 3](quickstart.md#pr-3-pictures-and-video). A real video must play with no "Error
   153". The results go in the next pull request, whatever it is for
 - [ ] T029 **OWNER** After the first full month, compare the cost with

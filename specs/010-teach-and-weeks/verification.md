@@ -133,17 +133,45 @@ gained a part.
 
 ## Success criteria
 
-| Criterion | Result | Still needs dev |
-|-----------|--------|-----------------|
-| SC-001, 12 weeks in under 1 minute | One dialog with two fields; not timed | A timed try |
-| SC-002, open the next week in 3 presses | The browser journey opens a week from Teach; presses not counted | A count |
-| SC-003, a student reaches this week in 2 presses | The class opens on this week; presses from the home page not counted | A count |
-| SC-004, every kind of person and action | Pass: the access tests cover every course route, the new one included | |
-| SC-005, hostile content | Pass: in unit, page, and browser tests under the real security rules | |
-| SC-006, earlier content can still be read | Pass on dev after PR 1, by the owner | A look after PR 3 |
-| SC-007, accessibility | Pass: no serious or critical fault on the pages the browser tests check | |
-| SC-008, a video in under 30 seconds | One press, the address, a title, and Enter; not timed | A timed try |
-| SC-009, nothing to YouTube before Play | Pass: with a stand-in player, no request before Play and one after | A real video, with no "Error 153" |
+| Criterion | Result |
+|-----------|--------|
+| SC-001, 12 weeks in under 1 minute | Pass on dev, by the owner |
+| SC-002, open the next week in 3 presses | Pass on dev, by the owner |
+| SC-003, a student reaches this week in 2 presses | Pass on dev, by the owner |
+| SC-004, every kind of person and action | Pass: the access tests cover every course route, the new one included |
+| SC-005, hostile content | Pass: in unit, page, and browser tests under the real security rules |
+| SC-006, earlier content can still be read | Pass on dev after PR 1 and PR 3, by the owner |
+| SC-007, accessibility | Pass: no serious or critical fault on the pages the browser tests check |
+| SC-008, a video in under 30 seconds | Pass on dev, by the owner |
+| SC-009, nothing to YouTube before Play | Pass: with a stand-in player, no request before Play and one after. A real video played on dev |
 
 YouTube's real player, a photo from a real phone, the files bucket's own checks, Firefox, and Safari
-were not tried here. They are part of [the steps on dev](quickstart.md#pr-3-pictures-and-video) (T028).
+were left for [the steps on dev](quickstart.md#pr-3-pictures-and-video) (T028).
+
+## PR 3, pictures and videos: the release (2026-12-20)
+
+Pull request 66 was merged and released. The release run applied 1 added, 6 changed, and 0 destroyed,
+as planned, and passed its 9 end-to-end tests. Checked afterwards, read-only:
+
+| Check | Result |
+|-------|--------|
+| `/`, `/teach`, `/courses`, and `/privacy` | Load |
+| The pictures route, without signing in | Refused (401) |
+| Live security rules | Pictures from the site and the files bucket only; frames from YouTube's privacy-enhanced player only; the referrer rule is unchanged |
+| Alarms | All 10 OK |
+| Errors in the changed functions' logs since the merge | None |
+
+The owner reported on 2026-12-20 that all [the steps on dev](quickstart.md#pr-3-pictures-and-video)
+had passed (T028):
+
+- A phone photo taken with location on holds no location when a student downloads it.
+- Nothing goes to YouTube before Play, and then a real video plays with no "Error 153".
+- A picture no longer loads once its week is closed.
+- The privacy page has the new text.
+- Firefox and Safari do the same, and an upright photo is not turned.
+- A course from before the release still shows its texts and documents.
+
+The owner also reported that SC-001, SC-002, SC-003, and SC-008 passed on dev. No times or counts were
+recorded.
+
+Only the cost after the first full month is left (T029).
