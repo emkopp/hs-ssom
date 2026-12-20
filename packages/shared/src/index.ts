@@ -8,5 +8,6 @@ export * from './course-videos.ts';
 export * from './courses.ts';
 export * from './errors.ts';
 export * from './notes.ts';
+export * from './notes-shown.ts';
 export * from './people.ts';
 export * from './signin.ts';

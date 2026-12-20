@@ -1,0 +1,60 @@
+// The journey of a signed-in member on a deployed site (specs/011-hide-notes, R4): sign in,
+// stay signed in after a refresh, be refused what a guest may not use, and sign out. It saves
+// nothing. The test users are approved guests, so they arrive at their account page.
+import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { NOTES_SHOWN } from '../../packages/shared/src/notes-shown.ts';
+import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from './brand-checks.ts';
+import { emailField, signIn, statusFromPage, testUsers } from './sign-in.ts';
+
+test('a member signs in, reaches only what they may use, and signs out', async ({ page }) => {
+  const [member] = testUsers();
+  const approved = page.getByText('Your account is approved.');
+  const signOut = page.getByRole('button', { name: 'Sign out' });
+
+  await test.step('sign in and arrive at the account page', async () => {
+    await signIn(page, member);
+    await expect(approved).toBeVisible();
+  });
+
+  await test.step('the page is accessible, and fits a narrow screen', async () => {
+    expect(await seriousAccessibilityFaults(page)).toEqual([]);
+    const usual = page.viewportSize() ?? { width: 1280, height: 720 };
+    await page.setViewportSize(NARROW_SCREEN);
+    expect(await scrollsSideways(page)).toBe(false);
+    await page.setViewportSize(usual);
+  });
+
+  await test.step('a refresh needs no new sign-in', async () => {
+    await page.reload();
+    await expect(approved).toBeVisible();
+  });
+
+  await test.step('a guest is refused by the admin API', async () => {
+    expect(await statusFromPage(page, 'GET', '/api/admin/queue')).toBe(403);
+  });
+
+  if (!NOTES_SHOWN) {
+    await test.step('notes are offered nowhere, and an old link leads back here', async () => {
+      await expect(page.getByRole('link', { name: /notes/i })).toHaveCount(0);
+      await page.goto('/notes');
+      await expect(approved).toBeVisible();
+      expect(new URL(page.url()).pathname).toBe('/account');
+    });
+
+    await test.step('the service refuses to list, add, or delete notes', async () => {
+      expect(await statusFromPage(page, 'GET', '/api/notes')).toBe(403);
+      expect(await statusFromPage(page, 'POST', '/api/notes', { text: 'e2e' })).toBe(403);
+      expect(await statusFromPage(page, 'DELETE', `/api/notes/${randomUUID()}`)).toBe(403);
+    });
+  }
+
+  await test.step('after sign-out, the account page needs a new sign-in', async () => {
+    await signOut.click();
+    // In the header: the home page offers it again further down.
+    await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' })).toBeVisible();
+    await page.goto('/account');
+    await expect(emailField(page)).toBeVisible();
+    await expect(approved).toHaveCount(0);
+  });
+});

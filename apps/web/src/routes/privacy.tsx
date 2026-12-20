@@ -33,7 +33,11 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
             us recognize your Amazon account. We ask Amazon for nothing else, and we never see your
             Amazon password.
           </li>
-          <li>What you do here: your notes, and, if you teach, the course material you add.</li>
+          <li>If you teach, the course material you add.</li>
+          <li>
+            Notes you saved here before 2027, when the site still had notes. We keep them, but the
+            site no longer shows them.
+          </li>
           <li>
             What the school records about your account: whether it is approved, your role, your
             class and year, and who changed these and when.
@@ -46,9 +50,9 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
 
         <h2>What we use it for</h2>
         <p>
-          To let you sign in, to decide what you may see, to show you your courses and notes, and to
-          keep the site working. We do not sell it, show advertising, or use it to track you on
-          other websites.
+          To let you sign in, to decide what you may see, to show you your courses, and to keep the
+          site working. We do not sell it, show advertising, or use it to track you on other
+          websites.
         </p>
 
         <h2>Who can see it</h2>
@@ -58,10 +62,10 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
             details.
           </li>
           <li>
-            School support staff can look at the site as you see it, to help with a problem. They
-            cannot see your notes, and each visit is recorded.
+            School support staff can look at the site as you see it, to help with a problem. Each
+            visit is recorded.
           </li>
-          <li>Other members cannot see your details or your notes.</li>
+          <li>Other members cannot see your details. No one can see saved notes on the site.</li>
           <li>
             The site runs on Amazon Web Services in the United States, which stores the data for us.
           </li>

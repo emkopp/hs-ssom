@@ -1,5 +1,6 @@
 // Routes are declared in code (rather than generated from file names), which avoids a code
 // generation step. TanStack Router checks link targets against these types.
+import { NOTES_SHOWN } from '@hs-ssom/shared';
 import {
   createRootRoute,
   createRoute,
@@ -9,6 +10,7 @@ import {
 import { CALLBACK_PATH } from '../auth/auth.ts';
 import { AccountRoute } from './account.tsx';
 import { AdminRoute, ClassesRoute, PeopleRoute, PersonRoute } from './admin.tsx';
+import { ArrivalRoute } from './arrival.tsx';
 import { AuthCallbackRoute } from './auth-callback.tsx';
 import { ClassRoute, CoursesRoute, ItemRoute, SyllabusRoute } from './courses.tsx';
 import { HomePage } from './home.tsx';
@@ -57,7 +59,9 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
   const notesRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/notes',
-    component: () => <NotesRoute navigate={navigate} />,
+    // While notes are hidden, an old link leads to where signing in does.
+    component: () =>
+      NOTES_SHOWN ? <NotesRoute navigate={navigate} /> : <ArrivalRoute navigate={navigate} />,
   });
 
   const accountRoute = createRoute({

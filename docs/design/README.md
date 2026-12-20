@@ -155,6 +155,9 @@ start?" band; the footer. The words are fixed by the
 
 ### Notes
 
+Hidden from the site since [spec 011](../../specs/011-hide-notes/spec.md). This is how they look when
+shown.
+
 Header with **Sign out**. Title "Your notes", "Other students cannot see your notes.", the
 new-note card with **Add**, then notes newest first. Each note shows its text, date, and
 **Delete**. **Load more** follows when there are older notes.

@@ -5,14 +5,15 @@ cloud practice project: a dynamic website on AWS, built to practice running a sc
 service at very low cost. Its look is set by the [brand style](docs/design/README.md).
 
 > **Status (2026-12-20): dev runs at <https://dev.hs-ssom.org>.** Approved users sign up
-> and keep private notes. Administrators manage people, classes, and years; support can look
+> and open their courses. Administrators manage people, classes, and years; support can look
 > as a role or a person. In Teach, teachers prepare a syllabus and each week of a class (written
 > text with tables, pictures, and YouTube videos, and PDF and Word documents) and open each when it
 > is ready; the students placed there read what is open ([spec 010](specs/010-teach-and-weeks/spec.md)). The
 > [first feature](specs/001-walking-skeleton/verification.md), the
 > [domain work](specs/002-custom-domain/verification.md), and the
 > [branding](specs/003-site-branding/verification.md) are closed; each record says what
-> was not verified. There is no production environment.
+> was not verified. Private notes are built but hidden
+> ([spec 011](specs/011-hide-notes/spec.md)). There is no production environment.
 
 ## Architecture
 
@@ -44,8 +45,8 @@ administrator approves or declines each person and gives them a role: guest, stu
 teacher, administrator, or support. Roles decide what a person may do; the service checks
 this on every request, so hiding a button protects nothing. Administrators manage people,
 classes, and year levels and can suspend or restore a person. Support can look at the site as
-a role or as a person for 30 minutes, with nothing changeable and no note text shown; every
-such session and every access change is recorded. The [access table](specs/004-roles-and-admin/contracts/access.md)
+a role or as a person for 30 minutes, with nothing changeable; every such session and every
+access change is recorded. The [access table](specs/004-roles-and-admin/contracts/access.md)
 is the exact list.
 
 ## Working locally

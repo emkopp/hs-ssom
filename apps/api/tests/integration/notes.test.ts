@@ -10,9 +10,18 @@ import {
 } from '@aws-sdk/lib-dynamodb';
 import { noteSchema } from '@hs-ssom/shared';
 import { createHash, randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createNotesStore, type NotesStore } from '../../src/data/notes.ts';
 import { AppError } from '../../src/lib/errors.ts';
+import { postNote, setupNotesApp } from '../support/notes-app.ts';
+
+// Both states of the switch that hides notes (spec 011). The store itself never reads it.
+const notes = vi.hoisted(() => ({ shown: false }));
+vi.mock('../../../../packages/shared/src/notes-shown.ts', () => ({
+  get NOTES_SHOWN() {
+    return notes.shown;
+  },
+}));
 
 const TABLE = 'hs-ssom-local-notes';
 const ENDPOINT = 'http://127.0.0.1:8000';
@@ -187,6 +196,43 @@ describe('listing notes', () => {
     await store.list(newUser(), { limit: 100 });
     expect(sent.map((request) => request.command)).toEqual(['QueryCommand']);
     expect(sent[0]?.input).toMatchObject({ ConsistentRead: true, ScanIndexForward: false });
+  });
+});
+
+// spec 011, SC-004: hiding notes changes nothing that is saved.
+describe('hiding notes and showing them again', () => {
+  afterAll(() => {
+    notes.shown = false;
+  });
+
+  it('leaves saved notes unchanged, though every request is refused meanwhile', async () => {
+    const userId = newUser();
+    const { app } = await setupNotesApp({
+      store: await createStore({ now: clock() }),
+      authenticate: () => ({ userId }),
+    });
+    const list = async () => {
+      const response = await app.request('/api/notes');
+      return { status: response.status, body: (await response.json()) as { notes: unknown[] } };
+    };
+
+    notes.shown = true;
+    for (const text of ['first', 'second']) {
+      expect((await app.request('/api/notes', postNote({ text }))).status).toBe(201);
+    }
+    const before = await list();
+    expect(before.body.notes).toHaveLength(2);
+    const stored = await itemsOf(userId);
+    const { id } = before.body.notes[0] as { id: string };
+
+    notes.shown = false;
+    expect((await list()).status).toBe(403);
+    expect((await app.request('/api/notes', postNote({ text: 'third' }))).status).toBe(403);
+    expect((await app.request(`/api/notes/${id}`, { method: 'DELETE' })).status).toBe(403);
+    expect(await itemsOf(userId)).toEqual(stored);
+
+    notes.shown = true;
+    expect(await list()).toEqual(before);
   });
 });
 

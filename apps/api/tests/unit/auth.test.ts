@@ -10,6 +10,9 @@ import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { fakeStore, approvedGuest } from '../support/notes-app.ts';
 
+// The site hides notes (spec 011). These tests show that they would work.
+vi.mock('../../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
+
 const ISSUER = 'https://cognito-idp.us-east-2.amazonaws.com/us-east-2_Example';
 const CLIENT_ID = 'example-client-id';
 

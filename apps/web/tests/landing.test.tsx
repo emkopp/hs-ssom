@@ -60,8 +60,8 @@ beforeEach(() => {
       requests.push(url);
       if (url.pathname === '/config.json') return configReply();
       if (url.href === `${config.authDomain}/oauth2/token`) return json(tokens);
-      if (url.pathname === '/api/notes') return json({ notes: [], nextCursor: null });
-      if (url.pathname === '/api/me') return json(me({ abilities: ['notes.own'] }));
+      if (url.pathname === '/api/courses') return json({ courses: [] });
+      if (url.pathname === '/api/me') return json(me({ abilities: ['courses.view'] }));
       throw new Error(`Unexpected request: ${url.href}`);
     }),
   );
@@ -142,14 +142,14 @@ describe('the landing page, signed out', () => {
     expect(apiRequests()).toEqual([]);
   });
 
-  it('finishes a sign-up that returns from the sign-up page, and shows the notes', async () => {
+  it('finishes a sign-up that returns from the sign-up page, and shows the courses', async () => {
     open('/');
     await press('Sign up');
     const left = await destination();
     cleanup();
 
     open(`/auth/callback?code=one-time-code&state=${left.searchParams.get('state')}`);
-    expect(await screen.findByRole('heading', { name: 'Your notes' })).toBeTruthy();
+    expect(await screen.findByRole('heading', { level: 1, name: 'Courses' })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
 });
@@ -163,13 +163,13 @@ describe('the landing page, signed in', () => {
     const router = open(
       `/auth/callback?code=one-time-code&state=${left.searchParams.get('state')}`,
     );
-    await screen.findByRole('heading', { name: 'Your notes' });
+    await screen.findByRole('heading', { level: 1, name: 'Courses' });
     requests = [];
 
     await router.navigate({ to: '/' });
     const links = await screen.findByRole('navigation', { name: 'Your pages' });
-    expect((await within(links).findByRole('link', { name: 'Notes' })).getAttribute('href')).toBe(
-      '/notes',
+    expect((await within(links).findByRole('link', { name: 'Courses' })).getAttribute('href')).toBe(
+      '/courses',
     );
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sign up' })).toBeNull();

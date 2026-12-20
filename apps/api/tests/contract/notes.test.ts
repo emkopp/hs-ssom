@@ -12,10 +12,13 @@ import {
   NOTES_PAGE_SIZE,
 } from '@hs-ssom/shared';
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { AppError } from '../../src/lib/errors.ts';
 import { fakeStore, postNote, SAMPLE_NOTE, setupNotesApp } from '../support/notes-app.ts';
+
+// The site hides notes (spec 011). These tests show that they would work.
+vi.mock('../../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
 
 interface ObjectSchema {
   additionalProperties: boolean;

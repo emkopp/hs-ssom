@@ -291,6 +291,25 @@ keeps only each one's ID, title, and start time.
 - **Pictures or players do not appear at all**: check `img-src` and `frame-src` in
   `infra/modules/web/main.tf` against the browser's console.
 
+## Showing notes again
+
+Notes are hidden, not removed ([spec 011](../specs/011-hide-notes/spec.md)). Every saved note, and
+everything that makes notes work, is still there.
+
+1. In `packages/shared/src/notes-shown.ts`, change `false` to `true`. The links, the notes page, and the
+   service all follow this one line.
+2. Run `npm run check` and `npm test`. No test needs changing: each covers notes both ways, or follows
+   the same line.
+3. Open a pull request, merge it with **no marker**, and approve the release. Its last tests then use
+   notes on the released site again, which `[fast ci]` would skip.
+4. Sign in and open **Notes**. Your earlier notes are there.
+
+To hide them again, change the line back to `false` and release.
+
+Two things do not change by themselves, and are yours to decide: the words on the home and privacy
+pages, which describe a site without notes, and where people arrive after signing in, which stays
+Courses or the account page (`apps/web/src/routes/arrival.tsx`).
+
 ## Analytics
 
 Each day the people and courses data is copied for SQL questions

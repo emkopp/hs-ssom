@@ -8,6 +8,9 @@ import { App, createQueryClient } from '../src/app.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
 import { config, json, me, signedIn } from './support.ts';
 
+// The site hides notes (spec 011). These tests show that they would work.
+vi.mock('../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
+
 let account: Me;
 let requests: { method: string; path: string; key: string | null; body: unknown }[];
 const navigate = vi.fn<(url: string) => void>();

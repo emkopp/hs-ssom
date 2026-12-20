@@ -1,10 +1,18 @@
 // Contract tests for GET /api/me (specs/004-roles-and-admin/contracts/api.md).
 import { meSchema } from '@hs-ssom/shared';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Person } from '../../src/data/people.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
+
+// Both states of the switch that hides notes (spec 011).
+const notes = vi.hoisted(() => ({ shown: false }));
+vi.mock('../../../../packages/shared/src/notes-shown.ts', () => ({
+  get NOTES_SHOWN() {
+    return notes.shown;
+  },
+}));
 
 const person: Person = {
   userId: 'user-1',
@@ -40,6 +48,10 @@ function setup(
   return { app, getPerson, lines };
 }
 
+afterEach(() => {
+  notes.shown = false;
+});
+
 describe('GET /api/me', () => {
   it("answers with the caller's own status, roles, abilities, and placements", async () => {
     const t = setup();
@@ -50,10 +62,16 @@ describe('GET /api/me', () => {
       name: 'Ada',
       status: 'approved',
       roles: ['student'],
-      abilities: ['notes.own', 'placement.own', 'courses.view'],
+      abilities: ['placement.own', 'courses.view'],
       placements: [{ classId: 'c1', yearId: 'y1', className: 'class name', yearName: 'year name' }],
     });
     expect(t.getPerson).toHaveBeenCalledWith('user-1');
+  });
+
+  it('lists notes among the abilities once they are shown', async () => {
+    notes.shown = true;
+    const body = meSchema.parse(await (await setup().app.request('/api/me')).json());
+    expect(body.abilities).toEqual(['notes.own', 'placement.own', 'courses.view']);
   });
 
   it('never sends the address or logs the name', async () => {
