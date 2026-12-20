@@ -63,6 +63,7 @@ function setup(caller: Person, open = true) {
       version: 4,
       thisWeek: null,
       syllabusOpen: open,
+      every: 'week',
       sections: [
         {
           id: WEEK,

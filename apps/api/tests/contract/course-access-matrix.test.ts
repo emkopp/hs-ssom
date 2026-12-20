@@ -203,13 +203,15 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
       version: 2,
       thisWeek: SECTION,
       syllabusOpen: false,
+      every: 'week',
       sections: SECTIONS,
     })),
     saveOutline: vi.fn<CourseStore['saveOutline']>(
-      async ({ sections, thisWeek, syllabusOpen }) => ({
+      async ({ sections, thisWeek, syllabusOpen, every }) => ({
         version: 3,
         thisWeek,
         syllabusOpen,
+        every: every ?? 'week',
         sections: sections.map((one) => ({ ...one, items: [] })),
       }),
     ),

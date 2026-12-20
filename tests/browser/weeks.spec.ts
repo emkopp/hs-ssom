@@ -211,3 +211,51 @@ test('a week can be moved, closed, and deleted with the keyboard', async ({ page
   await expect(page.getByText('Week 1 is not open.')).toBeVisible();
   await expect(page.getByRole('status')).toHaveText('Week 1 is closed.');
 });
+
+// How often (specs/012-week-cadence).
+test('a teacher adds weeks for a class that meets every 2 weeks', async ({ page }) => {
+  await signInAs(page, 'teacher');
+  await page.goto(`/teach/${CLASS}/${YEAR}/weeks/${WEEK_ONE}`);
+  await page.getByRole('button', { name: 'Add weeks' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add weeks' });
+  const often = dialog.getByRole('group', { name: 'How often' });
+  await expect(often.getByRole('radio', { name: 'Every week' })).toBeChecked();
+  await dialog.getByLabel('How many weeks').fill('5');
+  await often.getByRole('radio', { name: 'Every 2 weeks' }).check();
+  await dialog.getByLabel('Date of the first one (optional)').fill('2026-08-10');
+  await expect(dialog.getByRole('listitem')).toHaveText([
+    'Week 2 · August 10',
+    'Week 3 · August 24',
+    'Week 4 · September 7',
+    'Week 5 · September 21',
+    'Week 6 · October 5',
+  ]);
+  await expectGoodOnEveryScreen(page);
+  await dialog.getByRole('button', { name: 'Add weeks' }).click();
+  await expect(heading(page, 'Week 2')).toBeFocused();
+
+  const asked = await page.request.get(`/api/courses/${CLASS}/${YEAR}?teaching=true`, {
+    headers: { authorization: 'Bearer teacher' },
+  });
+  const { sections } = (await asked.json()) as {
+    sections: { title: string; date: string | null; open: boolean }[];
+  };
+  expect(sections.slice(1)).toMatchObject([
+    { title: 'Week 2', date: '2026-08-10', open: false },
+    { title: 'Week 3', date: '2026-08-24', open: false },
+    { title: 'Week 4', date: '2026-09-07', open: false },
+    { title: 'Week 5', date: '2026-09-21', open: false },
+    { title: 'Week 6', date: '2026-10-05', open: false },
+  ]);
+
+  // The class remembers it (SC-005), and cancelling changes nothing.
+  for (let time = 1; time <= 2; time += 1) {
+    await page.getByRole('button', { name: 'Add weeks' }).click();
+    await expect(often.getByRole('radio', { name: 'Every 2 weeks' })).toBeChecked();
+    await expect(dialog.getByLabel('Date of the first one (optional)')).toHaveValue('2026-10-19');
+    await often.getByRole('radio', { name: 'Every month' }).check();
+    await expect(dialog.getByLabel('Date of the first one (optional)')).toHaveValue('2026-11-02');
+    await dialog.getByRole('button', { name: 'Cancel' }).click();
+    await expect(dialog).toBeHidden();
+  }
+});

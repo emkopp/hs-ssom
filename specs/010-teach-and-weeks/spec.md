@@ -214,7 +214,8 @@ that the picture can no longer be reached.
 - **FR-005**: A course MUST be an ordered list of at most 40 weeks, each with a name, an optional
   topic, and an optional date. Editors can add, change, reorder, and delete them.
 - **FR-006**: Editors MUST be able to add several weeks in one step, with names in order and, if a
-  first date is given, dates seven days apart. New weeks MUST NOT be open.
+  first date is given, dates one step apart: every week, every 2 weeks, or every month, as the class
+  meets ([spec 012](../012-week-cadence/spec.md), FR-003). New weeks MUST NOT be open.
 - **FR-007**: A week's page MUST be an ordered list of at most 20 texts and documents, under the
   rules of specs 005 and 007.
 - **FR-008**: Editors MUST be able to open and close a week in one step. Opening it MUST make it

@@ -1,9 +1,23 @@
-// "Add weeks": how many, and the date of the first. The rest are named and dated from that.
-import { MAX_ADDED_WEEKS, MAX_SECTIONS, addedWeeks, nextWeekDate } from '@hs-ssom/shared';
+// "Add weeks": how many, how often, and the date of the first. The rest are named and dated
+// from that (specs/012-week-cadence/contracts/pages.md).
+import {
+  EVERY,
+  MAX_ADDED_WEEKS,
+  MAX_SECTIONS,
+  addedWeeks,
+  nextWeekDate,
+  type Every,
+} from '@hs-ssom/shared';
 import { useRef, useState, type FormEvent } from 'react';
 import { shownDate } from '../courses/words.ts';
 import { Failure } from './failure.tsx';
 import type { Outline } from './use-changes.ts';
+
+const OFTEN: Record<Every, string> = {
+  week: 'Every week',
+  '2-weeks': 'Every 2 weeks',
+  month: 'Every month',
+};
 
 interface Props {
   outline: Outline;
@@ -17,6 +31,9 @@ export function AddWeeks({ outline, onAdded, primary = false }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [count, setCount] = useState('1');
   const [from, setFrom] = useState('');
+  const [every, setEvery] = useState<Every>('week');
+  // Until the date is changed by hand, it follows how often the class meets.
+  const [byHand, setByHand] = useState(false);
   // Only this dialog's own failure is shown in it.
   const [tried, setTried] = useState(false);
   // Made once each time the dialog opens, so trying again asks for the same weeks.
@@ -29,14 +46,24 @@ export function AddWeeks({ outline, onAdded, primary = false }: Props) {
     count: Math.min(most, Math.max(1, Math.trunc(Number(count)) || 1)),
     from: from || null,
     ids,
+    every,
   });
 
   function open() {
+    // The class's own frequency, or every week for a class that has none.
+    const usual = course.every ?? 'week';
     setCount('1');
+    setEvery(usual);
+    setByHand(false);
     setTried(false);
-    setFrom(nextWeekDate(course.sections) ?? '');
+    setFrom(nextWeekDate(course.sections, usual) ?? '');
     setIds(Array.from({ length: MAX_ADDED_WEEKS }, () => crypto.randomUUID()));
     dialog.current?.showModal();
+  }
+
+  function choose(value: Every) {
+    setEvery(value);
+    if (!byHand) setFrom(nextWeekDate(course.sections, value) ?? '');
   }
 
   function add(event: FormEvent) {
@@ -46,7 +73,8 @@ export function AddWeeks({ outline, onAdded, primary = false }: Props) {
     setTried(true);
     const added = weeks.map((week) => ({ ...week, items: [] }));
     outline.change(
-      (now) => ({ ...now, sections: [...now.sections, ...added] }),
+      // The class remembers how often it meets, in the same change as the weeks.
+      (now) => ({ ...now, every, sections: [...now.sections, ...added] }),
       () => {
         dialog.current?.close();
         onAdded(first.id);
@@ -73,9 +101,31 @@ export function AddWeeks({ outline, onAdded, primary = false }: Props) {
               onChange={(e) => setCount(e.target.value)}
             />
           </label>
+          <fieldset className="add-weeks-often">
+            <legend>How often</legend>
+            {EVERY.map((value) => (
+              <label key={value}>
+                <input
+                  type="radio"
+                  name="every"
+                  value={value}
+                  checked={every === value}
+                  onChange={() => choose(value)}
+                />
+                {OFTEN[value]}
+              </label>
+            ))}
+          </fieldset>
           <label>
             Date of the first one (optional)
-            <input type="date" value={from} onChange={(e) => setFrom(e.target.value)} />
+            <input
+              type="date"
+              value={from}
+              onChange={(e) => {
+                setFrom(e.target.value);
+                setByHand(true);
+              }}
+            />
           </label>
           <ul className="add-weeks-preview">
             {weeks.map((week) => (

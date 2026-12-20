@@ -1,6 +1,8 @@
 // The rules of weeks, which the service and the pages share
 // (specs/010-teach-and-weeks/data-model.md "Outline", "Section", and "This week").
 import {
+  EVERY,
+  everySchema,
   addedWeeks,
   chooseWeek,
   closeWeek,
@@ -12,6 +14,7 @@ import {
   saveCourseSchema,
   storedOutlineSchema,
   thisWeekOf,
+  type Every,
   type Section,
 } from '@hs-ssom/shared';
 import { describe, expect, it } from 'vitest';
@@ -44,6 +47,7 @@ describe('a stored outline', () => {
       version: 3,
       thisWeek: null,
       syllabusOpen: false,
+      every: 'week',
       sections: [{ ...old, topic: '', date: null, open: true }],
     });
   });
@@ -53,6 +57,7 @@ describe('a stored outline', () => {
     expect(storedOutlineSchema.parse({ ...saved, syllabusOpen: true })).toEqual({
       ...saved,
       syllabusOpen: true,
+      every: 'week',
     });
   });
 });
@@ -182,5 +187,108 @@ describe('weeks that are added', () => {
     expect(nextWeekDate([])).toBeNull();
     expect(nextWeekDate([week(1)])).toBeNull();
     expect(nextWeekDate([week(1, { date: '2028-02-22' }), week(2)])).toBe('2028-02-29');
+  });
+});
+
+// How often a class meets (specs/012-week-cadence/data-model.md "Frequency and dates").
+describe('weeks added at a frequency', () => {
+  const many = Array.from({ length: 20 }, (_, n) => id(200 + n));
+  const datesOf = (from: string, count: number, every: Every) =>
+    addedWeeks([], { count, from, ids: many, every }).map((one) => one.date);
+
+  it('every week, as before', () => {
+    expect(datesOf('2026-12-25', 3, 'week')).toEqual(['2026-12-25', '2027-01-01', '2027-01-08']);
+    expect(addedWeeks([], { count: 3, from: '2026-12-25', ids: many })).toEqual(
+      addedWeeks([], { count: 3, from: '2026-12-25', ids: many, every: 'week' }),
+    );
+  });
+
+  it('every 2 weeks, on the same weekday', () => {
+    expect(datesOf('2026-08-10', 5, '2-weeks')).toEqual([
+      '2026-08-10',
+      '2026-08-24',
+      '2026-09-07',
+      '2026-09-21',
+      '2026-10-05',
+    ]);
+    expect(datesOf('2026-12-21', 2, '2-weeks')).toEqual(['2026-12-21', '2027-01-04']);
+  });
+
+  it('every month, on the same weekday in the same place in the month', () => {
+    expect(datesOf('2026-08-10', 5, 'month')).toEqual([
+      '2026-08-10',
+      '2026-09-14',
+      '2026-10-12',
+      '2026-11-09',
+      '2026-12-14',
+    ]);
+    // Across a year end.
+    expect(datesOf('2026-11-09', 4, 'month')).toEqual([
+      '2026-11-09',
+      '2026-12-14',
+      '2027-01-11',
+      '2027-02-08',
+    ]);
+  });
+
+  it('every month from a fifth weekday: the last one where a month has no fifth', () => {
+    expect(datesOf('2026-08-31', 6, 'month')).toEqual([
+      '2026-08-31',
+      '2026-09-28',
+      '2026-10-26',
+      '2026-11-30',
+      '2026-12-28',
+      '2027-01-25',
+    ]);
+  });
+
+  it('every month through February, in a common year and a leap year', () => {
+    // Counted from the first date: April has a fifth Friday again.
+    expect(datesOf('2027-01-29', 4, 'month')).toEqual([
+      '2027-01-29',
+      '2027-02-26',
+      '2027-03-26',
+      '2027-04-30',
+    ]);
+    expect(datesOf('2028-01-31', 3, 'month')).toEqual(['2028-01-31', '2028-02-28', '2028-03-27']);
+    expect(datesOf('2028-02-29', 2, 'month')).toEqual(['2028-02-29', '2028-03-28']);
+  });
+
+  it('no date, whatever the frequency', () => {
+    for (const every of EVERY) {
+      expect(
+        addedWeeks([], { count: 2, from: null, ids: many, every }).map((one) => one.date),
+      ).toEqual([null, null]);
+    }
+  });
+
+  it('are offered one step after the last dated week', () => {
+    const held = [week(1, { date: '2026-10-05' }), week(2)];
+    expect(nextWeekDate(held, 'week')).toBe('2026-10-12');
+    expect(nextWeekDate(held, '2-weeks')).toBe('2026-10-19');
+    expect(nextWeekDate(held, 'month')).toBe('2026-11-02');
+    expect(nextWeekDate([week(1)], 'month')).toBeNull();
+    expect(nextWeekDate(held)).toBe('2026-10-12');
+  });
+});
+
+describe('a class’s frequency, as stored and sent', () => {
+  const section = { id: id(1), title: 'Week 1', topic: '', date: null, open: false, items: [] };
+  const valid = { version: 1, thisWeek: null, syllabusOpen: false, sections: [section] };
+
+  it('is every week for an outline stored without one', () => {
+    expect(storedOutlineSchema.parse(outline([])).every).toBe('week');
+    expect(storedOutlineSchema.parse({ ...outline([]), every: 'month' }).every).toBe('month');
+  });
+
+  it('may be left out of a change, and is one of three values', () => {
+    expect(saveCourseSchema.parse(valid)).not.toHaveProperty('every');
+    for (const every of EVERY) {
+      expect(saveCourseSchema.parse({ ...valid, every }).every).toBe(every);
+      expect(everySchema.safeParse(every).success).toBe(true);
+    }
+    for (const every of ['weekly', '2 weeks', 'Month', '', null, 7]) {
+      expect(saveCourseSchema.safeParse({ ...valid, every }).success).toBe(false);
+    }
   });
 });

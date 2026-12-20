@@ -202,7 +202,7 @@ export function createCourseStore(options: {
     const item = await read(outlineKey(course));
     return item
       ? storedOutlineSchema.parse(item)
-      : { version: 0, thisWeek: null, syllabusOpen: false, sections: [] };
+      : { version: 0, thisWeek: null, syllabusOpen: false, every: 'week', sections: [] };
   }
 
   /** The words kept under a key: a text's or the syllabus's. */
@@ -447,7 +447,7 @@ export function createCourseStore(options: {
 
     async saveOutline({ classId, yearId, actorId, idempotencyKey, ...change }) {
       const course = { classId, yearId };
-      const { version, thisWeek, syllabusOpen, sections } = change;
+      const { version, thisWeek, syllabusOpen, every, sections } = change;
       const asked = request(actorId, idempotencyKey, [classId, yearId, change]);
       if (await asked.repeated()) return outline(course);
 
@@ -457,6 +457,8 @@ export function createCourseStore(options: {
         version: version + 1,
         thisWeek,
         syllabusOpen,
+        // Left out by every change but adding weeks, and by pages from before it existed.
+        every: every ?? current.every,
         sections: merged(current.sections, sections),
       };
       if (!(await transact([putOutline(course, version, next), asked.remember]))) {

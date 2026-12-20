@@ -1,5 +1,6 @@
 // Course outlines against DynamoDB Local (specs/005-course-management/data-model.md and
-// specs/010-teach-and-weeks/data-model.md).
+// specs/010-teach-and-weeks/data-model.md, and how often a class meets in
+// specs/012-week-cadence/data-model.md).
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { MAX_SECTION_ITEMS, OUTLINE_MAX_BYTES, type SaveCourse } from '@hs-ssom/shared';
@@ -40,6 +41,8 @@ const section = (title: string, id: string = randomUUID()) => ({
   items: [],
 });
 const rest = { thisWeek: null, syllabusOpen: false };
+/** What is read back from a class that was never given a frequency. */
+const kept = { ...rest, every: 'week' };
 const save = (
   where: ReturnType<typeof course>,
   version: number,
@@ -59,7 +62,7 @@ const save = (
 
 describe('a course outline', () => {
   it('is empty until something is added', async () => {
-    expect(await store.outline(course())).toEqual({ version: 0, ...rest, sections: [] });
+    expect(await store.outline(course())).toEqual({ version: 0, ...kept, sections: [] });
   });
 
   it('keeps sections in the order given, and renames, reorders, and deletes them', async () => {
@@ -69,7 +72,7 @@ describe('a course outline', () => {
     await save(where, 1, [{ ...two, title: 'Second' }, one]);
     expect((await store.outline(where)).sections.map((s) => s.title)).toEqual(['Second', 'One']);
     await save(where, 2, [one]);
-    expect(await store.outline(where)).toEqual({ version: 3, ...rest, sections: [one] });
+    expect(await store.outline(where)).toEqual({ version: 3, ...kept, sections: [one] });
   });
 
   it('refuses a change made from an old view', async () => {
@@ -94,7 +97,7 @@ describe('a course outline', () => {
     const sections = [section('One')];
     const key = randomUUID();
     await save(where, 0, sections, key);
-    expect(await save(where, 0, sections, key)).toEqual({ version: 1, ...rest, sections });
+    expect(await save(where, 0, sections, key)).toEqual({ version: 1, ...kept, sections });
     await expect(save(where, 1, [], key)).rejects.toMatchObject({
       code: 'idempotency_key_reused',
     });
@@ -142,7 +145,7 @@ describe('a course outline', () => {
     const closed = { ...section('Week 2'), open: false };
     const change = { thisWeek: week.id, syllabusOpen: true };
     const saved = await save(where, 0, [week, closed], randomUUID(), change);
-    expect(saved).toEqual({ version: 1, ...change, sections: [week, closed] });
+    expect(saved).toEqual({ version: 1, ...change, every: 'week', sections: [week, closed] });
     expect(await store.outline(where)).toEqual(saved);
     // The same key with another state is another request.
     const key = randomUUID();
@@ -160,10 +163,39 @@ describe('a course outline', () => {
       new PutCommand({ TableName: TABLE, Item: { ...Key, version: 4, sections: [old] } }),
     );
     const read = await store.outline(where);
-    expect(read).toEqual({ version: 4, ...rest, sections: [section(old.title, old.id)] });
+    expect(read).toEqual({ version: 4, ...kept, sections: [section(old.title, old.id)] });
     await save(where, 4, [section(old.title, old.id)]);
     const { Item } = await client.send(new GetCommand({ TableName: TABLE, Key }));
     expect(Item?.sections[0].open).toBe(true);
+  });
+
+  it('keeps how often the class meets, saved with the weeks it was used for', async () => {
+    const where = course();
+    const Key = { pk: `COURSE#${where.classId}#${where.yearId}`, sk: 'OUTLINE' };
+    const one = { ...section('Week 1'), date: '2026-08-10', open: false };
+    const two = { ...section('Week 2'), date: '2026-08-24', open: false };
+    const saved = await save(where, 0, [one, two], randomUUID(), { every: '2-weeks' });
+    expect(saved).toEqual({ version: 1, ...rest, every: '2-weeks', sections: [one, two] });
+    const { Item } = await client.send(new GetCommand({ TableName: TABLE, Key }));
+    expect(Item).toMatchObject({
+      version: 1,
+      every: '2-weeks',
+      sections: [{ date: '2026-08-10' }, {}],
+    });
+    // A change without it, as from a page loaded before it existed, keeps it.
+    await save(where, 1, [{ ...one, title: 'Welcome' }, two]);
+    expect((await store.outline(where)).every).toBe('2-weeks');
+    await save(where, 2, [one, two], randomUUID(), { every: 'month' });
+    expect((await store.outline(where)).every).toBe('month');
+  });
+
+  it('is every week for an outline stored without a frequency', async () => {
+    const where = course();
+    const Key = { pk: `COURSE#${where.classId}#${where.yearId}`, sk: 'OUTLINE' };
+    await client.send(
+      new PutCommand({ TableName: TABLE, Item: { ...Key, ...rest, version: 2, sections: [] } }),
+    );
+    expect((await store.outline(where)).every).toBe('week');
   });
 
   it('is refused above 350 KB, and nothing is changed', async () => {
