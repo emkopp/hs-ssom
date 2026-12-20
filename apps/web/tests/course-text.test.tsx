@@ -1,6 +1,6 @@
 // Written texts: adding, reading, and editing them
 // (specs/005-course-management/contracts/pages-and-text.md, and for the editor
-// specs/007-courses-cleanup/contracts/pages.md).
+// specs/007-courses-cleanup/contracts/pages.md). They are read in Courses and written in Teach.
 import { textBodySchema, type Ability, type Course, type TextBody } from '@hs-ssom/shared';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';
@@ -8,7 +8,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import Quill from 'quill/core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app.tsx';
-import { fromEditorOps, hasTable, toEditorOps } from '../src/features/courses/text.ts';
+import { fromEditorOps, hasTable, toEditorOps } from '../src/features/teach/text.ts';
 import { createAppRouter } from '../src/routes/router.tsx';
 import { config, json, me, signedIn } from './support.ts';
 
@@ -18,6 +18,7 @@ const SECTION = '019a0000-0000-4000-8000-0000000000a1';
 const ITEM = '019a0000-0000-4000-8000-0000000000b1';
 const COURSE = `/courses/${CLASS}/${YEAR}`;
 const ITEM_PAGE = `${COURSE}/items/${ITEM}`;
+const TEACH = `/teach/${CLASS}/${YEAR}/weeks/${SECTION}`;
 const API = `/api/courses/${CLASS}/${YEAR}`;
 
 const paragraph = (...content: object[]) => ({ type: 'paragraph', content });
@@ -44,20 +45,25 @@ beforeAll(async () => {
   document.elementFromPoint = () => null;
   // The editor loads on first use. Loading it here keeps a busy computer from making the first
   // test wait for it.
-  await import('../src/features/courses/text-editor.tsx');
+  await import('../src/features/teach/text-editor.tsx');
 }, 30_000);
 
 beforeEach(() => {
-  abilities = ['notes.own', 'courses.view'];
+  abilities = ['notes.own', 'courses.view', 'courses.teach'];
   course = {
     className: '2026-27',
     yearName: 'First year',
     mayEdit: true,
     version: 4,
+    thisWeek: SECTION,
+    syllabusOpen: false,
     sections: [
       {
         id: SECTION,
         title: 'Weeks 1 and 2',
+        topic: '',
+        date: null,
+        open: true,
         items: [{ id: ITEM, kind: 'text', title: 'Reading notes' }],
       },
     ],
@@ -116,6 +122,12 @@ beforeEach(() => {
         if (method === 'POST') return json({ id: ITEM, version: 1 }, 201);
         if (method === 'PUT') return json({ version: stored.version + 1 });
         return json({ ...stored, mayEdit: course.mayEdit });
+      }
+      if (url.pathname.includes('/sections/')) {
+        const early = textReply?.(method);
+        if (early) return early;
+        const { version, body } = stored;
+        return json({ section: course.sections[0], texts: { [ITEM]: { version, body } } });
       }
       if (method === 'PUT') {
         const change = body as { version: number; sections: Course['sections'] };
@@ -179,7 +191,7 @@ describe('reading a text', () => {
     const link = screen.getByRole('link', { name: 'a link' });
     expect(link.getAttribute('href')).toBe('https://example.com/page');
     expect(link.getAttribute('rel')).toContain('noopener');
-    expect(screen.getByRole('listitem')).toBeDefined();
+    expect(screen.getByText('Listed').closest('li')).not.toBeNull();
     expect(screen.getByRole('cell', { name: 'In a cell' })).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
@@ -206,20 +218,18 @@ describe('reading a text', () => {
     expect(await screen.findByText(/The text could not be loaded\./)).toBeDefined();
   });
 
-  it('is shown in the course as a link', async () => {
-    course.mayEdit = false;
+  it('is shown in full in its week, with nothing to change, also to a teacher', async () => {
     open(COURSE);
-    const link = await screen.findByRole('link', { name: 'Reading notes' });
-    expect(link.getAttribute('href')).toBe(ITEM_PAGE);
-    expect(screen.queryByRole('button', { name: 'Add text' })).toBeNull();
+    const text = within(await screen.findByRole('region', { name: 'Reading notes' }));
+    expect(text.getByText('strong').tagName).toBe('STRONG');
+    expect(screen.queryByRole('button', { name: /Edit|Add|Rename|Delete/ })).toBeNull();
   });
 });
 
 describe('writing a text', () => {
-  it('adds one to a section, made safe on the way in', async () => {
-    open(COURSE);
-    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
-    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+  it('adds one to a week, made safe on the way in', async () => {
+    open(TEACH);
+    fireEvent.click(await button('Add text'));
     fireEvent.change(await screen.findByLabelText('Title'), { target: { value: ' Week one ' } });
     paste(
       await editor(),
@@ -251,13 +261,13 @@ describe('writing a text', () => {
     expect(saved).toContain('https://example.com/ok');
     expect(saved).toContain('Hello ');
     // Shown again from the course afterwards.
-    expect(await screen.findByRole('link', { name: 'Reading notes' })).toBeDefined();
+    expect(await screen.findByRole('heading', { name: 'Reading notes' })).toBeDefined();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 
   it('has one toolbar with these six buttons, by name', async () => {
-    open(COURSE);
-    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
-    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    open(TEACH);
+    fireEvent.click(await button('Add text'));
     await editor();
     const toolbar = screen.getByRole('toolbar', { name: 'Formatting' });
     expect(
@@ -273,9 +283,8 @@ describe('writing a text', () => {
     ['Bulleted list', 'li[data-list="bullet"]'],
     ['Numbered list', 'li[data-list="ordered"]'],
   ])('turns a line into "%s", and back', async (name, selector) => {
-    open(COURSE);
-    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
-    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    open(TEACH);
+    fireEvent.click(await button('Add text'));
     const box = await editor();
     fireEvent.click(await button(name));
     await vi.waitFor(() => expect(box.querySelector(selector)).not.toBeNull());
@@ -288,9 +297,8 @@ describe('writing a text', () => {
     ['Bold', 'bold'],
     ['Italic', 'italic'],
   ])('writes in %s', async (name, mark) => {
-    open(COURSE);
-    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
-    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    open(TEACH);
+    fireEvent.click(await button('Add text'));
     fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Week one' } });
     const box = await editor();
     paste(box, '<p>words</p>', 'words');
@@ -303,9 +311,8 @@ describe('writing a text', () => {
   });
 
   it('adds a link to the selected words, and takes it away again', async () => {
-    open(COURSE);
-    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
-    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    open(TEACH);
+    fireEvent.click(await button('Add text'));
     const box = await editor();
     paste(box, '<p>words</p>', 'words');
     const quill = Quill.find(box.parentElement!) as Quill;
@@ -328,9 +335,8 @@ describe('writing a text', () => {
   // As Google Docs copies: everything inside a "bold" tag that is not bold, and the real
   // formats as styles.
   it('keeps bold and italic that were pasted as styles', async () => {
-    open(COURSE);
-    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
-    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    open(TEACH);
+    fireEvent.click(await button('Add text'));
     fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Week one' } });
     paste(
       await editor(),
@@ -353,9 +359,8 @@ describe('writing a text', () => {
   });
 
   it('keeps the words of a pasted table, and no table', async () => {
-    open(COURSE);
-    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
-    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    open(TEACH);
+    fireEvent.click(await button('Add text'));
     const box = await editor();
     paste(box, '<table><tr><td>one</td><td>two</td></tr></table>');
     await vi.waitFor(() => expect(box.textContent).toContain('two'));
@@ -364,9 +369,8 @@ describe('writing a text', () => {
   });
 
   it('refuses a link address that is not a web or mail address', async () => {
-    open(COURSE);
-    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
-    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    open(TEACH);
+    fireEvent.click(await button('Add text'));
     const box = await editor();
     paste(box, '<p>words</p>', 'words');
     await screen.findByText('words');
@@ -393,9 +397,8 @@ describe('writing a text', () => {
       setAttribute.call(this, name, value);
     });
     const styles = document.querySelectorAll('style').length;
-    open(COURSE);
-    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
-    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    open(TEACH);
+    fireEvent.click(await button('Add text'));
     const box = await editor();
     paste(box, '<p style="color:red">x</p><table><tr><td style="width:9px">y</td></tr></table>');
     await screen.findByText('y');
@@ -409,9 +412,8 @@ describe('writing a text', () => {
       method === 'POST'
         ? json({ error: { code: 'internal_error', message: 'No.' }, correlationId: 'r' }, 500)
         : undefined;
-    open(COURSE);
-    const section = within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
-    fireEvent.click(section.getByRole('button', { name: 'Add text' }));
+    open(TEACH);
+    fireEvent.click(await button('Add text'));
     fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Week one' } });
     paste(await editor(), '<p>words</p>', 'words');
     await screen.findByText('words');
@@ -422,30 +424,30 @@ describe('writing a text', () => {
     expect(sent('POST')[1]!.key).toBe(sent('POST')[0]!.key);
   });
 
-  it('is not offered in a section that holds 20 items', async () => {
+  it('is not offered in a week that holds 20 items', async () => {
     course.sections[0]!.items = Array.from({ length: 20 }, (_, n) => ({
       id: `019a0000-0000-4000-8000-${String(n + 100).padStart(12, '0')}`,
       kind: 'text' as const,
       title: `Text ${n}`,
     }));
-    open(COURSE);
-    expect(await screen.findByText('A section can hold at most 20 items.')).toBeDefined();
+    open(TEACH);
+    expect(await screen.findByText('A week can hold at most 20 items.')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Add text' })).toBeNull();
   });
 });
 
-describe('items in a section', () => {
+describe('items in a week', () => {
   it('can be renamed, moved, and deleted by an editor', async () => {
     course.sections[0]!.items.push({
       id: '019a0000-0000-4000-8000-0000000000b9',
       kind: 'text',
       title: 'Second notes',
     });
-    open(COURSE);
+    open(TEACH);
     fireEvent.click(await button('Rename Reading notes'));
     fireEvent.change(await screen.findByLabelText('Title'), { target: { value: 'Start here' } });
     fireEvent.click(await button('Save'));
-    await screen.findByRole('link', { name: 'Start here' });
+    await screen.findByRole('heading', { name: 'Start here' });
     const titles = () =>
       (lastBody('PUT') as { sections: { items: { title: string }[] }[] }).sections[0]!.items.map(
         (one) => one.title,
@@ -459,18 +461,19 @@ describe('items in a section', () => {
     fireEvent.click(await button('Move down Start here'));
     await vi.waitFor(() => expect(titles()).toEqual(['Second notes', 'Start here']));
 
-    await vi.waitFor(async () =>
-      expect((await button('Delete Start here')).hasAttribute('disabled')).toBe(false),
-    );
+    // The button that was used keeps the keyboard, though the item is now last.
+    const down = await button('Move down Start here');
+    await vi.waitFor(() => expect(down.getAttribute('aria-disabled')).toBe('true'));
+    fireEvent.click(down);
     fireEvent.click(await button('Delete Start here'));
     await vi.waitFor(() => expect(titles()).toEqual(['Second notes']));
     expect(confirm).toHaveBeenCalledWith('Delete this item? This cannot be undone.');
   });
 
-  it('are not changed by a student', async () => {
+  it('are not changed by someone who looks on', async () => {
     course.mayEdit = false;
-    open(COURSE);
-    await screen.findByRole('link', { name: 'Reading notes' });
+    open(TEACH);
+    await screen.findByRole('heading', { name: 'Reading notes' });
     expect(screen.queryByRole('button', { name: /Rename Reading notes/ })).toBeNull();
     expect(screen.queryByRole('button', { name: /Delete Reading notes/ })).toBeNull();
   });
@@ -481,8 +484,8 @@ describe('a text with a table', () => {
     'This text has a table, which the editor cannot keep. If you save, the table is removed and its words stay. Edit anyway?';
 
   it('is edited only after a warning, and saving keeps its words', async () => {
-    open(ITEM_PAGE);
-    fireEvent.click(await button('Edit'));
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
     expect(confirm).toHaveBeenCalledExactlyOnceWith(warning);
     const box = await editor();
     expect(within(box).getByText('In a cell')).toBeDefined();
@@ -496,8 +499,8 @@ describe('a text with a table', () => {
 
   it('is left alone when the answer is no', async () => {
     vi.mocked(confirm).mockReturnValue(false);
-    open(ITEM_PAGE);
-    fireEvent.click(await button('Edit'));
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
     expect(confirm).toHaveBeenCalledOnce();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.getByRole('cell', { name: 'In a cell' })).toBeDefined();
@@ -506,8 +509,8 @@ describe('a text with a table', () => {
 
   it('is the only kind that is warned about', async () => {
     stored.body = doc(paragraph(words('Plain')));
-    open(ITEM_PAGE);
-    fireEvent.click(await button('Edit'));
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
     await editor();
     expect(confirm).not.toHaveBeenCalled();
   });
@@ -623,8 +626,8 @@ describe('editing a text', () => {
         ],
       },
     );
-    open(ITEM_PAGE);
-    fireEvent.click(await button('Edit'));
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
     await editor();
     fireEvent.click(await button('Save text'));
     await vi.waitFor(() => expect(sent('PUT')).toHaveLength(1));
@@ -632,8 +635,8 @@ describe('editing a text', () => {
   });
 
   it('changes the words and saves from the version that was read', async () => {
-    open(ITEM_PAGE);
-    fireEvent.click(await button('Edit'));
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
     const box = await editor();
     expect(within(box).getByText('First topic')).toBeDefined();
     paste(box, '<p>Added words</p>', 'Added words');
@@ -655,8 +658,8 @@ describe('editing a text', () => {
       method === 'PUT'
         ? json({ error: { code: 'conflict', message: 'No.' }, correlationId: 'r' }, 409)
         : undefined;
-    open(ITEM_PAGE);
-    fireEvent.click(await button('Edit'));
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
     const box = await editor();
     paste(box, '<p>My writing</p>', 'My writing');
     await within(box).findByText(/My writing/);
@@ -674,16 +677,16 @@ describe('editing a text', () => {
       method === 'PUT'
         ? json({ error: { code: 'payload_too_large', message: 'No.' }, correlationId: 'r' }, 413)
         : undefined;
-    open(ITEM_PAGE);
-    fireEvent.click(await button('Edit'));
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
     await editor();
     fireEvent.click(await button('Save text'));
     expect(await screen.findByText('This text is too long.')).toBeDefined();
   });
 
   it('can be cancelled without saving', async () => {
-    open(ITEM_PAGE);
-    fireEvent.click(await button('Edit'));
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
     paste(await editor(), '<p>Dropped</p>', 'Dropped');
     fireEvent.click(await button('Cancel'));
     await vi.waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());

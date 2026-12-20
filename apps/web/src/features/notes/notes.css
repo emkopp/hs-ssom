@@ -73,20 +73,6 @@
 }
 
 /* Present but understated: deleting is not what the page is for. */
-.button-quiet {
-  padding: 0 0.5rem;
-  border-color: transparent;
-  background: transparent;
-  color: var(--color-stone);
-  font-size: var(--size-detail);
-  text-decoration: underline;
-}
-
-.button-quiet:hover {
-  border-color: transparent;
-  color: var(--color-ink);
-}
-
 .load-more {
   align-self: center;
 }

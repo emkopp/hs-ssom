@@ -56,4 +56,11 @@ describe('courseAccess', () => {
       expect(abilities.includes('courses.view'), role).toBe(role !== 'guest');
     }
   });
+
+  it('offers Teach to teachers and administrators only', () => {
+    const offered = ROLES.filter((role) =>
+      abilitiesOf({ status: 'approved', roles: [role] }).includes('courses.teach'),
+    );
+    expect(offered).toEqual(['teacher', 'administrator']);
+  });
 });

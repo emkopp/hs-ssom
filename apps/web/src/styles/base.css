@@ -103,6 +103,21 @@ button:hover,
   color: var(--color-white);
 }
 
+/* For an action that stands beside others or beside text. */
+.button-quiet {
+  padding: 0 0.5rem;
+  border-color: transparent;
+  background: transparent;
+  color: var(--color-stone);
+  font-size: var(--size-detail);
+  text-decoration: underline;
+}
+
+.button-quiet:hover {
+  border-color: transparent;
+  color: var(--color-ink);
+}
+
 button:disabled {
   opacity: 0.6;
   cursor: default;

@@ -7,7 +7,8 @@
 -- the people copy of the same day; a row shows the ID when there is no name. Times are in UTC.
 -- "text" is the words of a text with its formatting left out. "other_fields" holds any field
 -- this query does not know yet, as DynamoDB JSON, so nothing in the copy is hidden. Values in
--- the copy are wrapped in their type: ".S" text, ".N" number, ".L" list, ".M" map.
+-- the copy are wrapped in their type: ".S" text, ".N" number, ".BOOL" true or false, ".L" list,
+-- ".M" map. Which week is this week, and whether the syllabus is open, are in course-contents.
 WITH copy AS (
   SELECT
     day,
@@ -83,6 +84,12 @@ SELECT
   -- Where the item sits in the outline
   s.section_no,
   json_extract_scalar(s.section, '$.M.title.S') AS section_title,
+  NULLIF(json_extract_scalar(s.section, '$.M.topic.S'), '') AS section_topic,
+  json_extract_scalar(s.section, '$.M.date.S') AS section_date,
+  -- One saved before weeks could be opened has no "open", and counts as open.
+  CASE WHEN s.section IS NOT NULL
+    THEN coalesce(json_extract_scalar(s.section, '$.M.open.BOOL'), 'true') = 'true' END
+    AS section_open,
   e.item_no,
   json_extract_scalar(e.entry, '$.M.kind.S') AS item_kind,
   json_extract_scalar(e.entry, '$.M.title.S') AS item_title,
@@ -125,7 +132,7 @@ SELECT
     CAST(f.item AS map(varchar, json)),
     (k, v) -> NOT contains(ARRAY[
       'pk', 'sk', 'version', 'sections', 'body', 'uploaderId', 'sectionId', 'fileType',
-      'expiresAt', 'fingerprint'
+      'expiresAt', 'fingerprint', 'thisWeek', 'syllabusOpen'
     ], k)
   ) AS json)), '{}') AS other_fields,
   f.pk,

@@ -6,9 +6,9 @@ service at very low cost. Its look is set by the [brand style](docs/design/READM
 
 > **Status (2026-12-09): dev runs at <https://dev.hs-ssom.org>.** Approved users sign up
 > and keep private notes. Administrators manage people, classes, and years; support can look
-> as a role or a person. Teachers build a course for each class and year (sections, written
-> text, PDF and Word documents) and the students placed there read it
-> ([course spec](specs/005-course-management/spec.md)). The
+> as a role or a person. In Teach, teachers prepare each class week by week (written text, PDF
+> and Word documents) and open a week when it starts; the students placed there read the open
+> weeks ([spec 010](specs/010-teach-and-weeks/spec.md)). The
 > [first feature](specs/001-walking-skeleton/verification.md), the
 > [domain work](specs/002-custom-domain/verification.md), and the
 > [branding](specs/003-site-branding/verification.md) are closed; each record says what
@@ -58,6 +58,7 @@ npm test
 docker compose up -d
 npm run test:integration
 npm run dev            # http://localhost:5173
+npm run build && npm run test:browser   # the built site in a browser, without AWS
 ```
 
 Signing in locally needs a deployed dev environment
@@ -86,6 +87,7 @@ documents. Highlights:
 | [Domain spec](specs/002-custom-domain/spec.md), [plan](specs/002-custom-domain/plan.md), and [record](specs/002-custom-domain/verification.md) | What the domain feature does, its design, cost, and checks |
 | [Roles and admin spec](specs/004-roles-and-admin/spec.md), [plan](specs/004-roles-and-admin/plan.md), and [record](specs/004-roles-and-admin/verification.md) | Sign-up, approval, roles, classes, and support |
 | [Course spec](specs/005-course-management/spec.md), [plan](specs/005-course-management/plan.md), and [record](specs/005-course-management/verification.md) | Courses, written text, documents, and who may see them |
+| [Teach and weeks spec](specs/010-teach-and-weeks/spec.md), [plan](specs/010-teach-and-weeks/plan.md), and [record](specs/010-teach-and-weeks/verification.md) | Preparing classes week by week, and what students see |
 | [Amazon sign-in spec](specs/006-amazon-sign-in/spec.md), [plan](specs/006-amazon-sign-in/plan.md), [record](specs/006-amazon-sign-in/verification.md), and [owner's steps](docs/amazon-sign-in.md) | Continue with Amazon, and connecting it to an existing account |
 | [Spec](specs/001-walking-skeleton/spec.md) and [plan](specs/001-walking-skeleton/plan.md) | What the first feature does, its design and cost |
 | [Contracts](specs/001-walking-skeleton/contracts/) | API, sign-in, and commands |

@@ -1,8 +1,9 @@
-// SC-003: every kind of person against every course route, made straight to the service with
-// no screen, and each result compared with the access table
-// (specs/005-course-management/contracts/access.md). Refusal is checked first, so a route that
+// Every kind of person against every course route, made straight to the service with no
+// screen, and each result compared with the access table (spec 005 SC-003,
+// specs/005-course-management/contracts/access.md), for open and unopened weeks, with and
+// without "teaching" (spec 010 SC-004, FR-019). Refusal is checked first, so a route that
 // forgot its check would show here as a success for someone who may not.
-import { ROLES, STATUSES, courseAccess, type Role } from '@hs-ssom/shared';
+import { ROLES, STATUSES, courseAccess, type Role, type Section } from '@hs-ssom/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { CourseStore } from '../../src/data/courses.ts';
 import type { PeopleStore, Person, SupportSession } from '../../src/data/people.ts';
@@ -19,17 +20,49 @@ const SECTION = '019a0000-0000-4000-8000-0000000000a1';
 const TEXT_ITEM = '019a0000-0000-4000-8000-0000000000b1';
 const FILE_ITEM = '019a0000-0000-4000-8000-0000000000b2';
 const UPLOAD = '019a0000-0000-4000-8000-0000000000c1';
+const CLOSED = '019a0000-0000-4000-8000-0000000000a2';
+const CLOSED_TEXT = '019a0000-0000-4000-8000-0000000000b3';
+const CLOSED_FILE = '019a0000-0000-4000-8000-0000000000b4';
 const COURSE = `/api/courses/${CLASS}/${YEAR}`;
 
 const words = { type: 'doc' as const, content: [{ type: 'paragraph' }] };
 
-/** Every course route, with a request that is valid for it. */
+/** An open week and one that is not, each with a text and a document. */
+const SECTIONS: Section[] = [
+  {
+    id: SECTION,
+    title: 'Week 1',
+    topic: 'Welcome',
+    date: '2026-12-02',
+    open: true,
+    items: [
+      { id: TEXT_ITEM, kind: 'text', title: 'Notes' },
+      { id: FILE_ITEM, kind: 'document', title: 'Plan', fileType: 'pdf', size: 5 },
+    ],
+  },
+  {
+    id: CLOSED,
+    title: 'Week 2',
+    topic: 'Listening',
+    date: '2026-12-09',
+    open: false,
+    items: [
+      { id: CLOSED_TEXT, kind: 'text', title: 'Secret notes' },
+      { id: CLOSED_FILE, kind: 'document', title: 'Secret plan', fileType: 'pdf', size: 5 },
+    ],
+  },
+];
+
+/**
+ * Every course route, with a request that is valid for it. "teach" is for reads that only
+ * those who may change the course get, and support while viewing as one of them.
+ */
 const ROUTES: {
   name: string;
   method: 'GET' | 'PUT' | 'POST';
   path: string;
   body?: unknown;
-  needs: 'read' | 'edit';
+  needs: 'read' | 'edit' | 'teach';
   success: number;
 }[] = [
   { name: 'read the course', method: 'GET', path: COURSE, needs: 'read', success: 200 },
@@ -37,7 +70,12 @@ const ROUTES: {
     name: 'save the outline',
     method: 'PUT',
     path: COURSE,
-    body: { version: 2, sections: [{ id: SECTION, title: 'Weeks 1 and 2', items: [] }] },
+    body: {
+      version: 2,
+      thisWeek: SECTION,
+      syllabusOpen: false,
+      sections: [{ id: SECTION, title: 'Week 1', topic: '', date: null, open: true, items: [] }],
+    },
     needs: 'edit',
     success: 200,
   },
@@ -87,6 +125,36 @@ const ROUTES: {
     needs: 'read',
     success: 200,
   },
+  {
+    name: 'read a week',
+    method: 'GET',
+    path: `${COURSE}/sections/${SECTION}`,
+    needs: 'read',
+    success: 200,
+  },
+  // Unopened content does not exist for a reader, whoever they are.
+  ...[`sections/${CLOSED}`, `texts/${CLOSED_TEXT}`, `documents/${CLOSED_FILE}/link?as=view`].map(
+    (rest) => ({
+      name: `read unopened ${rest.split('/')[0]}`,
+      method: 'GET' as const,
+      path: `${COURSE}/${rest}`,
+      needs: 'read' as const,
+      success: 404,
+    }),
+  ),
+  ...[
+    '',
+    `/sections/${SECTION}`,
+    `/sections/${CLOSED}`,
+    `/texts/${CLOSED_TEXT}`,
+    `/documents/${CLOSED_FILE}/link?as=view`,
+  ].map((rest) => ({
+    name: `teach: read unopened ${rest.split('/')[1] ?? 'course'}`,
+    method: 'GET' as const,
+    path: `${COURSE}${rest}${rest.includes('?') ? '&' : '?'}teaching=true`,
+    needs: 'teach' as const,
+    success: 200,
+  })),
 ];
 
 const person = (roles: Role[], over: Partial<Person> = {}): Person => ({
@@ -113,27 +181,18 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
   const store = {
     outline: vi.fn<CourseStore['outline']>(async () => ({
       version: 2,
-      sections: [
-        {
-          id: SECTION,
-          title: 'Weeks 1 and 2',
-          items: [
-            { id: TEXT_ITEM, kind: 'text' as const, title: 'Notes' },
-            {
-              id: FILE_ITEM,
-              kind: 'document' as const,
-              title: 'Plan',
-              fileType: 'pdf' as const,
-              size: 5,
-            },
-          ],
-        },
-      ],
+      thisWeek: SECTION,
+      syllabusOpen: false,
+      sections: SECTIONS,
     })),
-    saveOutline: vi.fn<CourseStore['saveOutline']>(async ({ sections }) => ({
-      version: 3,
-      sections: sections.map((one) => ({ ...one, items: [] })),
-    })),
+    saveOutline: vi.fn<CourseStore['saveOutline']>(
+      async ({ sections, thisWeek, syllabusOpen }) => ({
+        version: 3,
+        thisWeek,
+        syllabusOpen,
+        sections: sections.map((one) => ({ ...one, items: [] })),
+      }),
+    ),
     text: vi.fn<CourseStore['text']>(async () => ({ version: 3, body: words })),
     addText: vi.fn<CourseStore['addText']>(async () => ({ id: TEXT_ITEM, version: 3 })),
     saveText: vi.fn<CourseStore['saveText']>(async () => ({ version: 4 })),
@@ -169,7 +228,9 @@ async function call(t: ReturnType<typeof setup>, route: (typeof ROUTES)[number],
 
 /** What the table allows for this person, and so what each route must answer. */
 function expected(may: 'edit' | 'read' | null, route: (typeof ROUTES)[number], viewing = false) {
-  const allowed = may !== null && (route.needs === 'read' || (may === 'edit' && !viewing));
+  const allowed =
+    may !== null &&
+    (route.needs === 'read' || (may === 'edit' && (route.needs === 'teach' || !viewing)));
   return allowed ? route.success : 403;
 }
 
@@ -202,9 +263,10 @@ describe('every role against every course route', () => {
           const t = setup(caller());
           const response = await call(t, route);
           expect(response.status).toBe(expected(may, route));
-          if (response.status === 403) {
+          if (response.status >= 400) {
             untouched(t);
-            expect(await response.json()).toMatchObject({ error: { code: 'forbidden' } });
+            const code = response.status === 403 ? 'forbidden' : 'not_found';
+            expect(await response.json()).toMatchObject({ error: { code } });
           }
         });
       });
@@ -222,6 +284,37 @@ describe('every role against every course route', () => {
     expect(roles(['support'], false)).toBe('read');
     expect(roles(['guest'], true)).toBeNull();
   });
+});
+
+describe('what a reader is told about an unopened week', () => {
+  it.each<Role>(['student', 'support', 'teacher', 'administrator'])(
+    'is its name, topic, and date, for a %s who does not say they are teaching',
+    async (role) => {
+      const t = setup(person([role]));
+      const response = await t.app.request(COURSE);
+      const answer = await response.text();
+      expect(JSON.parse(answer)).toMatchObject({
+        mayEdit: false,
+        sections: [{ id: SECTION }, { ...SECTIONS[1], items: [] }],
+      });
+      expect(answer).not.toContain('Secret');
+      expect(answer).not.toContain(CLOSED_TEXT);
+    },
+  );
+
+  it('is everything while teaching', async () => {
+    const t = setup(person(['teacher']));
+    const response = await t.app.request(`${COURSE}?teaching=true`);
+    expect(await response.json()).toMatchObject({ mayEdit: true, sections: SECTIONS });
+  });
+
+  it.each(['teaching=false', 'teaching=', 'teaching=1', 'teaching=true&teaching=true'])(
+    'is refused for "%s", rather than guessed at',
+    async (query) => {
+      const t = setup(person(['teacher']));
+      expect((await t.app.request(`${COURSE}?${query}`)).status).toBe(400);
+    },
+  );
 });
 
 describe('a person placed in another year', () => {

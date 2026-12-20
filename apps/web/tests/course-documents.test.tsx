@@ -28,6 +28,8 @@ const PDF_ITEM = '019a0000-0000-4000-8000-0000000000b3';
 const WORD_ITEM = '019a0000-0000-4000-8000-0000000000b4';
 const UPLOAD = '019a0000-0000-4000-8000-0000000000c1';
 const COURSE = `/courses/${CLASS}/${YEAR}`;
+const TEACH = `/teach/${CLASS}/${YEAR}`;
+const WEEK = `${TEACH}/weeks/${SECTION}`;
 const API = `/api/courses/${CLASS}/${YEAR}`;
 const STORAGE = 'https://files.example/';
 
@@ -38,16 +40,21 @@ let storage: { fields: [string, string][]; file: FormDataEntryValue | null }[];
 let reply: (url: URL, method: string) => Response | undefined;
 
 beforeEach(() => {
-  abilities = ['notes.own', 'courses.view'];
+  abilities = ['notes.own', 'courses.view', 'courses.teach'];
   course = {
     className: '2026-27',
     yearName: 'First year',
     mayEdit: true,
     version: 4,
+    thisWeek: SECTION,
+    syllabusOpen: false,
     sections: [
       {
         id: SECTION,
         title: 'Weeks 1 and 2',
+        topic: '',
+        date: null,
+        open: true,
         items: [
           { id: PDF_ITEM, kind: 'document', title: 'Lesson plan', fileType: 'pdf', size: 900 },
           { id: WORD_ITEM, kind: 'document', title: 'Reading', fileType: 'docx', size: 700 },
@@ -100,6 +107,9 @@ beforeEach(() => {
       if (url.pathname.endsWith('/link')) {
         return json({ url: `https://files.example/get?as=${url.searchParams.get('as')}` });
       }
+      if (url.pathname.includes('/sections/')) {
+        return json({ section: course.sections[0], texts: {} });
+      }
       return json(course);
     }),
   );
@@ -124,7 +134,11 @@ function open(address: string) {
   );
 }
 
-const section = async () => within(await screen.findByRole('region', { name: 'Weeks 1 and 2' }));
+/** Waits for the page of the week. */
+const section = async () => {
+  await screen.findByRole('heading', { name: 'Weeks 1 and 2', level: 1 });
+  return within(document.body);
+};
 const chooser = () => document.querySelector<HTMLInputElement>('input[type="file"]')!;
 const choose = (file: File) => fireEvent.change(chooser(), { target: { files: [file] } });
 const pdf = (name = 'Lesson 1.pdf', content = '%PDF-1.7 pages') =>
@@ -136,8 +150,8 @@ const refusal = (status: number, code: string) =>
   json({ error: { code, message: 'No.' }, correlationId: 'r1' }, status);
 
 describe('adding a document', () => {
-  it('sends the file straight to storage, then adds it, and shows the section again', async () => {
-    open(COURSE);
+  it('sends the file straight to storage, then adds it, and shows the week again', async () => {
+    open(WEEK);
     const where = await section();
     expect(where.getByText('PDF or Word (.docx), up to 10 MB.')).toBeDefined();
     const file = pdf();
@@ -165,7 +179,9 @@ describe('adding a document', () => {
     expect(added?.key).not.toBe(upload?.key);
     // The course is read again to show it.
     await waitFor(() =>
-      expect(requests.filter((one) => one.url === API).length).toBeGreaterThan(1),
+      expect(requests.filter((one) => one.url === `${API}?teaching=true`).length).toBeGreaterThan(
+        1,
+      ),
     );
   });
 
@@ -179,7 +195,7 @@ describe('adding a document', () => {
         return real(input, init);
       }),
     );
-    open(COURSE);
+    open(WEEK);
     await section();
     choose(pdf(`${'é'.repeat(150)}.PDF`));
     await waitFor(() => expect(bodies).toHaveLength(1));
@@ -190,7 +206,7 @@ describe('adding a document', () => {
   });
 
   it('accepts a Word file', async () => {
-    open(COURSE);
+    open(WEEK);
     await section();
     choose(new File(['PK'], 'Notes.docx'));
     await waitFor(() => expect(after('POST', '/documents')).toHaveLength(1));
@@ -207,7 +223,7 @@ describe('adding a document', () => {
           : real(input, init),
       ),
     );
-    open(COURSE);
+    open(WEEK);
     const where = await section();
     choose(pdf());
     expect(await where.findByText('Uploading…')).toBeDefined();
@@ -231,7 +247,7 @@ describe('adding a document', () => {
     ],
     ['an empty file', new File([], 'empty.pdf'), 'The file was not added. Try again.'],
   ])('refuses %s without sending anything', async (_what, file, message) => {
-    open(COURSE);
+    open(WEEK);
     await section();
     choose(file);
     expect((await screen.findByRole('alert')).textContent).toBe(message);
@@ -239,7 +255,7 @@ describe('adding a document', () => {
   });
 
   it('refuses a file over 10 MB without sending anything', async () => {
-    open(COURSE);
+    open(WEEK);
     await section();
     const big = pdf('big.pdf');
     Object.defineProperty(big, 'size', { value: FILE_MAX_BYTES + 1 });
@@ -251,7 +267,7 @@ describe('adding a document', () => {
   it('says when the service does not accept the file, and adds nothing', async () => {
     reply = (url) =>
       url.pathname.endsWith('/documents') ? refusal(400, 'not_accepted') : undefined;
-    open(COURSE);
+    open(WEEK);
     await section();
     choose(pdf());
     expect((await screen.findByRole('alert')).textContent).toBe(
@@ -265,7 +281,7 @@ describe('adding a document', () => {
       url.origin === 'https://files.example' && failing
         ? new Response('<Error/>', { status: 403 })
         : undefined;
-    open(COURSE);
+    open(WEEK);
     await section();
     const file = pdf();
     choose(file);
@@ -286,7 +302,7 @@ describe('adding a document', () => {
       if (url.origin === 'https://files.example') throw new TypeError('Failed to fetch');
       return undefined;
     };
-    open(COURSE);
+    open(WEEK);
     await section();
     choose(pdf());
     expect((await screen.findByRole('alert')).textContent).toContain('The file was not added.');
@@ -297,7 +313,7 @@ describe('adding a document', () => {
       url.pathname.endsWith('/uploads')
         ? json({ uploadId: UPLOAD, url: 'http://files.example/', fields: {} }, 201)
         : undefined;
-    open(COURSE);
+    open(WEEK);
     await section();
     choose(pdf());
     expect((await screen.findByRole('alert')).textContent).toContain('The file was not added.');
@@ -306,7 +322,7 @@ describe('adding a document', () => {
 
   it('refreshes the course when someone else changed it first', async () => {
     reply = (url) => (url.pathname.endsWith('/documents') ? refusal(409, 'conflict') : undefined);
-    open(COURSE);
+    open(WEEK);
     await section();
     choose(pdf());
     expect(
@@ -314,9 +330,9 @@ describe('adding a document', () => {
     ).toBeDefined();
   });
 
-  it('is not offered to a student, and a full section says so', async () => {
+  it('is not offered to someone who looks on, and a full week says so', async () => {
     course.mayEdit = false;
-    open(COURSE);
+    open(WEEK);
     const where = await section();
     expect(where.queryByRole('button', { name: 'Add a document' })).toBeNull();
     expect(chooser()).toBeNull();
@@ -330,20 +346,25 @@ describe('adding a document', () => {
       fileType: 'pdf' as const,
       size: 5,
     }));
-    open(COURSE);
+    open(WEEK);
     const full = await section();
-    expect(full.getByText('A section can hold at most 20 items.')).toBeDefined();
+    expect(full.getByText('A week can hold at most 20 items.')).toBeDefined();
     expect(full.queryByRole('button', { name: 'Add a document' })).toBeNull();
   });
 
   it('lists documents with their kind and a link to each', async () => {
-    open(COURSE);
-    const where = await section();
-    expect(where.getByRole('link', { name: 'Lesson plan' }).getAttribute('href')).toBe(
-      `${COURSE}/items/${PDF_ITEM}`,
-    );
-    expect(where.getByText('PDF')).toBeDefined();
-    expect(where.getByText('Word document')).toBeDefined();
+    for (const [page, items] of [
+      [WEEK, TEACH],
+      [COURSE, COURSE],
+    ] as const) {
+      open(page);
+      const where = await section();
+      const link = await where.findByRole('link', { name: 'Lesson plan' });
+      expect(link.getAttribute('href')).toBe(`${items}/items/${PDF_ITEM}`);
+      expect(where.getByText('PDF · 1 KB')).toBeDefined();
+      expect(where.getByText('Word document · 1 KB')).toBeDefined();
+      cleanup();
+    }
   });
 });
 
@@ -356,10 +377,20 @@ describe('reading a PDF', () => {
     const viewer = await screen.findByTestId('pdf');
     expect(viewer.dataset.url).toBe('https://files.example/get?as=view');
     expect(links('view')).toHaveLength(1);
-    expect(screen.getByRole('link', { name: '2026-27 · First year' }).getAttribute('href')).toBe(
-      COURSE,
+    expect(screen.getByRole('link', { name: '← Weeks 1 and 2' }).getAttribute('href')).toBe(
+      `${COURSE}/weeks/${SECTION}`,
     );
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+  });
+
+  it('shows a teacher one in a week that is not open', async () => {
+    course.thisWeek = null;
+    course.sections[0]!.open = false;
+    open(`${TEACH}/items/${PDF_ITEM}`);
+    expect(await screen.findByTestId('pdf')).toBeDefined();
+    expect(links('view')).toHaveLength(0);
+    expect(after('GET', '/link')[0]?.url).toContain('as=view&teaching=true');
+    expect(screen.getByRole('link', { name: '← Weeks 1 and 2' }).getAttribute('href')).toBe(WEEK);
   });
 
   it('downloads it with a link made when asked', async () => {

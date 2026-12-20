@@ -291,6 +291,10 @@ view, named with underscores, so other tools can use it like a table:
 `SELECT * FROM students_per_class_and_year ORDER BY class`. Each query stops after reading
 100 MB, which is far more than all the copies.
 
+A course's sections are what the site calls weeks. `course-contents` says how many are open and which
+is this week; `courses-all-items` has each one's topic, date, and whether it is open. In copies made
+before weeks could be opened (spec 010), every section counts as open.
+
 If Athena says a view is stale, its query's columns no longer match the list in
 `infra/modules/analytics/views.tf`; update the list.
 

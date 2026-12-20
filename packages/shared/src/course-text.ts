@@ -5,7 +5,7 @@
 // makes the text invalid, so nothing unknown can be saved, shown, or run. The API checks every
 // text with it, and the page checks again before showing one.
 import { z } from 'zod';
-import { titleSchema } from './courses.ts';
+import { sectionSchema, titleSchema } from './courses.ts';
 
 export const MAX_TEXT_DEPTH = 20;
 export const TEXT_BODY_MAX_BYTES = 100 * 1024;
@@ -164,6 +164,13 @@ export const textSchema = z.strictObject({
 export const createdTextSchema = z.strictObject({ id: z.guid(), version: versionSchema });
 export const savedTextSchema = z.strictObject({ version: versionSchema });
 
+/** A week with its texts, by item ID, so that a page can show all of it at once. */
+export const weekSchema = z.strictObject({
+  section: sectionSchema,
+  texts: z.record(z.guid(), savedTextSchema.extend({ body: textBodySchema })),
+});
+
+export type Week = z.infer<typeof weekSchema>;
 export type AddText = z.infer<typeof addTextSchema>;
 export type SaveText = z.infer<typeof saveTextSchema>;
 export type Text = z.infer<typeof textSchema>;

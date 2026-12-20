@@ -1,12 +1,11 @@
 // One document: a PDF is shown in the page and can be downloaded, a Word document can only
-// be downloaded (contracts/pages-and-text.md).
+// be downloaded (specs/005-course-management/contracts/pages-and-text.md).
 import type { Item } from '@hs-ssom/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
 import { lazy, Suspense, useState } from 'react';
-import { SignInRequiredError, type NotesAuth } from '../notes/api.ts';
+import { SignInRequiredError } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
-import { getDocumentLink } from './api.ts';
+import { getDocumentLink, type CoursePlace } from './api.ts';
 import { downloads } from './downloads.ts';
 import './courses.css';
 
@@ -14,30 +13,29 @@ import './courses.css';
 const PdfViewer = lazy(() => import('./pdf-viewer.tsx'));
 
 interface Props {
-  auth: NotesAuth;
-  classId: string;
-  yearId: string;
+  place: CoursePlace;
   item: Item;
-  /** What to call the course, once it is known. */
-  courseName?: string;
+  /** Shows it also in a week that is not open. */
+  teaching?: boolean;
 }
 
 // A link is good for 5 minutes, so one is not kept for longer than a few.
 const LINK_STALE_MS = 3 * 60 * 1000;
 
-export function DocumentPage({ auth, classId, yearId, item, courseName }: Props) {
+export function DocumentView({ place, item, teaching = false }: Props) {
+  const { auth, classId, yearId } = place;
   const isPdf = item.fileType === 'pdf';
   const [unreadable, setUnreadable] = useState(false);
   const view = useQuery({
-    queryKey: ['document-link', classId, yearId, item.id, 'view'],
-    queryFn: () => getDocumentLink(auth, classId, yearId, item.id, 'view'),
+    queryKey: ['document-link', classId, yearId, item.id, 'view', teaching],
+    queryFn: () => getDocumentLink(place, item.id, 'view', teaching),
     enabled: isPdf,
     staleTime: LINK_STALE_MS,
     gcTime: LINK_STALE_MS,
     retry: false,
   });
   const download = useMutation({
-    mutationFn: () => getDocumentLink(auth, classId, yearId, item.id, 'download'),
+    mutationFn: () => getDocumentLink(place, item.id, 'download', teaching),
     onSuccess: (url) => downloads.start(url),
     onError(error) {
       if (error instanceof SignInRequiredError) auth.signIn();
@@ -47,13 +45,6 @@ export function DocumentPage({ auth, classId, yearId, item, courseName }: Props)
   const problem = view.error ?? download.error;
   return (
     <>
-      {courseName && (
-        <p>
-          <Link to="/courses/$classId/$yearId" params={{ classId, yearId }}>
-            {courseName}
-          </Link>
-        </p>
-      )}
       <h1 className="course-title">{item.title}</h1>
       <p className="muted">{isPdf ? 'PDF' : 'Word document'}</p>
       <div className="course-actions">

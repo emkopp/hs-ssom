@@ -1,7 +1,9 @@
-// /courses and a course under it. For those who may view courses; the API decides which.
+// /courses and a class under it, for reading. For those who may view courses; the API decides
+// which. Changing a class is under /teach.
+import type { Me } from '@hs-ssom/shared';
 import type { ReactNode } from 'react';
 import type { Auth } from '../auth/auth.ts';
-import { CoursePage } from '../features/courses/course-page.tsx';
+import { ClassPage } from '../features/courses/class-page.tsx';
 import { CoursesPage } from '../features/courses/courses-page.tsx';
 import { ItemPage } from '../features/courses/item-page.tsx';
 import { pageTitle } from '../ui/school.ts';
@@ -11,12 +13,26 @@ interface RouteProps {
   navigate: (url: string) => void;
 }
 
-function CoursesSection(props: RouteProps & { children: (auth: Auth) => ReactNode }) {
+interface ClassProps extends RouteProps {
+  classId: string;
+  yearId: string;
+  /** From "See as a student". It only adds a banner, for those who may teach. */
+  preview: boolean;
+}
+
+function CoursesSection(
+  props: RouteProps & { wide?: boolean; children: (auth: Auth, account: Me) => ReactNode },
+) {
   return (
-    <SignedInPage navigate={props.navigate} title={pageTitle('Courses')} heading={<h1>Courses</h1>}>
+    <SignedInPage
+      navigate={props.navigate}
+      title={pageTitle('Courses')}
+      heading={<h1>Courses</h1>}
+      wide={props.wide ?? false}
+    >
       {(auth, account) =>
         account.abilities.includes('courses.view') ? (
-          props.children(auth)
+          props.children(auth, account)
         ) : (
           <>
             <h1>Courses</h1>
@@ -28,35 +44,35 @@ function CoursesSection(props: RouteProps & { children: (auth: Auth) => ReactNod
   );
 }
 
+const mayTeach = (account: Me) => account.abilities.includes('courses.teach');
+
 export function CoursesRoute({ navigate }: RouteProps) {
   return (
     <CoursesSection navigate={navigate}>{(auth) => <CoursesPage auth={auth} />}</CoursesSection>
   );
 }
 
-export function CourseRoute(props: RouteProps & { classId: string; yearId: string }) {
-  const { classId, yearId } = props;
+export function ClassRoute(props: ClassProps & { sectionId?: string | undefined }) {
+  const { navigate, preview, ...place } = props;
   return (
-    <CoursesSection navigate={props.navigate}>
-      {(auth) => (
-        // A new page for each course, so nothing typed for one carries to another.
-        <CoursePage key={`${classId} ${yearId}`} auth={auth} classId={classId} yearId={yearId} />
+    <CoursesSection navigate={navigate} wide>
+      {(auth, account) => (
+        <ClassPage auth={auth} {...place} preview={preview && mayTeach(account)} />
       )}
     </CoursesSection>
   );
 }
 
-export function ItemRoute(props: RouteProps & { classId: string; yearId: string; itemId: string }) {
-  const { classId, yearId, itemId } = props;
+export function ItemRoute(props: ClassProps & { itemId: string }) {
+  const { navigate, preview, ...place } = props;
   return (
-    <CoursesSection navigate={props.navigate}>
-      {(auth) => (
+    <CoursesSection navigate={navigate} wide>
+      {(auth, account) => (
         <ItemPage
-          key={`${classId} ${yearId} ${itemId}`}
+          key={place.itemId}
           auth={auth}
-          classId={classId}
-          yearId={yearId}
-          itemId={itemId}
+          {...place}
+          preview={preview && mayTeach(account)}
         />
       )}
     </CoursesSection>

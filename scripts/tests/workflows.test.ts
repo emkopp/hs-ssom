@@ -221,6 +221,7 @@ describe('checks.yml', () => {
         'Format, lint, and typecheck',
         'Unit, web, and contract tests',
         'Integration tests with DynamoDB Local',
+        'Browser tests without AWS',
       ]);
       const instead = steps().find((s) => s.if === "steps.changes.outputs.docs_only == 'true'");
       expect(instead?.run).toBe('npm run format:check');

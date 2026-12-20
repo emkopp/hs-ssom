@@ -52,10 +52,15 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
   const store = {
     outline: vi.fn<CourseStore['outline']>(async () => ({
       version: 4,
+      thisWeek: null,
+      syllabusOpen: false,
       sections: [
         {
           id: SECTION,
           title: 'Weeks 1 and 2',
+          topic: '',
+          date: null,
+          open: true,
           items: [
             { id: TEXT_ITEM, kind: 'text' as const, title: 'Reading notes' },
             {
@@ -191,7 +196,8 @@ describe('GET a text', () => {
     ['teacher', true],
     ['student', false],
   ])('shows it to a placed %s', async (role, mayEdit) => {
-    const response = await setup(person([role])).app.request(ONE);
+    const query = mayEdit ? '?teaching=true' : '';
+    const response = await setup(person([role])).app.request(`${ONE}${query}`);
     expect(textSchema.parse(await response.json())).toEqual({
       title: 'Reading notes',
       body: body('Stored words'),

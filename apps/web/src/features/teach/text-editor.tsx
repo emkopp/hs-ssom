@@ -20,7 +20,8 @@ import { useEffect, useRef, useState } from 'react';
 import { boldAndItalicAsTags } from './pasted.ts';
 import { fromEditorOps, toEditorOps, type SoftBreak } from './text.ts';
 import 'quill/dist/quill.snow.css';
-import './courses.css';
+import '../courses/courses.css';
+import './teach.css';
 
 const Embed = Quill.import('blots/embed') as typeof import('quill/blots/embed.js').default;
 
@@ -95,6 +96,8 @@ function makeToolbar() {
 
 interface Props {
   initial: TextBody;
+  /** Starts with the keyboard in the text. */
+  focused?: boolean;
   /** Called with the text as it would be stored, after every change. */
   onChange: (body: TextBody) => void;
 }
@@ -103,12 +106,12 @@ interface Props {
 const withScheme = (address: string) =>
   /^[a-z][a-z0-9+.-]*:/i.test(address) ? address : `https://${address}`;
 
-export default function TextEditor({ initial, onChange }: Props) {
+export default function TextEditor({ initial, focused = false, onChange }: Props) {
   const holder = useRef<HTMLDivElement>(null);
   const editor = useRef<Quill>(null);
   const changed = useRef(onChange);
   changed.current = onChange;
-  const start = useRef(initial);
+  const start = useRef({ initial, focused });
   const [linking, setLinking] = useState(false);
   const [address, setAddress] = useState('');
 
@@ -175,8 +178,9 @@ export default function TextEditor({ initial, onChange }: Props) {
     quill.root.setAttribute('role', 'textbox');
     quill.root.setAttribute('aria-multiline', 'true');
     quill.root.setAttribute('aria-label', 'Text');
-    quill.setContents(new Delta(toEditorOps(start.current) as Delta['ops']), 'silent');
+    quill.setContents(new Delta(toEditorOps(start.current.initial) as Delta['ops']), 'silent');
     quill.history.clear();
+    if (start.current.focused) quill.focus();
 
     const report = () => changed.current(fromEditorOps(quill.getContents().ops));
     report();

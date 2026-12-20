@@ -12,6 +12,7 @@ explain them; if the two ever differ, that file is right.
 |------|------------|
 | [mockups/bright-flame.html](mockups/bright-flame.html) | The chosen design: home page, desktop |
 | [mockups/bright-flame.png](mockups/bright-flame.png) | A picture of that page |
+| [mockups/teach-and-weeks.html](mockups/teach-and-weeks.html) | Proposed design for [spec 010](../../specs/010-teach-and-weeks/spec.md): teaching a class, and its weeks. Open it in a browser and click through |
 | [assets/](assets/) | Logo files (SVG) and the original image |
 
 ## The chosen design

@@ -3,6 +3,7 @@
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
 import { MAX_SECTION_ITEMS } from '@hs-ssom/shared';
+import { listedItem } from '@hs-ssom/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCourseStore } from '../../src/data/courses.ts';
@@ -39,8 +40,10 @@ async function course() {
   const sectionId = randomUUID();
   await store.saveOutline({
     ...where,
+    thisWeek: null,
+    syllabusOpen: false,
     version: 0,
-    sections: [{ id: sectionId, title: 'One', items: [] }],
+    sections: [{ id: sectionId, title: 'One', topic: '', date: null, open: true, items: [] }],
     actorId: 'teacher-1',
     idempotencyKey: randomUUID(),
   });
@@ -143,10 +146,12 @@ describe('adding a document', () => {
     const otherSection = randomUUID();
     await store.saveOutline({
       ...where,
+      thisWeek: null,
+      syllabusOpen: false,
       version: 1,
       sections: [
-        { id: sectionId, title: 'One', items: [] },
-        { id: otherSection, title: 'Two', items: [] },
+        { id: sectionId, title: 'One', topic: '', date: null, open: true, items: [] },
+        { id: otherSection, title: 'Two', topic: '', date: null, open: true, items: [] },
       ],
       actorId: 'teacher-1',
       idempotencyKey: randomUUID(),
@@ -270,18 +275,28 @@ describe('adding a document', () => {
   });
 });
 
+/** As the route does it: a link to an item that the course lists, or nothing. */
+async function linkTo(
+  where: { classId: string; yearId: string },
+  id: string,
+  use: 'view' | 'download',
+) {
+  const item = listedItem(await store.outline(where), id);
+  return item && store.documentLink(where, item, use);
+}
+
 describe('a link to a document', () => {
   it('is made only for a listed document, and only a PDF can be shown', async () => {
     const { where, upload, add } = await course();
     const { id } = await add(await upload(PDF), 'Plan');
-    const view = await store.documentLink(where, id, 'view');
+    const view = await linkTo(where, id, 'view');
     expect(view).toContain(fileKey(where.classId, where.yearId, id));
     expect(view).toContain('inline');
-    expect(await store.documentLink(where, id, 'download')).toContain('attachment');
-    expect(await store.documentLink(where, randomUUID(), 'view')).toBeUndefined();
+    expect(await linkTo(where, id, 'download')).toContain('attachment');
+    expect(await linkTo(where, randomUUID(), 'view')).toBeUndefined();
     // Another course cannot reach it by its ID.
     expect(
-      await store.documentLink({ classId: where.classId, yearId: randomUUID() }, id, 'view'),
+      await linkTo({ classId: where.classId, yearId: randomUUID() }, id, 'view'),
     ).toBeUndefined();
   });
 
@@ -295,7 +310,7 @@ describe('a link to a document', () => {
       actorId: 'teacher-1',
       idempotencyKey: randomUUID(),
     });
-    expect(await store.documentLink(where, text.id, 'download')).toBeUndefined();
+    expect(await linkTo(where, text.id, 'download')).toBeUndefined();
   });
 });
 
@@ -307,13 +322,15 @@ describe('removing a document with its section or item', () => {
     const { version } = await store.outline(where);
     await store.saveOutline({
       ...where,
+      thisWeek: null,
+      syllabusOpen: false,
       version,
-      sections: [{ id: sectionId, title: 'One', items: [] }],
+      sections: [{ id: sectionId, title: 'One', topic: '', date: null, open: true, items: [] }],
       actorId: 'teacher-1',
       idempotencyKey: randomUUID(),
     });
     expect(files.get(fileKey(where.classId, where.yearId, id))).toBeUndefined();
-    expect(await store.documentLink(where, id, 'download')).toBeUndefined();
+    expect(await linkTo(where, id, 'download')).toBeUndefined();
   });
 
   it('deletes the files of a deleted section', async () => {
@@ -323,6 +340,8 @@ describe('removing a document with its section or item', () => {
     const { version } = await store.outline(where);
     await store.saveOutline({
       ...where,
+      thisWeek: null,
+      syllabusOpen: false,
       version,
       sections: [],
       actorId: 'teacher-1',
@@ -340,8 +359,19 @@ describe('removing a document with its section or item', () => {
     const { version } = await store.outline(where);
     await store.saveOutline({
       ...where,
+      thisWeek: null,
+      syllabusOpen: false,
       version,
-      sections: [{ id: sectionId, title: 'One', items: [{ id: keep.id, title: 'Kept' }] }],
+      sections: [
+        {
+          id: sectionId,
+          title: 'One',
+          topic: '',
+          date: null,
+          open: true,
+          items: [{ id: keep.id, title: 'Kept' }],
+        },
+      ],
       actorId: 'teacher-1',
       idempotencyKey: randomUUID(),
     });

@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach and weeks: design mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800;900&amp;family=Source+Sans+3:ital,wght@0,400;0,600;0,700;1,400&amp;display=swap" rel="stylesheet">
+<!--
+  A clickable design for spec 010 (specs/010-teach-and-weeks). Nothing here is saved, and all
+  class content is made up. Styles and scripts are inline, so do not copy the markup into the app.
+-->
+<style>
+:root{
+  --flame:#ff7f00;--deep:#b33a06;--deep-dark:#8a2c04;--peach:#fff1e3;--ink:#1f1a17;--stone:#5c534d;
+  --field:#8a817a;--line:#e6e1dc;--white:#fff;--alert:#b3261e;
+  --head:'Montserrat','Segoe UI',sans-serif;--body:'Source Sans 3','Segoe UI',sans-serif;
+}
+*,*::before,*::after{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--white);color:var(--ink);font:1.0625rem/1.5 var(--body);overflow-wrap:break-word}
+h1,h2,h3,h4,p,ul,ol{margin:0}
+h1,h2,h3{font-family:var(--head);line-height:1.2;overflow-wrap:anywhere}
+h1{font-size:2rem;font-weight:900}
+h2{font-size:1.375rem;font-weight:800}
+h3{font-size:1.125rem;font-weight:800}
+a{color:var(--deep)}a:hover{color:var(--deep-dark)}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+button,.button{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 1.25rem;border:2px solid var(--deep);border-radius:999px;background:var(--white);color:var(--deep);font:600 1.0625rem var(--body);cursor:pointer;text-decoration:none}
+button:hover{border-color:var(--deep-dark);color:var(--deep-dark)}
+.primary{min-height:48px;background:var(--deep);color:var(--white)}
+.primary:hover{background:var(--deep-dark);color:var(--white)}
+.quiet{min-height:44px;padding:0 .6rem;border-color:transparent;background:none}
+.quiet:hover{text-decoration:underline;border-color:transparent}
+button:disabled{opacity:.45;cursor:default;text-decoration:none}
+input,select{min-height:44px;max-width:100%;padding:0 .75rem;border:1px solid var(--field);border-radius:8px;background:var(--white);color:var(--ink);font:inherit}
+label{font-weight:600}
+.muted{color:var(--stone)}.detail{font-size:.9375rem}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:.75rem}
+.stack{display:flex;flex-direction:column;gap:1.5rem;min-width:0}
+.stack.tight{gap:.75rem}
+
+/* Mockup controls: not part of the design. */
+.mock{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding:.4rem 2rem;background:var(--ink);color:#fff;font-size:.9375rem}
+.mock button{min-height:34px;padding:0 .9rem;border-color:#fff;background:none;color:#fff;font-size:.9375rem}
+.mock button[aria-pressed=true]{background:#fff;color:var(--ink)}
+.mock :focus-visible{outline-color:#fff}
+
+header.site{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;padding:.75rem 2rem;border-bottom:4px solid var(--flame)}
+.mark{display:flex;align-items:center;gap:.75rem;font-family:var(--head);font-weight:900;line-height:1.3}
+.mark small{display:block;color:var(--deep);font-size:.75rem;font-weight:700;letter-spacing:.08em}
+header.site nav{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1.1rem}
+header.site nav a{display:inline-flex;align-items:center;min-height:44px}
+header.site nav a[aria-current]{color:var(--ink);font-weight:700;text-decoration-color:var(--flame);text-decoration-thickness:3px;text-underline-offset:6px}
+
+main{max-width:74rem;margin:0 auto;padding:2rem}
+.class-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:1.5rem}
+.class-name{font-family:var(--head);font-weight:800;font-size:1.125rem}
+.studio{display:grid;grid-template-columns:17.5rem minmax(0,1fr);gap:3rem;align-items:start}
+.page{max-width:45rem}
+
+/* The rail: one line that is lit as far as the class has come. */
+.rail{position:sticky;top:1rem}
+.rail summary{display:none}
+.rail h2{font-size:1.0625rem;margin:1.25rem 0 .5rem}
+.rail ol{list-style:none;padding:0}
+.rail .go{display:block;width:100%;min-height:44px;padding:.5rem .75rem;border:0;border-radius:8px;background:none;color:var(--ink);font:inherit;text-align:left}
+.rail .go:hover{background:var(--peach)}
+.rail .go[aria-current]{background:var(--peach);box-shadow:inset 3px 0 0 var(--deep)}
+.rail .go strong{display:block;font-weight:700;line-height:1.3}
+.rail .go span{display:block;color:var(--stone);font-size:.9375rem;line-height:1.35}
+.rail .go .now{color:var(--deep);font-weight:700}
+.weeks li{position:relative;padding-left:1.9rem}
+.weeks li::before{content:'';position:absolute;left:.62rem;top:0;bottom:0;width:4px;background:var(--line)}
+.weeks li.lit::before{background:var(--flame)}
+.weeks li:first-child::before{top:1.2rem;border-radius:4px 4px 0 0}
+.weeks li:last-child::before{bottom:calc(100% - 1.2rem)}
+.weeks li.edge::before{background:linear-gradient(var(--flame) 1.2rem,var(--line) 1.2rem)}
+.weeks li.edge:first-child::before{background:var(--line)}
+.weeks li::after{content:'';position:absolute;left:.25rem;top:.75rem;width:1rem;height:1rem;border:3px solid var(--field);border-radius:50%;background:var(--white)}
+.weeks li.lit::after{border-color:var(--deep);background:var(--deep)}
+.weeks li.current::after{left:0;top:.5rem;width:1.5rem;height:1.5rem;border:4px solid var(--deep);background:var(--flame)}
+.weeks .go[disabled]{opacity:1;background:none;cursor:default}
+.weeks .go[disabled] strong{color:var(--stone);font-weight:600}
+
+.gate{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem 1.5rem;padding:1rem 1.25rem;border-radius:20px;background:var(--peach)}
+.gate p{flex:1 1 18rem}
+.gate.open{background:var(--white);border:1px solid var(--line)}
+.note{padding:.75rem 1rem;border-left:4px solid var(--flame);background:var(--white)}
+.eyebrow{color:var(--deep);font-weight:700}
+
+.block{padding:1.25rem 0 0;border-top:1px solid var(--line)}
+.block-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem .75rem;margin-bottom:.5rem}
+.block-top .row{gap:0}
+.file{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem}
+.kind{display:inline-grid;place-items:center;width:3rem;height:3.5rem;border-radius:8px;background:var(--peach);color:var(--deep);font:800 .8125rem var(--head)}
+
+/* Written text, the same in the editor and on the student's page. */
+.text>*+*{margin-top:.75rem}
+.text h2{margin-top:1.5rem}.text>:first-child{margin-top:0}
+.text mark{background:#ffd9ae;color:inherit;padding:0 .15em;border-radius:3px}
+.text blockquote{margin:1rem 0;padding-left:1.1rem;border-left:4px solid var(--flame);font-size:1.125rem;font-style:italic}
+.text hr{border:0;border-top:2px solid var(--line);margin:1.5rem 0}
+.text .box{padding:1rem 1.25rem;border-radius:12px;background:var(--peach)}
+.text .box::before{display:block;margin-bottom:.25rem;color:var(--deep);font:800 .9375rem var(--head)}
+.text .box.scripture::before{content:'Scripture'}
+.text .box.key::before{content:'Key point'}
+.text .box.todo::before{content:'To do'}
+.text .box.todo{background:var(--white);border:2px solid var(--deep)}
+.text figure{margin:1.25rem 0}
+.text figure img,.text figure svg{display:block;width:100%;height:auto;border-radius:12px}
+.text figcaption{margin-top:.4rem;color:var(--stone);font-size:.9375rem}
+.text .video .play{display:flex;flex-direction:column;gap:.75rem;width:100%;aspect-ratio:16/9;min-height:200px;padding:1rem;border:0;border-radius:12px;background:var(--ink);color:#fff;font-weight:700;text-align:center}
+.text .video .play:hover{background:#38302b;color:#fff}
+.text .video .play i{display:grid;place-items:center;width:72px;height:72px;border-radius:50%;background:var(--deep)}
+.text .video .play small{font-weight:400;font-size:.9375rem}
+.text .scroll{overflow-x:auto;margin:1.25rem 0}
+.text table{width:100%;border-collapse:collapse}
+.text .scroll td,.text .scroll th{min-width:7rem;padding:.6rem .75rem;border:1px solid var(--line);text-align:left;vertical-align:top}
+.text .scroll th{background:var(--peach);font-weight:700}
+.field figure{outline:1px dashed var(--field);outline-offset:4px}
+.field td,.field th{border-color:var(--field)!important}
+.ask{display:flex;flex-wrap:wrap;align-items:end;gap:.75rem;padding:.75rem;border-bottom:1px solid var(--line);background:var(--peach)}
+.ask label{display:flex;flex-direction:column;gap:4px;flex:1 1 14rem}
+.ask label.check{flex-direction:row;align-items:center;flex:0 1 auto;min-height:44px;font-weight:400}
+.ask label.check input{min-height:0;width:20px;height:20px}
+.ask p{flex:1 0 100%}.ask .bad{color:var(--alert)}
+.tabletools{padding:.25rem .5rem;border-bottom:1px solid var(--line);gap:0}
+.tabletools button{min-height:36px;font-size:1rem}
+.center{text-align:center}.right{text-align:right}
+
+.editor{border:1px solid var(--field);border-radius:8px}
+.tools{display:flex;flex-wrap:wrap;align-items:center;gap:2px;padding:6px;border-bottom:1px solid var(--field);border-radius:8px 8px 0 0;background:var(--white);position:sticky;top:0;z-index:1}
+.tools button{width:36px;min-height:36px;padding:0;border:1px solid transparent;border-radius:8px;color:var(--ink)}
+.tools button:hover{background:var(--peach)}
+.tools button[aria-pressed=true]{border-color:var(--ink);background:var(--peach)}
+.tools select{min-height:36px;padding:0 .4rem;font-size:1rem}
+.tools i{width:1px;height:24px;margin:0 4px;background:var(--line)}
+.tools svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tools :focus-visible{outline-offset:0}
+.field{min-height:13rem;padding:1rem 1.25rem}
+
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,22rem),1fr));gap:1.5rem;width:100%}
+.card{display:flex;flex-direction:column;gap:1rem;padding:1.5rem;border:1px solid var(--line);border-radius:20px}
+.progress{display:flex;gap:4px}
+.progress b{flex:1;height:8px;border-radius:4px;background:var(--line)}
+.progress b.on{background:var(--flame)}
+.card .row{margin-top:auto}
+
+.schedule{width:100%;border-collapse:collapse}
+.schedule td,.schedule th{padding:.6rem .75rem .6rem 0;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ends{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;padding-top:1.5rem;border-top:1px solid var(--line)}
+dialog{width:min(32rem,calc(100vw - 2rem));padding:1.5rem;border:0;border-radius:20px;color:var(--ink)}
+dialog::backdrop{background:rgb(31 26 23/.55)}
+dialog label{display:flex;flex-direction:column;gap:4px}
+.preview{max-height:10rem;overflow:auto;padding:.75rem 1rem;border-radius:8px;background:var(--peach)}
+.banner{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;padding:.6rem 2rem;background:var(--peach)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+@media (max-width:56em){
+  main{padding:1.25rem 1rem}
+  .studio{grid-template-columns:minmax(0,1fr);gap:1.25rem}
+  .rail{position:static;border:1px solid var(--field);border-radius:8px}
+  .rail summary{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding:0 1rem;font-weight:700;cursor:pointer;list-style:none}
+  .rail summary::after{content:'Show';color:var(--deep);font-weight:600}
+  .rail[open] summary::after{content:'Hide'}
+  .rail>div{padding:0 .75rem .75rem}
+  h1{font-size:1.6875rem}
+  header.site,.mock,.banner{padding-left:1rem;padding-right:1rem}
+  .tools{position:static}
+}
+</style>
+</head>
+<body>
+<div class="mock"><span>Design mockup. Try it: nothing is saved.</span>
+  <button type="button" data-as="teacher">Teacher</button><button type="button" data-as="student">Student</button></div>
+<header class="site">
+  <div class="mark"><img src="../assets/dove.svg" alt="" width="44" height="44"><div>Holy Spirit Supernatural<small>SCHOOL OF MINISTRY</small></div></div>
+  <nav aria-label="Your pages" id="nav"></nav>
+</header>
+<div id="banner"></div>
+<main id="main"></main>
+<p class="sr" role="status" id="said"></p>
+
+<dialog id="add" aria-labelledby="add-title">
+  <form class="stack" method="dialog">
+    <h2 id="add-title">Add weeks</h2>
+    <label>How many weeks<input id="add-count" type="number" min="1" max="20" value="1"></label>
+    <label>Date of the first one (optional)<input id="add-date" type="date"></label>
+    <div class="preview detail" id="add-preview"></div>
+    <p class="muted detail">New weeks are not open. Students see the name, topic, and date only.</p>
+    <div class="row"><button class="primary" value="add">Add weeks</button><button value="cancel" formnovalidate>Cancel</button></div>
+  </form>
+</dialog>
+
+<script>
+const $ = (q, el = document) => el.querySelector(q);
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let n = 0;
+const text = (title, html) => ({ id: 'b' + ++n, kind: 'text', title, html });
+const file = (title, type, size) => ({ id: 'b' + ++n, kind: 'file', title, type, size });
+const video = (id, title) => `<figure class="video" contenteditable="false"><button type="button" class="play" data-do="play" aria-label="Play video: ${esc(title)}"><i aria-hidden="true"><svg width="30" height="30" viewBox="0 0 24 24" fill="#fff"><path d="M8 5v14l11-7z"/></svg></i><span>${esc(title)}</span><small>Playing connects you to YouTube.</small></button>
+  <figcaption>${esc(title)} · <a href="https://www.youtube.com/watch?v=${id}" target="_blank" rel="noopener noreferrer">Watch on YouTube</a></figcaption></figure>`;
+const picture = `<figure contenteditable="false"><svg viewBox="0 0 720 300" role="img" aria-label="Morning light over a quiet hillside"><rect width="720" height="300" fill="#fff1e3"/><circle cx="520" cy="150" r="64" fill="#ff9a3c"/><path d="M0 210q180-90 360-10t360-30v130H0z" fill="#b33a06"/><path d="M0 250q200-60 400 0t320-20v70H0z" fill="#8a2c04"/></svg></figure>`;
+const week = (name, topic, date, open, blocks = []) => ({ id: 'w' + ++n, name, topic, date, open, blocks });
+
+const course = {
+  name: 'Foundations · Year 1',
+  current: null,
+  syllabusOpen: true,
+  syllabus: `<h2>About this class</h2><p>A first look at life with the Holy Spirit: who He is, how He speaks, and how we walk with Him day by day.</p>
+    <h2>What you need</h2><ul><li>A Bible you can write in</li><li>A journal</li></ul>
+    <h2>How the class works</h2><p>We meet once a week. Each week opens here on the day we meet, and stays open after that.</p>
+    <div class="box key"><p>Come ready to take part. Most of what we learn, we learn by doing.</p></div>`,
+  weeks: [
+    week('Week 1', 'Welcome and foundations', '2026-12-02', true, [
+      text('Welcome', '<p>Welcome! Start with the reading, then bring one question to class.</p>'),
+      file('Class handbook', 'PDF', '1.2 MB')]),
+    week('Week 2', 'Who is the Holy Spirit?', '2026-12-09', true, [
+      text('Before class', '<p>Read <b>John 14</b> slowly, twice. Write down every name Jesus gives the Spirit.</p>'),
+      file('Notes from class', 'PDF', '340 KB')]),
+    week('Week 3', 'Learning to listen', '2026-12-16', true, [
+      text('Before class', `<p>This week is about <b>recognizing God’s voice</b>. We will practice listening together, so come rested.</p>
+        <div class="box scripture"><p>“My sheep hear my voice, and I know them, and they follow me.”</p><p>John 10:27</p></div>
+        ${picture}<h2>What we will cover</h2><ul><li>Ways God speaks in Scripture</li><li>Testing what we hear</li><li>Practice in small groups</li></ul>
+        <h2>Readings</h2><div class="scroll"><table><tbody><tr><th>Day</th><th>Read</th><th>Ask</th></tr><tr><td>Monday</td><td>1 Samuel 3</td><td>How did Samuel learn to listen?</td></tr><tr><td>Wednesday</td><td>John 10:1–18</td><td>What does the shepherd sound like?</td></tr></tbody></table></div>
+        ${video('XXXXXXXXXXX', 'Watch before class')}
+        <div class="box todo"><p>Spend <mark>ten quiet minutes a day</mark> listening, and write down what you notice.</p></div>`),
+      file('Listening journal', 'PDF', '210 KB'), file('Small group guide', 'Word', '48 KB')]),
+    week('Week 4', 'Praying for others', '2026-12-23', false, [
+      text('Before class', '<p>Think of one person you would like to pray for this week.</p><blockquote>Pray simply. Listen first.</blockquote>'),
+      file('Prayer model', 'PDF', '180 KB')]),
+    week('Week 5', 'Serving as a team', '2026-12-30', false),
+    week('Week 6', '', '2027-01-06', false),
+  ],
+};
+const other = { name: 'Foundations · Year 2', open: 1, total: 8, now: 'Week 1: Coming back together', next: 'Week 2' };
+const state = { as: 'teacher', at: 'home', place: 'syllabus', preview: false, editing: null, said: '' };
+
+const date = (d, long) => d && new Date(d + 'T12:00').toLocaleDateString('en-US', { month: long ? 'long' : 'short', day: 'numeric' });
+const currentWeek = () => course.weeks.find((w) => w.id === course.current && w.open) ?? course.weeks.findLast((w) => w.open);
+const full = (w) => w.name + (w.topic ? ': ' + w.topic : '');
+const at = () => course.weeks.find((w) => w.id === state.place);
+const say = (s) => { $('#said').textContent = s; };
+const reading = () => state.as === 'student' || state.preview;
+
+function rail() {
+  const now = currentWeek();
+  const lastLit = course.weeks.findLastIndex((w) => w.open);
+  const items = course.weeks.map((w, i) => {
+    const cls = [w.open ? 'lit' : '', w === now ? 'current' : '', !w.open && i === lastLit + 1 ? 'edge' : ''].join(' ');
+    const status = w === now ? '<span class="now">This week</span>' : w.open ? (reading() ? '' : '<span>Open</span>')
+      : `<span>${reading() ? 'Not open yet' : 'Not open'}${w.date ? ' · ' + date(w.date) : ''}</span>`;
+    const locked = reading() && !w.open;
+    return `<li class="${cls}"><button type="button" class="go" data-go="${w.id}" ${locked ? 'disabled' : ''} ${state.place === w.id ? 'aria-current="page"' : ''}>
+      <strong>${esc(w.name)}</strong>${w.topic ? `<span>${esc(w.topic)}</span>` : ''}${status}</button></li>`;
+  }).join('');
+  const here = state.place === 'syllabus' ? 'Syllabus' : at().name;
+  const syllabus = !reading() || course.syllabusOpen
+    ? `<button type="button" class="go" data-go="syllabus" ${state.place === 'syllabus' ? 'aria-current="page"' : ''}><strong>Syllabus</strong>${reading() ? '' : `<span>${course.syllabusOpen ? 'Open' : 'Not open'}</span>`}</button>` : '';
+  return `<details class="rail" ${innerWidth > 896 ? 'open' : ''}><summary>${here}</summary><div><nav aria-label="Class">
+    ${syllabus}<h2>Weeks</h2><ol class="weeks">${items}</ol></nav>
+    ${reading() ? '' : '<div class="row" style="margin-top:.75rem"><button type="button" data-do="add">Add weeks</button></div>'}</div></details>`;
+}
+
+const icon = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+const TOOLS = [
+  ['undo', 'Undo', icon('<path d="M8 5 4 9l4 4M4 9h10a6 6 0 0 1 0 12h-3"/>')],
+  ['redo', 'Redo', icon('<path d="m16 5 4 4-4 4m4-4H10a6 6 0 0 0 0 12h3"/>')], '|',
+  ['style', 'Text style', ['Normal text:p', 'Heading:h2', 'Subheading:h3', 'Small heading:h4']], '|',
+  ['bold', 'Bold', icon('<path d="M7 4h6a4 4 0 0 1 0 8H7zm0 8h7a4 4 0 0 1 0 8H7z"/>')],
+  ['italic', 'Italic', icon('<path d="M11 4h7M6 20h7M15 4 9 20"/>')],
+  ['underline', 'Underline', icon('<path d="M7 4v7a5 5 0 0 0 10 0V4M5 20h14"/>')],
+  ['mark', 'Highlight', icon('<path d="m14 4 6 6-8 8H8l-2-2v-4zM4 21h16"/>')], '|',
+  ['insertUnorderedList', 'Bulleted list', icon('<path d="M9 6h11M9 12h11M9 18h11M4.5 6h.01M4.5 12h.01M4.5 18h.01"/>')],
+  ['insertOrderedList', 'Numbered list', icon('<path d="M10 6h10M10 12h10M10 18h10M4 4h1.5v4M4 8h3M4 14.5c0-2 3-2 3 0 0 1.500-3 2-3 4h3"/>')],
+  ['outdent', 'Move out', icon('<path d="M4 5h16M11 12h9M4 19h16M7 9l-3 3 3 3"/>')],
+  ['indent', 'Move in', icon('<path d="M4 5h16M11 12h9M4 19h16M4 9l3 3-3 3"/>')], '|',
+  ['justifyLeft', 'Align left', icon('<path d="M4 5h16M4 10h10M4 15h16M4 20h10"/>')],
+  ['justifyCenter', 'Center', icon('<path d="M4 5h16M7 10h10M4 15h16M7 20h10"/>')], '|',
+  ['quote', 'Quote', icon('<path d="M5 5v14M10 8h10M10 12h10M10 16h6"/>')],
+  ['box', 'Add a box', ['Box…:', 'Scripture:scripture', 'Key point:key', 'To do:todo']],
+  ['line', 'Dividing line', icon('<path d="M3 12h18M7 6h10M7 18h10"/>')],
+  ['link', 'Link', icon('<path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/>')],
+  ['picture', 'Picture', icon('<path d="M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.01"/>')],
+  ['table', 'Table', icon('<path d="M4 5h16v14H4zM4 10h16M4 14.500h16M10 5v14"/>')],
+  ['video', 'YouTube video', icon('<path d="M3 6h18v12H3zM10 9.500v5l4.500-2.500z"/>')], '|',
+  ['removeFormat', 'Clear formatting', icon('<path d="M6 5h13M12 5l-3 14M4 20h8M16 15l5 5m0-5-5 5"/>')],
+];
+const editor = (html, name) => `<div class="editor"><div class="tools" role="toolbar" aria-label="Formatting">${TOOLS.map((t) => t === '|' ? '<i></i>'
+  : Array.isArray(t[2]) ? `<select data-tool="${t[0]}" aria-label="${t[1]}">${t[2].map((o) => { const [a, b] = o.split(':'); return `<option value="${b}">${a}</option>`; }).join('')}</select>`
+  : `<button type="button" data-tool="${t[0]}" aria-label="${t[1]}" title="${t[1]}">${t[2]}</button>`).join('')}</div>
+  <div class="ask" data-ask="link" hidden><label>Link address<input placeholder="example.com"></label><button type="button" data-do="link">Add link</button><button type="button" class="quiet" data-do="ask-cancel">Cancel</button></div>
+  <div class="ask" data-ask="picture" hidden><label>Picture<input type="file" accept="image/jpeg,image/png,image/webp" style="padding:.5rem"></label><label>Describe it for people who cannot see it<input name="alt" maxlength="250"></label>
+    <label class="check"><input type="checkbox">Only decoration</label><button type="button" data-do="picture">Add picture</button><button type="button" class="quiet" data-do="ask-cancel">Cancel</button>
+    <p class="muted detail">JPEG, PNG, or WebP, up to 10 MB. Location details are removed.</p><p class="bad" role="alert" hidden></p></div>
+  <div class="ask" data-ask="video" hidden><label>YouTube address<input placeholder="https://www.youtube.com/watch?v=…"></label><label>Video title<input name="title" maxlength="100"></label>
+    <button type="button" data-do="video">Add video</button><button type="button" class="quiet" data-do="ask-cancel">Cancel</button><p class="bad" role="alert" hidden></p></div>
+  <div class="tabletools row" role="group" aria-label="Table" hidden><button type="button" class="quiet" data-do="row-add">Add row</button><button type="button" class="quiet" data-do="col-add">Add column</button><button type="button" class="quiet" data-do="row-del">Delete row</button><button type="button" class="quiet" data-do="col-del">Delete column</button><button type="button" class="quiet" data-do="table-del">Delete table</button></div>
+  <div class="field text" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${name}">${html}</div></div>`;
+
+function block(b, i, all) {
+  const body = b.kind === 'text' ? `<div class="text">${b.html}</div>`
+    : `<div class="file"><span class="kind" aria-hidden="true">${b.type}</span><div><a href="#" data-do="nothing">${esc(b.title)}</a><div class="muted detail">${b.type === 'PDF' ? 'PDF' : 'Word document'} · ${b.size}</div></div></div>`;
+  if (reading()) return `<section>${b.kind === 'text' ? `<h2 style="margin-bottom:.5rem">${esc(b.title)}</h2>` : ''}${body}</section>`;
+  if (state.editing === b.id) return `<section class="block stack tight"><label class="stack" style="gap:4px">Title<input id="edit-title" value="${esc(b.title)}"></label>
+    ${editor(b.html, 'Text')}<div class="row"><button type="button" class="primary" data-do="save" data-id="${b.id}">Save text</button><button type="button" data-do="cancel">Cancel</button></div></section>`;
+  const t = esc(b.title);
+  return `<section class="block"><div class="block-top">${b.kind === 'text' ? `<h2>${t}</h2>` : '<span class="muted detail">Document</span>'}<div class="row">
+    <button type="button" class="quiet" data-do="${b.kind === 'text' ? 'edit' : 'rename'}" data-id="${b.id}" aria-label="${b.kind === 'text' ? 'Edit' : 'Rename'} ${t}">${b.kind === 'text' ? 'Edit' : 'Rename'}</button>
+    <button type="button" class="quiet" data-do="up" data-id="${b.id}" aria-label="Move up ${t}" ${i ? '' : 'disabled'}>Move up</button>
+    <button type="button" class="quiet" data-do="down" data-id="${b.id}" aria-label="Move down ${t}" ${i < all.length - 1 ? '' : 'disabled'}>Move down</button>
+    <button type="button" class="quiet" data-do="delete" data-id="${b.id}" aria-label="Delete ${t}">Delete</button></div></div>${body}</section>`;
+}
+
+function gate(w) {
+  const now = w === currentWeek();
+  if (!w.open) return `<div class="gate"><p><strong>${esc(w.name)} is not open.</strong><br>Students see its name, topic, and date only. Opening it shows them this page and makes it “This week”.</p>
+    <button type="button" class="primary" data-do="open">Open ${esc(w.name)}</button></div>`;
+  return `<div class="gate open"><p><strong>${now ? 'Open, and shown as “This week”.' : 'Open.'}</strong> Students see your changes as soon as you save.</p>
+    <div class="row">${now ? '' : '<button type="button" data-do="current">Make this week</button>'}<button type="button" class="quiet" data-do="close">Close ${esc(w.name)}</button></div></div>`;
+}
+
+function teacherWeek(w) {
+  const i = course.weeks.indexOf(w);
+  const details = state.editing === 'details'
+    ? `<form class="stack tight" data-form="details"><div class="row" style="align-items:end"><label class="stack" style="gap:4px;flex:1 1 8rem">Name<input name="name" value="${esc(w.name)}" required></label>
+        <label class="stack" style="gap:4px;flex:3 1 14rem">Topic (optional)<input name="topic" value="${esc(w.topic)}"></label><label class="stack" style="gap:4px">Date (optional)<input name="date" type="date" value="${w.date || ''}"></label></div>
+        <div class="row"><button class="primary">Save</button><button type="button" data-do="cancel">Cancel</button></div></form>`
+    : `<div><p class="muted">${esc(w.name)}${w.date ? ' · ' + date(w.date, true) : ''}</p><h1>${esc(w.topic || w.name)}</h1>
+        <div class="row" style="gap:0;margin-left:-.6rem"><button type="button" class="quiet" data-do="details">Edit name and date</button>
+        <button type="button" class="quiet" data-do="week-up" ${i ? '' : 'disabled'}>Move earlier</button><button type="button" class="quiet" data-do="week-down" ${i < course.weeks.length - 1 ? '' : 'disabled'}>Move later</button>
+        <button type="button" class="quiet" data-do="week-delete">Delete week</button></div></div>`;
+  const blocks = w.blocks.length ? w.blocks.map(block).join('')
+    : '<p class="muted">This week is empty. Add a text for what to do and read, or a document to share.</p>';
+  return `${details}${gate(w)}${blocks}<div class="row block"><button type="button" data-do="add-text">Add text</button><button type="button" data-do="add-file">Add a document</button><span class="muted detail">PDF or Word (.docx), up to 10 MB.</span></div>`;
+}
+
+function teacherSyllabus() {
+  const open = course.syllabusOpen;
+  return `<h1>Syllabus</h1>
+    <div class="gate ${open ? 'open' : ''}"><p><strong>The syllabus is ${open ? 'open' : 'not open'}.</strong> ${open ? 'Students see your changes as soon as you save.' : 'Students cannot see it yet.'}</p>
+    <button type="button" class="${open ? 'quiet' : 'primary'}" data-do="syllabus-open">${open ? 'Close syllabus' : 'Open syllabus'}</button></div>
+    ${state.editing === 'syllabus' ? `${editor(course.syllabus, 'Syllabus')}<div class="row"><button type="button" class="primary" data-do="save-syllabus">Save syllabus</button><button type="button" data-do="cancel">Cancel</button></div>`
+      : `<div class="text">${course.syllabus}</div><div class="row"><button type="button" data-do="edit-syllabus">Edit syllabus</button></div>`}${schedule()}`;
+}
+const schedule = () => `<section class="stack tight"><h2>Class schedule</h2>${reading() ? '' : '<p class="muted detail">Made from your weeks. It updates itself.</p>'}<table class="schedule"><thead class="sr"><tr><th>Week</th><th>Topic</th><th>Date</th></tr></thead><tbody>
+  ${course.weeks.map((w) => `<tr><th scope="row">${reading() && !w.open ? esc(w.name) : `<a href="#" data-go="${w.id}">${esc(w.name)}</a>`}</th><td>${esc(w.topic) || '<span class="muted">To come</span>'}</td><td>${date(w.date) || ''}</td></tr>`).join('')}</tbody></table></section>`;
+
+function studentWeek(w) {
+  const open = course.weeks.filter((x) => x.open), i = open.indexOf(w), p = open[i - 1], q = open[i + 1];
+  return `<div>${w === currentWeek() ? '<p class="eyebrow">This week</p>' : ''}<h1>${esc(w.topic || w.name)}</h1><p class="muted">${w.topic ? esc(w.name) : ''}${w.date ? (w.topic ? ' · ' : '') + date(w.date, true) : ''}</p></div>
+    ${w.blocks.map(block).join('') || '<p class="muted">Nothing has been added to this week yet.</p>'}
+    <nav class="ends" aria-label="Other weeks"><span>${p ? `<a href="#" data-go="${p.id}">← ${esc(full(p))}</a>` : ''}</span><span>${q ? `<a href="#" data-go="${q.id}">${esc(full(q))} →</a>` : ''}</span></nav>`;
+}
+
+function home() {
+  const now = currentWeek(), next = course.weeks.find((w, i) => !w.open && i > course.weeks.indexOf(now));
+  const card = (name, opened, total, nowText, buttons) => `<section class="card"><h2>${name}</h2><div><div class="progress" aria-hidden="true">${Array.from({ length: total }, (_, i) => `<b class="${i < opened ? 'on' : ''}"></b>`).join('')}</div><p class="muted detail" style="margin-top:.4rem">${opened} of ${total} weeks open</p></div>
+    <p><strong>This week</strong><br>${nowText}</p><div class="row">${buttons}</div></section>`;
+  return `<div class="stack"><h1>Teach</h1><div class="cards">${card(course.name, course.weeks.filter((w) => w.open).length, course.weeks.length, now ? esc(full(now)) : 'No week is open yet.',
+    `<button type="button" class="primary" data-go="${(now ?? course.weeks[0])?.id ?? 'syllabus'}">Go to class</button>${next ? `<button type="button" data-do="home-next" data-id="${next.id}">Get ${esc(next.name)} ready</button>` : ''}`)}
+    ${card(other.name, other.open, other.total, other.now, `<button type="button" class="primary" data-do="nothing">Go to class</button><button type="button" data-do="nothing">Get ${other.next} ready</button>`)}</div></div>`;
+}
+
+function draw(focus) {
+  document.querySelectorAll('[data-as]').forEach((b) => b.setAttribute('aria-pressed', b.dataset.as === state.as));
+  $('#nav').innerHTML = ['Notes', 'Courses', ...(state.as === 'teacher' ? ['Teach'] : []), 'Account'].map((l) =>
+    `<a href="#" data-nav="${l}" ${l === (state.as === 'teacher' ? 'Teach' : 'Courses') ? 'aria-current="page"' : ''}>${l}</a>`).join('') + '<button type="button" data-do="nothing">Sign out</button>';
+  $('#banner').innerHTML = state.preview ? '<div class="banner"><span><strong>This is what students see.</strong> Nothing can be changed here.</span><button type="button" data-do="preview-end">Back to teaching</button></div>' : '';
+  if (reading()) {
+    const w = at();
+    if (w ? !w.open : !course.syllabusOpen) state.place = currentWeek()?.id ?? 'syllabus';
+  }
+  const w = at();
+  $('#main').innerHTML = state.as === 'teacher' && state.at === 'home' ? home()
+    : `<div class="class-top"><span class="class-name">${course.name}</span>${reading() ? '' : '<button type="button" data-do="preview">See as a student</button>'}</div>
+      <div class="studio">${rail()}<div class="page stack">${reading()
+        ? (w ? studentWeek(w) : course.syllabusOpen ? `<h1>Syllabus</h1><div class="text">${course.syllabus}</div>${schedule()}` : '<h1>This class has not started yet</h1><p class="muted">Your teacher has not opened a week.</p>')
+        : (w ? teacherWeek(w) : teacherSyllabus())}</div></div>`;
+  if (focus) { const h = $('#main h1'); if (h) { h.tabIndex = -1; h.style.outline = 'none'; h.focus({ preventScroll: true }); } }
+  const field = $('.field'); if (field) { document.execCommand('defaultParagraphSeparator', false, 'p'); tools(); }
+}
+
+const go = (place) => { Object.assign(state, { place, at: 'class', editing: null }); draw(true); scrollTo(0, 0); };
+const move = (list, i, by) => list.splice(i + by, 0, ...list.splice(i, 1));
+
+const acts = {
+  nothing() {}, add() { $('#add-count').value = 1; const last = course.weeks.at(-1)?.date; $('#add-date').value = last ? later(last, 7) : ''; preview(); $('#add').showModal(); },
+  open() { const w = at(); w.open = true; course.current = w.id; draw(); say(`${w.name} is open. It is now this week.`); },
+  close() { const w = at(); w.open = false; draw(); say(`${w.name} is closed.`); },
+  current() { course.current = at().id; draw(); say(`${at().name} is now this week.`); },
+  'syllabus-open'() { course.syllabusOpen = !course.syllabusOpen; draw(); },
+  preview() { state.preview = true; state.editing = null; state.back = state.place; draw(true); scrollTo(0, 0); },
+  'preview-end'() { state.preview = false; state.place = state.back; draw(true); },
+  details() { state.editing = 'details'; draw(); $('[name=name]').focus(); },
+  cancel() { if (state.fresh) at().blocks = at().blocks.filter((b) => b.id !== state.fresh); state.fresh = state.editing = null; draw(); },
+  edit(id) { state.editing = id; draw(); $('.field').focus(); },
+  save(id) { const b = at().blocks.find((x) => x.id === id); b.title = $('#edit-title').value.trim() || 'Untitled'; b.html = $('.field').innerHTML; state.fresh = state.editing = null; draw(); say('Saved.'); },
+  'edit-syllabus'() { state.editing = 'syllabus'; draw(); $('.field').focus(); },
+  'save-syllabus'() { course.syllabus = $('.field').innerHTML; state.editing = null; draw(); say('Saved.'); },
+  'add-text'() { const b = text('', '<p><br></p>'); at().blocks.push(b); state.editing = state.fresh = b.id; draw(); $('#edit-title').focus(); },
+  'add-file'() { at().blocks.push(file('New document', 'PDF', '120 KB')); draw(); },
+  rename(id) { const b = at().blocks.find((x) => x.id === id), t = prompt('Title', b.title); if (t?.trim()) { b.title = t.trim(); draw(); } },
+  up(id) { const l = at().blocks; move(l, l.findIndex((b) => b.id === id), -1); draw(); },
+  down(id) { const l = at().blocks; move(l, l.findIndex((b) => b.id === id), 1); draw(); },
+  delete(id) { if (confirm('Delete this item? This cannot be undone.')) { at().blocks = at().blocks.filter((b) => b.id !== id); draw(); } },
+  'week-up'() { move(course.weeks, course.weeks.indexOf(at()), -1); draw(); },
+  'week-down'() { move(course.weeks, course.weeks.indexOf(at()), 1); draw(); },
+  'week-delete'() { if (confirm('Delete this week and everything in it? This cannot be undone.')) { course.weeks = course.weeks.filter((w) => w !== at()); go('syllabus'); } },
+  'home-next'(id) { go(id); },
+  'ask-cancel'() { closeAsk(); restore(); },
+  async picture() {
+    const box = $('[data-ask=picture]'), f = $('[type=file]', box).files[0], plain = $('[type=checkbox]', box).checked, alt = $('[name=alt]', box).value.trim();
+    const bad = !f ? 'Choose a picture.' : !/^image\/(jpeg|png|webp)$/.test(f.type) ? 'Only JPEG, PNG, and WebP pictures can be added.' : f.size > 10 * 1024 * 1024 ? 'This picture is larger than 10 MB.' : !alt && !plain ? 'Describe the picture, or mark it as only decoration.' : '';
+    if (bad) return wrong(box, bad);
+    const src = await new Promise((done) => { const r = new FileReader(); r.onload = () => done(r.result); r.readAsDataURL(f); });
+    insert(`<figure contenteditable="false"><img src="${src}" alt="${plain ? '' : esc(alt)}"></figure>`);
+  },
+  video() {
+    const box = $('[data-ask=video]'), [address, title] = [...box.querySelectorAll('input')].map((i) => i.value.trim()), id = videoId(address);
+    if (!id || !title) return wrong(box, !id ? 'This is not the address of a YouTube video.' : 'Write a title.');
+    insert(video(id, title));
+  },
+  play(_, el) { el.innerHTML = '<span>The video plays here on the real site.</span><small>This mockup does not contact YouTube.</small>'; },
+  'row-add'() { const { row } = cell(), r = document.createElement('tr'); r.innerHTML = '<td><br></td>'.repeat(row.cells.length); row.after(r); },
+  'col-add'() { const { td, table } = cell(), i = td.cellIndex; for (const r of table.rows) { const c = document.createElement(r.rowIndex ? 'td' : 'th'); c.innerHTML = '<br>'; r.cells[i].after(c); } },
+  'row-del'() { const { row, table } = cell(); if (row.rowIndex && table.rows.length > 2) row.remove(); else say('The headings and one row must stay.'); tools(); },
+  'col-del'() { const { td, table } = cell(), i = td.cellIndex; if (table.rows[0].cells.length > 1) for (const r of table.rows) r.cells[i].remove(); tools(); },
+  'table-del'() { cell().table.closest('.scroll').remove(); tools(); },
+  link() { const input = $('[data-ask=link] input'), href = /^[a-z]+:/i.test(input.value) ? input.value : 'https://' + input.value; if (!/^(https?|mailto):/i.test(href) || !input.value.trim()) return; closeAsk(); restore(); document.execCommand('createLink', false, href); },
+};
+
+const later = (d, days) => { const x = new Date(d + 'T12:00'); x.setDate(x.getDate() + days); return x.toISOString().slice(0, 10); };
+function coming() {
+  const start = course.weeks.reduce((m, w) => Math.max(m, Number(/^Week (\d+)$/.exec(w.name)?.[1] ?? 0)), 0);
+  const count = Math.min(20, Math.max(1, Number($('#add-count').value) || 1)), from = $('#add-date').value;
+  return Array.from({ length: count }, (_, i) => week(`Week ${start + i + 1}`, '', from ? later(from, i * 7) : '', false));
+}
+const preview = () => { $('#add-preview').innerHTML = coming().map((w) => `<div>${w.name}${w.date ? ' · ' + date(w.date, true) : ''}</div>`).join(''); };
+$('#add').addEventListener('input', preview);
+$('#add').addEventListener('close', () => { if ($('#add').returnValue === 'add') { const added = coming(); course.weeks.push(...added); go(added[0].id); say('Weeks added.'); } $('#add').returnValue = ''; });
+
+const closeAsk = () => document.querySelectorAll('.ask').forEach((a) => { a.hidden = true; });
+const wrong = (box, message) => { const p = $('.bad', box); p.hidden = false; p.textContent = message; };
+const cell = () => { const n = kept?.startContainer, td = (n?.nodeType === 1 ? n : n?.parentElement)?.closest?.('.field td,.field th'); return td?.isConnected ? { td, row: td.parentElement, table: td.closest('table') } : null; };
+/** The video named by any of YouTube's usual addresses. */
+function videoId(address) {
+  let u; try { u = new URL(/^https?:/i.test(address) ? address : 'https://' + address); } catch { return null; }
+  const host = u.hostname.replace(/^(www|m)\./, '');
+  const id = host === 'youtu.be' ? u.pathname.slice(1) : host === 'youtube.com' ? (u.pathname === '/watch' ? u.searchParams.get('v') : /^\/(?:shorts|live|embed)\/([^/]+)$/.exec(u.pathname)?.[1]) : null;
+  return /^[\w-]{11}$/.test(id ?? '') ? id : null;
+}
+function insert(html) {
+  closeAsk(); restore();
+  const at = topBlock(), t = document.createElement('template'); t.innerHTML = html;
+  const added = t.content.firstElementChild, after = Object.assign(document.createElement('p'), { innerHTML: '<br>' });
+  if (at) at.after(added); else $('.field').append(added);
+  if (!added.nextElementSibling) added.after(after);
+  const first = added.querySelector('th') ?? added.nextElementSibling; getSelection().collapse(first, 0); tools();
+}
+
+/* A stand-in for the real editor, good enough to try the controls. */
+let kept;
+const restore = () => { $('.field').focus(); if (kept) { const s = getSelection(); s.removeAllRanges(); s.addRange(kept); } };
+function topBlock() { let el = getSelection().anchorNode; const f = $('.field'); if (!el || !f.contains(el)) return null; while (el.parentNode && el.parentNode !== f) el = el.parentNode; return el === f ? null : el; }
+function wrapIn(tag, cls) {
+  const el = topBlock(); if (!el) return;
+  if (el.nodeName === tag.toUpperCase() && el.className === cls) { el.replaceWith(...el.childNodes); return; }
+  const w = document.createElement(tag); w.className = cls; el.replaceWith(w);
+  if (el.matches?.('.box,blockquote')) w.append(...el.childNodes); else w.append(el);
+  if (!w.nextSibling) w.after(Object.assign(document.createElement('p'), { innerHTML: '<br>' }));
+  const s = getSelection(); s.selectAllChildren(w); s.collapseToEnd();
+}
+function use(tool, value) {
+  restore();
+  if (tool === 'style') document.execCommand('formatBlock', false, value);
+  else if (tool === 'quote') wrapIn('blockquote', '');
+  else if (tool === 'box') { if (value) wrapIn('div', 'box ' + value); }
+  else if (tool === 'line') document.execCommand('insertHTML', false, '<hr><p><br></p>');
+  else if (tool === 'table') insert(`<div class="scroll"><table><tbody><tr>${'<th><br></th>'.repeat(3)}</tr>${`<tr>${'<td><br></td>'.repeat(3)}</tr>`.repeat(2)}</tbody></table></div>`);
+  else if (['link', 'picture', 'video'].includes(tool)) {
+    closeAsk(); const box = $(`[data-ask=${tool}]`); box.hidden = false; $('.bad', box)?.setAttribute('hidden', '');
+    box.querySelectorAll('input').forEach((i) => { i.value = ''; i.checked = false; }); $('input', box).focus();
+  }
+  else if (tool === 'mark') { const r = getSelection(); if (!r.isCollapsed) document.execCommand('insertHTML', false, `<mark>${esc(r.toString())}</mark>`); }
+  else document.execCommand(tool);
+  tools();
+}
+function tools() {
+  for (const b of document.querySelectorAll('button[data-tool]')) {
+    const t = b.dataset.tool;
+    if (/^(bold|italic|underline|insert|justify)/.test(t)) b.setAttribute('aria-pressed', document.queryCommandState(t));
+  }
+  if ($('.tabletools')) $('.tabletools').hidden = !cell();
+  const s = $('select[data-tool=style]'), v = document.queryCommandValue('formatBlock'); if (s) s.value = /^h[234]$/.test(v) ? v : 'p';
+}
+document.addEventListener('selectionchange', () => { const f = $('.field'), s = getSelection(); if (f && s.rangeCount && f.contains(s.anchorNode)) { kept = s.getRangeAt(0).cloneRange(); tools(); } });
+document.addEventListener('mousedown', (e) => { if (e.target.closest('button[data-tool],.tabletools button')) e.preventDefault(); });
+document.addEventListener('change', (e) => { const t = e.target.dataset.tool; if (t) { use(t, e.target.value); if (t === 'box') e.target.value = ''; } });
+document.addEventListener('keydown', (e) => { // One Tab stop; arrow keys move along the toolbar.
+  const bar = e.target.closest('.tools'); if (!bar || !/^Arrow(Left|Right)$/.test(e.key)) return;
+  const all = [...bar.querySelectorAll('button,select')]; e.preventDefault();
+  all[(all.indexOf(e.target) + (e.key === 'ArrowRight' ? 1 : -1) + all.length) % all.length].focus();
+});
+
+document.addEventListener('click', (e) => {
+  const el = e.target.closest('[data-go],[data-do],[data-as],[data-nav],[data-tool]'); if (!el) return;
+  if (el.tagName === 'A') e.preventDefault();
+  const d = el.dataset;
+  if (d.tool) { if (el.tagName === 'BUTTON') use(d.tool); }
+  else if (d.go) go(d.go);
+  else if (d.as) { Object.assign(state, { as: d.as, at: 'home', preview: false, editing: null, place: currentWeek()?.id ?? 'syllabus' }); draw(true); }
+  else if (d.nav) { if (d.nav === 'Teach') { Object.assign(state, { at: 'home', preview: false, editing: null }); draw(true); } }
+  else acts[d.do]?.(d.id, el);
+});
+document.addEventListener('submit', (e) => { if (e.target.dataset.form !== 'details') return; e.preventDefault(); const f = new FormData(e.target), w = at(); w.name = f.get('name').trim() || w.name; w.topic = f.get('topic').trim(); w.date = f.get('date'); state.editing = null; draw(); });
+
+/* A link can open one screen: #student, #week-4, #edit, #syllabus */
+const hash = location.hash.slice(1);
+state.place = currentWeek().id;
+if (hash === 'student') state.as = 'student';
+else if (hash) { state.at = 'class'; state.place = hash === 'syllabus' ? 'syllabus' : course.weeks[hash === 'week-4' ? 3 : 2].id; if (hash === 'edit') state.editing = course.weeks[2].blocks[0].id; }
+draw();
+</script>
+</body>
+</html>

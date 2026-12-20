@@ -1,120 +1,57 @@
-// Calls about courses (specs/005-course-management/contracts/api.md).
+// Reading courses (specs/005-course-management/contracts/api.md and
+// specs/010-teach-and-weeks/contracts/api.md). Changing them is in features/teach.
+//
+// "teaching" asks for unopened weeks too. The Courses pages never ask, so they show a teacher
+// exactly what a student sees.
 import {
   courseListSchema,
   courseSchema,
-  createdDocumentSchema,
-  createdTextSchema,
   documentLinkSchema,
-  savedTextSchema,
   textSchema,
-  uploadFormSchema,
-  type AddDocument,
-  type AddText,
+  weekSchema,
   type Course,
-  type LinkUse,
-  type SaveText,
-  type Text,
   type CourseSummary,
-  type SaveCourse,
-  type UploadForm,
-  type UploadRequest,
+  type LinkUse,
+  type Text,
+  type Week,
 } from '@hs-ssom/shared';
 import { ApiError, request, type NotesAuth } from '../notes/api.ts';
 
-const pathOf = (classId: string, yearId: string) =>
-  `/api/courses/${encodeURIComponent(classId)}/${encodeURIComponent(yearId)}`;
-
-export async function getCourses(auth: NotesAuth): Promise<CourseSummary[]> {
-  return (await request(auth, '/api/courses', courseListSchema)).courses;
+/** A course in an address, and the sign-in to read it with. */
+export interface CoursePlace {
+  auth: NotesAuth;
+  classId: string;
+  yearId: string;
 }
 
-export function getCourse(auth: NotesAuth, classId: string, yearId: string): Promise<Course> {
-  return request(auth, pathOf(classId, yearId), courseSchema);
+export const pathOf = ({ classId, yearId }: CoursePlace, rest = '') =>
+  `/api/courses/${encodeURIComponent(classId)}/${encodeURIComponent(yearId)}${rest}`;
+
+const query = (values: Record<string, string>, teaching: boolean) => {
+  const text = new URLSearchParams({ ...values, ...(teaching ? { teaching: 'true' } : {}) });
+  return text.size > 0 ? `?${text}` : '';
+};
+
+export async function getCourses(auth: NotesAuth, teaching = false): Promise<CourseSummary[]> {
+  return (await request(auth, `/api/courses${query({}, teaching)}`, courseListSchema)).courses;
 }
 
-export function saveCourse(
-  auth: NotesAuth,
-  classId: string,
-  yearId: string,
-  change: SaveCourse,
-  idempotencyKey: string,
-): Promise<Course> {
-  return request(auth, pathOf(classId, yearId), courseSchema, {
-    method: 'PUT',
-    headers: { 'content-type': 'application/json', 'idempotency-key': idempotencyKey },
-    body: JSON.stringify(change),
-  });
+export function getCourse(place: CoursePlace, teaching = false): Promise<Course> {
+  return request(place.auth, pathOf(place, query({}, teaching)), courseSchema);
 }
 
-export function getText(
-  auth: NotesAuth,
-  classId: string,
-  yearId: string,
-  itemId: string,
-): Promise<Text> {
-  return request(
-    auth,
-    `${pathOf(classId, yearId)}/texts/${encodeURIComponent(itemId)}`,
-    textSchema,
-  );
+/** A week with the words of all its texts. */
+export function getWeek(place: CoursePlace, sectionId: string, teaching = false): Promise<Week> {
+  const rest = `/sections/${encodeURIComponent(sectionId)}${query({}, teaching)}`;
+  return request(place.auth, pathOf(place, rest), weekSchema);
 }
 
-const send = (method: 'POST' | 'PUT', body: unknown, idempotencyKey: string) => ({
-  method,
-  headers: { 'content-type': 'application/json', 'idempotency-key': idempotencyKey },
-  body: JSON.stringify(body),
-});
-
-export function addText(
-  auth: NotesAuth,
-  classId: string,
-  yearId: string,
-  sectionId: string,
-  text: AddText,
-  idempotencyKey: string,
-) {
-  return request(
-    auth,
-    `${pathOf(classId, yearId)}/sections/${encodeURIComponent(sectionId)}/texts`,
-    createdTextSchema,
-    send('POST', text, idempotencyKey),
-  );
-}
-
-export function saveText(
-  auth: NotesAuth,
-  classId: string,
-  yearId: string,
-  itemId: string,
-  change: SaveText,
-  idempotencyKey: string,
-) {
-  return request(
-    auth,
-    `${pathOf(classId, yearId)}/texts/${encodeURIComponent(itemId)}`,
-    savedTextSchema,
-    send('PUT', change, idempotencyKey),
-  );
-}
-
-export function startUpload(
-  auth: NotesAuth,
-  classId: string,
-  yearId: string,
-  sectionId: string,
-  file: UploadRequest,
-  idempotencyKey: string,
-): Promise<UploadForm> {
-  return request(
-    auth,
-    `${pathOf(classId, yearId)}/sections/${encodeURIComponent(sectionId)}/uploads`,
-    uploadFormSchema,
-    send('POST', file, idempotencyKey),
-  );
+export function getText(place: CoursePlace, itemId: string): Promise<Text> {
+  return request(place.auth, pathOf(place, `/texts/${encodeURIComponent(itemId)}`), textSchema);
 }
 
 /** Only to the storage address the API named: an https address, or this site's own (local). */
-function isStorageAddress(address: string): boolean {
+export function isStorageAddress(address: string): boolean {
   try {
     const url = new URL(address, window.location.origin);
     return url.protocol === 'https:' || url.origin === window.location.origin;
@@ -123,54 +60,15 @@ function isStorageAddress(address: string): boolean {
   }
 }
 
-/**
- * Sends the file straight to storage with the signed form. The sign-in token is not sent
- * there. The form's own fields come first and the file last, as storage requires.
- */
-export async function sendFile(form: UploadForm, file: File): Promise<void> {
-  if (!isStorageAddress(form.url)) throw new ApiError();
-  const data = new FormData();
-  for (const [name, value] of Object.entries(form.fields)) data.append(name, value);
-  data.append('file', file);
-  let response: Response;
-  try {
-    response = await fetch(form.url, { method: 'POST', body: data });
-  } catch {
-    // No answer, for example when offline.
-    throw new ApiError();
-  }
-  if (!response.ok) throw new ApiError({ status: response.status });
-}
-
-export function addDocument(
-  auth: NotesAuth,
-  classId: string,
-  yearId: string,
-  sectionId: string,
-  document: AddDocument,
-  idempotencyKey: string,
-) {
-  return request(
-    auth,
-    `${pathOf(classId, yearId)}/sections/${encodeURIComponent(sectionId)}/documents`,
-    createdDocumentSchema,
-    send('POST', document, idempotencyKey),
-  );
-}
-
 /** A link that works for a few minutes, so it is asked for when it is needed. */
 export async function getDocumentLink(
-  auth: NotesAuth,
-  classId: string,
-  yearId: string,
+  place: CoursePlace,
   itemId: string,
   use: LinkUse,
+  teaching = false,
 ): Promise<string> {
-  const { url } = await request(
-    auth,
-    `${pathOf(classId, yearId)}/documents/${encodeURIComponent(itemId)}/link?${new URLSearchParams({ as: use })}`,
-    documentLinkSchema,
-  );
+  const rest = `/documents/${encodeURIComponent(itemId)}/link${query({ as: use }, teaching)}`;
+  const { url } = await request(place.auth, pathOf(place, rest), documentLinkSchema);
   if (!isStorageAddress(url)) throw new ApiError();
   return url;
 }
