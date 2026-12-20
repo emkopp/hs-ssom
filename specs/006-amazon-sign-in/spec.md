@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-09
 
-**Status**: Draft
+**Status**: Closed by the owner on 2026-12-20
 
 **Input**: User description: "Spec 006: sign in with Amazon (Login with Amazon) as an extra way
 to sign up and sign in, kept simple." It asks for a "Continue with Amazon" choice beside email

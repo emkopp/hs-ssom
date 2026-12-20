@@ -62,3 +62,19 @@ connecting is refused until the owner runs `npm run people -- dev import`
 
 **Cost note**: no new function, table, alarm, or service. The plan's estimate stands (under
 USD 0.01 a month).
+
+### On dev (recorded 2026-12-20)
+
+The owner reported that signing in with Amazon works on dev. Checked then, read-only:
+
+| Check | Result |
+|-------|--------|
+| The Amazon provider on dev | Present, and not changed since it was made on 2026-12-09 |
+| Later release plans | No change to the provider (the last was pull request 66), so research item 4 is proven |
+| Password accounts with Amazon connected | 2, so connecting works |
+| Accounts made by Amazon alone | None at present |
+
+The owner then confirmed that all ten rows of the
+[quickstart](quickstart.md#after-pull-request-2-owner-on-dev) had passed (T013), including a person new
+to the site signing up with Amazon, and that `/privacy` opens signed out (T005). The owner closed the
+spec the same day. The time for SC-001 and the month's cost (SC-006) were not recorded.
