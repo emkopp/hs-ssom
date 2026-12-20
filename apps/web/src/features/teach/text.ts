@@ -8,8 +8,11 @@
 // the result passes the API's check or is left out.
 import {
   BOX_KINDS,
+  MAX_PICTURES,
   TEXT_BODY_MAX_BYTES,
   isLinkAddress,
+  isPicture,
+  isVideo,
   type TextAttrs,
   type TextBody,
   type TextMark,
@@ -36,7 +39,9 @@ export const MAX_INDENT = 7;
 const isList = (node: TextNode) => node.type === 'bulletList' || node.type === 'orderedList';
 const isLine = (node: TextNode) => node.type === 'paragraph' || node.type === 'heading';
 /** What stands between lines in the editor. */
-const isBlock = (node: TextNode) => node.type === 'rule' || hasTable(node);
+const isBlock = (node: TextNode) => node.type === 'rule' || isMedia(node.type) || hasTable(node);
+/** These have the same name and values in the editor as stored. */
+const isMedia = (type: string) => type === 'picture' || type === 'video';
 
 export const hasTable = (node: TextBody | TextNode): boolean =>
   node.type === 'table' || (node.content ?? []).some(hasTable);
@@ -103,6 +108,7 @@ export function toEditorOps(body: TextBody): EditorOp[] {
     // A line before and after each block, where the cursor can go.
     if (isBlock(node) && (!before || isBlock(before))) end();
     if (node.type === 'rule') ops.push({ insert: { rule: true } });
+    else if (isMedia(node.type)) ops.push({ insert: { [node.type]: node.attrs } });
     else if (isBlock(node)) ops.push({ insert: { [TABLE]: tableOf(node) } });
     else if (node.type === 'box') lines(node.content ?? [], { box: node.attrs?.kind });
     else lines([node], {});
@@ -143,6 +149,20 @@ interface Line {
 /** The editor's lines, and the blocks between them. */
 function linesOf(ops: EditorOp[]): (Line | { block: TextNode })[] {
   const lines: (Line | { block: TextNode })[] = [];
+  const pictures = new Set<string>();
+  function blockOf(insert: Record<string, unknown>): TextNode | undefined {
+    const { rule, picture, video, [TABLE]: table } = insert;
+    if (rule) return { type: 'rule' };
+    if (table) return storedTable(table as TableValue);
+    if (isVideo(video)) return { type: 'video', attrs: video };
+    // A text may show a picture once.
+    if (isPicture(picture) && !pictures.has(picture.id) && pictures.size < MAX_PICTURES) {
+      pictures.add(picture.id);
+      return { type: 'picture', attrs: picture };
+    }
+    // Anything else the editor might hold is left out.
+    return undefined;
+  }
   let parts: TextNode[][] = [[]];
   const finish = (attributes: Record<string, unknown>) => {
     lines.push({ parts, attributes });
@@ -161,12 +181,13 @@ function linesOf(ops: EditorOp[]): (Line | { block: TextNode })[] {
       parts.push([]);
     } else if (insert?.softbreak) {
       parts.at(-1)!.push({ type: 'hardBreak' });
-    } else if (insert?.rule || insert?.[TABLE]) {
-      finishWords();
-      const table = insert[TABLE] as TableValue | undefined;
-      lines.push({ block: table ? storedTable(table) : { type: 'rule' } });
+    } else if (insert) {
+      const block = blockOf(insert);
+      if (block) {
+        finishWords();
+        lines.push({ block });
+      }
     }
-    // Anything else the editor might hold, such as a picture, is left out.
   }
   finishWords();
   return lines;

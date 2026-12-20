@@ -174,7 +174,7 @@
 }
 
 .text-title input,
-.text-link input {
+.text-ask input:not([type='checkbox']) {
   min-height: var(--height-target);
   padding: 0 var(--space-related);
   border: 1px solid var(--color-field-line);
@@ -184,13 +184,6 @@
   font: inherit;
 }
 
-.text-link {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-related);
-}
-
 .text-editor {
   gap: 0;
   border: 1px solid var(--color-field-line);
@@ -198,17 +191,48 @@
   background: var(--color-white);
 }
 
-.text-link {
+.text-ask {
+  display: flex;
+  flex-wrap: wrap;
   align-items: end;
+  gap: var(--space-related);
   padding: var(--space-related);
   border-bottom: 1px solid var(--color-line);
 }
 
-.text-link label {
+.text-ask label {
   display: flex;
-  flex: 1 1 16rem;
+  flex: 1 1 14rem;
   flex-direction: column;
   gap: 4px;
+  min-width: 0;
+}
+
+.text-ask input {
+  min-width: 0;
+}
+
+.text-ask input[type='file'] {
+  padding-block: 0.5rem;
+}
+
+.text-ask .text-ask-check {
+  flex: 0 1 auto;
+  flex-direction: row;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: var(--height-target);
+}
+
+.text-ask p {
+  flex-basis: 100%;
+  order: 1;
+  font-size: var(--size-detail);
+}
+
+.text-notice {
+  padding: var(--space-related);
+  border-bottom: 1px solid var(--color-line);
 }
 
 /* The toolbar stays in sight while a long text is written. */
@@ -519,6 +543,20 @@
   align-items: center;
   gap: 0 0.25rem;
   font-size: var(--size-detail);
+}
+
+/* A picture or a video, drawn as on a page. */
+
+.media-block {
+  white-space: normal;
+}
+
+.media-block figure {
+  margin-block: 0;
+}
+
+.picture-block {
+  cursor: pointer;
 }
 
 @media (max-width: 37.4375em) {

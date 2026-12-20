@@ -83,6 +83,8 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
     startUpload: vi.fn<CourseStore['startUpload']>(),
     addDocument: vi.fn<CourseStore['addDocument']>(),
     documentLink: vi.fn<CourseStore['documentLink']>(),
+    startPicture: vi.fn<CourseStore['startPicture']>(),
+    pictureLinks: vi.fn<CourseStore['pictureLinks']>(async () => ({})),
   };
   const app = createCoursesApp({
     authenticate: () => ({ userId: CALLER }),
@@ -205,6 +207,7 @@ describe('GET a text', () => {
       body: body('Stored words'),
       version: 3,
       mayEdit,
+      pictures: {},
     });
   });
 

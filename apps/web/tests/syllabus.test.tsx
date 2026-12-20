@@ -74,7 +74,7 @@ beforeEach(() => {
       week({ id: TWO, title: 'Week 2', date: '2026-12-23' }),
     ],
   };
-  syllabus = { version: 3, body: written('We meet on Wednesdays.') };
+  syllabus = { version: 3, body: written('We meet on Wednesdays.'), pictures: {} };
   requests = [];
   outlines = [];
   saved = [];
@@ -98,7 +98,7 @@ beforeEach(() => {
           const change = saveSyllabusSchema.parse(JSON.parse(String(init?.body)));
           saved.push({ key: new Headers(init?.headers).get('idempotency-key'), change });
           if (early) return early;
-          syllabus = { ...change, version: change.version + 1 };
+          syllabus = { ...change, version: change.version + 1, pictures: {} };
           return json({ version: syllabus.version });
         }
         return early ?? json(syllabus);
@@ -107,6 +107,7 @@ beforeEach(() => {
         return json({
           section: course.sections.find((one) => url.pathname.endsWith(one.id)),
           texts: {},
+          pictures: {},
         });
       }
       if (method === 'PUT') {
@@ -158,7 +159,7 @@ const schedule = () =>
 
 describe('preparing the syllabus', () => {
   it('starts with suggested headings, and is saved from version 0', async () => {
-    syllabus = { version: 0, body: EMPTY_TEXT };
+    syllabus = { version: 0, body: EMPTY_TEXT, pictures: {} };
     course.syllabusOpen = false;
     open(`${TEACH}/syllabus`);
     await heading('Syllabus');

@@ -1,8 +1,8 @@
 // What the editor knows. Quill's "core" build starts with no formats, so anything that is
-// pasted and not registered here, such as pictures and colors, is dropped
+// pasted and not registered here, such as colors, is dropped
 // (specs/010-teach-and-weeks/research.md R6). None of it needs inline styles, which the
 // Content Security Policy blocks.
-import { BOX_KINDS } from '@hs-ssom/shared';
+import { BOX_KINDS, isVideo, type PictureAttrs } from '@hs-ssom/shared';
 import Quill, { Delta } from 'quill/core';
 import Bold from 'quill/formats/bold.js';
 import Header from 'quill/formats/header.js';
@@ -12,6 +12,7 @@ import LinkFormat from 'quill/formats/link.js';
 import ListItem from 'quill/formats/list.js';
 import Underline from 'quill/formats/underline.js';
 import Clipboard from 'quill/modules/clipboard.js';
+import { PictureBlock, VideoBlock } from './media-blocks.tsx';
 import { formatsAsTags } from './pasted.ts';
 import { TableBlock } from './table-block.ts';
 import { gridOf } from './tables.ts';
@@ -87,10 +88,12 @@ Quill.register(
     'formats/italic': Italic,
     'formats/link': LinkFormat,
     'formats/list': ListItem,
+    'formats/picture': PictureBlock,
     'formats/rule': Rule,
     'formats/softbreak': SoftBreakBlot,
     [`formats/${TABLE}`]: TableBlock,
     'formats/underline': Underline,
+    'formats/video': VideoBlock,
     'modules/clipboard': PasteClipboard,
   },
   true,
@@ -106,16 +109,48 @@ export const FORMATS = [
   'italic',
   'link',
   'list',
+  'picture',
   'rule',
   'softbreak',
   TABLE,
   'underline',
+  'video',
 ];
 
 type Matcher = (node: Node, delta: Delta) => Delta;
 
+interface Pictures {
+  /** A picture that was cut from this text and can go back in it. */
+  cut: (id: string) => PictureAttrs | undefined;
+  refuse: () => void;
+}
+
 /** How pasted elements are read, where Quill's own way would lose something. */
-export const PASTE_MATCHERS: [string, Matcher][] = [
+export const pasteMatchers = ({ cut, refuse }: Pictures): [string, Matcher][] => [
+  [
+    'img',
+    () => {
+      refuse();
+      return new Delta();
+    },
+  ],
+  [
+    'figure[data-picture]',
+    (node) => {
+      const picture = cut((node as HTMLElement).dataset.picture ?? '');
+      if (picture) return new Delta().insert({ picture });
+      refuse();
+      return new Delta();
+    },
+  ],
+  [
+    'figure[data-video]',
+    (node) => {
+      const { video: id, title, start } = (node as HTMLElement).dataset;
+      const video = { id, title, start: Number(start) };
+      return isVideo(video) ? new Delta().insert({ video }) : new Delta();
+    },
+  ],
   // Quill would otherwise keep the code of a pasted script as words.
   ['script, noscript, template, title, iframe, object', () => new Delta()],
   [

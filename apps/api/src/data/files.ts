@@ -1,4 +1,5 @@
-// Course documents in a private bucket (specs/005-course-management/data-model.md, ADR 0020).
+// Course documents and pictures in a private bucket (specs/005-course-management/data-model.md,
+// specs/010-teach-and-weeks/data-model.md, ADR 0020).
 //
 // Files never pass through the API: the browser sends and fetches them with signed links
 // that are made only after the caller's access has been checked. Keys hold IDs only.
@@ -11,12 +12,25 @@ import {
 } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
-import { FILE_LINK_SECONDS, FILE_MAX_BYTES, type FileType, type LinkUse } from '@hs-ssom/shared';
+import {
+  FILE_LINK_SECONDS,
+  FILE_MAX_BYTES,
+  PICTURE_MAX_BYTES,
+  type FileType,
+  type LinkUse,
+} from '@hs-ssom/shared';
 
-export const CONTENT_TYPES: Record<FileType, string> = {
+/** What the bucket holds: documents, and the pictures of texts. */
+export type StoredType = FileType | 'jpeg';
+
+export const CONTENT_TYPES: Record<StoredType, string> = {
   pdf: 'application/pdf',
   docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  jpeg: 'image/jpeg',
 };
+
+/** How long a browser may keep a picture that it has fetched. */
+const PICTURE_KEPT_SECONDS = 24 * 60 * 60;
 
 export interface FileForm {
   url: string;
@@ -25,7 +39,7 @@ export interface FileForm {
 
 export interface FileStore {
   /** A signed form for sending one file of this kind to `key`, and nothing else. */
-  uploadForm(key: string, type: FileType): Promise<FileForm>;
+  uploadForm(key: string, type: StoredType): Promise<FileForm>;
   /** The size in bytes, or nothing when there is no such file. */
   size(key: string): Promise<number | undefined>;
   /** Bytes `start` up to, but not including, `end`. */
@@ -34,6 +48,8 @@ export interface FileStore {
   remove(key: string): Promise<void>;
   /** A link that shows the file in a page, or saves it under `name`. */
   link(key: string, options: { use: LinkUse; name: string; type: FileType }): Promise<string>;
+  /** A link that shows a picture in a page. */
+  pictureLink(key: string): Promise<string>;
 }
 
 export const pendingKey = (uploadId: string) => `pending/${uploadId}`;
@@ -62,7 +78,7 @@ export function createS3FileStore(options: { client: S3Client; bucket: string })
         Expires: FILE_LINK_SECONDS,
         Fields: { 'Content-Type': contentType },
         Conditions: [
-          ['content-length-range', 1, FILE_MAX_BYTES],
+          ['content-length-range', 1, type === 'jpeg' ? PICTURE_MAX_BYTES : FILE_MAX_BYTES],
           ['eq', '$Content-Type', contentType],
         ],
       });
@@ -109,6 +125,20 @@ export function createS3FileStore(options: { client: S3Client; bucket: string })
         { expiresIn: FILE_LINK_SECONDS },
       );
     },
+
+    pictureLink(key) {
+      return getSignedUrl(
+        client,
+        new GetObjectCommand({
+          Bucket,
+          Key: key,
+          ResponseContentType: CONTENT_TYPES.jpeg,
+          ResponseContentDisposition: 'inline',
+          ResponseCacheControl: `private, max-age=${PICTURE_KEPT_SECONDS}`,
+        }),
+        { expiresIn: FILE_LINK_SECONDS },
+      );
+    },
   };
 }
 
@@ -142,5 +172,6 @@ export function createMemoryFileStore(): FileStore & {
       Promise.resolve(
         `/api/local-files/${key}?${new URLSearchParams({ disposition: dispositionFor(use, name) })}`,
       ),
+    pictureLink: (key) => Promise.resolve(`/api/local-files/${key}?picture=1`),
   };
 }

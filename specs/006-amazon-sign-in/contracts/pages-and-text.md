@@ -41,6 +41,9 @@ Title and heading: **Privacy**
 >   cannot see your notes, and each visit is recorded.
 > - Other members cannot see your details or your notes.
 > - The site runs on Amazon Web Services in the United States, which stores the data for us.
+> - Some course pages have videos from YouTube. Nothing is sent to YouTube until you press Play.
+>   Then YouTube receives your network address and the name of this website, and may store
+>   information on your device. YouTube's own privacy policy applies. *(Added by spec 010.)*
 >
 > ## Your choices
 >

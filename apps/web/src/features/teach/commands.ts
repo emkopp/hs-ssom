@@ -1,5 +1,6 @@
 // What the toolbar and the keyboard do to the text. Each puts the keyboard back in the text,
 // where it was, so that writing goes on.
+import type { PictureAttrs, VideoAttrs } from '@hs-ssom/shared';
 import type { BlockEmbed as BlockEmbedType } from 'quill/blots/block.js';
 import Quill, { Delta } from 'quill/core';
 import LinkFormat from 'quill/formats/link.js';
@@ -95,9 +96,13 @@ function insertBlock(quill: Quill, block: Record<string, unknown>): number {
   return quill.getLine(place)[0] instanceof BlockEmbed ? place : place + 1;
 }
 
-export function addRule(quill: Quill) {
-  quill.setSelection(insertBlock(quill, { rule: true }) + 1, 0, 'user');
-}
+/** Adds a block that nothing is typed in, and goes to the line after it. */
+const addAndGoOn = (quill: Quill, block: Record<string, unknown>) =>
+  quill.setSelection(insertBlock(quill, block) + 1, 0, 'user');
+
+export const addRule = (quill: Quill) => addAndGoOn(quill, { rule: true });
+export const addPicture = (quill: Quill, picture: PictureAttrs) => addAndGoOn(quill, { picture });
+export const addVideo = (quill: Quill, video: VideoAttrs) => addAndGoOn(quill, { video });
 
 export function addTable(quill: Quill) {
   const place = insertBlock(quill, { [TABLE]: newGrid() });

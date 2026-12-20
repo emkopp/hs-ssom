@@ -14,6 +14,7 @@ export const errorCodeSchema = z.enum([
   'conflict',
   'last_administrator',
   'not_accepted',
+  'picture_missing',
   'too_large',
   'too_many_requests',
   'link_expired',

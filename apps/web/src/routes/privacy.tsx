@@ -7,7 +7,7 @@ import { PageFrame } from '../ui/page-frame.tsx';
 import { pageTitle, SCHOOL_NAME } from '../ui/school.ts';
 import './privacy.css';
 
-const UPDATED = '9 December 2026';
+const UPDATED = '20 December 2026';
 
 export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
   // Reads a sign-in kept in this tab, so that a support session's banner shows here too.
@@ -64,6 +64,11 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
           <li>Other members cannot see your details or your notes.</li>
           <li>
             The site runs on Amazon Web Services in the United States, which stores the data for us.
+          </li>
+          <li>
+            Some course pages have videos from YouTube. Nothing is sent to YouTube until you press
+            Play. Then YouTube receives your network address and the name of this website, and may
+            store information on your device. YouTube's own privacy policy applies.
           </li>
         </ul>
 

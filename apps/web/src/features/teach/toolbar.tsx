@@ -14,6 +14,9 @@ import {
 
 /** The formats at the cursor, by the editor's names. */
 export type Formats = Record<string, unknown>;
+/** What needs an answer before it can be added. */
+export type Asked = 'link' | 'picture' | 'video';
+type Ask = (what: Asked) => void;
 
 interface Tool {
   name: string;
@@ -21,7 +24,7 @@ interface Tool {
   icon: string;
   /** Only for what can be on or off. */
   isOn?: (formats: Formats) => boolean;
-  press: (quill: Quill, isOn: boolean, askForLink: () => void) => void;
+  press: (quill: Quill, isOn: boolean, ask: Ask) => void;
 }
 
 interface Choice {
@@ -135,9 +138,19 @@ const GROUPS: (Tool | Choice)[][] = [
       name: 'Link',
       icon: 'M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1',
       isOn: (formats) => Boolean(formats.link),
-      press: (quill, _isOn, askForLink) => toggleLink(quill, askForLink),
+      press: (quill, _isOn, ask) => toggleLink(quill, () => ask('link')),
+    },
+    {
+      name: 'Picture',
+      icon: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.5 9h.01',
+      press: (_quill, _isOn, ask) => ask('picture'),
     },
     { name: 'Table', icon: 'M4 5h16v14H4zM4 10h16M4 14.5h16M10 5v14', press: addTable },
+    {
+      name: 'YouTube video',
+      icon: 'M3 6h18v12H3zM10 9.5v5l4.5-2.5z',
+      press: (_quill, _isOn, ask) => ask('video'),
+    },
   ],
   [
     {
@@ -153,13 +166,13 @@ const NAMES = GROUPS.flat().map(({ name }) => name);
 interface Props {
   quill: Quill;
   formats: Formats;
-  /** Opens the box for a link's address. */
-  askForLink: () => void;
+  /** Opens the box that asks for what is to be added. */
+  ask: Ask;
   /** Called after each use, because not every one changes the text or the selection. */
   onUsed: () => void;
 }
 
-export function Toolbar({ quill, formats, askForLink, onUsed }: Props) {
+export function Toolbar({ quill, formats, ask, onUsed }: Props) {
   const bar = useRef<HTMLDivElement>(null);
   /** The control that the Tab key comes to: the last one used. */
   const [stop, setStop] = useState(NAMES[0]!);
@@ -218,7 +231,7 @@ export function Toolbar({ quill, formats, askForLink, onUsed }: Props) {
         {...shared}
         aria-pressed={isOn}
         onClick={() => {
-          one.press(quill, isOn ?? false, askForLink);
+          one.press(quill, isOn ?? false, ask);
           onUsed();
         }}
       >

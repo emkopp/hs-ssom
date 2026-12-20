@@ -1,7 +1,8 @@
 # Contract: Pages and Wording
 
 The [mockup](../../../docs/design/mockups/teach-and-weeks.html) shows the layout. The owner approved
-its design on 2026-12-19, and the wording PR 1 and PR 2 use on the same day. **Wording marked ● awaits approval** (FR-023).
+its design on 2026-12-19, and the wording PR 1 and PR 2 use on the same day. The picture messages and the privacy text were
+approved on 2026-12-20, as was the message about an 11th picture. New wording needs approval first (FR-023).
 
 ## Addresses
 
@@ -40,14 +41,15 @@ Labels are as in the mockup. Messages it does not show:
 | Under a table being edited | Press Escape in a cell to reach these buttons. |
 | A syllabus that cannot be loaded | The syllabus could not be loaded. |
 | After closing the syllabus, for screen readers only | The syllabus is closed. |
-| Picture could not be read ● | This picture could not be read. Try a JPEG or PNG. |
-| Picture no longer there when saving ● | A picture you added is no longer available. Delete it, add it again, and save. Your writing is still here. |
-| Picture pasted ● | Pictures cannot be pasted. Use the Picture button. |
+| Picture could not be read | This picture could not be read. Try a JPEG or PNG. |
+| Picture no longer there when saving | A picture you added is no longer available. Delete it, add it again, and save. Your writing is still here. |
+| Picture pasted | Pictures cannot be pasted. Use the Picture button. |
+| An 11th picture in a text | A text can hold at most 10 pictures. |
 | Something else changed first | Existing wording of spec 005 |
 
-## Privacy page ●
+## Privacy page
 
-Proposed, after "The site runs on Amazon Web Services…":
+After "The site runs on Amazon Web Services…":
 
 > Some course pages have videos from YouTube. Nothing is sent to YouTube until you press Play. Then
 > YouTube receives your network address and the name of this website, and may store information on

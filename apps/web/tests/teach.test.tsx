@@ -106,6 +106,7 @@ beforeEach(() => {
         return json({
           section: course.sections.find((one) => url.pathname.endsWith(one.id)),
           texts: {},
+          pictures: {},
         });
       }
       return json(course);

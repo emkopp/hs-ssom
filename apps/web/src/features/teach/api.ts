@@ -4,6 +4,7 @@ import {
   courseSchema,
   createdDocumentSchema,
   createdTextSchema,
+  pictureFormSchema,
   savedTextSchema,
   uploadFormSchema,
   type AddDocument,
@@ -60,7 +61,10 @@ export function startUpload(
  * Sends the file straight to storage with the signed form. The sign-in token is not sent
  * there. The form's own fields come first and the file last, as storage requires.
  */
-export async function sendFile(form: UploadForm, file: File): Promise<void> {
+export async function sendFile(
+  form: Pick<UploadForm, 'url' | 'fields'>,
+  file: Blob,
+): Promise<void> {
   if (!isStorageAddress(form.url)) throw new ApiError();
   const data = new FormData();
   for (const [name, value] of Object.entries(form.fields)) data.append(name, value);
@@ -83,4 +87,16 @@ export function addDocument(
 ) {
   const path = inSection(place, sectionId, 'documents');
   return request(place.auth, path, createdDocumentSchema, send('POST', document, key));
+}
+
+/**
+ * Sends a picture, and gives its ID and a link that shows it. No text holds it until one is
+ * saved, and storage removes it if none is. So trying again may simply send it again.
+ */
+export async function addPicture(place: CoursePlace, file: Blob) {
+  const options = send('POST', { size: file.size }, crypto.randomUUID());
+  const form = await request(place.auth, pathOf(place, '/pictures'), pictureFormSchema, options);
+  if (!isStorageAddress(form.viewUrl)) throw new ApiError();
+  await sendFile(form, file);
+  return { id: form.id, viewUrl: form.viewUrl };
 }

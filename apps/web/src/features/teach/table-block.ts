@@ -182,8 +182,8 @@ function drawKept(block: HTMLElement, node: TextNode) {
   block.replaceChildren(shown, tools);
 }
 
-/** What Quill listens for on the whole text. In a table these belong to the table alone. */
-const KEPT_INSIDE = [
+/** What Quill listens for on the whole text. In a block these belong to the block alone. */
+export const KEPT_INSIDE = [
   'beforeinput',
   'compositionend',
   'compositionstart',
@@ -241,14 +241,14 @@ export class TableBlock extends BlockEmbed {
 }
 
 /**
- * Keeps the cursor in a cell while someone is there. Quill counts a cell as a part of its text,
+ * Keeps the cursor in a cell, or the keyboard on a video's button, while someone is there. Quill counts a cell as a part of its text,
  * and would otherwise put the cursor back beside the table when it tidies up, as it does after
  * a format was chosen and nothing typed. What is typed next would then be lost.
  */
-export function keepCursorInTables({ selection }: Quill) {
+export function keepCursorInBlocks({ selection }: Quill) {
   const move = selection.setNativeRange.bind(selection);
   selection.setNativeRange = (...place) => {
-    if (!document.activeElement?.closest('.table-block')) move(...place);
+    if (!document.activeElement?.closest('.table-block, .media-block')) move(...place);
   };
 }
 

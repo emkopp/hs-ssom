@@ -2,14 +2,31 @@
 // specs/010-teach-and-weeks/research.md R6). It is loaded only when someone writes. Its style
 // file ships with the site, because the Content Security Policy blocks styles added to the
 // page.
-import { isLinkAddress, type TextBody } from '@hs-ssom/shared';
+import {
+  MAX_PICTURES,
+  isLinkAddress,
+  picturesIn,
+  type PictureAttrs,
+  type PictureLinks,
+  type TextBody,
+} from '@hs-ssom/shared';
 import Quill, { Delta } from 'quill/core';
 import { useEffect, useRef, useState } from 'react';
-import { formatLines, keepLinesAround, meetBlock, moveItems, toggleLink } from './commands.ts';
-import { FORMATS, PASTE_MATCHERS } from './editor-formats.ts';
-import { keepCursorInTables } from './table-block.ts';
+import { LinkBox, PictureBox, VideoBox, type SendPicture } from './ask-boxes.tsx';
+import {
+  addPicture,
+  addVideo,
+  formatLines,
+  keepLinesAround,
+  meetBlock,
+  moveItems,
+  toggleLink,
+} from './commands.ts';
+import { FORMATS, pasteMatchers } from './editor-formats.ts';
+import { showPicturesWith } from './media-blocks.tsx';
+import { keepCursorInBlocks } from './table-block.ts';
 import { fromEditorOps, toEditorOps } from './text.ts';
-import { Toolbar, type Formats } from './toolbar.tsx';
+import { Toolbar, type Asked, type Formats } from './toolbar.tsx';
 import '../courses/courses.css';
 import './teach.css';
 
@@ -17,6 +34,10 @@ interface Props {
   /** What the text is, for someone who cannot see it. */
   name: string;
   initial: TextBody;
+  /** Links to the pictures it holds, and how to get new ones when those have run out. */
+  pictures: PictureLinks;
+  askAgain?: (() => void) | undefined;
+  sendPicture: SendPicture;
   /** Starts with the keyboard in the text. */
   focused?: boolean;
   /** Called with the text as it would be stored: once at the start, and after every change. */
@@ -28,6 +49,22 @@ const withScheme = (address: string) =>
   /^[a-z][a-z0-9+.-]*:/i.test(address) ? address : `https://${address}`;
 
 type Range = { index: number; length: number };
+
+const NOT_PASTED = 'Pictures cannot be pasted. Use the Picture button.';
+const FULL = `A text can hold at most ${MAX_PICTURES} pictures.`;
+/** Files that are pictures, also of kinds that cannot be added. */
+const PICTURE_FILES = [
+  'jpeg',
+  'png',
+  'webp',
+  'gif',
+  'bmp',
+  'tiff',
+  'heic',
+  'heif',
+  'avif',
+  'svg+xml',
+];
 
 /** Keys that work otherwise than Quill has them, by Quill's names where it has any. */
 function bindingsOf(quill: () => Quill, askForLink: () => void) {
@@ -89,15 +126,21 @@ function bindingsOf(quill: () => Quill, askForLink: () => void) {
   };
 }
 
-export default function TextEditor({ name, initial, focused = false, onChange }: Props) {
+export default function TextEditor(props: Props) {
+  const { name, initial, pictures, askAgain, sendPicture, focused = false, onChange } = props;
   const holder = useRef<HTMLDivElement>(null);
   const changed = useRef(onChange);
   changed.current = onChange;
   const start = useRef({ name, initial, focused });
   const [editor, setEditor] = useState<Quill>();
   const [formats, setFormats] = useState<Formats>({});
-  const [linking, setLinking] = useState(false);
-  const [address, setAddress] = useState('');
+  const [asked, setAsked] = useState<Asked>();
+  const [notice, setNotice] = useState<string>();
+  /** Every picture that was in the text while it was written, and those in it now. */
+  const seen = useRef(new Map<string, PictureAttrs>());
+  const present = useRef<PictureAttrs[]>([]);
+
+  useEffect(() => showPicturesWith(pictures, askAgain), [pictures, askAgain]);
 
   /** Has the toolbar show the formats at the cursor. */
   function look(quill: Quill) {
@@ -107,10 +150,19 @@ export default function TextEditor({ name, initial, focused = false, onChange }:
     setFormats((now) => (JSON.stringify(now) === JSON.stringify(next) ? now : next));
   }
 
+  function ask(what: Asked) {
+    const isFull = what === 'picture' && present.current.length >= MAX_PICTURES;
+    setNotice(isFull ? FULL : undefined);
+    setAsked(isFull ? undefined : what);
+  }
+
   useEffect(() => {
     const place = holder.current!;
     const field = document.createElement('div');
     place.append(field);
+    const refuse = () => setNotice(NOT_PASTED);
+    const cut = (id: string) =>
+      present.current.some((one) => one.id === id) ? undefined : seen.current.get(id);
 
     const quill: Quill = new Quill(field, {
       formats: FORMATS,
@@ -118,15 +170,15 @@ export default function TextEditor({ name, initial, focused = false, onChange }:
         keyboard: {
           bindings: bindingsOf(
             () => quill,
-            () => setLinking(true),
+            () => setAsked('link'),
           ),
         },
-        clipboard: { matchers: PASTE_MATCHERS },
-        // No files can be dropped in.
-        uploader: { mimetypes: [] },
+        clipboard: { matchers: pasteMatchers({ cut, refuse }) },
+        // No files can be pasted or dropped in.
+        uploader: { mimetypes: PICTURE_FILES.map((kind) => `image/${kind}`), handler: refuse },
       },
     });
-    keepCursorInTables(quill);
+    keepCursorInBlocks(quill);
     const { root } = quill;
     root.setAttribute('role', 'textbox');
     root.setAttribute('aria-multiline', 'true');
@@ -137,13 +189,21 @@ export default function TextEditor({ name, initial, focused = false, onChange }:
     quill.history.clear();
     if (start.current.focused) quill.focus();
 
-    const report = () => changed.current(fromEditorOps(quill.getContents().ops));
+    const report = () => {
+      const body = fromEditorOps(quill.getContents().ops);
+      present.current = picturesIn(body);
+      for (const one of present.current) seen.current.set(one.id, one);
+      changed.current(body);
+    };
     report();
     const onText = () => {
       keepLinesAround(quill);
       report();
     };
     const onAny = () => look(quill);
+    // What was said about the last thing pasted is over with the next key.
+    const onKey = () => setNotice(undefined);
+    root.addEventListener('keydown', onKey);
     quill.on('text-change', onText);
     quill.on('editor-change', onAny);
     setEditor(quill);
@@ -156,8 +216,7 @@ export default function TextEditor({ name, initial, focused = false, onChange }:
     };
   }, []);
 
-  function applyLink() {
-    const words = address.trim();
+  function applyLink(words: string) {
     const href = withScheme(words);
     if (!editor || !isLinkAddress(href)) return;
     // "true" brings back the place that was selected before the address box took over.
@@ -169,50 +228,42 @@ export default function TextEditor({ name, initial, focused = false, onChange }:
       editor.insertText(index, words, 'link', href, 'user');
       editor.setSelection(index + words.length, 0, 'user');
     }
-    closeLink();
+    closeBox();
   }
 
-  function closeLink() {
-    setLinking(false);
-    setAddress('');
+  function closeBox() {
+    setAsked(undefined);
     editor?.focus();
   }
 
   return (
     <div className="text-editor">
-      {editor && (
-        <Toolbar
-          quill={editor}
-          formats={formats}
-          askForLink={() => setLinking(true)}
-          onUsed={() => look(editor)}
+      {editor && <Toolbar quill={editor} formats={formats} ask={ask} onUsed={() => look(editor)} />}
+      {notice && (
+        <p role="alert" className="text-notice">
+          {notice}
+        </p>
+      )}
+      {asked === 'link' && <LinkBox onAdd={applyLink} onCancel={closeBox} />}
+      {asked === 'picture' && (
+        <PictureBox
+          send={sendPicture}
+          onCancel={closeBox}
+          onAdd={(picture, link) => {
+            showPicturesWith({ [picture.id]: link });
+            setAsked(undefined);
+            if (editor) addPicture(editor, picture);
+          }}
         />
       )}
-      {linking && (
-        <div className="text-link">
-          <label>
-            Link address
-            <input
-              autoFocus
-              value={address}
-              placeholder="example.com"
-              onChange={(e) => setAddress(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  applyLink();
-                }
-                if (e.key === 'Escape') closeLink();
-              }}
-            />
-          </label>
-          <button type="button" onClick={applyLink}>
-            Add link
-          </button>
-          <button type="button" className="button-quiet" onClick={closeLink}>
-            Cancel
-          </button>
-        </div>
+      {asked === 'video' && (
+        <VideoBox
+          onCancel={closeBox}
+          onAdd={(video) => {
+            setAsked(undefined);
+            if (editor) addVideo(editor, video);
+          }}
+        />
       )}
       <div ref={holder} className="text-field" />
     </div>

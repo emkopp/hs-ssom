@@ -16,11 +16,18 @@ import {
   downloadName,
   MAX_SECTION_ITEMS,
   OUTLINE_MAX_BYTES,
+  PICTURE_MAX_BYTES,
+  PICTURE_VALID_SECONDS,
   UPLOAD_VALID_SECONDS,
+  picturesIn,
   storedOutlineSchema,
+  storedPictureSize,
   type FileType,
   type Item,
   type LinkUse,
+  type PictureAttrs,
+  type PictureForm,
+  type PictureLinks,
   type SaveCourse,
   type SaveSyllabus,
   type Section,
@@ -30,7 +37,7 @@ import {
 import { createHash } from 'node:crypto';
 import { AppError } from '../lib/errors.ts';
 import { isAcceptedFile } from '../lib/file-check.ts';
-import { fileKey, pendingKey, type FileForm, type FileStore } from './files.ts';
+import { fileKey, pendingKey, type FileForm, type FileStore, type StoredType } from './files.ts';
 
 export interface CourseId {
   classId: string;
@@ -101,6 +108,13 @@ export interface CourseStore {
    * the item in what the person may see. Only a PDF can be shown in a page.
    */
   documentLink(course: CourseId, item: Item, use: LinkUse): Promise<string | undefined>;
+  /** Makes a signed form for one picture, and a link to show it. No text holds it yet. */
+  startPicture(input: CourseId & { actorId: string; idempotencyKey: string }): Promise<PictureForm>;
+  /**
+   * Short-lived links to the pictures of these texts. The caller must have found the texts in
+   * what the person may see.
+   */
+  pictureLinks(course: CourseId, bodies: TextBody[]): Promise<PictureLinks>;
 }
 
 export interface StoredText {
@@ -128,6 +142,10 @@ const textKey = (course: CourseId, itemId: string) => ({
 const syllabusKey = (course: CourseId) => ({ pk: courseKey(course), sk: 'SYLLABUS' });
 const notAccepted = () =>
   new AppError(400, 'not_accepted', 'Only PDF and Word (.docx) files up to 10 MB can be added.');
+const pictureNotAccepted = () =>
+  new AppError(400, 'not_accepted', 'A picture in this text is not one that can be kept.');
+const pictureMissing = () =>
+  new AppError(400, 'picture_missing', 'A picture in this text is no longer available.');
 const uploadKey = (course: CourseId, uploadId: string) => ({
   pk: courseKey(course),
   sk: `UPLOAD#${uploadId}`,
@@ -249,14 +267,99 @@ export function createCourseStore(options: {
           ExpressionAttributeValues: { ':previous': version },
         };
 
+  const pictureKey = ({ classId, yearId }: CourseId, id: string) => fileKey(classId, yearId, id);
+
+  /** The record of a file that this person may still add here, or nothing. */
+  async function uploadOf(course: CourseId, uploadId: string, actorId: string) {
+    const upload = await read(uploadKey(course, uploadId));
+    return upload?.uploaderId === actorId && Number(upload.expiresAt) > now().getTime() / 1000
+      ? { sectionId: upload.sectionId, fileType: upload.fileType as StoredType }
+      : undefined;
+  }
+
+  /** Copies a new picture to the course's files, and refuses it if the copy is not as it must be. */
+  async function movePicture(course: CourseId, { id, width, height }: PictureAttrs) {
+    const [from, to] = [pendingKey(id), pictureKey(course, id)];
+    if ((await files.size(from)) === undefined) throw pictureMissing();
+    await files.copy(from, to);
+    // The copy is checked, so that a form that is still valid cannot change it afterwards. One
+    // byte over the limit is enough to see that it is too large.
+    const size = storedPictureSize(await files.read(to, 0, PICTURE_MAX_BYTES + 1));
+    if (size?.width === width && size.height === height) return;
+    await Promise.allSettled([files.remove(to), files.remove(from)]);
+    throw pictureNotAccepted();
+  }
+
+  /**
+   * Gets the pictures of a text ready to be saved with it: moves those that are new, and gives
+   * what is left to do. A text may only hold pictures that it held before, or that its writer
+   * sent to this course within the day and has used nowhere else.
+   */
+  async function movePictures(
+    course: CourseId,
+    actorId: string,
+    before: TextBody | undefined,
+    after: TextBody,
+  ) {
+    const held = before ? picturesIn(before).map(({ id }) => id) : [];
+    const wanted = picturesIn(after);
+    const added = wanted.filter(({ id }) => !held.includes(id));
+    const uploads = await Promise.all(added.map(({ id }) => uploadOf(course, id, actorId)));
+    if (!uploads.every((upload) => upload?.fileType === 'jpeg')) throw pictureMissing();
+
+    const moves = await Promise.allSettled(added.map((one) => movePicture(course, one)));
+    const refused = moves.find((move) => move.status === 'rejected');
+    if (refused) {
+      await undo();
+      throw refused.reason;
+    }
+
+    /** Takes back the copies. One whose upload is gone was just saved by another request. */
+    async function undo() {
+      await Promise.allSettled(
+        added.map(async ({ id }) => {
+          if (await read(uploadKey(course, id))) await files.remove(pictureKey(course, id));
+        }),
+      );
+    }
+    return {
+      /** For the transaction that saves the text: each upload can be used only once. */
+      use: added.map(({ id }) => ({
+        Delete: {
+          TableName,
+          Key: uploadKey(course, id),
+          ConditionExpression: 'attribute_exists(pk)',
+        },
+      })),
+      undo,
+      /** Nothing shows what is removed here, so a failure only leaves it behind. */
+      async finish() {
+        const dropped = held.filter((id) => !wanted.some((one) => one.id === id));
+        await Promise.allSettled([
+          ...added.map(({ id }) => files.remove(pendingKey(id))),
+          ...dropped.map((id) => files.remove(pictureKey(course, id))),
+        ]);
+      },
+    };
+  }
+
   /** Replaces the words kept under a key, if they are still at `version`. */
   async function saveWritten(
-    key: { pk: string; sk: string },
+    {
+      course,
+      key,
+      actorId,
+    }: { course: CourseId; key: { pk: string; sk: string }; actorId: string },
     version: number,
     body: TextBody,
     asked: ReturnType<typeof request>,
   ): Promise<{ version: number }> {
     const done = async () => ({ version: (await written(key))?.version ?? version + 1 });
+    if (await asked.repeated()) return done();
+    const before = await written(key);
+    if ((before?.version ?? 0) !== version) throw changedMeanwhile();
+
+    const pictures = await movePictures(course, actorId, before?.body, body);
     const saved = await transact([
       {
         Put: {
@@ -265,12 +368,17 @@ export function createCourseStore(options: {
           ...stillAt(version),
         },
       },
+      ...pictures.use,
       asked.remember,
     ]);
-    if (saved) return { version: version + 1 };
-    // The same request may have been sent before, or twice at once.
-    if (await asked.repeated()) return done();
-    throw changedMeanwhile();
+    if (!saved) {
+      // The same request may have been sent twice at once.
+      if (await asked.repeated()) return done();
+      await pictures.undo();
+      throw changedMeanwhile();
+    }
+    await pictures.finish();
+    return { version: version + 1 };
   }
 
   /** The write that replaces an outline, if it is not too large and still at `version`. */
@@ -291,11 +399,16 @@ export function createCourseStore(options: {
    * only leaves them behind. One delete each, because functions may not use batch writes.
    */
   async function removeContent(course: CourseId, gone: Section['items']) {
+    async function removeText(id: string) {
+      const held = await text(course, id);
+      await client.send(new DeleteCommand({ TableName, Key: textKey(course, id) }));
+      const pictures = held ? picturesIn(held.body) : [];
+      await Promise.all(pictures.map((one) => files.remove(pictureKey(course, one.id))));
+    }
     const removals = gone.map(
-      (item) => () =>
-        item.kind === 'text'
-          ? client.send(new DeleteCommand({ TableName, Key: textKey(course, item.id) }))
-          : files.remove(fileKey(course.classId, course.yearId, item.id)),
+      ({ kind, id }) =>
+        () =>
+          kind === 'text' ? removeText(id) : files.remove(pictureKey(course, id)),
     );
     for (let from = 0; from < removals.length; from += 25) {
       try {
@@ -326,9 +439,10 @@ export function createCourseStore(options: {
     text,
 
     async saveSyllabus({ classId, yearId, version, body, actorId, idempotencyKey }) {
-      const key = syllabusKey({ classId, yearId });
+      const course = { classId, yearId };
+      const key = syllabusKey(course);
       const asked = request(actorId, idempotencyKey, [key.pk, key.sk, version, body]);
-      return saveWritten(key, version, body, asked);
+      return saveWritten({ course, key, actorId }, version, body, asked);
     },
 
     async saveOutline({ classId, yearId, actorId, idempotencyKey, ...change }) {
@@ -363,8 +477,10 @@ export function createCourseStore(options: {
 
       const current = await outline(course);
       const next = withItem(current, sectionId, { id, kind: 'text', title });
+      const outlinePut = putOutline(course, current.version, next);
+      const pictures = await movePictures(course, actorId, undefined, body);
       const written = await transact([
-        putOutline(course, current.version, next),
+        outlinePut,
         {
           Put: {
             TableName,
@@ -372,12 +488,15 @@ export function createCourseStore(options: {
             ConditionExpression: 'attribute_not_exists(pk)',
           },
         },
+        ...pictures.use,
         asked.remember,
       ]);
       if (!written) {
         if (await asked.repeated()) return done();
+        await pictures.undo();
         throw changedMeanwhile();
       }
+      await pictures.finish();
       return { id, version: 1 };
     },
 
@@ -385,7 +504,8 @@ export function createCourseStore(options: {
       const course = { classId, yearId };
       const asked = request(actorId, idempotencyKey, [classId, yearId, itemId, version, body]);
       if (!(await asked.repeated()) && !(await text(course, itemId))) throw notFound('text');
-      return saveWritten(textKey(course, itemId), version, body, asked);
+      const key = textKey(course, itemId);
+      return saveWritten({ course, key, actorId }, version, body, asked);
     },
 
     async startUpload({ classId, yearId, sectionId, fileType, actorId, idempotencyKey }) {
@@ -425,16 +545,11 @@ export function createCourseStore(options: {
       withItem(current, sectionId, { id, kind: 'document', title });
 
       // Only the person who started the upload, for this section, within the hour.
-      const upload = await read(uploadKey(course, uploadId));
-      if (
-        !upload ||
-        upload.uploaderId !== actorId ||
-        upload.sectionId !== sectionId ||
-        Number(upload.expiresAt) <= now().getTime() / 1000
-      ) {
+      const upload = await uploadOf(course, uploadId, actorId);
+      if (!upload || upload.sectionId !== sectionId || upload.fileType === 'jpeg') {
         throw notAccepted();
       }
-      const fileType = upload.fileType as FileType;
+      const { fileType } = upload;
       const from = pendingKey(uploadId);
       const size = await files.size(from);
       if (
@@ -472,6 +587,30 @@ export function createCourseStore(options: {
         name: downloadName(item.title, item.fileType),
         type: item.fileType,
       });
+    },
+
+    async startPicture({ classId, yearId, actorId, idempotencyKey }) {
+      const course = { classId, yearId };
+      const id = idFrom(actorId, idempotencyKey);
+      const form = await files.uploadForm(pendingKey(id), 'jpeg');
+      await client.send(
+        new PutCommand({
+          TableName,
+          Item: {
+            ...uploadKey(course, id),
+            uploaderId: actorId,
+            fileType: 'jpeg' satisfies StoredType,
+            expiresAt: Math.floor(now().getTime() / 1000) + PICTURE_VALID_SECONDS,
+          },
+        }),
+      );
+      return { id, ...form, viewUrl: await files.pictureLink(pendingKey(id)) };
+    },
+
+    async pictureLinks(course, bodies) {
+      const ids = bodies.flatMap(picturesIn).map(({ id }) => id);
+      const link = async (id: string) => [id, await files.pictureLink(pictureKey(course, id))];
+      return Object.fromEntries(await Promise.all(ids.map(link))) as PictureLinks;
     },
   };
 }

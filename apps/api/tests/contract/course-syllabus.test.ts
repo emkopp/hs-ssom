@@ -60,6 +60,8 @@ function setup(caller: Person, syllabusOpen: boolean, session?: SupportSession) 
     startUpload: vi.fn<CourseStore['startUpload']>(),
     addDocument: vi.fn<CourseStore['addDocument']>(),
     documentLink: vi.fn<CourseStore['documentLink']>(),
+    startPicture: vi.fn<CourseStore['startPicture']>(),
+    pictureLinks: vi.fn<CourseStore['pictureLinks']>(async () => ({})),
   };
   const app = createCoursesApp({
     authenticate: () => ({ userId: CALLER }),
@@ -102,6 +104,7 @@ describe('GET the syllabus', () => {
             expect(syllabusSchema.parse(JSON.parse(answer))).toEqual({
               version: 3,
               body: body(WORDS),
+              pictures: {},
             });
           } else {
             expect(answer).not.toContain(WORDS);
@@ -117,7 +120,7 @@ describe('GET the syllabus', () => {
     t.store.syllabus.mockResolvedValue(undefined);
     const response = await t.app.request(SYLLABUS);
     expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ version: 0, body: EMPTY_TEXT });
+    expect(await response.json()).toEqual({ version: 0, body: EMPTY_TEXT, pictures: {} });
   });
 
   it('refuses a "teaching" that is not clear', async () => {

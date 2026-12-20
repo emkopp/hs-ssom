@@ -56,6 +56,14 @@ export function getText(place: CoursePlace, itemId: string): Promise<Text> {
   return request(place.auth, pathOf(place, `/texts/${encodeURIComponent(itemId)}`), textSchema);
 }
 
+/**
+ * For a page whose links to pictures have run out: reads it again. Pictures that fail together
+ * share one request.
+ */
+export const askAgainWith =
+  (query: { refetch: (options: { cancelRefetch: boolean }) => unknown }) => () =>
+    void query.refetch({ cancelRefetch: false });
+
 /** Only to the storage address the API named: an https address, or this site's own (local). */
 export function isStorageAddress(address: string): boolean {
   try {

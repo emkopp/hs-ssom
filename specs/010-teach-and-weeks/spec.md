@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-19
 
-**Status**: Draft
+**Status**: Built. Weeks, the editor, and the syllabus are on dev; pictures and videos await release
 
 **Input**: User description: "I want a full redesign of the teacher modification of the courses. It
 needs to be separate from the student view. I want more rich text controls for the teacher to build

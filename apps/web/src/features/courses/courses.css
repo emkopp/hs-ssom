@@ -132,6 +132,66 @@
   margin-top: 0;
 }
 
+.text-body figure {
+  margin: var(--space-section) 0;
+}
+
+.text-body figcaption {
+  margin-top: 0.4rem;
+  color: var(--color-stone);
+  font-size: var(--size-detail);
+}
+
+/* Never larger than it is, and never wider than the page. */
+.text-picture img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius-control);
+}
+
+.video-cover,
+.text-video iframe {
+  display: block;
+  width: 100%;
+  min-height: 200px;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-ink);
+}
+
+.video-cover {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-related);
+  padding: 1rem;
+  color: var(--color-white);
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.video-cover:hover {
+  background: #38302b;
+  color: var(--color-white);
+}
+
+.video-cover svg {
+  width: 72px;
+  height: 72px;
+  padding: 21px;
+  border-radius: 50%;
+  background: var(--color-deep-flame);
+  fill: currentcolor;
+}
+
+.video-cover small {
+  font-size: var(--size-detail);
+  font-weight: 400;
+}
+
 /* Wider than the page, a table scrolls by itself. */
 .table-scroll {
   overflow-x: auto;
