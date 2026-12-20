@@ -36,3 +36,8 @@ Changed beyond plan.md: the mocks of a stored outline in five other course contr
 ## On dev, after the release
 
 Still to come (T013): [quickstart "On dev"](quickstart.md#on-dev-after-the-release-owner).
+
+## Release of pull request 71 (2026-12-20)
+
+Merged with the fast marker. The plan, apply, publish, and smoke test passed; the tests after a
+release were skipped, as the marker intends. The dev checks (T013) are still to come.
