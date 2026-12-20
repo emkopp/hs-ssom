@@ -1,9 +1,12 @@
 // Contract: deleting a note agrees with specs/001-walking-skeleton/contracts/api.openapi.yaml.
 import { errorBodySchema, noteIdSchema } from '@hs-ssom/shared';
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { fakeStore, SAMPLE_NOTE, setupNotesApp } from '../support/notes-app.ts';
+
+// The site hides notes (spec 011). These tests show that they would work.
+vi.mock('../../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
 
 interface Operation {
   parameters: { name: string; in: string; required: boolean; schema: Record<string, unknown> }[];

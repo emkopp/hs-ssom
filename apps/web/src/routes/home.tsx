@@ -2,7 +2,7 @@
 // to decide what to offer. Only when there is one does it ask the API who that is.
 //
 // Its layout and new words are in specs/008-bright-flame-branding/contracts/pages-and-text.md.
-// The three cards' words are from specs 003, 004, and 006. All were approved by the owner:
+// The three cards' words are from specs 003, 004, 006, and 011. All were approved by the owner:
 // change them there first.
 import type { Auth } from '../auth/auth.ts';
 import { useAuth } from '../auth/use-auth.ts';
@@ -22,7 +22,7 @@ const CARDS = [
   },
   {
     heading: 'For students',
-    text: 'Once you have signed in, you can keep short notes of your own. Add a note, come back to it later, and delete it when you no longer need it. Other students cannot see your notes.',
+    text: 'Once you have signed in, you can open your courses. Each week has its own page with what to read, see, and do, and you can go back to earlier weeks at any time.',
   },
   {
     heading: 'Getting access',

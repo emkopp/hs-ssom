@@ -15,8 +15,9 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { App, createQueryClient } from '../src/app.tsx';
+import { App } from '../src/app.tsx';
 import { createAppRouter, type AppRouter } from '../src/routes/router.tsx';
+import { me } from './support.ts';
 
 const config = {
   region: 'us-east-2',
@@ -91,11 +92,11 @@ let events: string[] = [];
 let tokenRequests: URLSearchParams[] = [];
 let revokeRequests: URLSearchParams[] = [];
 let apiRequests: string[] = [];
-let apiNotes: unknown[] = [];
+let courses: unknown[] = [];
 let tokenReplies: (() => Response)[] = [];
 let revokeReply: () => Response | Promise<Response>;
 let configReply: () => Response;
-let accountStatus: 'approved' | 'none';
+let accountReply: () => Response;
 
 const navigate = vi.fn((url: string) => {
   events.push(`navigate ${new URL(url).pathname}`);
@@ -106,11 +107,11 @@ beforeEach(() => {
   tokenRequests = [];
   revokeRequests = [];
   apiRequests = [];
-  apiNotes = [];
+  courses = [];
   tokenReplies = [];
   revokeReply = () => new Response('', { status: 200 });
   configReply = () => json(config);
-  accountStatus = 'approved';
+  accountReply = () => json(me({ roles: ['student'], abilities: ['courses.view'] }));
   navigate.mockClear();
 
   vi.stubGlobal(
@@ -121,20 +122,14 @@ beforeEach(() => {
       if (url.pathname === '/config.json') return configReply();
       // Every signed-in page reads the account first.
       if (url.pathname === '/api/me') {
-        return json({
-          name: null,
-          status: accountStatus,
-          roles: accountStatus === 'approved' ? ['guest'] : [],
-          abilities: accountStatus === 'approved' ? ['notes.own'] : [],
-          placements: [],
-        });
+        return accountReply();
       }
       if (url.pathname === '/api/me/signin') {
         return json({ provider: 'amazon', next: 'code', email: 'someone@example.com' });
       }
       if (url.pathname.startsWith('/api/')) {
         apiRequests.push(url.pathname);
-        return json({ notes: apiNotes, nextCursor: null });
+        return json({ courses });
       }
       if (url.href === `${config.authDomain}/oauth2/token`) {
         events.push('token');
@@ -435,67 +430,79 @@ describe('pages that need sign-in', () => {
       options: { navigate(url: string): void },
     ) => AppRouter;
     const router = create(createMemoryHistory({ initialEntries: [path] }), { navigate });
-    const app = <App router={router} queryClient={createQueryClient()} />;
+    // No second tries: the app waits for seconds between them.
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const app = <App router={router} queryClient={queryClient} />;
     render(strict ? <StrictMode>{app}</StrictMode> : app);
     return router;
   }
 
-  const noteBox = () => screen.queryByRole('textbox');
+  const classLink = () => screen.queryByRole('link', { name: 'Foundations · Year 1' });
 
-  it('starts sign-in from /notes, showing no notes and asking the API for none', async () => {
-    open('/notes');
+  it('starts sign-in from /courses, showing no course and asking the API for none', async () => {
+    open('/courses');
     const url = await destination();
     expect(url.pathname).toBe('/oauth2/authorize');
     expect(url.searchParams.get('redirect_uri')).toBe(`${SITE}/auth/callback`);
-    expect(noteBox()).toBeNull();
+    expect(classLink()).toBeNull();
     expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull();
     expect(apiRequests).toEqual([]);
   });
 
-  it('finishes sign-in at /auth/callback, goes to /notes, and can sign out', async () => {
-    open('/notes');
+  it('finishes sign-in at /auth/callback, goes to /courses, and can sign out', async () => {
+    open('/courses');
     const authorize = await destination();
     cleanup();
     navigate.mockClear();
 
     // Returning from Cognito loads the page again.
     tokenReplies.push(() => json(tokens(1)));
-    apiNotes = [
+    courses = [
       {
-        id: '019a0000-0000-7000-8000-000000000001',
-        text: 'private note',
-        createdAt: '2026-11-30T12:00:00.000Z',
+        classId: 'c1',
+        yearId: 'y1',
+        className: 'Foundations',
+        yearName: 'Year 1',
+        mayEdit: false,
       },
     ];
     const back = new URL(callbackFor(authorize));
     const router = open(back.pathname + back.search);
 
     const signOut = await screen.findByRole('button', { name: /sign out/i });
-    expect(router.state.location.pathname).toBe('/notes');
+    expect(router.state.location.pathname).toBe('/courses');
     // The one-time code does not stay in the address.
     expect(router.state.location.searchStr).toBe('');
     expect(tokenRequests).toHaveLength(1);
     expect(navigate).not.toHaveBeenCalled();
 
-    expect(await screen.findByText('private note')).toBeTruthy();
+    await vi.waitFor(() => expect(classLink()).toBeTruthy());
     // "Sign out" sits in the page's header.
     expect(screen.getByRole('banner').contains(signOut)).toBe(true);
 
     fireEvent.click(signOut);
     // Gone at once, without waiting for Cognito.
-    expect(screen.queryByText('private note')).toBeNull();
+    expect(classLink()).toBeNull();
     expect((await destination()).pathname).toBe('/logout');
     expect(revokeRequests).toHaveLength(1);
   });
 
   it.each<[string, () => void]>([
-    ['an Amazon sign-in has no account yet', () => (accountStatus = 'none')],
+    [
+      'an Amazon sign-in has no account yet',
+      () => (accountReply = () => json(me({ status: 'none' }))),
+    ],
+    [
+      'someone is approved but has no courses',
+      () => (accountReply = () => json(me({ roles: ['guest'] }))),
+    ],
+    ['someone waits for approval', () => (accountReply = () => json(me({ status: 'waiting' })))],
     [
       'this tab is connecting Amazon to an account',
       () => sessionStorage.setItem('hs-ssom.link-token', 'T'.repeat(43)),
     ],
   ])('goes to /account after sign-in when %s', async (_when, arrange) => {
-    open('/notes');
+    open('/courses');
     const authorize = await destination();
     cleanup();
     navigate.mockClear();
@@ -509,9 +516,26 @@ describe('pages that need sign-in', () => {
     expect(router.state.location.pathname).toBe('/account');
   });
 
+  it('goes to /account, which says so, when the account cannot be read', async () => {
+    open('/courses');
+    const authorize = await destination();
+    cleanup();
+
+    accountReply = () => json({}, 500);
+    tokenReplies.push(() => json(tokens(1)));
+    const back = new URL(callbackFor(authorize));
+    const router = open(back.pathname + back.search);
+
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Your account could not be loaded.',
+    );
+    expect(router.state.location.pathname).toBe('/account');
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
+  });
+
   // Development mode runs every effect twice.
   it('starts and finishes sign-in once in React strict mode', async () => {
-    open('/notes', true);
+    open('/courses', true);
     const authorize = await destination();
     cleanup();
     navigate.mockClear();
@@ -532,15 +556,15 @@ describe('pages that need sign-in', () => {
     // The footer links home too, so this looks in the page's own content.
     expect(within(screen.getByRole('main')).getByRole('link', { name: /home/i })).toBeTruthy();
     expect(navigate).not.toHaveBeenCalled();
-    expect(noteBox()).toBeNull();
+    expect(classLink()).toBeNull();
   });
 
   it('says sign-in is not available, and goes nowhere, without configuration', async () => {
     configReply = () => new Response('', { status: 404 });
-    open('/notes');
+    open('/courses');
     expect((await screen.findByRole('alert')).textContent).toMatch(/sign-in is not available/i);
     expect(navigate).not.toHaveBeenCalled();
-    expect(noteBox()).toBeNull();
+    expect(classLink()).toBeNull();
     expect(apiRequests).toEqual([]);
   });
 
@@ -558,7 +582,7 @@ describe('pages that need sign-in', () => {
     }
 
     it.each([
-      ['/notes', 'Your notes'],
+      ['/courses', 'Courses'],
       ['/auth/callback', 'Signing in'],
     ])('says it is loading on %s, quietly', async (path, heading) => {
       // A configuration request that never answers.
@@ -569,7 +593,7 @@ describe('pages that need sign-in', () => {
     });
 
     it.each([
-      ['/notes', 'Your notes'],
+      ['/courses', 'Courses'],
       ['/auth/callback', 'Signing in'],
     ])('says so on %s when sign-in could not start', async (path, heading) => {
       // What an unreadable saved sign-in does.
@@ -582,7 +606,7 @@ describe('pages that need sign-in', () => {
     });
 
     it('says sign-in is finishing while it waits for the tokens', async () => {
-      open('/notes');
+      open('/courses');
       const authorize = await destination();
       cleanup();
       vi.mocked(fetch).mockImplementationOnce(async () => json(config));
@@ -604,7 +628,7 @@ describe('pages that need sign-in', () => {
     });
 
     it('says it is signing out, quietly', async () => {
-      open('/notes');
+      open('/courses');
       const authorize = await destination();
       cleanup();
       tokenReplies.push(() => json(tokens(1)));
@@ -614,7 +638,7 @@ describe('pages that need sign-in', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
       expect(screen.getByText('Signing out…').classList.contains('muted')).toBe(true);
       expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
-      expectFrame('Your notes');
+      expectFrame('Courses');
     });
   });
 

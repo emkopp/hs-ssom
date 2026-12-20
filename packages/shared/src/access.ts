@@ -1,6 +1,7 @@
 // Who may do what (specs/004-roles-and-admin/contracts/access.md). The API decides with
 // this, and the web app uses it only to choose what to show. What a role allows changes
 // only through a release (FR-010).
+import { NOTES_SHOWN } from './notes-shown.ts';
 
 export const ROLES = ['guest', 'student', 'teacher', 'administrator', 'support'] as const;
 export const STATUSES = ['new', 'waiting', 'approved', 'declined', 'suspended'] as const;
@@ -19,6 +20,7 @@ export type Role = (typeof ROLES)[number];
 export type Status = (typeof STATUSES)[number];
 export type Ability = (typeof ABILITIES)[number];
 
+// Says what each role has when notes are shown. abilitiesOf leaves notes out while they are not.
 const BY_ROLE: Record<Role, readonly Ability[]> = {
   guest: ['notes.own'],
   student: ['notes.own', 'placement.own', 'courses.view'],
@@ -40,7 +42,9 @@ export function abilitiesOf(
 ): Ability[] {
   if (person?.status !== 'approved') return [];
   const granted = new Set(person.roles.flatMap((role) => BY_ROLE[role] ?? []));
-  return ABILITIES.filter((ability) => granted.has(ability));
+  return ABILITIES.filter(
+    (ability) => granted.has(ability) && (NOTES_SHOWN || ability !== 'notes.own'),
+  );
 }
 
 export type CourseAccess = 'edit' | 'read' | null;

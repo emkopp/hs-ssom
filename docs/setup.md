@@ -193,7 +193,7 @@ saves about 2½ minutes. Which marker a change gets is decided by
 says which one it proposes. The plan, your approval, the guard on the user pool and tables, the
 apply, and the smoke test still run. Only the title counts.
 
-Nothing then checks that sign-in and notes still work. To run everything, use **Actions →
+Nothing then checks that sign-in still works. To run everything, use **Actions →
 release → Run workflow** on `main`, and approve it. `[skip ci]` is different: it releases
 nothing.
 
@@ -246,7 +246,8 @@ Remove-Item Env:AWS_PROFILE, Env:E2E_BASE_URL
 ```
 
 The tests record no traces, videos, or screenshots. Do not turn them on: they would hold
-passwords and sign-in tokens. A run that passes removes the notes it added.
+passwords and sign-in tokens. While notes are hidden the tests save nothing; once they are
+shown, a run that passes removes the notes it added.
 
 For teardown, rebuild, people, and finding a request, see the
 [operations guide](operations.md).

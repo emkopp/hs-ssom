@@ -3,7 +3,7 @@
 // specs/004-roles-and-admin/contracts/access.md. The table is written out here on purpose, so
 // that the code under test is not the source of the answers.
 import { ROLES, STATUSES, type Role } from '@hs-ssom/shared';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { NotesStore } from '../../src/data/notes.ts';
 import type { PeopleStore, Person, SupportSession } from '../../src/data/people.ts';
 import { createLogger } from '../../src/lib/logger.ts';
@@ -13,9 +13,20 @@ import { createMeApp } from '../../src/routes/me/app.ts';
 import { fakeAccounts, fakePeople } from '../support/signin.ts';
 import { createNotesApp } from '../../src/routes/notes/app.ts';
 
+// Notes are hidden from everyone (spec 011), except where a test shows them.
+const switches = vi.hoisted(() => ({ notesShown: false }));
+vi.mock('../../../../packages/shared/src/notes-shown.ts', () => ({
+  get NOTES_SHOWN() {
+    return switches.notesShown;
+  },
+}));
+
 type Ability = 'notes.own' | 'admin.view' | 'admin.change' | 'support.impersonate';
 
-/** The table in contracts/access.md (placement.own is not used by a route here). */
+/**
+ * The table in contracts/access.md (placement.own is not used by a route here), as it is when
+ * notes are shown.
+ */
 const TABLE: Record<Role, Ability[]> = {
   guest: ['notes.own'],
   student: ['notes.own'],
@@ -23,7 +34,8 @@ const TABLE: Record<Role, Ability[]> = {
   administrator: ['notes.own', 'admin.view', 'admin.change'],
   support: ['notes.own', 'admin.view', 'support.impersonate'],
 };
-const may = (roles: Role[], ability: Ability) => roles.some((r) => TABLE[r].includes(ability));
+const may = (roles: Role[], ability: Ability) =>
+  (ability !== 'notes.own' || switches.notesShown) && roles.some((r) => TABLE[r].includes(ability));
 
 const CALLER = '019a0000-0000-4000-8000-000000000001';
 const TARGET = '019a0000-0000-4000-8000-000000000002';
@@ -426,6 +438,38 @@ describe('every role and status against every route', () => {
       expect(response.status).toBe(401);
       untouched(t, route);
     });
+  });
+});
+
+describe('with notes shown again', () => {
+  beforeEach(() => {
+    switches.notesShown = true;
+  });
+  afterEach(() => {
+    switches.notesShown = false;
+  });
+  const routes = ROUTES.filter((route) => route.needs === 'notes.own');
+
+  describe.each(ROLES)('an approved %s', (role) => {
+    it.each(routes)('may $name', async (route) => {
+      const response = await call(setup(person([role])), route);
+      expect(response.status).toBe(route.success);
+    });
+  });
+
+  it('refuses everyone who is not approved, and a support view', async () => {
+    const views = [{ role: 'guest' } as const, { userId: TARGET }];
+    for (const route of routes) {
+      for (const t of [
+        ...STATUSES.filter((one) => one !== 'approved').map((status) =>
+          setup(person([...ROLES], { status })),
+        ),
+        ...views.map((view) => setup(person(['support']), { ...view, expiresAt: until })),
+      ]) {
+        expect((await call(t, route)).status).toBe(403);
+        untouched(t, route);
+      }
+    }
   });
 });
 

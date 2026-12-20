@@ -7,6 +7,9 @@ import { requireAbility } from '../../src/lib/access.ts';
 import { createApp } from '../../src/lib/app.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 
+// The site hides notes (spec 011). These tests show that they would work.
+vi.mock('../../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
+
 const person = (status: Status): Person => ({
   userId: 'user-1',
   email: 'someone@example.com',

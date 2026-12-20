@@ -6,6 +6,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createQueryClient } from '../src/app.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
 
+// The site hides notes (spec 011). These tests show that they would work.
+vi.mock('../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
+
 const config = {
   region: 'us-east-2',
   userPoolId: 'us-east-2_example',
@@ -39,6 +42,7 @@ function open(path: string) {
 describe.each([
   ['/', SCHOOL, 'Come hungry. Leave on fire.'],
   ['/notes', 'Your notes · HS-SSOM', 'Your notes'],
+  ['/account', 'Your account · HS-SSOM', 'Your account'],
   ['/auth/callback', 'Signing in · HS-SSOM', 'Signing in'],
   ['/no-such-page', 'Page not found · HS-SSOM', 'Page not found'],
 ])('the page frame on %s', (path, tabTitle, heading) => {

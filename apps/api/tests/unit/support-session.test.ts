@@ -7,6 +7,9 @@ import { accessOf, requireAbility, supportTarget } from '../../src/lib/access.ts
 import { createApp } from '../../src/lib/app.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 
+// The site hides notes (spec 011). These tests show that they would work.
+vi.mock('../../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
+
 const SUPPORT = '019a0000-0000-4000-8000-000000000001';
 const MEMBER = '019a0000-0000-4000-8000-000000000002';
 const person = (userId: string, roles: Role[], status: Status = 'approved'): Person => ({

@@ -8,6 +8,9 @@ import { createAdminApp } from '../../src/routes/admin/app.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
 import { fakeStore, setupNotesApp } from '../support/notes-app.ts';
 
+// The site hides notes (spec 011). These tests show that they would work.
+vi.mock('../../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
+
 const SUPPORT = '019a0000-0000-4000-8000-000000000001';
 const MEMBER = '019a0000-0000-4000-8000-000000000002';
 const until = '2026-12-08T12:30:00.000Z';

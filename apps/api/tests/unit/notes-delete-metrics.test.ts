@@ -1,7 +1,10 @@
 // The delete failure metric feeds the "note-delete-failures" alarm, which fires on any
 // server failure (plan.md "Observability").
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { fakeStore, SAMPLE_NOTE, setupNotesApp } from '../support/notes-app.ts';
+
+// The site hides notes (spec 011). These tests show that they would work.
+vi.mock('../../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
 
 const remove = { method: 'DELETE' };
 

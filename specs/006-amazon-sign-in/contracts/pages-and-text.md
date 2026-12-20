@@ -1,7 +1,8 @@
 # Pages and Text: Sign In with Amazon
 
 **The owner approves this wording** (FR-018, FR-022) by reviewing the pull request that
-publishes it. Change anything; the pages follow this file.
+publishes it. Change anything; the pages follow this file. The words about notes are from
+[spec 011](../../011-hide-notes/spec.md), approved on 2026-12-20.
 
 ## Footer (every page)
 
@@ -22,7 +23,9 @@ Title and heading: **Privacy**
 > - If you choose Continue with Amazon, your name, your email address, and an ID that lets us
 >   recognize your Amazon account. We ask Amazon for nothing else, and we never see your
 >   Amazon password.
-> - What you do here: your notes, and, if you teach, the course material you add.
+> - If you teach, the course material you add.
+> - Notes you saved here before 2027, when the site still had notes. We keep them, but the site no
+>   longer shows them.
 > - What the school records about your account: whether it is approved, your role, your class
 >   and year, and who changed these and when.
 > - Technical records, such as when a request was made and whether it failed. They do not
@@ -30,16 +33,15 @@ Title and heading: **Privacy**
 >
 > ## What we use it for
 >
-> To let you sign in, to decide what you may see, to show you your courses and notes, and to
-> keep the site working. We do not sell it, show advertising, or use it to track you on other
-> websites.
+> To let you sign in, to decide what you may see, to show you your courses, and to keep the
+> site working. We do not sell it, show advertising, or use it to track you on other websites.
 >
 > ## Who can see it
 >
 > - School administrators and support staff can see your name, email address, and account details.
-> - School support staff can look at the site as you see it, to help with a problem. They
->   cannot see your notes, and each visit is recorded.
-> - Other members cannot see your details or your notes.
+> - School support staff can look at the site as you see it, to help with a problem. Each
+>   visit is recorded.
+> - Other members cannot see your details. No one can see saved notes on the site.
 > - The site runs on Amazon Web Services in the United States, which stores the data for us.
 > - Some course pages have videos from YouTube. Nothing is sent to YouTube until you press Play.
 >   Then YouTube receives your network address and the name of this website, and may store

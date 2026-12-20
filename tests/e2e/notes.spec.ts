@@ -1,16 +1,22 @@
-// The main journey on a deployed site, with the two test users (spec.md User Story 1):
+// Skipped while the site hides notes, because the released service then refuses them (spec
+// 011). It runs again by itself once they are shown; until then member.spec.ts signs in.
+//
+// The notes journey on a deployed site, with the two test users (spec 001, User Story 1):
 // sign in, add a note, refresh, sign out and in, check that neither user sees or can
 // delete the other's notes, and delete. It writes test notes only, as test users, and
 // removes them when it passes.
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
+import { NOTES_SHOWN } from '../../packages/shared/src/notes-shown.ts';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from './brand-checks.ts';
-import { emailField, signIn } from './sign-in.ts';
+import { emailField, signIn, statusFromPage, testUsers } from './sign-in.ts';
 import type { TestUser } from './test-users.ts';
 
-/** Set by global-setup.ts. */
-function testUsers(): [TestUser, TestUser] {
-  return JSON.parse(process.env.E2E_TEST_USERS ?? '') as [TestUser, TestUser];
+/** Signs in, and opens the notes page, which is not where signing in leads. */
+async function openNotes(page: Page, user: TestUser) {
+  await signIn(page, user);
+  await page.goto('/notes');
+  await expect(page.getByRole('heading', { name: 'Your notes' })).toBeVisible();
 }
 
 /** Characters that must come back unchanged, and be shown as text rather than as HTML. */
@@ -58,30 +64,17 @@ function apiFromPage(page: Page, method: 'GET' | 'DELETE', noteText: string, not
   );
 }
 
-/** The status of a request made from inside the signed-in page, as above. */
-function statusFromPage(page: Page, path: string) {
-  return page.evaluate(async (path) => {
-    const key = Object.keys(sessionStorage).find((name) => name.startsWith('oidc.user:'));
-    const stored = JSON.parse(sessionStorage.getItem(key ?? '') ?? '{}') as {
-      access_token?: string;
-    };
-    const response = await fetch(path, {
-      headers: { authorization: `Bearer ${stored.access_token}` },
-    });
-    return response.status;
-  }, path);
-}
-
 test('a user keeps notes across a refresh and a new sign-in, and sees only their own', async ({
   browser,
   page,
 }) => {
+  test.skip(!NOTES_SHOWN, 'The site hides notes (spec 011).');
   const [first, second] = testUsers();
   const firstNote = noteText('first');
   const secondNote = noteText('second');
 
   await test.step('sign in and add a note', async () => {
-    await signIn(page, first);
+    await openNotes(page, first);
     await addNote(page, firstNote);
   });
 
@@ -110,7 +103,7 @@ test('a user keeps notes across a refresh and a new sign-in, and sees only their
   });
 
   await test.step('the note is still there after signing in again', async () => {
-    await signIn(page, first);
+    await openNotes(page, first);
     await expect(listed(page, firstNote)).toBeVisible();
   });
 
@@ -120,7 +113,7 @@ test('a user keeps notes across a refresh and a new sign-in, and sees only their
     const otherPage = await otherContext.newPage();
 
     await test.step('the second user does not see the first note', async () => {
-      await signIn(otherPage, second);
+      await openNotes(otherPage, second);
       // Their own new note shows that their list loaded, so the absence means something.
       // Newest first, so a leaked note from moments ago would be on this first page.
       await addNote(otherPage, secondNote);
@@ -134,7 +127,7 @@ test('a user keeps notes across a refresh and a new sign-in, and sees only their
     });
 
     await test.step('a guest is refused by the admin API', async () => {
-      expect(await statusFromPage(page, '/api/admin/queue')).toBe(403);
+      expect(await statusFromPage(page, 'GET', '/api/admin/queue')).toBe(403);
     });
 
     await test.step("the second user cannot delete the first user's note", async () => {

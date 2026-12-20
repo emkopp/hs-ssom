@@ -3,7 +3,8 @@
 // (in site.ts) for anything the security rules block.
 import type { Page } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from '../e2e/brand-checks.ts';
-import { CLASS, WEEK_ONE, YEAR } from './data.ts';
+import { NOTES_SHOWN } from '../../packages/shared/src/notes-shown.ts';
+import { CLASS, CLASS_NAME, WEEK_ONE, YEAR, YEAR_NAME } from './data.ts';
 import { expect, signInAs, test } from './site.ts';
 
 const WIDE_SCREEN = { width: 1280, height: 800 };
@@ -159,6 +160,27 @@ test('a teacher writes a syllabus and opens it, and a student reads it', async (
   await schedule.getByRole('link', { name: 'Week 1' }).click();
   await expect(heading(student, 'Week 1')).toBeFocused();
 });
+
+for (const who of ['student', 'teacher'] as const) {
+  test(`a ${who} finds no notes, and an old link to them leads to Courses`, async ({ page }) => {
+    test.skip(NOTES_SHOWN, 'Notes are shown.');
+    await signInAs(page, who);
+    await page.goto('/notes');
+    await expect(heading(page, 'Courses')).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe('/courses');
+    await expectGoodOnEveryScreen(page);
+    // This week is one press from where signing in leads (spec 011, SC-003).
+    await page.getByRole('link', { name: `${CLASS_NAME} · ${YEAR_NAME}` }).click();
+    await expect(heading(page, 'Week 1')).toBeVisible();
+
+    for (const path of ['/', '/account']) {
+      await page.goto(path);
+      const links = page.getByRole('navigation', { name: 'Your pages' });
+      await expect(links.getByRole('link', { name: 'Courses' })).toBeVisible();
+      await expect(page.getByRole('link', { name: /notes/i })).toHaveCount(0);
+    }
+  });
+}
 
 test('a week can be moved, closed, and deleted with the keyboard', async ({ page }) => {
   await signInAs(page, 'teacher');

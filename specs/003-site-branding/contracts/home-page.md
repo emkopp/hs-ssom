@@ -4,8 +4,9 @@
 the owner's approval again. It states no dates, people, programs, fees, or beliefs, because
 none were supplied.
 
-Spec 004 replaced the note under the actions and the "Getting access" section; the current
-words for those two are in
+Spec 011 replaced "For students" below, because notes are hidden; the owner approved its
+words on 2026-12-20. Spec 004 replaced the note under the actions and the "Getting access"
+section; the current words for those two are in
 [its approved text](../../004-roles-and-admin/contracts/pages-and-text.md#home-page-text).
 
 ## Top of the page
@@ -28,8 +29,8 @@ website is a place for its students to sign in and use the tools the school prov
 
 ### For students
 
-Once you have signed in, you can keep short notes of your own. Add a note, come back to it
-later, and delete it when you no longer need it. Other students cannot see your notes.
+Once you have signed in, you can open your courses. Each week has its own page with what to
+read, see, and do, and you can go back to earlier weeks at any time.
 
 ### Getting access
 

@@ -59,6 +59,18 @@ describe('the privacy page', () => {
       'Nothing is sent to YouTube until you press Play. Then YouTube receives your network ' +
         'address and the name of this website, and may store information on your device.',
     );
+    // Saved notes are kept, and said to be (spec 011).
+    for (const words of [
+      'If you teach, the course material you add.',
+      'Notes you saved here before 2027, when the site still had notes. We keep them, but the ' +
+        'site no longer shows them.',
+      'to decide what you may see, to show you your courses, and to keep the site working.',
+      'to help with a problem. Each visit is recorded.',
+      'Other members cannot see your details. No one can see saved notes on the site.',
+    ]) {
+      expect(main.textContent).toContain(words);
+    }
+    expect(main.textContent).not.toMatch(/your notes/i);
     expect(main.textContent).toContain('Last updated: 20 December 2026');
   });
 });

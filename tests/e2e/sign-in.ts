@@ -7,6 +7,11 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 import type { TestUser } from './test-users.ts';
 
+/** Set by global-setup.ts. */
+export function testUsers(): [TestUser, TestUser] {
+  return JSON.parse(process.env.E2E_TEST_USERS ?? '') as [TestUser, TestUser];
+}
+
 export const emailField = (page: Page) => page.locator('input[name="username"]:visible').first();
 const passwordField = (page: Page) => page.locator('input[type="password"]:visible').first();
 
@@ -23,9 +28,12 @@ async function fillSecret(field: Locator, value: string, name: string) {
   }
 }
 
-/** Opens the notes page, which sends a signed-out visitor to sign in, and signs in. */
+/**
+ * Opens the account page, which sends a signed-out visitor to sign in, and signs in. The test
+ * users are approved guests, so signing in leads back there.
+ */
 export async function signIn(page: Page, user: TestUser) {
-  await page.goto('/notes');
+  await page.goto('/account');
   await expect(emailField(page), 'the sign-in page shows an email field').toBeVisible();
   await fillSecret(emailField(page), user.email, 'email address');
 
@@ -37,7 +45,35 @@ export async function signIn(page: Page, user: TestUser) {
   await passwordField(page).press('Enter');
 
   await expect(
-    page.getByRole('heading', { name: 'Your notes' }),
-    'sign-in returns to the notes page',
+    page.getByRole('heading', { name: 'Your account' }),
+    'sign-in returns to the account page',
   ).toBeVisible();
+}
+
+/**
+ * The status of a request made from inside the signed-in page. The token never leaves the
+ * browser, so it cannot reach this test's output.
+ */
+export function statusFromPage(
+  page: Page,
+  method: 'GET' | 'POST' | 'DELETE',
+  path: string,
+  body?: unknown,
+) {
+  return page.evaluate(
+    async ({ method, path, body }) => {
+      const key = Object.keys(sessionStorage).find((name) => name.startsWith('oidc.user:'));
+      const stored = JSON.parse(sessionStorage.getItem(key ?? '') ?? '{}') as {
+        access_token?: string;
+      };
+      const headers: Record<string, string> = { authorization: `Bearer ${stored.access_token}` };
+      if (method === 'POST') {
+        headers['content-type'] = 'application/json';
+        headers['idempotency-key'] = crypto.randomUUID();
+      }
+      const response = await fetch(path, { method, headers, body });
+      return response.status;
+    },
+    { method, path, ...(body === undefined ? {} : { body: JSON.stringify(body) }) },
+  );
 }

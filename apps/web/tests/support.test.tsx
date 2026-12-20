@@ -8,6 +8,9 @@ import { App, createQueryClient } from '../src/app.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
 import { config, json, me, signedIn } from './support.ts';
 
+// The site hides notes (spec 011). These tests show that they would work.
+vi.mock('../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
+
 const ID = '019a0000-0000-4000-8000-000000000002';
 const until = new Date(Date.now() + 30 * 60 * 1000).toISOString();
 const asPat: SupportSessionView = { userId: ID, name: 'Pat', role: null, expiresAt: until };

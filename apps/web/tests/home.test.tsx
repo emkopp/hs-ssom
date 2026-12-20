@@ -20,9 +20,8 @@ const SECTIONS = [
   ],
   [
     'For students',
-    'Once you have signed in, you can keep short notes of your own. Add a note, come back ' +
-      'to it later, and delete it when you no longer need it. Other students cannot see ' +
-      'your notes.',
+    'Once you have signed in, you can open your courses. Each week has its own page with ' +
+      'what to read, see, and do, and you can go back to earlier weeks at any time.',
   ],
   [
     'Getting access',
@@ -39,7 +38,7 @@ const navigate = vi.fn<(url: string) => void>();
 
 beforeEach(() => {
   configReply = () => json(config);
-  accountReply = () => json(me({ abilities: ['notes.own', 'courses.view'] }));
+  accountReply = () => json(me({ abilities: ['courses.view'] }));
   requested = [];
   navigate.mockReset();
   vi.stubGlobal(
@@ -148,7 +147,7 @@ describe('the home page', () => {
     signedIn();
     open();
     const links = await quickLinks();
-    await vi.waitFor(() => expect(linkNames(links)).toEqual(['Notes', 'Courses', 'Account']));
+    await vi.waitFor(() => expect(linkNames(links)).toEqual(['Courses', 'Account']));
     expect(panel().compareDocumentPosition(links) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sign up' })).toBeNull();
@@ -162,25 +161,32 @@ describe('the home page', () => {
     accountReply = () =>
       json(
         me({
-          abilities: ['notes.own', 'courses.view', 'admin.view', 'support.impersonate'],
+          abilities: ['courses.view', 'admin.view', 'support.impersonate'],
         }),
       );
     signedIn();
     open();
     const links = await quickLinks();
     await vi.waitFor(() =>
-      expect(linkNames(links)).toEqual(['Notes', 'Courses', 'Account', 'Admin', 'Support']),
+      expect(linkNames(links)).toEqual(['Courses', 'Account', 'Admin', 'Support']),
     );
   });
 
   it('shows a teacher the way to their classes', async () => {
-    accountReply = () => json(me({ abilities: ['notes.own', 'courses.view', 'courses.teach'] }));
+    accountReply = () => json(me({ abilities: ['courses.view', 'courses.teach'] }));
     signedIn();
     open();
     const links = await quickLinks();
-    await vi.waitFor(() =>
-      expect(linkNames(links)).toEqual(['Notes', 'Courses', 'Teach', 'Account']),
-    );
+    await vi.waitFor(() => expect(linkNames(links)).toEqual(['Courses', 'Teach', 'Account']));
+  });
+
+  // No one has this ability while the site hides notes (spec 011).
+  it('links to Notes, first, for someone who may keep them', async () => {
+    accountReply = () => json(me({ abilities: ['notes.own', 'courses.view'] }));
+    signedIn();
+    open();
+    const links = await quickLinks();
+    await vi.waitFor(() => expect(linkNames(links)).toEqual(['Notes', 'Courses', 'Account']));
   });
 
   it.each([
