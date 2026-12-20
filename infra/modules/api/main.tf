@@ -255,6 +255,8 @@ resource "aws_apigatewayv2_route" "courses" {
     "GET /api/courses",
     "GET /api/courses/{classId}/{yearId}",
     "PUT /api/courses/{classId}/{yearId}",
+    "GET /api/courses/{classId}/{yearId}/syllabus",
+    "PUT /api/courses/{classId}/{yearId}/syllabus",
     "GET /api/courses/{classId}/{yearId}/sections/{sectionId}",
     "POST /api/courses/{classId}/{yearId}/sections/{sectionId}/texts",
     "GET /api/courses/{classId}/{yearId}/texts/{itemId}",

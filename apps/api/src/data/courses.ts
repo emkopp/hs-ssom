@@ -22,6 +22,7 @@ import {
   type Item,
   type LinkUse,
   type SaveCourse,
+  type SaveSyllabus,
   type Section,
   type StoredOutline,
   type TextBody,
@@ -48,6 +49,12 @@ export interface CourseStore {
   saveOutline(
     input: CourseId & SaveCourse & { actorId: string; idempotencyKey: string },
   ): Promise<Outline>;
+  /** The course's syllabus, open or not, or nothing until it is first saved. */
+  syllabus(course: CourseId): Promise<StoredText | undefined>;
+  /** Replaces a syllabus that has not changed since `version`, or writes the first at 0. */
+  saveSyllabus(
+    input: CourseId & SaveSyllabus & { actorId: string; idempotencyKey: string },
+  ): Promise<{ version: number }>;
   /** A written text, or nothing when there is none. */
   text(course: CourseId, itemId: string): Promise<StoredText | undefined>;
   /** Adds a text to the end of a section, with its item. */
@@ -118,6 +125,7 @@ const textKey = (course: CourseId, itemId: string) => ({
   pk: courseKey(course),
   sk: `TEXT#${itemId}`,
 });
+const syllabusKey = (course: CourseId) => ({ pk: courseKey(course), sk: 'SYLLABUS' });
 const notAccepted = () =>
   new AppError(400, 'not_accepted', 'Only PDF and Word (.docx) files up to 10 MB can be added.');
 const uploadKey = (course: CourseId, uploadId: string) => ({
@@ -179,13 +187,16 @@ export function createCourseStore(options: {
       : { version: 0, thisWeek: null, syllabusOpen: false, sections: [] };
   }
 
-  async function text(course: CourseId, itemId: string): Promise<StoredText | undefined> {
-    const item = await read(textKey(course, itemId));
+  /** The words kept under a key: a text's or the syllabus's. */
+  async function written(key: { pk: string; sk: string }): Promise<StoredText | undefined> {
+    const item = await read(key);
     // Kept as a string, so that DynamoDB's limit on how deep a map may go does not apply.
     return item
       ? { version: Number(item.version), body: JSON.parse(String(item.body)) as TextBody }
       : undefined;
   }
+  const text = (course: CourseId, itemId: string) => written(textKey(course, itemId));
+  const syllabus = (course: CourseId) => written(syllabusKey(course));
 
   /**
    * Remembers a request by its key. `repeated` says whether it was already made, and refuses
@@ -228,6 +239,40 @@ export function createCourseStore(options: {
     }
   }
 
+  /** A write's condition: that the item is still at `version`, where 0 is not there yet. */
+  const stillAt = (version: number) =>
+    version === 0
+      ? { ConditionExpression: 'attribute_not_exists(pk)' }
+      : {
+          ConditionExpression: '#version = :previous',
+          ExpressionAttributeNames: { '#version': 'version' },
+          ExpressionAttributeValues: { ':previous': version },
+        };
+
+  /** Replaces the words kept under a key, if they are still at `version`. */
+  async function saveWritten(
+    key: { pk: string; sk: string },
+    version: number,
+    body: TextBody,
+    asked: ReturnType<typeof request>,
+  ): Promise<{ version: number }> {
+    const done = async () => ({ version: (await written(key))?.version ?? version + 1 });
+    const saved = await transact([
+      {
+        Put: {
+          TableName,
+          Item: { ...key, version: version + 1, body: JSON.stringify(body) },
+          ...stillAt(version),
+        },
+      },
+      asked.remember,
+    ]);
+    if (saved) return { version: version + 1 };
+    // The same request may have been sent before, or twice at once.
+    if (await asked.repeated()) return done();
+    throw changedMeanwhile();
+  }
+
   /** The write that replaces an outline, if it is not too large and still at `version`. */
   function putOutline(course: CourseId, version: number, next: Outline) {
     // As JSON it is a little larger than DynamoDB counts it, so this limit comes first.
@@ -236,13 +281,7 @@ export function createCourseStore(options: {
       Put: {
         TableName,
         Item: { ...outlineKey(course), ...next },
-        ...(version === 0
-          ? { ConditionExpression: 'attribute_not_exists(pk)' }
-          : {
-              ConditionExpression: '#version = :previous',
-              ExpressionAttributeNames: { '#version': 'version' },
-              ExpressionAttributeValues: { ':previous': version },
-            }),
+        ...stillAt(version),
       },
     };
   }
@@ -283,7 +322,14 @@ export function createCourseStore(options: {
 
   return {
     outline,
+    syllabus,
     text,
+
+    async saveSyllabus({ classId, yearId, version, body, actorId, idempotencyKey }) {
+      const key = syllabusKey({ classId, yearId });
+      const asked = request(actorId, idempotencyKey, [key.pk, key.sk, version, body]);
+      return saveWritten(key, version, body, asked);
+    },
 
     async saveOutline({ classId, yearId, actorId, idempotencyKey, ...change }) {
       const course = { classId, yearId };
@@ -338,29 +384,8 @@ export function createCourseStore(options: {
     async saveText({ classId, yearId, itemId, version, body, actorId, idempotencyKey }) {
       const course = { classId, yearId };
       const asked = request(actorId, idempotencyKey, [classId, yearId, itemId, version, body]);
-      const done = async () => ({ version: (await text(course, itemId))?.version ?? version + 1 });
-      if (await asked.repeated()) return done();
-
-      const current = await text(course, itemId);
-      if (!current) throw notFound('text');
-      if (current.version !== version) throw changedMeanwhile();
-      const written = await transact([
-        {
-          Put: {
-            TableName,
-            Item: { ...textKey(course, itemId), version: version + 1, body: JSON.stringify(body) },
-            ConditionExpression: '#version = :previous',
-            ExpressionAttributeNames: { '#version': 'version' },
-            ExpressionAttributeValues: { ':previous': version },
-          },
-        },
-        asked.remember,
-      ]);
-      if (!written) {
-        if (await asked.repeated()) return done();
-        throw changedMeanwhile();
-      }
-      return { version: version + 1 };
+      if (!(await asked.repeated()) && !(await text(course, itemId))) throw notFound('text');
+      return saveWritten(textKey(course, itemId), version, body, asked);
     },
 
     async startUpload({ classId, yearId, sectionId, fileType, actorId, idempotencyKey }) {

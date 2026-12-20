@@ -2,6 +2,7 @@
 import type { ReactNode } from 'react';
 import type { Auth } from '../auth/auth.ts';
 import { TeachDocumentPage } from '../features/teach/document-page.tsx';
+import { TeachSyllabusPage } from '../features/teach/syllabus-page.tsx';
 import { TeachPage } from '../features/teach/teach-page.tsx';
 import { TeachWeekPage } from '../features/teach/week-page.tsx';
 import { pageTitle } from '../ui/school.ts';
@@ -51,6 +52,16 @@ export function TeachWeekRoute({
       {(auth) => (
         // A new page for each class, so nothing typed for one carries to another.
         <TeachWeekPage key={`${place.classId} ${place.yearId}`} auth={auth} {...place} />
+      )}
+    </TeachSection>
+  );
+}
+
+export function TeachSyllabusRoute({ navigate, ...place }: ClassProps) {
+  return (
+    <TeachSection navigate={navigate}>
+      {(auth) => (
+        <TeachSyllabusPage key={`${place.classId} ${place.yearId}`} auth={auth} {...place} />
       )}
     </TeachSection>
   );

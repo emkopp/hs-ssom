@@ -36,7 +36,53 @@ code to five functions, because they share the changed rules. No stored data is 
 - Two messages were added to [contracts/pages.md](contracts/pages.md): 20 items in a week, and a
   week that cannot be loaded. The owner approved all the wording PR 1 uses on 2026-12-19 (T010).
 
-## Not proven until the release
+## PR 1, weeks: the release (2026-12-19)
 
-That existing courses still show students everything (SC-006), reading a real PDF from an open week,
-the support views on dev, and both Athena views. See [quickstart.md](quickstart.md#pr-1-weeks).
+Pull request 64 was merged and released. The release run applied 3 added, 7 changed, and 2
+destroyed, as planned, and passed its smoke and end-to-end tests. Checked afterwards, read-only:
+
+| Check | Result |
+|-------|--------|
+| `/`, `/teach`, and `/courses` | Load |
+| The course list for teaching and the new week route, without signing in | Refused (401) |
+| Alarms | All 10 OK |
+| Errors in the courses function's log since the merge | None |
+| The two changed views | In the catalog, with 8 and 30 columns |
+
+**Still to be reported by the owner** (T012): that existing courses show students everything
+(SC-006), reading a real PDF from an open week, the support views on dev, and both Athena views. See
+[quickstart.md](quickstart.md#pr-1-weeks).
+
+## PR 2, editor, tables, and syllabus: before the pull request (2026-12-19)
+
+| Check | Result |
+|-------|--------|
+| `npm run check` | Pass |
+| `npm test` | Pass (2,826 tests) |
+| Integration tests, on a separate local database | Pass (137 tests) |
+| `npm run build` | Pass |
+| `npm run test:browser` | Pass (16 tests, in Chromium only) |
+| `npm run infra:check` | Pass |
+| `tofu plan` for dev (read-only) | 3 to add, 6 to change, 1 to destroy |
+
+The browser tests use every editor control by mouse and by keyboard, paste formatted text, build and
+change tables, and write, open, and read a syllabus.
+
+The plan adds the two syllabus routes, gives new code to the five functions that share the changed
+rules, and updates one view. It replaces that view's saved query, which is the 1 to destroy. No
+stored data is touched.
+
+- **Alarms, logs, and tracing**: both routes use the existing courses function, so its logs, tracing,
+  and the alarm for failed API requests cover them. All 10 alarms are OK.
+- **Cost**: as in [plan.md](plan.md#cost-impact). No service, permission, or library was added.
+- **Saved query**: the 30 columns of `courses-all-items` match its view, in order. The query itself
+  is first proven in Athena after the release.
+
+Found by the browser tests and put right:
+
+- After Bold was pressed and a table cell clicked, the cursor left the cell and typing was lost.
+- A link added with no words selected was lost. Its address is now used as its words.
+
+**Not yet verified**: Firefox and Safari, and pasting from a real word processor (T021). Three
+messages were added to [contracts/pages.md](contracts/pages.md). The owner approved all five that this
+pull request uses on 2026-12-19 (T020).

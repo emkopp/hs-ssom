@@ -211,14 +211,14 @@ export function TeachWeekPage(props: CoursePlace & { sectionId?: string | undefi
         }
         // No week was asked for, or it was deleted.
         const instead = course.thisWeek ?? course.sections[0]?.id;
-        return (
-          instead && (
-            <Navigate
-              to="/teach/$classId/$yearId/weeks/$sectionId"
-              params={{ classId, yearId, sectionId: instead }}
-              replace
-            />
-          )
+        return instead ? (
+          <Navigate
+            to="/teach/$classId/$yearId/weeks/$sectionId"
+            params={{ classId, yearId, sectionId: instead }}
+            replace
+          />
+        ) : (
+          <Navigate to="/teach/$classId/$yearId/syllabus" params={{ classId, yearId }} replace />
         );
       }}
     </TeachLayout>

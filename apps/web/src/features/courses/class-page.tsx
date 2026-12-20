@@ -8,6 +8,7 @@ import { getWeek } from './api.ts';
 import { CourseNotShown, isCode, useCourse } from './class-layout.tsx';
 import { goToHeading, useNewHeading } from './new-heading.ts';
 import { ReadingLayout, type ReadingProps } from './reading-layout.tsx';
+import { OpenSyllabus } from './syllabus-page.tsx';
 import { TextReader } from './text-reader.tsx';
 import { documentKind, shownDate, weekName } from './words.ts';
 
@@ -118,6 +119,7 @@ export function ClassPage(props: ReadingProps & { sectionId?: string | undefined
       />
     );
   }
+  if (!week && course.syllabusOpen) return <OpenSyllabus {...props} course={course} />;
   return (
     <ReadingLayout {...props} course={course} current={week?.id}>
       {!week ? (

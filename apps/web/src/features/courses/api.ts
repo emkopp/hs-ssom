@@ -7,11 +7,13 @@ import {
   courseListSchema,
   courseSchema,
   documentLinkSchema,
+  syllabusSchema,
   textSchema,
   weekSchema,
   type Course,
   type CourseSummary,
   type LinkUse,
+  type Syllabus,
   type Text,
   type Week,
 } from '@hs-ssom/shared';
@@ -44,6 +46,10 @@ export function getCourse(place: CoursePlace, teaching = false): Promise<Course>
 export function getWeek(place: CoursePlace, sectionId: string, teaching = false): Promise<Week> {
   const rest = `/sections/${encodeURIComponent(sectionId)}${query({}, teaching)}`;
   return request(place.auth, pathOf(place, rest), weekSchema);
+}
+
+export function getSyllabus(place: CoursePlace, teaching = false): Promise<Syllabus> {
+  return request(place.auth, pathOf(place, `/syllabus${query({}, teaching)}`), syllabusSchema);
 }
 
 export function getText(place: CoursePlace, itemId: string): Promise<Text> {

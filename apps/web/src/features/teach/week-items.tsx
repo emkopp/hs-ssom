@@ -20,11 +20,7 @@ import { Action, useFocusBack } from './action.tsx';
 import { Failure } from './failure.tsx';
 import { moved } from './moved.ts';
 import { TextForm } from './text-form.tsx';
-import { hasTable } from './text.ts';
 import { useAddDocument, useAddText, useSaveText, type Outline } from './use-changes.ts';
-
-const TABLE_WARNING =
-  'This text has a table, which the editor cannot keep. If you save, the table is removed and its words stay. Edit anyway?';
 
 interface Props {
   place: CoursePlace;
@@ -190,12 +186,7 @@ function ItemActions(
   return (
     <>
       {text && (
-        <Action
-          label={`Edit ${item.title}`}
-          onClick={() => {
-            if (!hasTable(text.body) || confirm(TABLE_WARNING)) onEdit();
-          }}
-        >
+        <Action label={`Edit ${item.title}`} onClick={onEdit}>
           Edit
         </Action>
       )}

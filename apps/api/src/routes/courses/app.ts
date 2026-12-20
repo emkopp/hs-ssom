@@ -6,6 +6,7 @@
 // and only to those who may edit the course, so a page that forgets it shows less, never more.
 import {
   COURSE_BODY_MAX_BYTES,
+  EMPTY_TEXT,
   FILE_MAX_BYTES,
   MAX_SUMMARIES,
   OUTLINE_BODY_MAX_BYTES,
@@ -23,8 +24,10 @@ import {
   idempotencyKeySchema,
   listedItem,
   saveCourseSchema,
+  saveSyllabusSchema,
   saveTextSchema,
   savedTextSchema,
+  syllabusSchema,
   textSchema,
   thisWeekOf,
   uploadFormSchema,
@@ -180,6 +183,29 @@ export function createCoursesApp(options: CoursesAppOptions) {
     // A text deleted since the outline was read is left out.
     const found = Object.fromEntries(texts.filter(([, text]) => text !== undefined));
     return c.json(weekSchema.parse({ section, texts: found }), 200);
+  });
+
+  const syllabusOf = '/api/courses/:classId/:yearId/syllabus';
+  app.get(syllabusOf, countFailures, viewer, async (c) => {
+    const { course, outline } = await allowed(c, 'read');
+    // A reader is told the same of one that is not open as of one that is not there.
+    if (!(await outline()).syllabusOpen && !isTeaching(c)) throw missing('syllabus');
+    const stored = await store.syllabus(course);
+    return c.json(syllabusSchema.parse(stored ?? { version: 0, body: EMPTY_TEXT }), 200);
+  });
+
+  app.put(syllabusOf, countFailures, viewer, async (c) => {
+    const { course } = await allowed(c, 'edit');
+    const body = await readJson(c, COURSE_BODY_MAX_BYTES);
+    const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+    const change = saveSyllabusSchema.parse(body);
+    const saved = await store.saveSyllabus({
+      ...course,
+      ...change,
+      actorId: c.get('userId'),
+      idempotencyKey,
+    });
+    return c.json(savedTextSchema.parse(saved), 200);
   });
 
   /** The text that the outline lists, so that nothing unlisted or unopened can be reached. */

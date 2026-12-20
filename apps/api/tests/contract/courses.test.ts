@@ -81,6 +81,8 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
       }),
     ),
     // Texts have their own tests.
+    syllabus: vi.fn<CourseStore['syllabus']>(),
+    saveSyllabus: vi.fn<CourseStore['saveSyllabus']>(),
     text: vi.fn<CourseStore['text']>(),
     addText: vi.fn<CourseStore['addText']>(),
     saveText: vi.fn<CourseStore['saveText']>(),

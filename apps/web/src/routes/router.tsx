@@ -10,14 +10,14 @@ import { CALLBACK_PATH } from '../auth/auth.ts';
 import { AccountRoute } from './account.tsx';
 import { AdminRoute, ClassesRoute, PeopleRoute, PersonRoute } from './admin.tsx';
 import { AuthCallbackRoute } from './auth-callback.tsx';
-import { ClassRoute, CoursesRoute, ItemRoute } from './courses.tsx';
+import { ClassRoute, CoursesRoute, ItemRoute, SyllabusRoute } from './courses.tsx';
 import { HomePage } from './home.tsx';
 import { NotesRoute } from './notes.tsx';
 import { NotFoundPage } from './not-found.tsx';
 import { PrivacyPage } from './privacy.tsx';
 import { RootLayout } from './root.tsx';
 import { SupportRoute } from './support.tsx';
-import { TeachDocumentRoute, TeachRoute, TeachWeekRoute } from './teach.tsx';
+import { TeachDocumentRoute, TeachRoute, TeachSyllabusRoute, TeachWeekRoute } from './teach.tsx';
 
 export interface RouterOptions {
   /** Leaves the site, for Cognito's pages. Tests replace it. */
@@ -125,6 +125,16 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     },
   });
 
+  const syllabusRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/courses/$classId/$yearId/syllabus',
+    validateSearch: previewSearch,
+    component: function OneSyllabus() {
+      const preview = syllabusRoute.useSearch().preview === 1;
+      return <SyllabusRoute {...syllabusRoute.useParams()} navigate={navigate} preview={preview} />;
+    },
+  });
+
   const itemRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/courses/$classId/$yearId/items/$itemId',
@@ -157,6 +167,14 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     },
   });
 
+  const teachSyllabusRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/teach/$classId/$yearId/syllabus',
+    component: function TeachSyllabus() {
+      return <TeachSyllabusRoute {...teachSyllabusRoute.useParams()} navigate={navigate} />;
+    },
+  });
+
   const teachItemRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/teach/$classId/$yearId/items/$itemId',
@@ -186,10 +204,12 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     coursesRoute,
     classRoute,
     weekRoute,
+    syllabusRoute,
     itemRoute,
     teachRoute,
     teachClassRoute,
     teachWeekRoute,
+    teachSyllabusRoute,
     teachItemRoute,
     callbackRoute,
   ]);

@@ -80,6 +80,8 @@ function setup(
       ],
     })),
     saveOutline: vi.fn<CourseStore['saveOutline']>(),
+    syllabus: vi.fn<CourseStore['syllabus']>(),
+    saveSyllabus: vi.fn<CourseStore['saveSyllabus']>(),
     text: vi.fn<CourseStore['text']>(),
     addText: vi.fn<CourseStore['addText']>(),
     saveText: vi.fn<CourseStore['saveText']>(),

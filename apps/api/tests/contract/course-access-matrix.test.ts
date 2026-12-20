@@ -132,18 +132,30 @@ const ROUTES: {
     needs: 'read',
     success: 200,
   },
+  {
+    name: 'save the syllabus',
+    method: 'PUT',
+    path: `${COURSE}/syllabus`,
+    body: { version: 3, body: words },
+    needs: 'edit',
+    success: 200,
+  },
   // Unopened content does not exist for a reader, whoever they are.
-  ...[`sections/${CLOSED}`, `texts/${CLOSED_TEXT}`, `documents/${CLOSED_FILE}/link?as=view`].map(
-    (rest) => ({
-      name: `read unopened ${rest.split('/')[0]}`,
-      method: 'GET' as const,
-      path: `${COURSE}/${rest}`,
-      needs: 'read' as const,
-      success: 404,
-    }),
-  ),
+  ...[
+    'syllabus',
+    `sections/${CLOSED}`,
+    `texts/${CLOSED_TEXT}`,
+    `documents/${CLOSED_FILE}/link?as=view`,
+  ].map((rest) => ({
+    name: `read unopened ${rest.split('/')[0]}`,
+    method: 'GET' as const,
+    path: `${COURSE}/${rest}`,
+    needs: 'read' as const,
+    success: 404,
+  })),
   ...[
     '',
+    '/syllabus',
     `/sections/${SECTION}`,
     `/sections/${CLOSED}`,
     `/texts/${CLOSED_TEXT}`,
@@ -193,6 +205,8 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
         sections: sections.map((one) => ({ ...one, items: [] })),
       }),
     ),
+    syllabus: vi.fn<CourseStore['syllabus']>(async () => ({ version: 3, body: words })),
+    saveSyllabus: vi.fn<CourseStore['saveSyllabus']>(async () => ({ version: 4 })),
     text: vi.fn<CourseStore['text']>(async () => ({ version: 3, body: words })),
     addText: vi.fn<CourseStore['addText']>(async () => ({ id: TEXT_ITEM, version: 3 })),
     saveText: vi.fn<CourseStore['saveText']>(async () => ({ version: 4 })),
@@ -239,6 +253,7 @@ function untouched(t: ReturnType<typeof setup>) {
   const { store } = t;
   for (const change of [
     store.saveOutline,
+    store.saveSyllabus,
     store.addText,
     store.saveText,
     store.startUpload,
@@ -248,6 +263,7 @@ function untouched(t: ReturnType<typeof setup>) {
   }
   // Nothing private is read for someone who may not see it.
   expect(store.text).not.toHaveBeenCalled();
+  expect(store.syllabus).not.toHaveBeenCalled();
   expect(store.documentLink).not.toHaveBeenCalled();
 }
 

@@ -37,21 +37,115 @@
   font: inherit;
 }
 
+/* For a screen reader only. */
+.only-heard {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
 /* Written texts. */
 
 .text-body {
   overflow-wrap: anywhere;
 }
 
-/* Texts written before the editor changed may hold tables. */
+.text-body > * + *,
+.text-box > * + *,
+.text-body blockquote > * + * {
+  margin-top: var(--space-related);
+}
+
+.text-body :is(h3, h4) {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-weight: 800;
+  line-height: var(--line-height-heading);
+}
+
+.text-body h3 {
+  font-size: var(--size-note);
+}
+
+.text-body h4 {
+  font-size: var(--size-body);
+}
+
+.text-body > * + :is(h2, h3, h4) {
+  margin-top: var(--space-section);
+}
+
+.text-body :is(ul, ol, blockquote) {
+  margin-bottom: 0;
+}
+
+.text-body > :is(ul, ol, blockquote):first-child {
+  margin-top: 0;
+}
+
+.text-body mark {
+  background: #ffd9ae;
+  color: inherit;
+}
+
+.text-body hr {
+  margin-block: var(--space-section);
+  border: 0;
+  border-top: 2px solid var(--color-line);
+}
+
+.text-body .centered,
+.text-body .ql-align-center {
+  text-align: center;
+}
+
+.text-body blockquote {
+  margin-inline: 0;
+  padding-left: 1.25rem;
+  border-left: 4px solid var(--color-flame);
+  font-size: var(--size-note);
+  font-style: italic;
+}
+
+.text-box {
+  padding: var(--space-related) 1.25rem;
+  border: 2px solid var(--color-peach);
+  border-radius: var(--radius-control);
+  background: var(--color-peach);
+}
+
+.text-box[data-kind='todo'] {
+  border-color: var(--color-deep-flame);
+  background: var(--color-white);
+}
+
+.text-box-label {
+  color: var(--color-deep-flame);
+  font-family: var(--font-heading);
+  font-size: var(--size-detail);
+  font-weight: 800;
+}
+
+.text-box > .text-box-label + * {
+  margin-top: 0;
+}
+
+/* Wider than the page, a table scrolls by itself. */
+.table-scroll {
+  overflow-x: auto;
+}
+
 .text-body table {
+  width: 100%;
   border-collapse: collapse;
-  max-width: 100%;
+  table-layout: auto;
 }
 
 .text-body th,
 .text-body td {
-  min-width: 3em;
+  min-width: 7rem;
   padding: var(--space-related);
   border: 1px solid var(--color-line);
   vertical-align: top;
@@ -60,6 +154,26 @@
 
 .text-body th {
   background: var(--color-peach);
+  font-weight: 600;
+}
+
+/* The class schedule. */
+
+.schedule {
+  width: 100%;
+  margin-top: var(--space-related);
+  border-collapse: collapse;
+}
+
+.schedule :is(th, td) {
+  padding: var(--space-related) var(--space-related) var(--space-related) 0;
+  border-top: 1px solid var(--color-line);
+  overflow-wrap: anywhere;
+  text-align: left;
+  vertical-align: top;
+}
+
+.schedule th {
   font-weight: 600;
 }
 
@@ -251,6 +365,10 @@
 
 .week-list-body > button {
   margin-top: var(--space-related);
+}
+
+.week-link + .week-list-name {
+  margin-top: 1rem;
 }
 
 .week-list-name {

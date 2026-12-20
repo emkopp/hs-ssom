@@ -1,13 +1,14 @@
--- Everything in the courses table, from the latest copy, in reading order: one row for each
--- item in each course's outline, with a text's words in the same row. Then one row each for
--- anything else in the table: texts no outline lists, uploads not yet added, request keys.
+-- Everything in the courses table, from the latest copy, in reading order: each course's
+-- syllabus, then one row for each item in its outline, with the words in the same row. Then one
+-- row each for anything else in the table: texts no outline lists, uploads not yet added,
+-- request keys.
 -- For another day's copy, change both max(day) lines to day = 'YYYY-MM-DD'.
 --
 -- A column is blank where it does not apply to the row's kind. Class and year names come from
 -- the people copy of the same day; a row shows the ID when there is no name. Times are in UTC.
--- "text" is the words of a text with its formatting left out. "other_fields" holds any field
--- this query does not know yet, as DynamoDB JSON, so nothing in the copy is hidden. Values in
--- the copy are wrapped in their type: ".S" text, ".N" number, ".BOOL" true or false, ".L" list,
+-- "text" is the words of a text or syllabus with its formatting left out. "other_fields" holds
+-- any field this query does not know yet, as DynamoDB JSON, so nothing in the copy is hidden.
+-- Values in the copy are wrapped in their type: ".S" text, ".N" number, ".BOOL" true or false, ".L" list,
 -- ".M" map. Which week is this week, and whether the syllabus is open, are in course-contents.
 WITH copy AS (
   SELECT
@@ -73,6 +74,7 @@ SELECT
     WHEN f.sk = 'OUTLINE' AND s.section IS NULL THEN 'course with no sections'
     WHEN f.sk = 'OUTLINE' AND e.entry IS NULL THEN 'empty section'
     WHEN f.sk = 'OUTLINE' THEN 'course item'
+    WHEN f.sk = 'SYLLABUS' THEN 'syllabus'
     WHEN starts_with(f.sk, 'TEXT#') THEN 'text not in outline'
     WHEN starts_with(f.sk, 'UPLOAD#') THEN 'upload not yet added'
     WHEN starts_with(f.pk, 'IDEM#') THEN 'request key'
@@ -99,9 +101,10 @@ SELECT
            json_extract_scalar(f.item, '$.fileType.S')) AS file_type,
   round(CAST(json_extract_scalar(e.entry, '$.M.size.N') AS double) / 1024, 1) AS file_size_kb,
 
-  -- A text's words and version
+  -- The words and version of a text or syllabus
   CASE WHEN f.sk = 'OUTLINE' THEN t.words ELSE f.words END AS text,
-  CASE WHEN f.sk = 'OUTLINE' THEN t.version WHEN starts_with(f.sk, 'TEXT#') THEN f.version END
+  CASE WHEN f.sk = 'OUTLINE' THEN t.version
+       WHEN f.sk = 'SYLLABUS' OR starts_with(f.sk, 'TEXT#') THEN f.version END
     AS text_version,
   CASE WHEN f.sk = 'OUTLINE' THEN f.version END AS outline_version,
 
@@ -149,10 +152,11 @@ LEFT JOIN listed l
   ON starts_with(f.sk, 'TEXT#') AND l.pk = f.pk AND l.item_id = substr(f.sk, length('TEXT#') + 1)
 WHERE l.item_id IS NULL
 ORDER BY
-  f.sk <> 'OUTLINE',
+  f.sk NOT IN ('OUTLINE', 'SYLLABUS'),
   class,
   element_at(n.year_orders, f.year_id),
   year,
+  f.sk <> 'SYLLABUS',
   s.section_no,
   e.item_no,
   kind,

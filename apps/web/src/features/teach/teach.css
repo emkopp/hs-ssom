@@ -1,5 +1,8 @@
 /* A separate file, because the Content Security Policy allows no styles inside the page. */
 
+/* What Quill needs to work. In a layer, so that every rule below wins over it. */
+@import 'quill/dist/quill.core.css' layer(quill);
+
 /* The classes. */
 
 .teach-cards {
@@ -148,22 +151,13 @@
   list-style: none;
 }
 
-/* For a screen reader only. */
-.only-heard {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
 @media (max-width: 37.4375em) {
   .week-details {
     grid-template-columns: minmax(0, 1fr);
   }
 }
 
-/* The editor (Quill). Quill's own style file does the basics; these rules fit it to the site. */
+/* The editor. */
 
 .text-form,
 .text-editor {
@@ -197,18 +191,53 @@
   gap: var(--space-related);
 }
 
-.text-field .ql-toolbar.ql-snow {
+.text-editor {
+  gap: 0;
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+}
+
+.text-link {
+  align-items: end;
+  padding: var(--space-related);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.text-link label {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* The toolbar stays in sight while a long text is written. */
+.text-tools {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 4px 0;
   padding: 4px;
-  border-color: var(--color-field-line);
+  border-bottom: 1px solid var(--color-line);
   border-radius: var(--radius-control) var(--radius-control) 0 0;
   background: var(--color-white);
 }
 
-/* Small square buttons, in place of the site's large round ones, so that they fit one row. */
-.text-field .ql-toolbar.ql-snow button {
+.text-tool-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 0 5px;
+}
+
+.text-tool-group + .text-tool-group {
+  border-left: 1px solid var(--color-line);
+}
+
+/* Small square buttons, in place of the site's large round ones. */
+.text-tools button {
   width: 2.25rem;
   height: 2.25rem;
   min-height: 0;
@@ -218,43 +247,283 @@
   color: var(--color-ink);
 }
 
-.text-field .ql-toolbar.ql-snow button[aria-pressed='true'] {
+.text-tools button:hover {
+  background: var(--color-peach);
+}
+
+.text-tools button[aria-pressed='true'] {
   border-color: var(--color-ink);
   background: var(--color-peach);
 }
 
-/* Quill colors its icons blue when pointed at or in use. */
-.text-field .ql-toolbar.ql-snow button:hover .ql-stroke,
-.text-field .ql-toolbar.ql-snow button:focus-visible .ql-stroke,
-.text-field .ql-toolbar.ql-snow button.ql-active .ql-stroke {
-  stroke: var(--color-deep-flame);
+.text-tools svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
-.text-field .ql-toolbar.ql-snow button:hover .ql-fill,
-.text-field .ql-toolbar.ql-snow button:focus-visible .ql-fill,
-.text-field .ql-toolbar.ql-snow button.ql-active .ql-fill {
-  fill: var(--color-deep-flame);
-}
-
-.text-field .ql-container.ql-snow {
-  border-color: var(--color-field-line);
-  border-radius: 0 0 var(--radius-control) var(--radius-control);
+.text-tools select {
+  height: 2.25rem;
+  padding: 0 0.5rem;
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-control);
   background: var(--color-white);
-  font-family: var(--font-body);
-  font-size: var(--size-body);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: var(--size-detail);
+}
+
+.text-tools :focus-visible {
+  outline-offset: 0;
+}
+
+/* Where the words are. They look as they will on the page, by the rules for ".text-body". */
+
+.text-field .ql-container {
+  height: auto;
+  font-family: inherit;
+  font-size: inherit;
 }
 
 .text-field .ql-editor {
-  min-height: 8em;
-  line-height: var(--line-height-body);
-  overflow-wrap: anywhere;
+  height: auto;
+  min-height: 12rem;
+  padding: 1rem 1.25rem;
+  overflow: visible;
+  border-radius: 0 0 var(--radius-control) var(--radius-control);
+  line-height: inherit;
 }
 
 .text-field .ql-editor:focus-visible {
-  outline: 3px solid var(--color-ink);
-  outline-offset: 2px;
+  outline-offset: -3px;
 }
 
-.text-field .ql-editor a {
+/* Quill keeps all the items of nested lists in one list, with a class for how deep each is. */
+.text-field .ql-editor ol {
+  padding: 0;
+}
+
+.text-field .ql-editor li {
+  --list: 1.5rem;
+  padding-left: calc(var(--box, 0rem) + var(--list));
+}
+
+.text-field .ql-editor li.ql-indent-1 {
+  --list: 3rem;
+}
+
+.text-field .ql-editor li.ql-indent-2 {
+  --list: 4.5rem;
+}
+
+.text-field .ql-editor li.ql-indent-3 {
+  --list: 6rem;
+}
+
+.text-field .ql-editor li.ql-indent-4 {
+  --list: 7.5rem;
+}
+
+.text-field .ql-editor li.ql-indent-5 {
+  --list: 9rem;
+}
+
+.text-field .ql-editor li.ql-indent-6 {
+  --list: 10.5rem;
+}
+
+.text-field .ql-editor li.ql-indent-7 {
+  --list: 12rem;
+}
+
+/* Boxes. Here each line says which box it is in, so a box is drawn line by line: the first
+   has the top edge and the name, and the last has the bottom edge. */
+
+.text-field [class*='ql-box-'] {
+  --box: 1.25rem;
+  padding: var(--space-related) var(--box);
+  border: 2px solid var(--color-peach);
+  border-radius: var(--radius-control);
+  background: var(--color-peach);
+}
+
+.text-field .ql-box-todo {
+  border-color: var(--color-deep-flame);
+  background: var(--color-white);
+}
+
+.text-field .ql-box-quote {
+  padding-block: 0;
+  border-width: 0 0 0 4px;
+  border-color: var(--color-flame);
+  border-radius: 0;
+  background: none;
+  font-size: var(--size-note);
+  font-style: italic;
+}
+
+.text-field [class*='ql-box-']:not(.ql-box-quote)::before {
+  display: block;
+  margin-left: calc(-1 * var(--list, 0rem));
   color: var(--color-deep-flame);
+  font-family: var(--font-heading);
+  font-size: var(--size-detail);
+  font-weight: 800;
+}
+
+.text-field .ql-box-scripture::before {
+  content: 'Scripture';
+}
+
+.text-field .ql-box-key::before {
+  content: 'Key point';
+}
+
+.text-field .ql-box-todo::before {
+  content: 'To do';
+}
+
+/* A line whose box goes on from the line above it. */
+.text-field
+  :is(
+    .ql-box-quote + .ql-box-quote,
+    ol:has(> .ql-box-quote:last-child) + .ql-box-quote,
+    .ql-box-quote + ol > .ql-box-quote:first-child,
+    .ql-box-scripture + .ql-box-scripture,
+    ol:has(> .ql-box-scripture:last-child) + .ql-box-scripture,
+    .ql-box-scripture + ol > .ql-box-scripture:first-child,
+    .ql-box-key + .ql-box-key,
+    ol:has(> .ql-box-key:last-child) + .ql-box-key,
+    .ql-box-key + ol > .ql-box-key:first-child,
+    .ql-box-todo + .ql-box-todo,
+    ol:has(> .ql-box-todo:last-child) + .ql-box-todo,
+    .ql-box-todo + ol > .ql-box-todo:first-child
+  ) {
+  margin-top: 0;
+  border-top: 0;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.text-field
+  :is(
+    .ql-box-quote + .ql-box-quote,
+    ol:has(> .ql-box-quote:last-child) + .ql-box-quote,
+    .ql-box-quote + ol > .ql-box-quote:first-child,
+    .ql-box-scripture + .ql-box-scripture,
+    ol:has(> .ql-box-scripture:last-child) + .ql-box-scripture,
+    .ql-box-scripture + ol > .ql-box-scripture:first-child,
+    .ql-box-key + .ql-box-key,
+    ol:has(> .ql-box-key:last-child) + .ql-box-key,
+    .ql-box-key + ol > .ql-box-key:first-child,
+    .ql-box-todo + .ql-box-todo,
+    ol:has(> .ql-box-todo:last-child) + .ql-box-todo,
+    .ql-box-todo + ol > .ql-box-todo:first-child
+  )::before {
+  display: none;
+}
+
+.text-field
+  :is(
+    .ql-box-quote + ol:has(> .ql-box-quote:first-child),
+    .ql-box-scripture + ol:has(> .ql-box-scripture:first-child),
+    .ql-box-key + ol:has(> .ql-box-key:first-child),
+    .ql-box-todo + ol:has(> .ql-box-todo:first-child)
+  ) {
+  margin-top: 0;
+}
+
+/* A line whose box goes on in the line below it. */
+.text-field
+  :is(
+    .ql-box-quote:has(+ .ql-box-quote),
+    .ql-box-quote:has(+ ol > .ql-box-quote:first-child),
+    ol:has(+ .ql-box-quote) > .ql-box-quote:last-child,
+    .ql-box-scripture:has(+ .ql-box-scripture),
+    .ql-box-scripture:has(+ ol > .ql-box-scripture:first-child),
+    ol:has(+ .ql-box-scripture) > .ql-box-scripture:last-child,
+    .ql-box-key:has(+ .ql-box-key),
+    .ql-box-key:has(+ ol > .ql-box-key:first-child),
+    ol:has(+ .ql-box-key) > .ql-box-key:last-child,
+    .ql-box-todo:has(+ .ql-box-todo),
+    .ql-box-todo:has(+ ol > .ql-box-todo:first-child),
+    ol:has(+ .ql-box-todo) > .ql-box-todo:last-child
+  ) {
+  padding-bottom: 0;
+  border-bottom: 0;
+  border-bottom-right-radius: 0;
+  border-bottom-left-radius: 0;
+}
+
+/* A table, with a field in each cell. */
+
+.table-block {
+  white-space: normal;
+}
+
+.table-block .table-scroll {
+  /* Room for the outline of a cell at the edge. */
+  padding: 3px;
+}
+
+.table-block :is(th, td):has(> .table-cell) {
+  padding: 0;
+}
+
+/* The words are also drawn, unseen, behind their field, so that the cell grows with them. */
+.table-cell {
+  display: grid;
+}
+
+.table-cell::after,
+.table-cell textarea {
+  grid-area: 1 / 1;
+  min-width: 0;
+  min-height: var(--height-target);
+  padding: var(--space-related);
+  font: inherit;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.table-cell::after {
+  visibility: hidden;
+  content: attr(data-words) ' ';
+}
+
+.table-cell textarea {
+  width: 100%;
+  overflow: hidden;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  resize: none;
+}
+
+.table-cell textarea:focus-visible {
+  outline-offset: -1px;
+}
+
+/* The cell that the buttons below the table act on. */
+.table-block [data-used] {
+  box-shadow: inset 0 0 0 2px var(--color-flame);
+}
+
+.table-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.25rem;
+  font-size: var(--size-detail);
+}
+
+@media (max-width: 37.4375em) {
+  /* It would cover too much of a small screen. */
+  .text-tools {
+    position: static;
+  }
 }

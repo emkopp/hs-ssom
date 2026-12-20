@@ -75,6 +75,8 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
       ],
     })),
     saveOutline: vi.fn<CourseStore['saveOutline']>(),
+    syllabus: vi.fn<CourseStore['syllabus']>(),
+    saveSyllabus: vi.fn<CourseStore['saveSyllabus']>(),
     text: vi.fn<CourseStore['text']>(async () => ({ version: 3, body: body('Stored words') })),
     addText: vi.fn<CourseStore['addText']>(async () => ({ id: TEXT_ITEM, version: 1 })),
     saveText: vi.fn<CourseStore['saveText']>(async ({ version }) => ({ version: version + 1 })),
