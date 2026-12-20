@@ -1,14 +1,19 @@
-// Writing a text: the title (for a new one) and the editor, with Save text and Cancel. The
-// editor is loaded only now. What it holds is kept as it would be stored.
-import { TITLE_MAX_LENGTH, type TextBody } from '@hs-ssom/shared';
+// Writing a text: the title (for a new one) and the editor, with Save and Cancel. The editor
+// is loaded only now. What it holds is kept as it would be stored.
+import { EMPTY_TEXT, TITLE_MAX_LENGTH, type TextBody } from '@hs-ssom/shared';
+import { useBlocker } from '@tanstack/react-router';
 import { Suspense, lazy, useRef, useState, type FormEvent } from 'react';
 import { Failure } from './failure.tsx';
-import { EMPTY_TEXT, tooLong } from './text.ts';
+import { tooLong } from './text.ts';
 import './teach.css';
 
 const TextEditor = lazy(() => import('./text-editor.tsx'));
 
+const LEAVE = 'You have writing that is not saved. Leave without saving?';
+
 interface Props {
+  /** What is written, as the editor and the save button name it. */
+  name?: 'Text' | 'Syllabus';
   /** Shown for a new text only. A text is retitled with the course's outline. */
   withTitle: boolean;
   initial?: TextBody | undefined;
@@ -19,6 +24,7 @@ interface Props {
 }
 
 export function TextForm({
+  name = 'Text',
   withTitle,
   initial = EMPTY_TEXT,
   saving,
@@ -29,6 +35,19 @@ export function TextForm({
   const [title, setTitle] = useState('');
   const [long, setLong] = useState(false);
   const body = useRef<TextBody>(initial);
+  /** The text as the editor first gave it back, which may be written otherwise than stored. */
+  const first = useRef<string>(undefined);
+  const hasChanges = () =>
+    title.trim() !== '' ||
+    (first.current !== undefined && first.current !== JSON.stringify(body.current));
+
+  // Links in the site, Back, and closing the tab (research.md R12 of spec 010). The browser has
+  // its own words for the last one.
+  useBlocker({
+    shouldBlockFn: ({ current, next }) =>
+      current.pathname !== next.pathname && hasChanges() && !confirm(LEAVE),
+    enableBeforeUnload: hasChanges,
+  });
 
   function save(event: FormEvent) {
     event.preventDefault();
@@ -52,16 +71,20 @@ export function TextForm({
       )}
       <Suspense fallback={<p className="muted">Loading…</p>}>
         <TextEditor
+          name={name}
           initial={initial}
           focused={!withTitle}
-          onChange={(next) => (body.current = next)}
+          onChange={(next) => {
+            body.current = next;
+            first.current ??= JSON.stringify(next);
+          }}
         />
       </Suspense>
       {long && <p role="alert">This text is too long.</p>}
       <Failure error={error} of={withTitle ? 'new text' : 'text'} />
       <div className="course-actions">
         <button type="submit" className="button-primary" disabled={saving}>
-          Save text
+          Save {name.toLowerCase()}
         </button>
         <button type="button" onClick={onCancel}>
           Cancel

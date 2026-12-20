@@ -1,19 +1,24 @@
 // Turning a stored text into what the editor holds, and back
-// (specs/007-courses-cleanup/data-model.md "Conversion between stored text and the editor").
+// (specs/007-courses-cleanup/data-model.md "Conversion between stored text and the editor" and
+// specs/010-teach-and-weeks/data-model.md "Between the stored body and the editor").
 //
 // The editor, Quill, holds a flat list: runs of characters, where each "\n" ends a line and
-// says what kind of line it was. A stored text is a tree. Going back to the tree keeps only
-// what a stored text may hold, so that whatever was pasted, the result passes the API's check
-// or is left out.
+// says what kind of line it was, and blocks that stand between lines. A stored text is a tree.
+// Going back to the tree keeps only what a stored text may hold, so that whatever was pasted,
+// the result passes the API's check or is left out.
 import {
+  BOX_KINDS,
   TEXT_BODY_MAX_BYTES,
   isLinkAddress,
+  type TextAttrs,
   type TextBody,
   type TextMark,
   type TextNode,
 } from '@hs-ssom/shared';
+import { storable, storedTable, tableOf, type TableValue } from './tables.ts';
 
-export const EMPTY_TEXT: TextBody = { type: 'doc', content: [{ type: 'paragraph' }] };
+/** The editor's name for a table. Not "table", for which Quill has rules of its own. */
+export const TABLE = 'tableblock';
 
 /** One run of the editor's list. */
 export interface EditorOp {
@@ -26,13 +31,18 @@ export interface EditorOp {
 export type SoftBreak = 'line' | 'paragraph';
 
 /** How far a list may be nested. More would be deeper than a stored text allows. */
-const MAX_INDENT = 7;
+export const MAX_INDENT = 7;
 
 const isList = (node: TextNode) => node.type === 'bulletList' || node.type === 'orderedList';
 const isLine = (node: TextNode) => node.type === 'paragraph' || node.type === 'heading';
+/** What stands between lines in the editor. */
+const isBlock = (node: TextNode) => node.type === 'rule' || hasTable(node);
 
 export const hasTable = (node: TextBody | TextNode): boolean =>
   node.type === 'table' || (node.content ?? []).some(hasTable);
+
+/** The marks that are only there or not, in the order they are stored. */
+const PLAIN_MARKS = ['bold', 'italic', 'underline', 'highlight'] as const;
 
 function attributesOf(marks: TextMark[] = []) {
   const attributes: Record<string, unknown> = {};
@@ -42,7 +52,7 @@ function attributesOf(marks: TextMark[] = []) {
   return marks.length > 0 ? attributes : undefined;
 }
 
-/** A stored text as the editor's list. A table cannot be held: its words become lines. */
+/** A stored text as the editor's list. */
 export function toEditorOps(body: TextBody): EditorOp[] {
   const ops: EditorOp[] = [];
   const end = (attributes?: Record<string, unknown>) => ops.push({ insert: '\n', attributes });
@@ -57,7 +67,7 @@ export function toEditorOps(body: TextBody): EditorOp[] {
     }
   }
 
-  function list(node: TextNode, depth: number) {
+  function list(node: TextNode, depth: number, box: object) {
     const kind = node.type === 'orderedList' ? 'ordered' : 'bullet';
     const indent = Math.min(depth, MAX_INDENT);
     for (const item of node.content ?? []) {
@@ -66,34 +76,39 @@ export function toEditorOps(body: TextBody): EditorOp[] {
         if (index > 0) softBreak('paragraph');
         words(line);
       });
-      end({ list: kind, ...(indent > 0 ? { indent } : {}) });
-      for (const child of children) {
-        if (isList(child)) list(child, depth + 1);
-        else if (!isLine(child)) plain(child);
+      end({ list: kind, ...(indent > 0 ? { indent } : {}), ...box });
+      children.filter(isList).forEach((child) => list(child, depth + 1, box));
+    }
+  }
+
+  function lines(nodes: TextNode[], box: object) {
+    for (const node of nodes) {
+      if (isList(node)) {
+        list(node, 0, box);
+        continue;
       }
-    }
-  }
-
-  /** Every line inside, as a plain line, in reading order. */
-  function plain(node: TextNode) {
-    if (isLine(node)) {
       words(node);
-      end();
-    } else {
-      (node.content ?? []).forEach(plain);
+      const { level, align } = node.attrs ?? {};
+      const attributes = {
+        ...(node.type === 'heading' ? { header: level ?? 2 } : {}),
+        ...(align ? { align } : {}),
+        ...box,
+      };
+      end(Object.keys(attributes).length > 0 ? attributes : undefined);
     }
   }
 
+  let before: TextNode | undefined;
   for (const node of body.content) {
-    if (node.type === 'heading') {
-      words(node);
-      end({ header: node.attrs?.level ?? 2 });
-    } else if (isList(node)) {
-      list(node, 0);
-    } else {
-      plain(node);
-    }
+    // A line before and after each block, where the cursor can go.
+    if (isBlock(node) && (!before || isBlock(before))) end();
+    if (node.type === 'rule') ops.push({ insert: { rule: true } });
+    else if (isBlock(node)) ops.push({ insert: { [TABLE]: tableOf(node) } });
+    else if (node.type === 'box') lines(node.content ?? [], { box: node.attrs?.kind });
+    else lines([node], {});
+    before = node;
   }
+  if (before && isBlock(before)) end();
   return ops;
 }
 
@@ -103,14 +118,12 @@ function marksOf(attributes: Record<string, unknown> = {}): TextMark[] {
   if (typeof href === 'string' && isLinkAddress(href)) {
     marks.push({ type: 'link', attrs: { href } });
   }
-  if (attributes.bold) marks.push({ type: 'bold' });
-  if (attributes.italic) marks.push({ type: 'italic' });
+  for (const type of PLAIN_MARKS) if (attributes[type]) marks.push({ type });
   return marks;
 }
 
 function addWords(to: TextNode[], raw: string, marks: TextMark[]) {
-  // Control characters and halves of a character become spaces.
-  const text = raw.replace(/[\p{Cc}\p{Surrogate}]/gu, ' ');
+  const text = storable(raw);
   if (!text) return;
   const last = to.at(-1);
   // Neighbors in the same format are one run.
@@ -127,39 +140,79 @@ interface Line {
   attributes: Record<string, unknown>;
 }
 
-function linesOf(ops: EditorOp[]): Line[] {
-  const lines: Line[] = [];
+/** The editor's lines, and the blocks between them. */
+function linesOf(ops: EditorOp[]): (Line | { block: TextNode })[] {
+  const lines: (Line | { block: TextNode })[] = [];
   let parts: TextNode[][] = [[]];
-  for (const op of ops) {
-    if (typeof op.insert === 'string') {
-      op.insert.split('\n').forEach((piece, index) => {
-        if (index > 0) {
-          lines.push({ parts, attributes: op.attributes ?? {} });
-          parts = [[]];
-        }
-        addWords(parts.at(-1)!, piece, marksOf(op.attributes));
+  const finish = (attributes: Record<string, unknown>) => {
+    lines.push({ parts, attributes });
+    parts = [[]];
+  };
+  const finishWords = () => {
+    if (parts.some((part) => part.length > 0)) finish({});
+  };
+  for (const { insert, attributes } of ops) {
+    if (typeof insert === 'string') {
+      insert.split('\n').forEach((piece, index) => {
+        if (index > 0) finish(attributes ?? {});
+        addWords(parts.at(-1)!, piece, marksOf(attributes));
       });
-    } else if (op.insert?.softbreak === 'paragraph') {
+    } else if (insert?.softbreak === 'paragraph') {
       parts.push([]);
-    } else if (op.insert?.softbreak) {
+    } else if (insert?.softbreak) {
       parts.at(-1)!.push({ type: 'hardBreak' });
+    } else if (insert?.rule || insert?.[TABLE]) {
+      finishWords();
+      const table = insert[TABLE] as TableValue | undefined;
+      lines.push({ block: table ? storedTable(table) : { type: 'rule' } });
     }
     // Anything else the editor might hold, such as a picture, is left out.
   }
-  if (parts.some((part) => part.length > 0)) lines.push({ parts, attributes: {} });
+  finishWords();
   return lines;
 }
 
 const withContent = (node: TextNode, content: TextNode[]): TextNode =>
   content.length > 0 ? { ...node, content } : node;
 
+const isEmptyLine = (node: TextNode | undefined) =>
+  node?.type === 'paragraph' && !node.content && !node.attrs;
+
+/** Takes out the lines that are there only so that the cursor can go beside a block. */
+function withoutCursorLines(blocks: TextNode[]): TextNode[] {
+  return blocks.filter((node, place) => {
+    const beside = [blocks[place - 1], blocks[place + 1]].filter((one) => one !== undefined);
+    return !(isEmptyLine(node) && beside.length > 0 && beside.every(isBlock));
+  });
+}
+
 /** The editor's list as a stored text. Anything not allowed is left out. */
 export function fromEditorOps(ops: EditorOp[]): TextBody {
   const blocks: TextNode[] = [];
+  /** Where lines go: the text itself, or the box that the last line was in. */
+  let into = blocks;
+  let inBox: unknown;
   /** The lists still open, one for each level of nesting. */
   let open: TextNode[] = [];
 
-  for (const { parts, attributes } of linesOf(ops)) {
+  for (const line of linesOf(ops)) {
+    const kind = 'block' in line ? undefined : line.attributes.box;
+    const box = BOX_KINDS.find((known) => known === kind);
+    if (box !== inBox) {
+      open = [];
+      inBox = box;
+      into = blocks;
+      if (box) {
+        into = [];
+        blocks.push({ type: 'box', attrs: { kind: box }, content: into });
+      }
+    }
+    if ('block' in line) {
+      open = [];
+      blocks.push(line.block);
+      continue;
+    }
+    const { parts, attributes } = line;
     if (attributes.list) {
       const type = attributes.list === 'ordered' ? 'orderedList' : 'bulletList';
       const asked = typeof attributes.indent === 'number' ? attributes.indent : 0;
@@ -169,7 +222,7 @@ export function fromEditorOps(ops: EditorOp[]): TextBody {
       let list = open[level];
       if (list?.type !== type) {
         list = { type, content: [] };
-        if (level === 0) blocks.push(list);
+        if (level === 0) into.push(list);
         else open[level - 1]!.content!.at(-1)!.content!.push(list);
         open[level] = list;
       }
@@ -181,16 +234,16 @@ export function fromEditorOps(ops: EditorOp[]): TextBody {
     }
     open = [];
     const asked = attributes.header;
-    for (const part of parts) {
-      if (typeof asked === 'number') {
-        const level = asked >= 2 && asked <= 4 ? asked : 2;
-        blocks.push(withContent({ type: 'heading', attrs: { level } }, part));
-      } else {
-        blocks.push(withContent({ type: 'paragraph' }, part));
-      }
-    }
+    const attrs: TextAttrs = {
+      ...(typeof asked === 'number' ? { level: asked >= 2 && asked <= 4 ? asked : 2 } : {}),
+      ...(attributes.align === 'center' ? { align: 'center' } : {}),
+    };
+    const type = attrs.level ? 'heading' : 'paragraph';
+    const node = Object.keys(attrs).length > 0 ? { type, attrs } : { type };
+    for (const part of parts) into.push(withContent(node, part));
   }
-  return { type: 'doc', content: blocks.length > 0 ? blocks : [{ type: 'paragraph' }] };
+  const content = withoutCursorLines(blocks);
+  return { type: 'doc', content: content.length > 0 ? content : [{ type: 'paragraph' }] };
 }
 
 export const tooLong = (body: TextBody) => JSON.stringify(body).length > TEXT_BODY_MAX_BYTES;

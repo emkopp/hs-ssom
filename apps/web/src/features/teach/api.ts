@@ -10,6 +10,7 @@ import {
   type AddText,
   type Course,
   type SaveCourse,
+  type SaveSyllabus,
   type SaveText,
   type UploadForm,
   type UploadRequest,
@@ -37,6 +38,11 @@ export function addText(place: CoursePlace, sectionId: string, text: AddText, ke
 
 export function saveText(place: CoursePlace, itemId: string, change: SaveText, key: string) {
   const path = pathOf(place, `/texts/${encodeURIComponent(itemId)}`);
+  return request(place.auth, path, savedTextSchema, send('PUT', change, key));
+}
+
+export function saveSyllabus(place: CoursePlace, change: SaveSyllabus, key: string) {
+  const path = pathOf(place, '/syllabus');
   return request(place.auth, path, savedTextSchema, send('PUT', change, key));
 }
 

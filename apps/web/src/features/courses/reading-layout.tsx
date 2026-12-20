@@ -32,7 +32,15 @@ export function ReadingLayout(
               Back to teaching
             </Link>
           ) : (
-            <Link to="/teach/$classId/$yearId" params={{ classId, yearId }} className="button">
+            <Link
+              to={
+                current === 'syllabus'
+                  ? '/teach/$classId/$yearId/syllabus'
+                  : '/teach/$classId/$yearId'
+              }
+              params={{ classId, yearId }}
+              className="button"
+            >
               Back to teaching
             </Link>
           )}

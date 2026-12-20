@@ -66,6 +66,30 @@ describe('a text that is allowed', () => {
     ).toBe(true);
   });
 
+  it('holds underline, highlight, centered lines, boxes, and dividing lines', () => {
+    const list = { type: 'listItem', content: [paragraph(text('bring a pen'))] };
+    expect(
+      accepts(
+        doc(
+          { type: 'heading', attrs: { level: 3, align: 'center' }, content: [text('Title')] },
+          { type: 'paragraph', attrs: { align: 'center' }, content: [text('centered')] },
+          paragraph(text('both', [{ type: 'underline' }, { type: 'highlight' }])),
+          { type: 'rule' },
+          ...['quote', 'scripture', 'key', 'todo'].map((kind) => ({
+            type: 'box',
+            attrs: { kind },
+            content: [
+              { type: 'heading', attrs: { level: 4 }, content: [text('In a box')] },
+              paragraph(text('words')),
+              { type: 'bulletList', content: [list] },
+              { type: 'orderedList', content: [list] },
+            ],
+          })),
+        ),
+      ),
+    ).toBe(true);
+  });
+
   it('may be an empty paragraph, and may say what looks like HTML', () => {
     expect(accepts(doc({ type: 'paragraph' }))).toBe(true);
     // Text is never shown as HTML, so this is only words.
@@ -115,7 +139,7 @@ describe('a text that is refused', () => {
     ['a text with a control character', paragraph(text('a\u0000b'))],
     ['a text with a lone surrogate', paragraph(text('a\ud800b'))],
     ['a text with content', paragraph({ type: 'text', text: 'x', content: [] })],
-    ['an unknown mark', paragraph(text('x', [{ type: 'underline' }]))],
+    ['an unknown mark', paragraph(text('x', [{ type: 'strike' }]))],
     ['a style mark', paragraph(text('x', [{ type: 'textStyle', attrs: { color: 'red' } }]))],
     ['code', paragraph(text('x', [{ type: 'code' }]))],
     ['a mark twice', paragraph(text('x', [{ type: 'bold' }, { type: 'bold' }]))],
@@ -127,6 +151,45 @@ describe('a text that is refused', () => {
     ],
     ['a link with no address', paragraph(text('x', [{ type: 'link' }]))],
     ['bold with attributes', paragraph(text('x', [{ type: 'bold', attrs: { x: 1 } }]))],
+  ])('with %s', (_what, node) => {
+    expect(accepts(doc(node))).toBe(false);
+  });
+
+  const box = (attrs: unknown, ...content: Json[]) => ({ type: 'box', attrs, content }) as Json;
+
+  it.each<[string, Json]>([
+    [
+      'a mark that says how',
+      paragraph(text('x', [{ type: 'highlight', attrs: { color: 'red' } }])),
+    ],
+    ['an underline that says how', paragraph(text('x', [{ type: 'underline', style: 'wavy' }]))],
+    ['a line aligned right', { type: 'paragraph', attrs: { align: 'right' } }],
+    ['a line aligned to nothing', { type: 'paragraph', attrs: {} }],
+    ['a list that is aligned', { type: 'bulletList', attrs: { align: 'center' }, content: [] }],
+    ['a level on a paragraph', { type: 'paragraph', attrs: { level: 2 } }],
+    ['a box of an unknown kind', box({ kind: 'danger' }, paragraph(text('x')))],
+    ['a box whose kind is a class', box({ kind: 'key x' }, paragraph(text('x')))],
+    ['a box whose kind is a list', box({ kind: ['key'] }, paragraph(text('x')))],
+    ['a box named after part of every object', box({ kind: 'constructor' }, paragraph(text('x')))],
+    ['a box of no kind', { type: 'box', content: [paragraph(text('x'))] }],
+    ['a box with a style', box({ kind: 'key', style: 'x' }, paragraph(text('x')))],
+    ['an empty box', box({ kind: 'key' })],
+    ['words straight in a box', box({ kind: 'key' }, text('x'))],
+    ['a box in a box', box({ kind: 'key' }, box({ kind: 'todo' }, paragraph(text('x'))))],
+    ['a dividing line in a box', box({ kind: 'key' }, { type: 'rule' })],
+    [
+      'a table in a box',
+      box(
+        { kind: 'key' },
+        { type: 'table', content: [{ type: 'tableRow', content: [cell('tableCell')] }] },
+      ),
+    ],
+    ['a dividing line with content', { type: 'rule', content: [] }],
+    ['a dividing line with attributes', { type: 'rule', attrs: { width: 9 } }],
+    [
+      'a dividing line in a list',
+      { type: 'bulletList', content: [{ type: 'listItem', content: [{ type: 'rule' }] }] },
+    ],
   ])('with %s', (_what, node) => {
     expect(accepts(doc(node))).toBe(false);
   });

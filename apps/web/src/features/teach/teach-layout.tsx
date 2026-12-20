@@ -14,9 +14,10 @@ import './teach.css';
 
 interface Props {
   place: CoursePlace;
-  /** The week the page is about. */
+  /** The week the page is about, or "syllabus". */
   currentOf: (course: Course) => string | undefined;
-  children: (outline: Outline, say: (message: string) => void) => ReactNode;
+  /** `addWeeks` is for the page to show in a class with no weeks. Later it is in the list. */
+  children: (outline: Outline, say: (message: string) => void, addWeeks: ReactNode) => ReactNode;
 }
 
 function TeachClass({ place, currentOf, children, course }: Props & { course: Course }) {
@@ -26,7 +27,8 @@ function TeachClass({ place, currentOf, children, course }: Props & { course: Co
   const outline = useOutline(place, course);
   const [said, setSaid] = useState({ message: '', count: 0 });
   const say = (message: string) => setSaid(({ count }) => ({ message, count: count + 1 }));
-  const current = course.sections.find((one) => one.id === currentOf(course));
+  const current = currentOf(course);
+  const week = course.sections.find((one) => one.id === current);
   const empty = course.sections.length === 0;
 
   const addWeeks = course.mayEdit && (
@@ -43,18 +45,26 @@ function TeachClass({ place, currentOf, children, course }: Props & { course: Co
       }}
     />
   );
-  // Students cannot open an unopened week, so from there it shows the class.
-  const seeAsStudent = current?.open ? (
+  const asStudent = { search: { preview: 1 }, className: 'button' } as const;
+  // Students cannot open an unopened week or syllabus, so from there it shows the class.
+  const seeAsStudent = week?.open ? (
     <Link
       to="/courses/$classId/$yearId/weeks/$sectionId"
-      params={{ ...params, sectionId: current.id }}
-      search={{ preview: 1 }}
-      className="button"
+      params={{ ...params, sectionId: week.id }}
+      {...asStudent}
     >
       See as a student
     </Link>
   ) : (
-    <Link to="/courses/$classId/$yearId" params={params} search={{ preview: 1 }} className="button">
+    <Link
+      to={
+        current === 'syllabus' && course.syllabusOpen
+          ? '/courses/$classId/$yearId/syllabus'
+          : '/courses/$classId/$yearId'
+      }
+      params={params}
+      {...asStudent}
+    >
       See as a student
     </Link>
   );
@@ -65,23 +75,13 @@ function TeachClass({ place, currentOf, children, course }: Props & { course: Co
         course={course}
         action={seeAsStudent}
         weeks={
-          !empty && (
-            <WeekList {...params} teaching course={course} current={current?.id}>
-              {addWeeks}
-            </WeekList>
-          )
+          <WeekList {...params} teaching course={course} current={current}>
+            {!empty && addWeeks}
+          </WeekList>
         }
       >
         <Failure error={outline.error} of="weeks" />
-        {empty ? (
-          <>
-            <h1>Weeks</h1>
-            <p>This class has no weeks yet. Add the first ones to start.</p>
-            {addWeeks}
-          </>
-        ) : (
-          children(outline, say)
-        )}
+        {children(outline, say, addWeeks)}
       </ClassLayout>
       <p role="status" className="only-heard">
         {/* A new element each time, so that the same words twice are heard twice. */}

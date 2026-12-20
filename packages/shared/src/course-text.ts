@@ -1,4 +1,5 @@
-// What a written text may hold (specs/005-course-management/data-model.md "Text body").
+// What a written text may hold (specs/005-course-management/data-model.md "Text body" and
+// specs/010-teach-and-weeks/data-model.md "Text and syllabus body").
 //
 // A text is stored and sent as the editor's structured document, never as HTML. This file is
 // the whole list of what it may contain: any node, mark, or attribute that is not named here
@@ -12,14 +13,31 @@ export const TEXT_BODY_MAX_BYTES = 100 * 1024;
 const MAX_LINK_LENGTH = 2000;
 const MAX_SPAN = 20;
 
+/** Marks that say nothing more than that they are there. */
+const PLAIN_MARKS = ['bold', 'italic', 'underline', 'highlight'] as const;
+export const BOX_KINDS = ['quote', 'scripture', 'key', 'todo'] as const;
+export type BoxKind = (typeof BOX_KINDS)[number];
+
 export interface TextMark {
-  type: 'bold' | 'italic' | 'link';
+  type: (typeof PLAIN_MARKS)[number] | 'link';
   attrs?: { href: string };
+}
+
+export interface TextAttrs {
+  /** Headings. */
+  level?: number;
+  /** Paragraphs and headings. Left when absent. */
+  align?: 'center';
+  /** Boxes. */
+  kind?: BoxKind;
+  /** Table cells. */
+  colspan?: number;
+  rowspan?: number;
 }
 
 export interface TextNode {
   type: string;
-  attrs?: Record<string, number>;
+  attrs?: TextAttrs;
   content?: TextNode[];
   text?: string;
   marks?: TextMark[];
@@ -34,7 +52,8 @@ const BLOCKS = ['paragraph', 'heading', 'bulletList', 'orderedList', 'table'];
 
 /** For each kind of node: what it may hold, and whether it must hold something. */
 const CONTAINERS: Record<string, { children: string[]; required: boolean }> = {
-  doc: { children: BLOCKS, required: true },
+  doc: { children: [...BLOCKS, 'box', 'rule'], required: true },
+  box: { children: ['paragraph', 'heading', 'bulletList', 'orderedList'], required: true },
   paragraph: { children: ['text', 'hardBreak'], required: false },
   heading: { children: ['text', 'hardBreak'], required: false },
   bulletList: { children: ['listItem'], required: true },
@@ -73,7 +92,7 @@ function validMarks(marks: unknown): boolean {
   for (const mark of marks as unknown[]) {
     if (!isRecord(mark) || seen.has(mark.type)) return false;
     seen.add(mark.type);
-    if (mark.type === 'bold' || mark.type === 'italic') {
+    if (PLAIN_MARKS.some((plain) => plain === mark.type)) {
       if (!hasOnly(mark, ['type'])) return false;
     } else if (mark.type === 'link') {
       if (!hasOnly(mark, ['type', 'attrs']) || !isRecord(mark.attrs)) return false;
@@ -86,8 +105,18 @@ function validMarks(marks: unknown): boolean {
 }
 
 function validAttrs(type: string, node: Record<string, unknown>): boolean {
-  if (type === 'heading') {
-    return isRecord(node.attrs) && hasOnly(node.attrs, ['level']) && whole(node.attrs.level, 2, 4);
+  if (type === 'heading' || (type === 'paragraph' && node.attrs !== undefined)) {
+    if (!isRecord(node.attrs)) return false;
+    const { level, align } = node.attrs;
+    if (align !== undefined && align !== 'center') return false;
+    return type === 'heading'
+      ? hasOnly(node.attrs, ['level', 'align']) && whole(level, 2, 4)
+      : hasOnly(node.attrs, ['align']) && align === 'center';
+  }
+  if (type === 'box') {
+    if (!isRecord(node.attrs) || !hasOnly(node.attrs, ['kind'])) return false;
+    const { kind } = node.attrs;
+    return BOX_KINDS.some((known) => known === kind);
   }
   if (type === 'tableCell' || type === 'tableHeader') {
     if (node.attrs === undefined) return true;
@@ -111,7 +140,7 @@ function validNode(node: unknown, allowed: string[], depth: number): boolean {
     if (/[\p{Cc}\p{Surrogate}]/u.test(node.text)) return false;
     return node.marks === undefined || validMarks(node.marks);
   }
-  if (type === 'hardBreak') return hasOnly(node, ['type']);
+  if (type === 'hardBreak' || type === 'rule') return hasOnly(node, ['type']);
 
   const container = CONTAINERS[type];
   if (!container || !hasOnly(node, ['type', 'attrs', 'content'])) return false;
@@ -154,6 +183,16 @@ export const addTextSchema = z.strictObject({
 /** The body only: the title is changed with the course's outline. */
 export const saveTextSchema = z.strictObject({ version: versionSchema, body: textBodySchema });
 
+/** What a text holds before anything is written in it. */
+export const EMPTY_TEXT: TextBody = { type: 'doc', content: [{ type: 'paragraph' }] };
+
+/** A course has one syllabus. Until it is first saved, it is empty and at version 0. */
+export const syllabusSchema = z.strictObject({
+  version: z.number().int().min(0),
+  body: textBodySchema,
+});
+export const saveSyllabusSchema = syllabusSchema;
+
 export const textSchema = z.strictObject({
   title: z.string(),
   body: textBodySchema,
@@ -174,3 +213,5 @@ export type Week = z.infer<typeof weekSchema>;
 export type AddText = z.infer<typeof addTextSchema>;
 export type SaveText = z.infer<typeof saveTextSchema>;
 export type Text = z.infer<typeof textSchema>;
+export type Syllabus = z.infer<typeof syllabusSchema>;
+export type SaveSyllabus = z.infer<typeof saveSyllabusSchema>;

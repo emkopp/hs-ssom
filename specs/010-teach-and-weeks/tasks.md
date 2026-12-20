@@ -142,11 +142,11 @@ writing by accident.
 **Independent test**: Use every control in one text, save it, and confirm a student sees the same;
 repeat with the keyboard only.
 
-- [ ] T013 [US3] Record PR 1 in `verification.md`. Tests first: each addition and hostile versions of
+- [X] T013 [US3] Record PR 1 in `verification.md`. Tests first: each addition and hostile versions of
   it in `apps/api/tests/unit/course-text.test.ts`; stored to editor to stored, and reading, in
   `apps/web/tests/course-text.test.tsx`; every control by mouse and by keyboard, pasting, and the
   warning before leaving in `tests/browser/editor.spec.ts`
-- [ ] T014 [US3] Build the controls: in `packages/shared/src/course-text.ts`, the marks `underline`
+- [X] T014 [US3] Build the controls: in `packages/shared/src/course-text.ts`, the marks `underline`
   and `highlight`, `align`, data-model.md `Box.kind`, and `rule` (data-model.md "Text and syllabus
   body"); in `apps/web/src/features/teach/`, the toolbar of `contracts/pages.md` "Behavior" and the
   Quill formats of research.md R6, with no inline styles; the reader in
@@ -161,16 +161,16 @@ repeat with the keyboard only.
 **Independent test**: Write a syllabus, confirm students cannot see it, open it, and confirm they see
 it with the schedule.
 
-- [ ] T015 [US4] Tests first: both syllabus routes, every kind of person, and both states in
+- [X] T015 [US4] Tests first: both syllabus routes, every kind of person, and both states in
   `apps/api/tests/contract/course-syllabus.test.ts`, and added to `course-access-matrix.test.ts`;
   versions and repeated requests in `apps/api/tests/integration/course-syllabus.test.ts`; writing,
   opening, reading, and the schedule in `apps/web/tests/syllabus.test.tsx`
-- [ ] T016 [US4] Build the slice: the `SYLLABUS` item (data-model.md `Syllabus.body`,
+- [X] T016 [US4] Build the slice: the `SYLLABUS` item (data-model.md `Syllabus.body`,
   `Syllabus.version`) and its open state (data-model.md `Outline.syllabusOpen`) in
   `apps/api/src/data/courses.ts` and `apps/api/src/routes/courses/app.ts`; both routes in
   `infra/modules/api/main.tf`; the pages in `apps/web/src/features/teach/` and
   `apps/web/src/features/courses/`, with the schedule made from the weeks
-- [ ] T017 [P] [US4] Add the syllabus row and its words to
+- [X] T017 [P] [US4] Add the syllabus row and its words to
   `infra/modules/analytics/queries/courses-all-items.sql` and `views.tf` (data-model.md "Analytics")
 
 ### Phase 8: User Story 5, part 1: tables (P3)
@@ -180,10 +180,10 @@ it with the schedule.
 **Independent test**: Add a table, fill it, change its rows and columns, save, and confirm a student
 sees the same.
 
-- [ ] T018 [US5] Tests first in `tests/browser/tables.spec.ts` and
+- [X] T018 [US5] Tests first in `tests/browser/tables.spec.ts` and
   `apps/web/tests/course-text.test.tsx`: every case research.md R7 lists, the limits, saving while a
   cell is in use, and older tables with joined or formatted cells kept exactly
-- [ ] T019 [US5] Build the table block in `apps/web/src/features/teach/` as research.md R7 and
+- [X] T019 [US5] Build the table block in `apps/web/src/features/teach/` as research.md R7 and
   data-model.md "Between the stored body and the editor" say, with the limits of data-model.md
   `Table`. The stored form does not change. Remove today's warning about older tables
 
@@ -191,7 +191,7 @@ sees the same.
 
 ### Phase 9: Finish PR 2
 
-- [ ] T020 Ask the owner to approve the ● wording PR 2 uses (leaving, table that cannot be edited).
+- [X] T020 Ask the owner to approve the ● wording PR 2 uses (leaving, table that cannot be edited).
   Run the same checks, plan review, alarm and log check, and cost check as T011, expecting only the
   syllabus routes, code, website, and saved queries and views to change; update `verification.md`
 - [ ] T021 **OWNER** Merge, approve, and do

@@ -1,5 +1,6 @@
-// The list of a class's weeks, which stays beside the page. One line joins them, lit as far as
-// the class has come. Used for reading and for teaching; a reader's unopened weeks are not links.
+// The list of a class's pages, which stays beside the page: the syllabus, and its weeks. One
+// line joins the weeks, lit as far as the class has come. Used for reading and for teaching; a
+// reader's unopened weeks are not links, and an unopened syllabus is not listed.
 import { thisWeekOf, type Course, type Section } from '@hs-ssom/shared';
 import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
@@ -10,7 +11,7 @@ interface Props {
   classId: string;
   yearId: string;
   course: Course;
-  /** The week being shown, or the one that holds the item being shown. */
+  /** The week being shown, or the one that holds the item being shown, or "syllabus". */
   current?: string | undefined;
   teaching?: boolean;
   /** Keeps "See as a student" on from week to week. */
@@ -30,7 +31,14 @@ export function WeekList(props: Props) {
   const { classId, yearId, course, current, teaching = false, preview, children } = props;
   // Only a narrow screen folds the list away; the style file shows it always on a wide one.
   const [shown, setShown] = useState(false);
-  if (course.sections.length === 0) return null;
+  const hasWeeks = course.sections.length > 0;
+  const hasSyllabus = teaching || course.syllabusOpen;
+  if (!hasWeeks && !hasSyllabus) return null;
+  const opened = () => {
+    setShown(false);
+    goToHeading();
+  };
+  const search = preview ? ({ preview: 1 } as const) : {};
   const thisWeek = thisWeekOf(course);
   const lastOpen = course.sections.findLastIndex((one) => one.open);
 
@@ -42,15 +50,36 @@ export function WeekList(props: Props) {
         aria-expanded={shown}
         onClick={() => setShown(!shown)}
       >
-        <span>{course.sections.find((one) => one.id === current)?.title ?? 'Weeks'}</span>{' '}
+        <span>
+          {current === 'syllabus'
+            ? 'Syllabus'
+            : (course.sections.find((one) => one.id === current)?.title ?? 'Weeks')}
+        </span>{' '}
         <span className="week-list-fold">{shown ? 'Hide' : 'Show'}</span>
       </button>
       <div className="week-list-body">
-        <nav aria-labelledby="week-list-name">
-          <p id="week-list-name" className="week-list-name">
-            Weeks
-          </p>
-          <ol>
+        <nav aria-label="Class">
+          {hasSyllabus && (
+            <Link
+              to={
+                teaching ? '/teach/$classId/$yearId/syllabus' : '/courses/$classId/$yearId/syllabus'
+              }
+              params={{ classId, yearId }}
+              search={search}
+              className="week-link"
+              aria-current={current === 'syllabus' ? 'page' : undefined}
+              onClick={opened}
+            >
+              <strong>Syllabus</strong>
+              {teaching && <span>{course.syllabusOpen ? 'Open' : 'Not open'}</span>}
+            </Link>
+          )}
+          {hasWeeks && (
+            <p id="week-list-name" className="week-list-name">
+              Weeks
+            </p>
+          )}
+          <ol aria-labelledby="week-list-name" hidden={!hasWeeks}>
             {course.sections.map((week, place) => {
               const line = week.open ? 'lit' : place === lastOpen + 1 ? 'edge' : 'unlit';
               const words = (
@@ -70,13 +99,10 @@ export function WeekList(props: Props) {
                           : '/courses/$classId/$yearId/weeks/$sectionId'
                       }
                       params={{ classId, yearId, sectionId: week.id }}
-                      search={preview ? { preview: 1 } : {}}
+                      search={search}
                       className="week-link"
                       aria-current={week.id === current ? 'page' : undefined}
-                      onClick={() => {
-                        setShown(false);
-                        goToHeading();
-                      }}
+                      onClick={opened}
                     >
                       {words}
                     </Link>

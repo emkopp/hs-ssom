@@ -1,14 +1,14 @@
 // Written texts: adding, reading, and editing them
 // (specs/005-course-management/contracts/pages-and-text.md, and for the editor
-// specs/007-courses-cleanup/contracts/pages.md). They are read in Courses and written in Teach.
+// specs/010-teach-and-weeks/contracts/pages.md). They are read in Courses and written in Teach.
 import { textBodySchema, type Ability, type Course, type TextBody } from '@hs-ssom/shared';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import Quill from 'quill/core';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app.tsx';
-import { fromEditorOps, hasTable, toEditorOps } from '../src/features/teach/text.ts';
+import { fromEditorOps, toEditorOps } from '../src/features/teach/text.ts';
 import { createAppRouter } from '../src/routes/router.tsx';
 import { config, json, me, signedIn } from './support.ts';
 
@@ -193,8 +193,37 @@ describe('reading a text', () => {
     expect(link.getAttribute('rel')).toContain('noopener');
     expect(screen.getByText('Listed').closest('li')).not.toBeNull();
     expect(screen.getByRole('cell', { name: 'In a cell' })).toBeDefined();
+    // A wide table scrolls by itself, so the keyboard must be able to go there.
+    expect(screen.getByRole('group', { name: 'Table' }).tabIndex).toBe(0);
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
     expect(screen.queryByRole('textbox')).toBeNull();
+  });
+
+  it('shows underline, highlight, centered lines, boxes, and dividing lines', async () => {
+    const box = (kind: string) => ({
+      type: 'box',
+      attrs: { kind },
+      content: [paragraph(words(`In ${kind}`))],
+    });
+    stored.body = doc(
+      paragraph(words('under', [{ type: 'underline' }]), words('lit', [{ type: 'highlight' }])),
+      { ...paragraph(words('Middle')), attrs: { align: 'center' } },
+      { type: 'rule' },
+      box('quote'),
+      box('scripture'),
+      box('key'),
+      box('todo'),
+    );
+    open(ITEM_PAGE);
+    expect((await screen.findByText('under')).tagName).toBe('U');
+    expect(screen.getByText('lit').tagName).toBe('MARK');
+    expect(screen.getByText('Middle').className).toBe('centered');
+    expect(screen.getByRole('separator')).toBeDefined();
+    expect(screen.getByText('In quote').closest('blockquote')?.textContent).toBe('In quote');
+    const shown = (kind: string) => screen.getByText(`In ${kind}`).parentElement?.textContent;
+    expect(shown('scripture')).toBe('ScriptureIn scripture');
+    expect(shown('key')).toBe('Key pointIn key');
+    expect(shown('todo')).toBe('To doIn todo');
   });
 
   it('shows what looks like HTML as words, and does not show a refused text', async () => {
@@ -246,18 +275,11 @@ describe('writing a text', () => {
     expect(post.key).toBeTruthy();
     const saved = JSON.stringify(post.body);
     expect(post.body).toMatchObject({ title: 'Week one' });
-    for (const gone of [
-      'image',
-      'script',
-      'javascript',
-      'color',
-      'style',
-      'underline',
-      '"class"',
-    ]) {
+    for (const gone of ['image', 'script', 'javascript', 'color', 'style', 'alert', '"class"']) {
       expect(saved).not.toContain(gone);
     }
     expect(saved).toContain('"bold"');
+    expect(saved).toContain('"underline"');
     expect(saved).toContain('https://example.com/ok');
     expect(saved).toContain('Hello ');
     // Shown again from the course afterwards.
@@ -265,23 +287,50 @@ describe('writing a text', () => {
     expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('has one toolbar with these six buttons, by name', async () => {
+  it('has one toolbar with these controls, by name', async () => {
     open(TEACH);
     fireEvent.click(await button('Add text'));
     await editor();
     const toolbar = screen.getByRole('toolbar', { name: 'Formatting' });
-    expect(
-      within(toolbar)
-        .getAllByRole('button')
-        .map((one) => one.getAttribute('aria-label')),
-    ).toEqual(['Heading', 'Bold', 'Italic', 'Bulleted list', 'Numbered list', 'Link']);
-    expect(screen.queryByRole('button', { name: 'Table' })).toBeNull();
+    const controls = [...toolbar.querySelectorAll<HTMLElement>('button, select')];
+    expect(controls.map((one) => one.getAttribute('aria-label'))).toEqual([
+      'Undo',
+      'Redo',
+      'Text style',
+      'Bold',
+      'Italic',
+      'Underline',
+      'Highlight',
+      'Bulleted list',
+      'Numbered list',
+      'Move out',
+      'Move in',
+      'Align left',
+      'Center',
+      'Quote',
+      'Add a box',
+      'Dividing line',
+      'Link',
+      'Table',
+      'Clear formatting',
+    ]);
+    // One stop for the Tab key, whichever control was used last.
+    const stops = () => controls.filter((one) => one.tabIndex === 0).map((one) => one.title);
+    expect(stops()).toEqual(['Undo']);
+    act(() => controls[0]!.focus());
+    fireEvent.keyDown(controls[0]!, { key: 'ArrowLeft' });
+    expect(document.activeElement).toBe(controls.at(-1));
+    expect(stops()).toEqual(['Clear formatting']);
+    // Only what can be on says whether it is.
+    expect(controls[0]!.hasAttribute('aria-pressed')).toBe(false);
+    expect((await button('Bold')).getAttribute('aria-pressed')).toBe('false');
   });
 
   it.each([
-    ['Heading', 'h2'],
     ['Bulleted list', 'li[data-list="bullet"]'],
     ['Numbered list', 'li[data-list="ordered"]'],
+    ['Center', '.ql-align-center'],
+    ['Quote', '.ql-box-quote'],
   ])('turns a line into "%s", and back', async (name, selector) => {
     open(TEACH);
     fireEvent.click(await button('Add text'));
@@ -294,8 +343,25 @@ describe('writing a text', () => {
   });
 
   it.each([
+    ['Text style', '3', 'h3'],
+    ['Add a box', 'key', '.ql-box-key'],
+  ])('turns a line into a choice of "%s", and back', async (name, value, selector) => {
+    open(TEACH);
+    fireEvent.click(await button('Add text'));
+    const box = await editor();
+    const choice = screen.getByRole('combobox', { name }) as HTMLSelectElement;
+    fireEvent.change(choice, { target: { value } });
+    await vi.waitFor(() => expect(box.querySelector(selector)).not.toBeNull());
+    expect(choice.value).toBe(value);
+    fireEvent.change(choice, { target: { value: '' } });
+    await vi.waitFor(() => expect(box.querySelector(selector)).toBeNull());
+  });
+
+  it.each([
     ['Bold', 'bold'],
     ['Italic', 'italic'],
+    ['Underline', 'underline'],
+    ['Highlight', 'highlight'],
   ])('writes in %s', async (name, mark) => {
     open(TEACH);
     fireEvent.click(await button('Add text'));
@@ -358,13 +424,29 @@ describe('writing a text', () => {
     );
   });
 
-  it('keeps the words of a pasted table, and no table', async () => {
+  it('makes a pasted table one that can be filled in', async () => {
     open(TEACH);
     fireEvent.click(await button('Add text'));
     const box = await editor();
-    paste(box, '<table><tr><td>one</td><td>two</td></tr></table>');
-    await vi.waitFor(() => expect(box.textContent).toContain('two'));
-    expect(box.textContent).toContain('one');
+    paste(
+      box,
+      '<table><tr><th colspan="2">Both</th></tr><tr><td>one</td><td><p>two</p><p>three</p></td></tr></table>',
+    );
+    const cell = (name: string) => within(box).getByRole('textbox', { name });
+    await within(box).findByRole('textbox', { name: 'Row 1, column 1' });
+    expect(cell('Row 1, column 1')).toHaveProperty('value', 'Both');
+    expect(cell('Row 1, column 2')).toHaveProperty('value', '');
+    expect(cell('Row 2, column 2')).toHaveProperty('value', 'two\nthree');
+  });
+
+  it('keeps the words of a pasted table that is too large, as lines', async () => {
+    open(TEACH);
+    fireEvent.click(await button('Add text'));
+    const box = await editor();
+    const row = Array.from({ length: 9 }, (_, n) => `<td>c${n}</td>`).join('');
+    paste(box, `<table><tr>${row}</tr></table>`);
+    await vi.waitFor(() => expect(box.textContent).toContain('c8'));
+    expect(box.textContent).toContain('c0');
     expect(box.querySelector('table')).toBeNull();
   });
 
@@ -401,7 +483,7 @@ describe('writing a text', () => {
     fireEvent.click(await button('Add text'));
     const box = await editor();
     paste(box, '<p style="color:red">x</p><table><tr><td style="width:9px">y</td></tr></table>');
-    await screen.findByText('y');
+    expect(await screen.findByDisplayValue('y')).toBeDefined();
     expect(document.querySelectorAll('style')).toHaveLength(styles);
     expect(written).toEqual([]);
     vi.restoreAllMocks();
@@ -480,39 +562,63 @@ describe('items in a week', () => {
 });
 
 describe('a text with a table', () => {
-  const warning =
-    'This text has a table, which the editor cannot keep. If you save, the table is removed and its words stay. Edit anyway?';
-
-  it('is edited only after a warning, and saving keeps its words', async () => {
-    open(TEACH);
-    fireEvent.click(await button('Edit Reading notes'));
-    expect(confirm).toHaveBeenCalledExactlyOnceWith(warning);
-    const box = await editor();
-    expect(within(box).getByText('In a cell')).toBeDefined();
-    expect(box.querySelector('table')).toBeNull();
-    fireEvent.click(await button('Save text'));
-    await vi.waitFor(() => expect(sent('PUT')).toHaveLength(1));
-    const saved = JSON.stringify(lastBody('PUT').body);
-    expect(saved).toContain('In a cell');
-    expect(saved).not.toContain('table');
-  });
-
-  it('is left alone when the answer is no', async () => {
-    vi.mocked(confirm).mockReturnValue(false);
-    open(TEACH);
-    fireEvent.click(await button('Edit Reading notes'));
-    expect(confirm).toHaveBeenCalledOnce();
-    expect(screen.queryByRole('textbox')).toBeNull();
-    expect(screen.getByRole('cell', { name: 'In a cell' })).toBeDefined();
-    expect(sent('PUT')).toHaveLength(0);
-  });
-
-  it('is the only kind that is warned about', async () => {
-    stored.body = doc(paragraph(words('Plain')));
+  it('is edited without a warning, and saved exactly as it was', async () => {
     open(TEACH);
     fireEvent.click(await button('Edit Reading notes'));
     await editor();
+    expect(await screen.findByDisplayValue('In a cell')).toBeDefined();
+    fireEvent.click(await button('Save text'));
+    await vi.waitFor(() => expect(sent('PUT')).toHaveLength(1));
+    expect(lastBody('PUT').body).toEqual(stored.body);
     expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('saves what is typed in a cell that is still in use', async () => {
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
+    await editor();
+    const cell = await screen.findByDisplayValue('In a cell');
+    cell.focus();
+    fireEvent.input(cell, { target: { value: 'Changed\nhere' } });
+    expect(document.activeElement).toBe(cell);
+    fireEvent.click(await button('Save text'));
+    await vi.waitFor(() => expect(sent('PUT')).toHaveLength(1));
+    const saved = JSON.stringify(lastBody('PUT').body);
+    expect(saved).toContain('"Changed"},{"type":"hardBreak"},{"type":"text","text":"here"');
+    expect(saved).not.toContain('In a cell');
+  });
+
+  it('is kept, or deleted, but not edited when a grid cannot hold it', async () => {
+    const joined = {
+      type: 'table',
+      content: [
+        {
+          type: 'tableRow',
+          content: [
+            { type: 'tableCell', attrs: { colspan: 2 }, content: [paragraph(words('Joined'))] },
+          ],
+        },
+      ],
+    };
+    stored.body = doc(joined, paragraph(words('After')));
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
+    const box = await editor();
+    expect(
+      screen.getByText('This table can be kept or deleted, but not edited here.'),
+    ).toBeDefined();
+    expect(await within(box).findByRole('cell', { name: 'Joined' })).toHaveProperty('colSpan', 2);
+    expect(within(box).queryByRole('textbox')).toBeNull();
+    fireEvent.click(await button('Save text'));
+    await vi.waitFor(() => expect(sent('PUT')).toHaveLength(1));
+    expect(lastBody('PUT').body).toEqual(stored.body);
+
+    fireEvent.click(await button('Edit Reading notes'));
+    await editor();
+    fireEvent.click(await button('Delete table'));
+    fireEvent.click(await button('Save text'));
+    await vi.waitFor(() => expect(sent('PUT')).toHaveLength(2));
+    expect(JSON.stringify(lastBody('PUT').body)).not.toContain('table');
   });
 });
 
@@ -527,6 +633,14 @@ describe('between the stored text and the editor', () => {
     content: [words(`Level ${level}`)],
   });
   const link = { type: 'link', attrs: { href: 'https://example.com/' } };
+  const centered = { attrs: { align: 'center' } };
+  const inBox = (kind: string, ...content: object[]) => ({ type: 'box', attrs: { kind }, content });
+  const rule = { type: 'rule' };
+  const cell = (...content: object[]) => ({ type: 'tableCell', content });
+  const top = (text: string) => ({ type: 'tableHeader', content: [line(text)] });
+  const row = (...content: object[]) => ({ type: 'tableRow', content });
+  const table = (...content: object[]) => ({ type: 'table', content });
+  const small = table(row(top('a'), top('b')), row(cell(line('c')), cell({ type: 'paragraph' })));
 
   it.each<[string, TextBody]>([
     ['nothing written', doc({ type: 'paragraph' })],
@@ -562,31 +676,73 @@ describe('between the stored text and the editor', () => {
       doc(paragraph(words('a'), { type: 'hardBreak' }, words('b'))),
     ],
     ['a list followed by words', doc(numbers(item(line('a'))), line('b'))],
+    [
+      'underline and highlight',
+      doc(
+        paragraph(
+          words('a', [{ type: 'underline' }]),
+          words('b', [{ type: 'bold' }, { type: 'highlight' }]),
+        ),
+      ),
+    ],
+    [
+      'centered lines',
+      doc(
+        { ...line('a'), ...centered },
+        { ...heading(3), attrs: { level: 3, align: 'center' } },
+        { type: 'paragraph', ...centered },
+      ),
+    ],
+    [
+      'boxes, also next to each other',
+      doc(
+        inBox('quote', line('a')),
+        inBox(
+          'scripture',
+          heading(3),
+          line('b'),
+          bullets(item(line('c'), numbers(item(line('d'))))),
+        ),
+        inBox('key', line('e')),
+        line('f'),
+        inBox('todo', numbers(item(line('g')))),
+      ),
+    ],
+    ['dividing lines, at the ends and together', doc(rule, line('a'), rule, rule, line('b'), rule)],
+    [
+      'an empty line beside a dividing line',
+      doc(line('a'), { type: 'paragraph' }, rule, line('b')),
+    ],
+    ['only a dividing line', doc(rule)],
+    ['tables, alone and together', doc(small, small)],
+    [
+      'a table between a list and a box',
+      doc(bullets(item(line('a'))), small, inBox('key', line('b'))),
+    ],
+    ['a table with no headings', doc(table(row(cell(line('a')))))],
+    [
+      'new lines in a cell',
+      doc(table(row(cell(paragraph(words('a'), { type: 'hardBreak' }, words('b')))))),
+    ],
+    ['a table with a joined cell', doc(table(row({ ...cell(line('a')), attrs: { colspan: 2 } })))],
+    ['a table with bold words', doc(table(row(cell(paragraph(words('a', [{ type: 'bold' }]))))))],
+    ['a table with a list', doc(table(row(cell(bullets(item(line('a')))))))],
+    ['a table with headings at its side', doc(table(row(top('a'), cell(line('b')))))],
+    [
+      'a table with a short row',
+      doc(table(row(cell(line('a')), cell(line('b'))), row(cell(line('c'))))),
+    ],
   ])('keeps %s', (_what, body) => {
     const back = fromEditorOps(toEditorOps(body));
     expect(back).toEqual(body);
     expect(textBodySchema.safeParse(back).success).toBe(true);
   });
 
-  it('turns a table into its words, line by line', () => {
-    const cell = (text: string) => ({ type: 'tableCell', content: [line(text)] });
-    const body = doc({
-      type: 'table',
-      content: [
-        { type: 'tableRow', content: [cell('a'), cell('b')] },
-        { type: 'tableRow', content: [cell('c')] },
-      ],
-    });
-    expect(hasTable(body)).toBe(true);
-    expect(fromEditorOps(toEditorOps(body))).toEqual(doc(line('a'), line('b'), line('c')));
-    expect(hasTable(doc(line('a')))).toBe(false);
-  });
-
   it('leaves out what a stored text may not hold', () => {
     const back = fromEditorOps([
       { insert: 'a\tb', attributes: { link: 'about:blank', color: 'red' } },
       { insert: { image: 'https://example.com/a.png' } },
-      { insert: '\n', attributes: { header: 1 } },
+      { insert: '\n', attributes: { header: 1, align: 'right', box: 'loud' } },
       { insert: 'deep' },
       { insert: '\n', attributes: { list: 'unchecked', indent: 8 } },
     ]);
@@ -692,5 +848,36 @@ describe('editing a text', () => {
     await vi.waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
     expect(sent('PUT')).toHaveLength(0);
     expect(screen.queryByText(/Dropped/)).toBeNull();
+    expect(confirm).not.toHaveBeenCalled();
+  });
+
+  it('asks before leaving writing that is not saved', async () => {
+    const leave = async () =>
+      fireEvent.click((await screen.findAllByRole('link', { name: 'Teach' }))[0]!);
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
+    paste(await editor(), '<p>Kept</p>', 'Kept');
+    await screen.findByText(/Kept/);
+    vi.mocked(confirm).mockReturnValue(false);
+    await leave();
+    await vi.waitFor(() =>
+      expect(confirm).toHaveBeenCalledExactlyOnceWith(
+        'You have writing that is not saved. Leave without saving?',
+      ),
+    );
+    expect(screen.getByText(/Kept/)).toBeDefined();
+
+    vi.mocked(confirm).mockReturnValue(true);
+    await leave();
+    await vi.waitFor(() => expect(screen.queryByText(/Kept/)).toBeNull());
+  });
+
+  it('asks nothing when nothing was changed', async () => {
+    open(TEACH);
+    fireEvent.click(await button('Edit Reading notes'));
+    await editor();
+    fireEvent.click((await screen.findAllByRole('link', { name: 'Teach' }))[0]!);
+    await vi.waitFor(() => expect(screen.queryByRole('textbox')).toBeNull());
+    expect(confirm).not.toHaveBeenCalled();
   });
 });

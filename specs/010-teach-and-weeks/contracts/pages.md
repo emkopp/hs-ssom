@@ -1,7 +1,7 @@
 # Contract: Pages and Wording
 
 The [mockup](../../../docs/design/mockups/teach-and-weeks.html) shows the layout. The owner approved
-its design on 2026-12-19, and the wording PR 1 uses on the same day. **Wording marked ● awaits approval** (FR-023).
+its design on 2026-12-19, and the wording PR 1 and PR 2 use on the same day. **Wording marked ● awaits approval** (FR-023).
 
 ## Addresses
 
@@ -32,11 +32,14 @@ Labels are as in the mockup. Messages it does not show:
 | 20 items in a week | A week can hold at most 20 items. |
 | A week that cannot be loaded | The week could not be loaded. |
 | Delete a week | Delete this week and everything in it? This cannot be undone. |
-| Leaving with unsaved writing ● | You have writing that is not saved. Leave without saving? |
+| Leaving with unsaved writing | You have writing that is not saved. Leave without saving? |
 | Course list too large | This class has too many long names to save. Shorten some and try again. |
 | Student, no open week or syllabus | This class has not started yet. Your teacher has not opened a week. |
 | Student, an unopened week's address | This week is not open yet. |
-| Table that cannot be edited ● | This table can be kept or deleted, but not edited here. |
+| Table that cannot be edited | This table can be kept or deleted, but not edited here. |
+| Under a table being edited | Press Escape in a cell to reach these buttons. |
+| A syllabus that cannot be loaded | The syllabus could not be loaded. |
+| After closing the syllabus, for screen readers only | The syllabus is closed. |
 | Picture could not be read ● | This picture could not be read. Try a JPEG or PNG. |
 | Picture no longer there when saving ● | A picture you added is no longer available. Delete it, add it again, and save. Your writing is still here. |
 | Picture pasted ● | Pictures cannot be pasted. Use the Picture button. |

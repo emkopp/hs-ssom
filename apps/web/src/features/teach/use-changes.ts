@@ -5,6 +5,7 @@ import {
   TITLE_MAX_LENGTH,
   type Course,
   type SaveCourse,
+  type SaveSyllabus,
   type SaveText,
   type TextBody,
 } from '@hs-ssom/shared';
@@ -12,7 +13,15 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import type { CoursePlace } from '../courses/api.ts';
 import { ApiError, SignInRequiredError } from '../notes/api.ts';
-import { addDocument, addText, saveCourse, saveText, sendFile, startUpload } from './api.ts';
+import {
+  addDocument,
+  addText,
+  saveCourse,
+  saveSyllabus,
+  saveText,
+  sendFile,
+  startUpload,
+} from './api.ts';
 
 function useKeys() {
   const keys = useRef(new Map<string, string>());
@@ -36,10 +45,10 @@ function useAfterwards({ auth, classId, yearId }: CoursePlace) {
     );
   return {
     saved: (course: Course) => queryClient.setQueryData(['teach-course', classId, yearId], course),
-    rereadTeaching: () => reread('teach-course', 'teach-week'),
+    rereadTeaching: () => reread('teach-course', 'teach-week', 'teach-syllabus'),
     /** What readers see is asked for again when someone next looks at it. */
     forgetReading() {
-      void reread('course', 'week', 'text');
+      void reread('course', 'week', 'text', 'syllabus');
       void queryClient.invalidateQueries({ queryKey: ['courses'] });
       void queryClient.invalidateQueries({ queryKey: ['teach-courses'] });
     },
@@ -110,11 +119,15 @@ export function useAddText(place: CoursePlace, sectionId: string) {
   });
 }
 
-export function useSaveText(place: CoursePlace, itemId: string) {
+/** Writes over words that are there already. Being refused leaves the writing on the page. */
+function useSaveWords<Change>(
+  place: CoursePlace,
+  save: (change: Change, key: string) => Promise<unknown>,
+) {
   const keys = useKeys();
   const afterwards = useAfterwards(place);
   return useMutation({
-    mutationFn: (change: SaveText) => saveText(place, itemId, change, keys.of(change)),
+    mutationFn: (change: Change) => save(change, keys.of(change)),
     async onSuccess() {
       keys.clear();
       afterwards.forgetReading();
@@ -125,6 +138,12 @@ export function useSaveText(place: CoursePlace, itemId: string) {
     },
   });
 }
+
+export const useSaveText = (place: CoursePlace, itemId: string) =>
+  useSaveWords(place, (change: SaveText, key) => saveText(place, itemId, change, key));
+
+export const useSaveSyllabus = (place: CoursePlace) =>
+  useSaveWords(place, (change: SaveSyllabus, key) => saveSyllabus(place, change, key));
 
 /** A document's title starts as its file name, without the ending that says its kind. */
 function titleOf(fileName: string): string {

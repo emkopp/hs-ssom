@@ -134,7 +134,7 @@ function open(address: string) {
 
 const heading = (name: string) => screen.findByRole('heading', { name, level: 1 });
 const press = async (name: string) => fireEvent.click(await screen.findByRole('button', { name }));
-const weeks = () => within(screen.getByRole('navigation', { name: 'Weeks' }));
+const weeks = () => within(screen.getByRole('list', { name: 'Weeks' }));
 const change = () => saves.at(-1)!.change;
 const said = (message: string) =>
   waitFor(() => expect(screen.getByRole('status').textContent).toBe(message));

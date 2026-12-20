@@ -1,5 +1,5 @@
-// The main journey of spec 010: a teacher prepares a week and opens it, and a student then
-// reads it. Each page is also checked for accessibility, on a wide and on a narrow screen, and
+// The main journey of spec 010: a teacher prepares a week and a syllabus and opens them, and a
+// student then reads them. Each page is also checked for accessibility, on a wide and on a narrow screen, and
 // (in site.ts) for anything the security rules block.
 import type { Page } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from '../e2e/brand-checks.ts';
@@ -69,7 +69,7 @@ test('a teacher prepares a week and opens it, and a student reads it', async ({
   await test.step('a student sees only its name until it opens', async () => {
     await student.goto(`/courses/${CLASS}/${YEAR}`);
     await expect(heading(student, 'Week 1')).toBeVisible();
-    const weeks = student.getByRole('navigation', { name: 'Weeks', exact: true });
+    const weeks = student.getByRole('list', { name: 'Weeks', exact: true });
     await expect(weeks.getByText('Not open yet · Dec 23')).toBeVisible();
     await expect(weeks.getByRole('link')).toHaveCount(1);
     await expect(student.getByRole('link', { name: 'Teach' })).toHaveCount(0);
@@ -94,7 +94,7 @@ test('a teacher prepares a week and opens it, and a student reads it', async ({
 
     // The list of weeks folds away on a narrow screen.
     await student.setViewportSize(NARROW_SCREEN);
-    const weeks = student.getByRole('navigation', { name: 'Weeks', exact: true });
+    const weeks = student.getByRole('list', { name: 'Weeks', exact: true });
     await expect(weeks).toBeHidden();
     await student.getByRole('button', { name: 'Week 2 Show' }).click();
     await weeks.getByRole('link', { name: /Week 1/ }).click();
@@ -113,6 +113,53 @@ test('a teacher prepares a week and opens it, and a student reads it', async ({
   });
 });
 
+test('a teacher writes a syllabus and opens it, and a student reads it', async ({
+  page: teacher,
+  context,
+}) => {
+  await signInAs(teacher, 'teacher');
+  await teacher.goto(`/teach/${CLASS}/${YEAR}`);
+  const list = (page: Page) => page.getByRole('navigation', { name: 'Class', exact: true });
+  await list(teacher).getByRole('link', { name: 'Syllabus Not open' }).click();
+  await expect(heading(teacher, 'Syllabus')).toBeFocused();
+  await teacher.getByRole('button', { name: 'Edit syllabus' }).click();
+  const text = teacher.getByRole('textbox', { name: 'Syllabus', exact: true });
+  await expect(text.getByRole('heading')).toHaveText([
+    'About this class',
+    'What you need',
+    'How the class works',
+  ]);
+  await text.locator('p').first().click();
+  await teacher.keyboard.type('We learn to listen.');
+  await expectGoodOnEveryScreen(teacher);
+  await teacher.getByRole('button', { name: 'Save syllabus' }).click();
+  await expect(teacher.getByRole('button', { name: 'Edit syllabus' })).toBeFocused();
+  await expect(teacher.getByText('We learn to listen.')).toBeVisible();
+
+  const student = await context.newPage();
+  await signInAs(student, 'student');
+  await student.goto(`/courses/${CLASS}/${YEAR}/syllabus`);
+  await expect(heading(student, 'Week 1')).toBeVisible();
+  await expect(list(student).getByText('Syllabus')).toHaveCount(0);
+  const asked = await student.request.get(`/api/courses/${CLASS}/${YEAR}/syllabus`, {
+    headers: { authorization: 'Bearer student' },
+  });
+  expect(asked.status()).toBe(404);
+
+  await teacher.getByRole('button', { name: 'Open syllabus' }).click();
+  await expect(teacher.getByRole('button', { name: 'Close syllabus' })).toBeVisible();
+  await expectGoodOnEveryScreen(teacher);
+
+  await student.reload();
+  await list(student).getByRole('link', { name: 'Syllabus' }).click();
+  await expect(student.getByText('We learn to listen.')).toBeVisible();
+  const schedule = student.getByRole('region', { name: 'Class schedule' });
+  await expect(schedule.getByRole('row', { name: 'Week 1 To come' })).toBeVisible();
+  await expectGoodOnEveryScreen(student);
+  await schedule.getByRole('link', { name: 'Week 1' }).click();
+  await expect(heading(student, 'Week 1')).toBeFocused();
+});
+
 test('a week can be moved, closed, and deleted with the keyboard', async ({ page }) => {
   await signInAs(page, 'teacher');
   await page.goto(`/teach/${CLASS}/${YEAR}/weeks/${WEEK_ONE}`);
@@ -125,7 +172,7 @@ test('a week can be moved, closed, and deleted with the keyboard', async ({ page
   const earlier = page.getByRole('button', { name: 'Move earlier' });
   await earlier.focus();
   await page.keyboard.press('Enter');
-  const weeks = page.getByRole('navigation', { name: 'Weeks', exact: true }).getByRole('link');
+  const weeks = page.getByRole('list', { name: 'Weeks', exact: true }).getByRole('link');
   await expect(weeks).toHaveText([/^Week 2/, /^Week 1/]);
   // It is first now, so the button does nothing more, but the keyboard is still on it.
   await expect(earlier).toBeFocused();

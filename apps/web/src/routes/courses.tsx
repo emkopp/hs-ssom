@@ -6,6 +6,7 @@ import type { Auth } from '../auth/auth.ts';
 import { ClassPage } from '../features/courses/class-page.tsx';
 import { CoursesPage } from '../features/courses/courses-page.tsx';
 import { ItemPage } from '../features/courses/item-page.tsx';
+import { SyllabusPage } from '../features/courses/syllabus-page.tsx';
 import { pageTitle } from '../ui/school.ts';
 import { SignedInPage } from './signed-in.tsx';
 
@@ -58,6 +59,16 @@ export function ClassRoute(props: ClassProps & { sectionId?: string | undefined 
     <CoursesSection navigate={navigate} wide>
       {(auth, account) => (
         <ClassPage auth={auth} {...place} preview={preview && mayTeach(account)} />
+      )}
+    </CoursesSection>
+  );
+}
+
+export function SyllabusRoute({ navigate, preview, ...place }: ClassProps) {
+  return (
+    <CoursesSection navigate={navigate} wide>
+      {(auth, account) => (
+        <SyllabusPage auth={auth} {...place} preview={preview && mayTeach(account)} />
       )}
     </CoursesSection>
   );

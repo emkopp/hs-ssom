@@ -97,7 +97,7 @@ function open(address: string) {
 }
 
 const heading = (name: string) => screen.findByRole('heading', { name, level: 1 });
-const weeks = () => within(screen.getByRole('navigation', { name: 'Weeks' }));
+const weeks = () => within(screen.getByRole('list', { name: 'Weeks' }));
 const refusal = (status: number, code: string) =>
   json({ error: { code, message: 'No.' }, correlationId: 'ref-1' }, status);
 
@@ -204,7 +204,7 @@ describe('a class', () => {
     course.sections = [];
     open(PATH);
     await heading('This class has not started yet');
-    expect(screen.queryByRole('navigation', { name: 'Weeks' })).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Class' })).toBeNull();
   });
 
   it('says when access is refused, and when it cannot be loaded', async () => {

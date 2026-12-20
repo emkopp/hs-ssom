@@ -6,9 +6,9 @@ service at very low cost. Its look is set by the [brand style](docs/design/READM
 
 > **Status (2026-12-09): dev runs at <https://dev.hs-ssom.org>.** Approved users sign up
 > and keep private notes. Administrators manage people, classes, and years; support can look
-> as a role or a person. In Teach, teachers prepare each class week by week (written text, PDF
-> and Word documents) and open a week when it starts; the students placed there read the open
-> weeks ([spec 010](specs/010-teach-and-weeks/spec.md)). The
+> as a role or a person. In Teach, teachers prepare a syllabus and each week of a class (written
+> text with tables, PDF and Word documents) and open each when it is ready; the students placed
+> there read what is open ([spec 010](specs/010-teach-and-weeks/spec.md)). The
 > [first feature](specs/001-walking-skeleton/verification.md), the
 > [domain work](specs/002-custom-domain/verification.md), and the
 > [branding](specs/003-site-branding/verification.md) are closed; each record says what
