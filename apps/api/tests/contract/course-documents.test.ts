@@ -38,7 +38,20 @@ const person = (roles: Role[], over: Partial<Person> = {}): Person => ({
   ...over,
 });
 
-function setup(caller: Person | undefined, session?: SupportSession, member?: Person) {
+const LISTED = {
+  id: DOCUMENT,
+  kind: 'document' as const,
+  title: 'Lesson plan',
+  fileType: 'pdf' as const,
+  size: 5,
+};
+
+function setup(
+  caller: Person | undefined,
+  session?: SupportSession,
+  member?: Person,
+  open: boolean = true,
+) {
   const lines: string[] = [];
   const metrics: string[] = [];
   const people = {
@@ -51,7 +64,21 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
     ),
   };
   const store = {
-    outline: vi.fn<CourseStore['outline']>(),
+    outline: vi.fn<CourseStore['outline']>(async () => ({
+      version: 4,
+      thisWeek: null,
+      syllabusOpen: false,
+      sections: [
+        {
+          id: SECTION,
+          title: 'Week 1',
+          topic: '',
+          date: null,
+          open,
+          items: [LISTED],
+        },
+      ],
+    })),
     saveOutline: vi.fn<CourseStore['saveOutline']>(),
     text: vi.fn<CourseStore['text']>(),
     addText: vi.fn<CourseStore['addText']>(),
@@ -231,7 +258,7 @@ describe('GET a document link', () => {
     );
     expect(t.store.documentLink).toHaveBeenCalledExactlyOnceWith(
       { classId: CLASS, yearId: YEAR },
-      DOCUMENT,
+      LISTED,
       use,
     );
   });
@@ -251,7 +278,7 @@ describe('GET a document link', () => {
     expect(t.store.documentLink).not.toHaveBeenCalled();
   });
 
-  it.each(['', '?as=open', '?as=view&as=download', '?as=view&x=1'])(
+  it.each(['', '?as=open', '?as=view&as=download', '?as=view&x=1', '?as=view&teaching=no'])(
     'refuses the query "%s"',
     async (query) => {
       const t = setup(person(['teacher']));
@@ -262,9 +289,20 @@ describe('GET a document link', () => {
 
   it('answers 404 when the course lists no such document', async () => {
     const t = setup(person(['teacher']));
+    const unlisted = `${COURSE}/documents/${SECTION}/link?as=download`;
+    expect((await t.app.request(unlisted)).status).toBe(404);
+    expect(t.store.documentLink).not.toHaveBeenCalled();
+
+    // A text is not a document.
     t.store.documentLink.mockResolvedValue(undefined);
-    const response = await t.app.request(`${LINK}?as=download`);
-    expect(response.status).toBe(404);
+    expect((await t.app.request(`${LINK}?as=download`)).status).toBe(404);
+  });
+
+  it('gives one in an unopened week only while teaching', async () => {
+    const t = setup(person(['teacher']), undefined, undefined, false);
+    expect((await t.app.request(`${LINK}?as=view`)).status).toBe(404);
+    expect(t.store.documentLink).not.toHaveBeenCalled();
+    expect((await t.app.request(`${LINK}?as=view&teaching=true`)).status).toBe(200);
   });
 
   it('passes on that only a PDF can be shown', async () => {

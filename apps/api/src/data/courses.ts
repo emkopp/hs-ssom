@@ -1,4 +1,5 @@
-// Courses in DynamoDB (specs/005-course-management/data-model.md).
+// Courses in DynamoDB (specs/005-course-management/data-model.md and
+// specs/010-teach-and-weeks/data-model.md).
 //
 // A course's whole outline is one item with a version number, so every change to it is one
 // write that succeeds only if nothing changed it since it was read.
@@ -14,11 +15,15 @@ import {
   FILE_MAX_BYTES,
   downloadName,
   MAX_SECTION_ITEMS,
+  OUTLINE_MAX_BYTES,
   UPLOAD_VALID_SECONDS,
+  storedOutlineSchema,
   type FileType,
+  type Item,
   type LinkUse,
   type SaveCourse,
   type Section,
+  type StoredOutline,
   type TextBody,
 } from '@hs-ssom/shared';
 import { createHash } from 'node:crypto';
@@ -31,15 +36,15 @@ export interface CourseId {
   yearId: string;
 }
 
-export interface Outline {
-  version: number;
-  sections: Section[];
-}
+export type Outline = StoredOutline;
 
 export interface CourseStore {
-  /** Empty, at version 0, until something is added. */
+  /**
+   * Everything, unopened weeks too: whoever asks must pass it through "forReaders" for someone
+   * who may only read. Empty, at version 0, until something is added.
+   */
   outline(course: CourseId): Promise<Outline>;
-  /** Replaces the sections. Repeating a request with its key changes nothing. */
+  /** Replaces the sections and what is this week. Repeating a request with its key changes nothing. */
   saveOutline(
     input: CourseId & SaveCourse & { actorId: string; idempotencyKey: string },
   ): Promise<Outline>;
@@ -85,10 +90,10 @@ export interface CourseStore {
     },
   ): Promise<{ id: string; version: number }>;
   /**
-   * A short-lived link to a listed document, or nothing when the course lists no such
-   * document. Only a PDF can be shown in a page.
+   * A short-lived link to a document, or nothing for any other item. The caller must have found
+   * the item in what the person may see. Only a PDF can be shown in a page.
    */
-  documentLink(course: CourseId, itemId: string, use: LinkUse): Promise<string | undefined>;
+  documentLink(course: CourseId, item: Item, use: LinkUse): Promise<string | undefined>;
 }
 
 export interface StoredText {
@@ -104,6 +109,8 @@ const changedMeanwhile = () =>
 const keyReused = () =>
   new AppError(409, 'idempotency_key_reused', 'This request key was already used.');
 const invalid = () => new AppError(400, 'invalid_request', 'The request is not valid.');
+const tooLarge = () =>
+  new AppError(400, 'too_large', 'This class has too many long names to save.');
 
 const courseKey = ({ classId, yearId }: CourseId) => `COURSE#${classId}#${yearId}`;
 const outlineKey = (course: CourseId) => ({ pk: courseKey(course), sk: 'OUTLINE' });
@@ -135,13 +142,12 @@ function removedItems(current: Section[], next: Section[]) {
   return current.flatMap((section) => section.items).filter((item) => !kept.has(item.id));
 }
 
-/** The sections to store: titles and order from the request, everything else as it was. */
+/** The sections to store: as in the request, with what it cannot say about items as it was. */
 function merged(current: Section[], wanted: SaveCourse['sections']): Section[] {
   return wanted.map((section) => {
     const held = current.find((one) => one.id === section.id)?.items ?? [];
     return {
-      id: section.id,
-      title: section.title,
+      ...section,
       // An item stays in its own section, and none can be made up here.
       items: section.items.map(({ id, title }) => {
         const item = held.find((one) => one.id === id);
@@ -169,8 +175,8 @@ export function createCourseStore(options: {
   async function outline(course: CourseId): Promise<Outline> {
     const item = await read(outlineKey(course));
     return item
-      ? { version: Number(item.version), sections: item.sections as Section[] }
-      : { version: 0, sections: [] };
+      ? storedOutlineSchema.parse(item)
+      : { version: 0, thisWeek: null, syllabusOpen: false, sections: [] };
   }
 
   async function text(course: CourseId, itemId: string): Promise<StoredText | undefined> {
@@ -222,19 +228,24 @@ export function createCourseStore(options: {
     }
   }
 
-  const putOutline = (course: CourseId, version: number, next: Outline) => ({
-    Put: {
-      TableName,
-      Item: { ...outlineKey(course), ...next },
-      ...(version === 0
-        ? { ConditionExpression: 'attribute_not_exists(pk)' }
-        : {
-            ConditionExpression: '#version = :previous',
-            ExpressionAttributeNames: { '#version': 'version' },
-            ExpressionAttributeValues: { ':previous': version },
-          }),
-    },
-  });
+  /** The write that replaces an outline, if it is not too large and still at `version`. */
+  function putOutline(course: CourseId, version: number, next: Outline) {
+    // As JSON it is a little larger than DynamoDB counts it, so this limit comes first.
+    if (Buffer.byteLength(JSON.stringify(next)) > OUTLINE_MAX_BYTES) throw tooLarge();
+    return {
+      Put: {
+        TableName,
+        Item: { ...outlineKey(course), ...next },
+        ...(version === 0
+          ? { ConditionExpression: 'attribute_not_exists(pk)' }
+          : {
+              ConditionExpression: '#version = :previous',
+              ExpressionAttributeNames: { '#version': 'version' },
+              ExpressionAttributeValues: { ':previous': version },
+            }),
+      },
+    };
+  }
 
   /**
    * Removes the texts and files of items that are gone. Nothing can reach them, so a failure
@@ -262,6 +273,7 @@ export function createCourseStore(options: {
     if (!section) throw notFound('section');
     if (section.items.length >= MAX_SECTION_ITEMS) throw invalid();
     return {
+      ...current,
       version: current.version + 1,
       sections: current.sections.map((one) =>
         one === section ? { ...one, items: [...one.items, item] } : one,
@@ -273,14 +285,20 @@ export function createCourseStore(options: {
     outline,
     text,
 
-    async saveOutline({ classId, yearId, version, sections, actorId, idempotencyKey }) {
+    async saveOutline({ classId, yearId, actorId, idempotencyKey, ...change }) {
       const course = { classId, yearId };
-      const asked = request(actorId, idempotencyKey, [classId, yearId, version, sections]);
+      const { version, thisWeek, syllabusOpen, sections } = change;
+      const asked = request(actorId, idempotencyKey, [classId, yearId, change]);
       if (await asked.repeated()) return outline(course);
 
       const current = await outline(course);
       if (current.version !== version) throw changedMeanwhile();
-      const next = { version: version + 1, sections: merged(current.sections, sections) };
+      const next = {
+        version: version + 1,
+        thisWeek,
+        syllabusOpen,
+        sections: merged(current.sections, sections),
+      };
       if (!(await transact([putOutline(course, version, next), asked.remember]))) {
         // The same request may have been sent twice at once.
         if (await asked.repeated()) return outline(course);
@@ -421,12 +439,10 @@ export function createCourseStore(options: {
       return { id, version: next.version };
     },
 
-    async documentLink(course, itemId, use) {
-      const { sections } = await outline(course);
-      const item = sections.flatMap((one) => one.items).find((one) => one.id === itemId);
-      if (item?.kind !== 'document' || !item.fileType) return undefined;
+    async documentLink(course, item, use) {
+      if (item.kind !== 'document' || !item.fileType) return undefined;
       if (use === 'view' && item.fileType !== 'pdf') throw invalid();
-      return files.link(fileKey(course.classId, course.yearId, itemId), {
+      return files.link(fileKey(course.classId, course.yearId, item.id), {
         use,
         name: downloadName(item.title, item.fileType),
         type: item.fileType,

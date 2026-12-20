@@ -6,8 +6,15 @@ import { describe, expect, it } from 'vitest';
 const TABLE: Record<Role, Ability[]> = {
   guest: ['notes.own'],
   student: ['notes.own', 'placement.own', 'courses.view'],
-  teacher: ['notes.own', 'placement.own', 'courses.view'],
-  administrator: ['notes.own', 'placement.own', 'courses.view', 'admin.view', 'admin.change'],
+  teacher: ['notes.own', 'placement.own', 'courses.view', 'courses.teach'],
+  administrator: [
+    'notes.own',
+    'placement.own',
+    'courses.view',
+    'courses.teach',
+    'admin.view',
+    'admin.change',
+  ],
   support: ['notes.own', 'placement.own', 'courses.view', 'admin.view', 'support.impersonate'],
 };
 

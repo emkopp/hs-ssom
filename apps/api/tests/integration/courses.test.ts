@@ -1,6 +1,8 @@
-// Course outlines against DynamoDB Local (specs/005-course-management/data-model.md).
+// Course outlines against DynamoDB Local (specs/005-course-management/data-model.md and
+// specs/010-teach-and-weeks/data-model.md).
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
+import { MAX_SECTION_ITEMS, OUTLINE_MAX_BYTES, type SaveCourse } from '@hs-ssom/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCourseStore } from '../../src/data/courses.ts';
@@ -29,17 +31,35 @@ afterAll(() => raw.destroy());
 
 // A course of its own for each test.
 const course = () => ({ classId: randomUUID(), yearId: randomUUID() });
-const section = (title: string, id: string = randomUUID()) => ({ id, title, items: [] });
+const section = (title: string, id: string = randomUUID()) => ({
+  id,
+  title,
+  topic: '',
+  date: null,
+  open: true,
+  items: [],
+});
+const rest = { thisWeek: null, syllabusOpen: false };
 const save = (
   where: ReturnType<typeof course>,
   version: number,
-  sections: Parameters<typeof store.saveOutline>[0]['sections'],
+  sections: SaveCourse['sections'],
   idempotencyKey: string = randomUUID(),
-) => store.saveOutline({ ...where, version, sections, actorId: 'teacher-1', idempotencyKey });
+  change: Partial<SaveCourse> = {},
+) =>
+  store.saveOutline({
+    ...where,
+    ...rest,
+    version,
+    sections,
+    ...change,
+    actorId: 'teacher-1',
+    idempotencyKey,
+  });
 
 describe('a course outline', () => {
   it('is empty until something is added', async () => {
-    expect(await store.outline(course())).toEqual({ version: 0, sections: [] });
+    expect(await store.outline(course())).toEqual({ version: 0, ...rest, sections: [] });
   });
 
   it('keeps sections in the order given, and renames, reorders, and deletes them', async () => {
@@ -49,7 +69,7 @@ describe('a course outline', () => {
     await save(where, 1, [{ ...two, title: 'Second' }, one]);
     expect((await store.outline(where)).sections.map((s) => s.title)).toEqual(['Second', 'One']);
     await save(where, 2, [one]);
-    expect(await store.outline(where)).toEqual({ version: 3, sections: [one] });
+    expect(await store.outline(where)).toEqual({ version: 3, ...rest, sections: [one] });
   });
 
   it('refuses a change made from an old view', async () => {
@@ -74,7 +94,7 @@ describe('a course outline', () => {
     const sections = [section('One')];
     const key = randomUUID();
     await save(where, 0, sections, key);
-    expect(await save(where, 0, sections, key)).toEqual({ version: 1, sections });
+    expect(await save(where, 0, sections, key)).toEqual({ version: 1, ...rest, sections });
     await expect(save(where, 1, [], key)).rejects.toMatchObject({
       code: 'idempotency_key_reused',
     });
@@ -100,17 +120,95 @@ describe('a course outline', () => {
       }),
     );
     const saved = await save(where, 1, [
-      { id: sectionId, title: 'One', items: [{ id: itemId, title: 'Lesson plan' }] },
+      { ...section('One', sectionId), items: [{ id: itemId, title: 'Lesson plan' }] },
       section('Two', otherId),
     ]);
     expect(saved.sections[0]?.items).toEqual([{ ...item, title: 'Lesson plan' }]);
 
     const moved = [
       section('One', sectionId),
-      { id: otherId, title: 'Two', items: [{ id: itemId, title: 'Plan' }] },
+      { ...section('Two', otherId), items: [{ id: itemId, title: 'Plan' }] },
     ];
     await expect(save(where, 2, moved)).rejects.toMatchObject({ code: 'invalid_request' });
-    const invented = [{ id: sectionId, title: 'One', items: [{ id: randomUUID(), title: 'New' }] }];
+    const invented = [
+      { ...section('One', sectionId), items: [{ id: randomUUID(), title: 'New' }] },
+    ];
     await expect(save(where, 2, invented)).rejects.toMatchObject({ code: 'invalid_request' });
+  });
+
+  it('keeps a week’s topic, date, and state, and what is this week', async () => {
+    const where = course();
+    const week = { ...section('Week 1'), topic: 'Welcome', date: '2026-12-02' };
+    const closed = { ...section('Week 2'), open: false };
+    const change = { thisWeek: week.id, syllabusOpen: true };
+    const saved = await save(where, 0, [week, closed], randomUUID(), change);
+    expect(saved).toEqual({ version: 1, ...change, sections: [week, closed] });
+    expect(await store.outline(where)).toEqual(saved);
+    // The same key with another state is another request.
+    const key = randomUUID();
+    await save(where, 1, [week, closed], key, change);
+    await expect(
+      save(where, 1, [week, { ...closed, open: true }], key, change),
+    ).rejects.toMatchObject({ code: 'idempotency_key_reused' });
+  });
+
+  it('saved before weeks could be opened is open, and stays so when it is saved again', async () => {
+    const where = course();
+    const Key = { pk: `COURSE#${where.classId}#${where.yearId}`, sk: 'OUTLINE' };
+    const old = { id: randomUUID(), title: 'Weeks 1 and 2', items: [] };
+    await client.send(
+      new PutCommand({ TableName: TABLE, Item: { ...Key, version: 4, sections: [old] } }),
+    );
+    const read = await store.outline(where);
+    expect(read).toEqual({ version: 4, ...rest, sections: [section(old.title, old.id)] });
+    await save(where, 4, [section(old.title, old.id)]);
+    const { Item } = await client.send(new GetCommand({ TableName: TABLE, Key }));
+    expect(Item?.sections[0].open).toBe(true);
+  });
+
+  it('is refused above 350 KB, and nothing is changed', async () => {
+    const where = course();
+    // The longest names there can be: 100 characters of four bytes each.
+    const long = '\u{1F54A}'.repeat(100);
+    const items = (n: number) =>
+      Array.from({ length: n }, () => ({ id: randomUUID(), kind: 'text', title: long }));
+    const sections = (n: number) =>
+      Array.from({ length: n }, () => ({
+        ...section(long),
+        topic: long,
+        items: items(MAX_SECTION_ITEMS),
+      }));
+    // Put there directly, just under the limit: a request this large is refused earlier.
+    const held = sections(34);
+    expect(Buffer.byteLength(JSON.stringify(held))).toBeLessThan(OUTLINE_MAX_BYTES);
+    const Key = { pk: `COURSE#${where.classId}#${where.yearId}`, sk: 'OUTLINE' };
+    await client.send(
+      new PutCommand({ TableName: TABLE, Item: { ...Key, version: 1, sections: held } }),
+    );
+    const names = held.map((one) => ({
+      ...one,
+      items: one.items.map(({ id, title }) => ({ id, title })),
+    }));
+    await save(where, 1, names);
+    const more = Array.from({ length: 6 }, () => ({ ...section(long), topic: long }));
+    await expect(save(where, 2, [...names, ...more])).resolves.toBeDefined();
+    const [last] = more;
+    await expect(
+      (async () => {
+        for (let n = 0; n < MAX_SECTION_ITEMS; n += 1) {
+          await store.addText({
+            ...where,
+            sectionId: last!.id,
+            title: long,
+            body: { type: 'doc', content: [{ type: 'paragraph' }] },
+            actorId: 'teacher-1',
+            idempotencyKey: randomUUID(),
+          });
+        }
+      })(),
+    ).rejects.toMatchObject({ code: 'too_large', status: 400 });
+    const { version, sections: kept } = await store.outline(where);
+    expect(kept).toHaveLength(40);
+    expect(version).toBeGreaterThan(2);
   });
 });

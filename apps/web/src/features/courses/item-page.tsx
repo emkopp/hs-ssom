@@ -1,49 +1,83 @@
-// An item of a course: a text or a document. The course says which, so a document is never
-// asked for as a text.
+// One text or document of a class, for reading, beside the list of weeks. The course says
+// which it is, so a document is never asked for as a text.
 import { useQuery } from '@tanstack/react-query';
-import { useRef } from 'react';
-import type { NotesAuth } from '../notes/api.ts';
-import { getCourse } from './api.ts';
-import { DocumentPage } from './document-page.tsx';
-import { TextPage } from './text-page.tsx';
+import { Link, Navigate } from '@tanstack/react-router';
+import { ApiError } from '../notes/api.ts';
+import { referenceOf } from '../notes/reference.ts';
+import { getText } from './api.ts';
+import { CourseNotShown, useCourse } from './class-layout.tsx';
+import { DocumentView } from './document-view.tsx';
+import { ReadingLayout, type ReadingProps } from './reading-layout.tsx';
+import { TextReader } from './text-reader.tsx';
+import { weekName } from './words.ts';
 
-interface Props {
-  auth: NotesAuth;
-  classId: string;
-  yearId: string;
-  itemId: string;
-}
+type Props = ReadingProps & { itemId: string };
 
-export function ItemPage(props: Props) {
-  const { auth, classId, yearId, itemId } = props;
-  // Shared with the course page, which usually has it already.
-  const course = useQuery({
-    queryKey: ['course', classId, yearId],
-    queryFn: () => getCourse(auth, classId, yearId),
+function TextView(props: Props) {
+  const { classId, yearId, itemId } = props;
+  const text = useQuery({
+    queryKey: ['text', classId, yearId, itemId],
+    queryFn: () => getText(props, itemId),
   });
-
-  // Once the course has answered, a text's page stays: asking for the course again must not
-  // take it away and bring it back.
-  const answered = useRef(false);
-  if (course.data || course.error) answered.current = true;
-
-  const item = course.data?.sections.flatMap((one) => one.items).find((one) => one.id === itemId);
-  if (course.data && item?.kind === 'document') {
+  if (text.data) {
     return (
-      <DocumentPage
-        auth={auth}
-        classId={classId}
-        yearId={yearId}
-        item={item}
-        courseName={`${course.data.className} · ${course.data.yearName}`}
-      />
+      <>
+        <h1 className="course-title">{text.data.title}</h1>
+        <TextReader body={text.data.body} />
+      </>
     );
   }
-  if (answered.current) return <TextPage {...props} />;
+  const refused = text.error instanceof ApiError && text.error.code === 'forbidden';
   return (
     <>
       <h1>Courses</h1>
-      <p className="muted">Loading…</p>
+      {refused ? (
+        <p>You do not have access to this page.</p>
+      ) : text.error ? (
+        <p role="alert">The text could not be loaded.{referenceOf(text.error)}</p>
+      ) : (
+        <p className="muted">Loading…</p>
+      )}
     </>
+  );
+}
+
+export function ItemPage(props: Props) {
+  const { classId, yearId, itemId, preview } = props;
+  const search = preview ? { preview: 1 as const } : {};
+  const query = useCourse(props);
+  const course = query.data;
+  if (!course) return <CourseNotShown heading="Courses" query={query} />;
+
+  const week = course.sections.find((one) => one.items.some(({ id }) => id === itemId));
+  const item = week?.items.find(({ id }) => id === itemId);
+  if (!week || !item) {
+    // Deleted, or in a week that is not open: to the reader it is simply not there.
+    return (
+      <Navigate
+        to="/courses/$classId/$yearId"
+        params={{ classId, yearId }}
+        search={search}
+        replace
+      />
+    );
+  }
+  return (
+    <ReadingLayout {...props} course={course} current={week.id}>
+      <p>
+        <Link
+          to="/courses/$classId/$yearId/weeks/$sectionId"
+          params={{ classId, yearId, sectionId: week.id }}
+          search={search}
+        >
+          ← {weekName(week)}
+        </Link>
+      </p>
+      {item.kind === 'document' ? (
+        <DocumentView place={props} item={item} />
+      ) : (
+        <TextView {...props} />
+      )}
+    </ReadingLayout>
   );
 }

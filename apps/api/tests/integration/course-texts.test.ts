@@ -41,8 +41,10 @@ async function course() {
   const sectionId = randomUUID();
   await store.saveOutline({
     ...where,
+    thisWeek: null,
+    syllabusOpen: false,
     version: 0,
-    sections: [{ id: sectionId, title: 'One', items: [] }],
+    sections: [{ id: sectionId, title: 'One', topic: '', date: null, open: true, items: [] }],
     actorId: 'teacher-1',
     idempotencyKey: randomUUID(),
   });
@@ -68,6 +70,9 @@ describe('a written text', () => {
     expect(outline.sections[0]).toEqual({
       id: sectionId,
       title: 'One',
+      topic: '',
+      date: null,
+      open: true,
       items: [{ id: added.id, kind: 'text', title: 'Notes' }],
     });
     expect(await store.text(where, added.id)).toEqual({ version: 1, body: body('First words') });
@@ -148,8 +153,10 @@ describe('a written text', () => {
     const save = async (items: { id: string; title: string }[]) =>
       store.saveOutline({
         ...where,
+        thisWeek: null,
+        syllabusOpen: false,
         version: (await store.outline(where)).version,
-        sections: [{ id: sectionId, title: 'One', items }],
+        sections: [{ id: sectionId, title: 'One', topic: '', date: null, open: true, items }],
         actorId: 'teacher-1',
         idempotencyKey: randomUUID(),
       });
@@ -167,6 +174,8 @@ describe('a written text', () => {
     // A whole section goes with its texts.
     await store.saveOutline({
       ...where,
+      thisWeek: null,
+      syllabusOpen: false,
       version: (await store.outline(where)).version,
       sections: [],
       actorId: 'teacher-1',

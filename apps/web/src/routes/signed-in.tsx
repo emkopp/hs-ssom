@@ -15,6 +15,8 @@ interface PageProps {
   title: string;
   /** Shown above a waiting or failure message, so the page has its heading throughout. */
   heading: ReactNode;
+  /** For a page laid out wider than one column of text. */
+  wide?: boolean;
   children: (auth: Auth, account: Me) => ReactNode;
 }
 
@@ -27,7 +29,7 @@ function Waiting({ heading, children }: { heading: ReactNode; children: ReactNod
   );
 }
 
-function Session({ auth, title, heading, children }: PageProps & { auth: Auth }) {
+function Session({ auth, title, heading, wide, children }: PageProps & { auth: Auth }) {
   const [signingOut, setSigningOut] = useState(false);
   const startedSignIn = useRef(false);
   const signedIn = auth.accessToken() !== null;
@@ -56,7 +58,7 @@ function Session({ auth, title, heading, children }: PageProps & { auth: Auth })
   );
 
   return (
-    <PageFrame title={title} action={actions || undefined}>
+    <PageFrame title={title} wide={wide ?? false} action={actions || undefined}>
       {/* Checked first, so private things leave the screen as soon as the button is pressed. */}
       {signingOut ? (
         <Waiting heading={heading}>Signing out…</Waiting>
@@ -91,7 +93,7 @@ export function SignedInPage(props: PageProps & { navigate: (url: string) => voi
   return state.status === 'ready' ? (
     <Session {...props} auth={state.auth} />
   ) : (
-    <PageFrame title={props.title}>
+    <PageFrame title={props.title} wide={props.wide ?? false}>
       <Waiting heading={props.heading}>
         <AuthStatus status={state.status} />
       </Waiting>

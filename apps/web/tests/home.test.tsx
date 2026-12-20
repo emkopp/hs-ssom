@@ -173,6 +173,16 @@ describe('the home page', () => {
     );
   });
 
+  it('shows a teacher the way to their classes', async () => {
+    accountReply = () => json(me({ abilities: ['notes.own', 'courses.view', 'courses.teach'] }));
+    signedIn();
+    open();
+    const links = await quickLinks();
+    await vi.waitFor(() =>
+      expect(linkNames(links)).toEqual(['Notes', 'Courses', 'Teach', 'Account']),
+    );
+  });
+
   it.each([
     ['an account that may open nothing else', () => json(me({ abilities: [] }))],
     ['an account that cannot be read', () => new Response('', { status: 500 })],

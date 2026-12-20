@@ -8,6 +8,7 @@ export function MemberLinks({ abilities }: { abilities: readonly Ability[] }) {
     <>
       {abilities.includes('notes.own') && <Link to="/notes">Notes</Link>}
       {abilities.includes('courses.view') && <Link to="/courses">Courses</Link>}
+      {abilities.includes('courses.teach') && <Link to="/teach">Teach</Link>}
       <Link to="/account">Account</Link>
       {abilities.includes('admin.view') && <Link to="/admin">Admin</Link>}
       {abilities.includes('support.impersonate') && <Link to="/support">Support</Link>}

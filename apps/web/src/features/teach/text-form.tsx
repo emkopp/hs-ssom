@@ -1,10 +1,10 @@
 // Writing a text: the title (for a new one) and the editor, with Save text and Cancel. The
 // editor is loaded only now. What it holds is kept as it would be stored.
-import type { TextBody } from '@hs-ssom/shared';
+import { TITLE_MAX_LENGTH, type TextBody } from '@hs-ssom/shared';
 import { Suspense, lazy, useRef, useState, type FormEvent } from 'react';
 import { Failure } from './failure.tsx';
 import { EMPTY_TEXT, tooLong } from './text.ts';
-import './courses.css';
+import './teach.css';
 
 const TextEditor = lazy(() => import('./text-editor.tsx'));
 
@@ -42,14 +42,23 @@ export function TextForm({
       {withTitle && (
         <label className="text-title">
           Title
-          <input maxLength={100} value={title} onChange={(e) => setTitle(e.target.value)} />
+          <input
+            autoFocus
+            maxLength={TITLE_MAX_LENGTH}
+            value={title}
+            onChange={(e) => setTitle(e.target.value)}
+          />
         </label>
       )}
       <Suspense fallback={<p className="muted">Loading…</p>}>
-        <TextEditor initial={initial} onChange={(next) => (body.current = next)} />
+        <TextEditor
+          initial={initial}
+          focused={!withTitle}
+          onChange={(next) => (body.current = next)}
+        />
       </Suspense>
       {long && <p role="alert">This text is too long.</p>}
-      <Failure error={error} of={withTitle ? 'course' : 'text'} />
+      <Failure error={error} of={withTitle ? 'new text' : 'text'} />
       <div className="course-actions">
         <button type="submit" className="button-primary" disabled={saving}>
           Save text

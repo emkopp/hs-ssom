@@ -40,7 +40,7 @@ const infra = import.meta.glob<string>('../../../infra/{modules/web,envs/*}/main
   eager: true,
 });
 const read = (path: string) => infra[`../../../infra/${path}/main.tf`] ?? '';
-const sources = import.meta.glob<string>('../src/features/courses/*.{ts,tsx}', {
+const sources = import.meta.glob<string>('../src/features/{courses,teach}/*.{ts,tsx}', {
   query: '?raw',
   import: 'default',
   eager: true,
@@ -86,7 +86,9 @@ describe('the security rules for course documents', () => {
 
   it('is not got around by the course pages', () => {
     const files = Object.keys(sources);
-    expect(files.length).toBeGreaterThan(5);
+    for (const part of ['courses', 'teach']) {
+      expect(files.filter((file) => file.includes(`/${part}/`)).length).toBeGreaterThan(5);
+    }
     const using = (pattern: RegExp) => files.filter((file) => pattern.test(sources[file] ?? ''));
     expect(
       using(/createObjectURL|new Function\(|eval\(|\.innerHTML|dangerouslySetInnerHTML/),

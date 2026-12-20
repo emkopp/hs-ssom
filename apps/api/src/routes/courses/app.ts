@@ -1,8 +1,14 @@
-// The course routes (specs/005-course-management/contracts/api.md). Every route checks the
-// caller's access to that course itself: hiding the screen protects nothing.
+// The course routes (specs/005-course-management/contracts/api.md and
+// specs/010-teach-and-weeks/contracts/api.md). Every route checks the caller's access to that
+// course itself: hiding the screen protects nothing.
+//
+// Reading gives what students may see, to everyone. Only "teaching=true" gives unopened weeks,
+// and only to those who may edit the course, so a page that forgets it shows less, never more.
 import {
   COURSE_BODY_MAX_BYTES,
   FILE_MAX_BYTES,
+  MAX_SUMMARIES,
+  OUTLINE_BODY_MAX_BYTES,
   addDocumentSchema,
   addTextSchema,
   createdTextSchema,
@@ -13,13 +19,19 @@ import {
   documentLinkQuerySchema,
   documentLinkSchema,
   fileTypeOf,
+  forReaders,
   idempotencyKeySchema,
+  listedItem,
   saveCourseSchema,
   saveTextSchema,
   savedTextSchema,
   textSchema,
+  thisWeekOf,
   uploadFormSchema,
   uploadRequestSchema,
+  weekSchema,
+  type Section,
+  type WeekSummary,
 } from '@hs-ssom/shared';
 import type { Context, MiddlewareHandler } from 'hono';
 import { z } from 'zod';
@@ -41,6 +53,30 @@ const courseParams = z.object({ classId: z.guid(), yearId: z.guid() });
 const sectionParams = z.object({ sectionId: z.guid() });
 const itemParams = z.object({ itemId: z.guid() });
 
+/** "teaching=true" or nothing. Anything else is refused rather than guessed at. */
+function isTeaching(c: Context<AppEnv>): boolean {
+  const given = c.req.queries('teaching');
+  if (given === undefined) return false;
+  if (given.length === 1 && given[0] === 'true') return true;
+  throw new AppError(400, 'invalid_request', 'The request is not valid.');
+}
+
+const missing = (what: string) => new AppError(404, 'not_found', `There is no such ${what}.`);
+
+/** How far a course has come, for the list of classes in Teach. */
+function summaryOf(outline: Outline): WeekSummary {
+  const { sections } = outline;
+  const named = (one: Section | undefined) =>
+    one ? { id: one.id, title: one.title, topic: one.topic } : null;
+  const current = sections.findIndex((one) => one.id === thisWeekOf(outline));
+  return {
+    sections: sections.length,
+    open: sections.filter((one) => one.open).length,
+    thisWeek: named(sections[current]),
+    next: named(sections.find((one, place) => place > current && !one.open)),
+  };
+}
+
 export function createCoursesApp(options: CoursesAppOptions) {
   const { store, people, metrics } = options;
   const app = createApp(options);
@@ -57,33 +93,39 @@ export function createCoursesApp(options: CoursesAppOptions) {
 
   /** The course in the address, once the caller is allowed what the route does with it. */
   async function allowed(c: Context<AppEnv>, need: 'read' | 'edit') {
+    const teaching = need === 'edit' || isTeaching(c);
     const course = courseParams.parse(c.req.param());
     const access = c.get('access');
     const may = courseAccess(access?.person, course.classId, course.yearId);
-    if (may === null || (need === 'edit' && may !== 'edit')) {
+    if (may === null || (teaching && may !== 'edit')) {
       throw new AppError(403, 'forbidden', 'You do not have access to this.');
     }
     const [classes, years] = await lists();
     const inClass = classes.find((one) => one.id === course.classId);
     const year = years.find((one) => one.id === course.yearId);
-    if (!inClass || !year) throw new AppError(404, 'not_found', 'There is no such course.');
+    if (!inClass || !year) throw missing('course');
+    const mayEdit = teaching && !access?.session;
+    /** The one place that decides whether unopened weeks keep their content. */
+    const seen = (outline: Outline) => (teaching ? outline : forReaders(outline));
     const view = (outline: Outline) =>
       courseSchema.parse({
         className: inClass.name,
         yearName: year.name,
-        mayEdit: may === 'edit' && !access?.session,
-        ...outline,
+        mayEdit,
+        ...seen(outline),
+        thisWeek: thisWeekOf(outline),
       });
-    return { course, view, mayEdit: may === 'edit' && !access?.session };
+    return { course, view, mayEdit, outline: async () => seen(await store.outline(course)) };
   }
 
   app.get('/api/courses', countFailures, viewer, async (c) => {
     const access = c.get('access');
+    const teaching = isTeaching(c);
     const [classes, years] = await lists();
     const courses = classes.flatMap((inClass) =>
       years.flatMap((year) => {
         const may = courseAccess(access?.person, inClass.id, year.id);
-        return may === null
+        return may === null || (teaching && may !== 'edit')
           ? []
           : [
               {
@@ -91,12 +133,18 @@ export function createCoursesApp(options: CoursesAppOptions) {
                 yearId: year.id,
                 className: inClass.name,
                 yearName: year.name,
-                mayEdit: may === 'edit' && !access?.session,
+                mayEdit: teaching && !access?.session,
               },
             ];
       }),
     );
-    return c.json(courseListSchema.parse({ courses }), 200);
+    if (!teaching || courses.length > MAX_SUMMARIES) {
+      return c.json(courseListSchema.parse({ courses }), 200);
+    }
+    const summarized = await Promise.all(
+      courses.map(async (one) => ({ ...one, summary: summaryOf(await store.outline(one)) })),
+    );
+    return c.json(courseListSchema.parse({ courses: summarized }), 200);
   });
 
   app.get('/api/courses/:classId/:yearId', countFailures, viewer, async (c) => {
@@ -106,7 +154,7 @@ export function createCoursesApp(options: CoursesAppOptions) {
 
   app.put('/api/courses/:classId/:yearId', countFailures, viewer, async (c) => {
     const { course, view } = await allowed(c, 'edit');
-    const body = await readJson(c, COURSE_BODY_MAX_BYTES);
+    const body = await readJson(c, OUTLINE_BODY_MAX_BYTES);
     const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
     const change = saveCourseSchema.parse(body);
     const outline = await store.saveOutline({
@@ -118,11 +166,26 @@ export function createCoursesApp(options: CoursesAppOptions) {
     return c.json(view(outline), 200);
   });
 
-  /** The text item that is listed in the course, so that nothing unlisted can be reached. */
-  async function listedText(course: { classId: string; yearId: string }, itemId: string) {
-    const { sections } = await store.outline(course);
-    const item = sections.flatMap((one) => one.items).find((one) => one.id === itemId);
-    if (item?.kind !== 'text') throw new AppError(404, 'not_found', 'There is no such text.');
+  app.get('/api/courses/:classId/:yearId/sections/:sectionId', countFailures, viewer, async (c) => {
+    const { course, outline } = await allowed(c, 'read');
+    const { sectionId } = sectionParams.parse(c.req.param());
+    const section = (await outline()).sections.find((one) => one.id === sectionId);
+    // A reader is told the same of a week that is not open as of one that is not there.
+    if (!section || (!section.open && !isTeaching(c))) throw missing('week');
+    const texts = await Promise.all(
+      section.items
+        .filter((item) => item.kind === 'text')
+        .map(async ({ id }) => [id, await store.text(course, id)] as const),
+    );
+    // A text deleted since the outline was read is left out.
+    const found = Object.fromEntries(texts.filter(([, text]) => text !== undefined));
+    return c.json(weekSchema.parse({ section, texts: found }), 200);
+  });
+
+  /** The text that the outline lists, so that nothing unlisted or unopened can be reached. */
+  function listedText(outline: Outline, itemId: string) {
+    const item = listedItem(outline, itemId);
+    if (item?.kind !== 'text') throw missing('text');
     return item;
   }
 
@@ -145,21 +208,21 @@ export function createCoursesApp(options: CoursesAppOptions) {
 
   const textOf = '/api/courses/:classId/:yearId/texts/:itemId';
   app.get(textOf, countFailures, viewer, async (c) => {
-    const { course, mayEdit } = await allowed(c, 'read');
+    const { course, mayEdit, outline } = await allowed(c, 'read');
     const { itemId } = itemParams.parse(c.req.param());
-    const item = await listedText(course, itemId);
+    const item = listedText(await outline(), itemId);
     const stored = await store.text(course, itemId);
-    if (!stored) throw new AppError(404, 'not_found', 'There is no such text.');
+    if (!stored) throw missing('text');
     return c.json(textSchema.parse({ title: item.title, mayEdit, ...stored }), 200);
   });
 
   app.put(textOf, countFailures, viewer, async (c) => {
-    const { course } = await allowed(c, 'edit');
+    const { course, outline } = await allowed(c, 'edit');
     const { itemId } = itemParams.parse(c.req.param());
     const body = await readJson(c, COURSE_BODY_MAX_BYTES);
     const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
     const change = saveTextSchema.parse(body);
-    await listedText(course, itemId);
+    listedText(await outline(), itemId);
     const saved = await store.saveText({
       ...course,
       itemId,
@@ -218,19 +281,19 @@ export function createCoursesApp(options: CoursesAppOptions) {
     countFailures,
     viewer,
     async (c) => {
-      const { course } = await allowed(c, 'read');
+      const { course, outline } = await allowed(c, 'read');
       const { itemId } = itemParams.parse(c.req.param());
       const { as } = documentLinkQuerySchema.parse(
         // A repeated name stays a list, which the schema refuses.
         Object.fromEntries(
-          Object.entries(c.req.queries()).map(([name, all]) => [
-            name,
-            all.length === 1 ? all[0] : all,
-          ]),
+          Object.entries(c.req.queries())
+            .filter(([name]) => name !== 'teaching')
+            .map(([name, all]) => [name, all.length === 1 ? all[0] : all]),
         ),
       );
-      const url = await store.documentLink(course, itemId, as);
-      if (!url) throw new AppError(404, 'not_found', 'There is no such document.');
+      const item = listedItem(await outline(), itemId);
+      const url = item && (await store.documentLink(course, item, as));
+      if (!url) throw missing('document');
       return c.json(documentLinkSchema.parse({ url }), 200);
     },
   );

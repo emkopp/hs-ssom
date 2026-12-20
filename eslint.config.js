@@ -21,7 +21,7 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   {
-    files: ['apps/api/**/*.ts', 'scripts/**/*.ts', 'tests/e2e/**/*.ts', '*.config.{js,ts}'],
+    files: ['apps/api/**/*.ts', 'scripts/**/*.ts', 'tests/**/*.ts', '*.config.{js,ts}'],
     languageOptions: { globals: globals.node },
   },
   {
@@ -36,5 +36,19 @@ export default tseslint.config(
   {
     files: ['apps/web/src/**/*.{ts,tsx}', 'apps/web/tests/**/*.{ts,tsx}'],
     languageOptions: { globals: globals.browser },
+  },
+  {
+    // Reading pages never load what changes a course (specs/010-teach-and-weeks, FR-002).
+    files: ['apps/web/src/features/courses/**/*.{ts,tsx}'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            { group: ['**/teach/**'], message: 'Teach may use Courses, not the reverse.' },
+          ],
+        },
+      ],
+    },
   },
 );

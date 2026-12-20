@@ -1,7 +1,6 @@
 /* A separate file, because the Content Security Policy allows no styles inside the page. */
 
-.course-list,
-.course-items {
+.course-list {
   width: 100%;
   margin: 0;
   padding: 0;
@@ -38,8 +37,7 @@
   font: inherit;
 }
 
-/* Written texts, and the editor (Quill). Quill's own style file does the basics; these rules
-   fit it to the site. */
+/* Written texts. */
 
 .text-body {
   overflow-wrap: anywhere;
@@ -63,100 +61,6 @@
 .text-body th {
   background: var(--color-peach);
   font-weight: 600;
-}
-
-.text-form,
-.text-editor {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-related);
-  width: 100%;
-}
-
-.text-title {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.text-title input,
-.text-link input {
-  min-height: var(--height-target);
-  padding: 0 var(--space-related);
-  border: 1px solid var(--color-field-line);
-  border-radius: var(--radius-control);
-  background: var(--color-white);
-  color: var(--color-ink);
-  font: inherit;
-}
-
-.text-link {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-related);
-}
-
-.text-field .ql-toolbar.ql-snow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px;
-  padding: 4px;
-  border-color: var(--color-field-line);
-  border-radius: var(--radius-control) var(--radius-control) 0 0;
-  background: var(--color-white);
-}
-
-/* Small square buttons, in place of the site's large round ones, so that they fit one row. */
-.text-field .ql-toolbar.ql-snow button {
-  width: 2.25rem;
-  height: 2.25rem;
-  min-height: 0;
-  padding: 7px;
-  border: 1px solid transparent;
-  border-radius: var(--radius-control);
-  color: var(--color-ink);
-}
-
-.text-field .ql-toolbar.ql-snow button[aria-pressed='true'] {
-  border-color: var(--color-ink);
-  background: var(--color-peach);
-}
-
-/* Quill colors its icons blue when pointed at or in use. */
-.text-field .ql-toolbar.ql-snow button:hover .ql-stroke,
-.text-field .ql-toolbar.ql-snow button:focus-visible .ql-stroke,
-.text-field .ql-toolbar.ql-snow button.ql-active .ql-stroke {
-  stroke: var(--color-deep-flame);
-}
-
-.text-field .ql-toolbar.ql-snow button:hover .ql-fill,
-.text-field .ql-toolbar.ql-snow button:focus-visible .ql-fill,
-.text-field .ql-toolbar.ql-snow button.ql-active .ql-fill {
-  fill: var(--color-deep-flame);
-}
-
-.text-field .ql-container.ql-snow {
-  border-color: var(--color-field-line);
-  border-radius: 0 0 var(--radius-control) var(--radius-control);
-  background: var(--color-white);
-  font-family: var(--font-body);
-  font-size: var(--size-body);
-}
-
-.text-field .ql-editor {
-  min-height: 8em;
-  line-height: var(--line-height-body);
-  overflow-wrap: anywhere;
-}
-
-.text-field .ql-editor:focus-visible {
-  outline: 3px solid var(--color-ink);
-  outline-offset: 2px;
-}
-
-.text-field .ql-editor a {
-  color: var(--color-deep-flame);
 }
 
 /* The PDF reader. Its height follows the screen's, whatever the document's length. */
@@ -232,4 +136,280 @@
 
 .pdf-pages[data-zoom='200'] .pdf-page {
   width: 200%;
+}
+
+/* A class: its weeks at the side, and the page. */
+
+.class-page {
+  width: 100%;
+}
+
+.class-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-related);
+  margin-bottom: var(--space-section);
+}
+
+.class-name {
+  font-family: var(--font-heading);
+  font-size: var(--size-note);
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.class-columns {
+  display: grid;
+  grid-template-columns: 17.5rem minmax(0, 1fr);
+  gap: 3rem;
+  align-items: start;
+}
+
+.class-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-section);
+  min-width: 0;
+  max-width: var(--width-column);
+}
+
+.class-content:only-child {
+  grid-column: 1 / -1;
+}
+
+/* Focused only to say where the page is, so it shows no outline. */
+.class-content h1:focus,
+.class-content [tabindex='-1']:focus {
+  outline: none;
+}
+
+.class-content section > h2 {
+  margin-bottom: 0.5rem;
+}
+
+.week-eyebrow {
+  color: var(--color-deep-flame);
+  font-weight: 700;
+}
+
+.week-neighbors {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-related);
+  padding-top: var(--space-section);
+  border-top: 1px solid var(--color-line);
+}
+
+.document-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.document-mark {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 3rem;
+  height: 3.5rem;
+  border-radius: var(--radius-control);
+  background: var(--color-peach);
+  color: var(--color-deep-flame);
+  font-family: var(--font-heading);
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+
+.preview-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  width: 100%;
+  padding: 0.6rem 1.25rem;
+  border-radius: var(--radius-card);
+  background: var(--color-peach);
+}
+
+/* The list of weeks: one line, lit as far as the class has come. */
+
+.week-list {
+  position: sticky;
+  top: 1rem;
+  /* A long list scrolls by itself beside the page. */
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+}
+
+.week-list-toggle {
+  display: none;
+}
+
+.week-list-body > button {
+  margin-top: var(--space-related);
+}
+
+.week-list-name {
+  margin-bottom: 0.5rem;
+  font-family: var(--font-heading);
+  font-weight: 800;
+}
+
+.week-list nav ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.week-list nav li {
+  position: relative;
+  padding: 3px 3px 3px 1.9rem;
+}
+
+.week-list nav li::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0.62rem;
+  width: 4px;
+  background: var(--color-line);
+  content: '';
+}
+
+.week-list nav li[data-line='lit']::before {
+  background: var(--color-flame);
+}
+
+.week-list nav li[data-line='edge']::before {
+  background: linear-gradient(var(--color-flame) 1.2rem, var(--color-line) 1.2rem);
+}
+
+.week-list nav li:first-child::before {
+  top: 1.2rem;
+}
+
+.week-list nav li[data-line='edge']:first-child::before {
+  background: var(--color-line);
+}
+
+.week-list nav li:last-child::before {
+  bottom: calc(100% - 1.2rem);
+}
+
+.week-list nav li::after {
+  position: absolute;
+  top: 0.9rem;
+  left: 0.25rem;
+  width: 1rem;
+  height: 1rem;
+  border: 3px solid var(--color-field-line);
+  border-radius: 50%;
+  background: var(--color-white);
+  content: '';
+}
+
+.week-list nav li[data-line='lit']::after {
+  border-color: var(--color-deep-flame);
+  background: var(--color-deep-flame);
+}
+
+.week-list nav li[data-now='true']::after {
+  top: 0.65rem;
+  left: 0;
+  width: 1.5rem;
+  height: 1.5rem;
+  border: 4px solid var(--color-deep-flame);
+  background: var(--color-flame);
+}
+
+.week-link {
+  display: block;
+  min-height: var(--height-target);
+  padding: 0.5rem var(--space-related);
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+a.week-link:hover {
+  background: var(--color-peach);
+  color: var(--color-ink);
+}
+
+.week-link[aria-current] {
+  background: var(--color-peach);
+  box-shadow: inset 3px 0 0 var(--color-deep-flame);
+}
+
+.week-link:focus-visible {
+  outline-offset: 0;
+}
+
+.week-link strong {
+  display: block;
+  line-height: 1.3;
+}
+
+.week-link span {
+  display: block;
+  color: var(--color-stone);
+  font-size: var(--size-detail);
+  line-height: 1.35;
+}
+
+div.week-link strong {
+  color: var(--color-stone);
+  font-weight: 600;
+}
+
+.week-link .week-now {
+  color: var(--color-deep-flame);
+  font-weight: 700;
+}
+
+/* Under 896 px at the usual text size, the list folds away above the page. */
+@media (max-width: 56em) {
+  .class-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .week-list {
+    position: static;
+    max-height: none;
+    overflow: visible;
+    border: 1px solid var(--color-field-line);
+    border-radius: var(--radius-control);
+  }
+
+  .week-list-toggle {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    min-height: var(--height-action);
+    padding: 0 1rem;
+    border: 0;
+    border-radius: var(--radius-control);
+    color: var(--color-ink);
+    font-weight: 700;
+  }
+
+  .week-list-fold {
+    color: var(--color-deep-flame);
+    font-weight: 600;
+  }
+
+  .week-list-body {
+    display: none;
+    padding: 0.5rem 0.75rem 0.75rem;
+  }
+
+  .week-list[data-shown='true'] .week-list-body {
+    display: block;
+  }
 }

@@ -10,18 +10,23 @@ import { CALLBACK_PATH } from '../auth/auth.ts';
 import { AccountRoute } from './account.tsx';
 import { AdminRoute, ClassesRoute, PeopleRoute, PersonRoute } from './admin.tsx';
 import { AuthCallbackRoute } from './auth-callback.tsx';
-import { CourseRoute, CoursesRoute, ItemRoute } from './courses.tsx';
+import { ClassRoute, CoursesRoute, ItemRoute } from './courses.tsx';
 import { HomePage } from './home.tsx';
 import { NotesRoute } from './notes.tsx';
 import { NotFoundPage } from './not-found.tsx';
 import { PrivacyPage } from './privacy.tsx';
 import { RootLayout } from './root.tsx';
 import { SupportRoute } from './support.tsx';
+import { TeachDocumentRoute, TeachRoute, TeachWeekRoute } from './teach.tsx';
 
 export interface RouterOptions {
   /** Leaves the site, for Cognito's pages. Tests replace it. */
   navigate?: (url: string) => void;
 }
+
+/** "?preview=1" comes from "See as a student". Anything else in the address is dropped. */
+const previewSearch = (search: Record<string, unknown>): { preview?: 1 } =>
+  Number(search.preview) === 1 ? { preview: 1 } : {};
 
 /** Tests pass an in-memory history; the browser uses its own address bar. */
 export function createAppRouter(history?: RouterHistory, options: RouterOptions = {}) {
@@ -100,21 +105,63 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     component: () => <CoursesRoute navigate={navigate} />,
   });
 
-  const courseRoute = createRoute({
+  const classRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/courses/$classId/$yearId',
-    component: function OneCourse() {
-      const { classId, yearId } = courseRoute.useParams();
-      return <CourseRoute navigate={navigate} classId={classId} yearId={yearId} />;
+    validateSearch: previewSearch,
+    component: function OneClass() {
+      const preview = classRoute.useSearch().preview === 1;
+      return <ClassRoute {...classRoute.useParams()} navigate={navigate} preview={preview} />;
     },
   });
 
-  const textRoute = createRoute({
+  const weekRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/courses/$classId/$yearId/weeks/$sectionId',
+    validateSearch: previewSearch,
+    component: function OneWeek() {
+      const preview = weekRoute.useSearch().preview === 1;
+      return <ClassRoute {...weekRoute.useParams()} navigate={navigate} preview={preview} />;
+    },
+  });
+
+  const itemRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/courses/$classId/$yearId/items/$itemId',
-    component: function OneText() {
-      const { classId, yearId, itemId } = textRoute.useParams();
-      return <ItemRoute navigate={navigate} classId={classId} yearId={yearId} itemId={itemId} />;
+    validateSearch: previewSearch,
+    component: function OneItem() {
+      const preview = itemRoute.useSearch().preview === 1;
+      return <ItemRoute {...itemRoute.useParams()} navigate={navigate} preview={preview} />;
+    },
+  });
+
+  const teachRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/teach',
+    component: () => <TeachRoute navigate={navigate} />,
+  });
+
+  const teachClassRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/teach/$classId/$yearId',
+    component: function TeachClass() {
+      return <TeachWeekRoute {...teachClassRoute.useParams()} navigate={navigate} />;
+    },
+  });
+
+  const teachWeekRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/teach/$classId/$yearId/weeks/$sectionId',
+    component: function TeachWeek() {
+      return <TeachWeekRoute {...teachWeekRoute.useParams()} navigate={navigate} />;
+    },
+  });
+
+  const teachItemRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/teach/$classId/$yearId/items/$itemId',
+    component: function TeachItem() {
+      return <TeachDocumentRoute {...teachItemRoute.useParams()} navigate={navigate} />;
     },
   });
 
@@ -137,8 +184,13 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     classesRoute,
     supportRoute,
     coursesRoute,
-    courseRoute,
-    textRoute,
+    classRoute,
+    weekRoute,
+    itemRoute,
+    teachRoute,
+    teachClassRoute,
+    teachWeekRoute,
+    teachItemRoute,
     callbackRoute,
   ]);
   return createRouter({ routeTree, ...(history ? { history } : {}) });

@@ -8,6 +8,8 @@ export const ABILITIES = [
   'notes.own',
   'placement.own',
   'courses.view',
+  // Offers the Teach pages. Who may change a course is decided for each one (courseAccess).
+  'courses.teach',
   'admin.view',
   'admin.change',
   'support.impersonate',
@@ -20,8 +22,15 @@ export type Ability = (typeof ABILITIES)[number];
 const BY_ROLE: Record<Role, readonly Ability[]> = {
   guest: ['notes.own'],
   student: ['notes.own', 'placement.own', 'courses.view'],
-  teacher: ['notes.own', 'placement.own', 'courses.view'],
-  administrator: ['notes.own', 'placement.own', 'courses.view', 'admin.view', 'admin.change'],
+  teacher: ['notes.own', 'placement.own', 'courses.view', 'courses.teach'],
+  administrator: [
+    'notes.own',
+    'placement.own',
+    'courses.view',
+    'courses.teach',
+    'admin.view',
+    'admin.change',
+  ],
   support: ['notes.own', 'placement.own', 'courses.view', 'admin.view', 'support.impersonate'],
 };
 
