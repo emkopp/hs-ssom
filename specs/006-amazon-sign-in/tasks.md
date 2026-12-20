@@ -61,10 +61,10 @@ Merge marker: `[fast ci]`.
   can read the secret: research R1 to R7)
 - [X] T004 Run all checks and read-only plans for dev and bootstrap; start
   `specs/006-amazon-sign-in/verification.md` with the plan counts and the cost note
-- [ ] T005 **OWNER** Approve the privacy wording and ADR 0021 by reviewing, then merge; run
+- [X] T005 **OWNER** Approve the privacy wording and ADR 0021 by reviewing, then merge; run
   `npm run infra:bootstrap` from an unmodified `main`; approve the release; open `/privacy`
   signed out
-- [ ] T006 **OWNER** Register the site with Amazon and store the ID and secret
+- [X] T006 **OWNER** Register the site with Amazon and store the ID and secret
   ([steps 3 and 4](contracts/amazon-setup.md)). Needs T005
 
 ## Block 2 — PR 2: Sign in with Amazon (Stories 1 and 2)
@@ -110,7 +110,7 @@ plan and release also need T006. No merge marker: the full release runs.
   replaced**; check no secret shows in the plan output; update `README.md`,
   `docs/amazon-sign-in.md` (anything the owner found different), the cost note, and
   `verification.md`
-- [ ] T013 **OWNER** Merge, approve, and do the checks in
+- [X] T013 **OWNER** Merge, approve, and do the checks in
   [quickstart](quickstart.md#after-pull-request-2-owner-on-dev); post the results as a comment
   on the pull request
 
