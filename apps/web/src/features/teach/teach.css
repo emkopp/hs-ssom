@@ -141,6 +141,27 @@
   gap: 1rem;
 }
 
+.add-weeks-often {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-related);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.add-weeks-often legend {
+  margin-bottom: 4px;
+  padding: 0;
+}
+
+.add-weeks .add-weeks-often label {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-related);
+  min-height: var(--height-target);
+}
+
 .add-weeks-preview {
   max-height: 10rem;
   margin: 0;

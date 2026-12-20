@@ -113,14 +113,19 @@ export function createCoursesApp(options: CoursesAppOptions) {
     const mayEdit = teaching && !access?.session;
     /** The one place that decides whether unopened weeks keep their content. */
     const seen = (outline: Outline) => (teaching ? outline : forReaders(outline));
-    const view = (outline: Outline) =>
-      courseSchema.parse({
+    const view = (outline: Outline) => {
+      // How often the class meets is for those who prepare it. Pages loaded before it existed
+      // refuse a reply with it, so readers' pages are not given it.
+      const { every, ...shown } = seen(outline);
+      return courseSchema.parse({
         className: inClass.name,
         yearName: year.name,
         mayEdit,
-        ...seen(outline),
+        ...shown,
+        ...(teaching ? { every } : {}),
         thisWeek: thisWeekOf(outline),
       });
+    };
     return { course, view, mayEdit, outline: async () => seen(await store.outline(course)) };
   }
 

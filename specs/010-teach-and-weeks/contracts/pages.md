@@ -62,8 +62,9 @@ The "Last updated" date changes with it.
 - **Toolbar**: one Tab stop, arrow keys between controls, `aria-pressed` for what is on.
 - **Table**: each cell is named "Row 2, column 3". Tab moves to the next cell. The table's buttons
   stand directly after it in reading order.
-- **Add weeks**: 1 to 20 at a time. Names continue from the highest "Week N". Dates start seven days
-  after the last dated week and can be changed or cleared.
+- **Add weeks**: 1 to 20 at a time. Names continue from the highest "Week N". Dates start one step
+  after the last dated week, every week, every 2 weeks, or every month, and can be changed or cleared
+  ([spec 012](../../012-week-cadence/contracts/pages.md)).
 - **After an action** the result is announced, and focus stays where it was or moves to what opened.
 - **Video**: 16 by 9, at least 200 pixels tall. After Play, focus moves to the player.
 - **Picture**: its space is kept while it loads. Pictures below the screen load when needed.

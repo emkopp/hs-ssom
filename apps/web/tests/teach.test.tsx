@@ -443,4 +443,144 @@ describe('adding weeks', () => {
     expect(await screen.findByText('A class can have at most 40 weeks.')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Add weeks' })).toBeNull();
   });
+  // How often (specs/012-week-cadence/contracts/pages.md).
+  const often = () => dialog().getByRole('group', { name: 'How often' });
+  const listed = () =>
+    dialog()
+      .getAllByRole('listitem')
+      .map((one) => one.textContent);
+  const fill = (count: string, date: string) => {
+    fireEvent.change(dialog().getByLabelText('How many weeks'), { target: { value: count } });
+    fireEvent.change(dialog().getByLabelText('Date of the first one (optional)'), {
+      target: { value: date },
+    });
+  };
+
+  it('asks how often, between the number and the date, every week first', async () => {
+    await start(`${PATH}/weeks/${ONE}`);
+    const choices = within(often()).getAllByRole<HTMLInputElement>('radio');
+    expect(choices.map((one) => [one.labels?.[0]?.textContent?.trim(), one.checked])).toEqual([
+      ['Every week', true],
+      ['Every 2 weeks', false],
+      ['Every month', false],
+    ]);
+    const count = dialog().getByLabelText('How many weeks');
+    const date = dialog().getByLabelText('Date of the first one (optional)');
+    const follows = (a: Node, b: Node) =>
+      Boolean(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING);
+    expect(follows(count, often())).toBe(true);
+    expect(follows(often(), date)).toBe(true);
+  });
+
+  it.each<[string, string[], string[]]>([
+    [
+      'Every week',
+      ['2026-08-10', '2026-08-17', '2026-08-24', '2026-08-31', '2026-09-07'],
+      ['August 10', 'August 17', 'August 24', 'August 31', 'September 7'],
+    ],
+    [
+      'Every 2 weeks',
+      ['2026-08-10', '2026-08-24', '2026-09-07', '2026-09-21', '2026-10-05'],
+      ['August 10', 'August 24', 'September 7', 'September 21', 'October 5'],
+    ],
+    [
+      'Every month',
+      ['2026-08-10', '2026-09-14', '2026-10-12', '2026-11-09', '2026-12-14'],
+      ['August 10', 'September 14', 'October 12', 'November 9', 'December 14'],
+    ],
+  ])('lists and adds the dates of "%s"', async (choice, dates, shown) => {
+    await start(`${PATH}/weeks/${ONE}`);
+    fireEvent.click(within(often()).getByRole('radio', { name: choice }));
+    fill('5', '2026-08-10');
+    expect(listed()).toEqual(shown.map((date, n) => `Week ${n + 4} · ${date}`));
+    submit();
+    await heading('Week 4');
+    expect(
+      change()
+        .sections.slice(3)
+        .map((one) => [one.title, one.date, one.open]),
+    ).toEqual(dates.map((date, n) => [`Week ${n + 4}`, date, false]));
+  });
+
+  it('adds weeks with no date, whatever the choice, when none is given', async () => {
+    await start(`${PATH}/weeks/${ONE}`);
+    fireEvent.click(within(often()).getByRole('radio', { name: 'Every month' }));
+    fill('2', '');
+    expect(listed()).toEqual(['Week 4', 'Week 5']);
+    submit();
+    await heading('Week 4');
+    expect(
+      change()
+        .sections.slice(3)
+        .map((one) => one.date),
+    ).toEqual([null, null]);
+  });
+});
+
+describe('a class that remembers how often it meets', () => {
+  const dialog = () => within(screen.getByRole('dialog', { name: 'Add weeks' }));
+  const choice = (name: string) =>
+    within(dialog().getByRole('group', { name: 'How often' })).getByRole<HTMLInputElement>(
+      'radio',
+      { name },
+    );
+  const date = () => dialog().getByLabelText<HTMLInputElement>('Date of the first one (optional)');
+
+  it('starts with the class’s frequency and the date after its last dated week', async () => {
+    course.every = '2-weeks';
+    open(`${PATH}/weeks/${ONE}`);
+    await press('Add weeks');
+    expect(choice('Every 2 weeks').checked).toBe(true);
+    expect(date().value).toBe('2027-01-06');
+  });
+
+  it('offers the date of each choice, until the date is changed by hand', async () => {
+    open(`${PATH}/weeks/${ONE}`);
+    await press('Add weeks');
+    expect(date().value).toBe('2026-12-30');
+    fireEvent.click(choice('Every 2 weeks'));
+    expect(date().value).toBe('2027-01-06');
+    // December 23 is the fourth Wednesday.
+    fireEvent.click(choice('Every month'));
+    expect(date().value).toBe('2027-01-27');
+    fireEvent.change(date(), { target: { value: '2027-02-01' } });
+    fireEvent.click(choice('Every week'));
+    expect(date().value).toBe('2027-02-01');
+  });
+
+  it('is saved in the same change as the weeks it was used for', async () => {
+    open(`${PATH}/weeks/${ONE}`);
+    await press('Add weeks');
+    fireEvent.click(choice('Every month'));
+    fireEvent.click(dialog().getByRole('button', { name: 'Add weeks' }));
+    await heading('Week 4');
+    expect(saves).toHaveLength(1);
+    expect(change()).toMatchObject({
+      every: 'month',
+      sections: [{}, {}, {}, { date: '2027-01-27' }],
+    });
+    await press('Add weeks');
+    expect(choice('Every month').checked).toBe(true);
+  });
+
+  it('is not changed by cancelling', async () => {
+    course.every = '2-weeks';
+    open(`${PATH}/weeks/${ONE}`);
+    await press('Add weeks');
+    fireEvent.click(choice('Every month'));
+    fireEvent.click(dialog().getByRole('button', { name: 'Cancel' }));
+    expect(saves).toHaveLength(0);
+    await press('Add weeks');
+    expect(choice('Every 2 weeks').checked).toBe(true);
+    expect(date().value).toBe('2027-01-06');
+  });
+
+  it('is not sent by any other change', async () => {
+    course.every = '2-weeks';
+    open(`${PATH}/weeks/${TWO}`);
+    await heading('Praying');
+    await press('Open Week 2');
+    await said('Week 2 is open. It is now this week.');
+    expect(change()).not.toHaveProperty('every');
+  });
 });

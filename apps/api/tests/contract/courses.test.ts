@@ -70,13 +70,15 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
       version: 2,
       thisWeek: null,
       syllabusOpen: false,
+      every: '2-weeks',
       sections: [week(), week({ id: NEXT, title: 'Week 2', topic: 'Prayer', open: false })],
     })),
     saveOutline: vi.fn<CourseStore['saveOutline']>(
-      async ({ sections, thisWeek, syllabusOpen }) => ({
+      async ({ sections, thisWeek, syllabusOpen, every }) => ({
         version: 3,
         thisWeek,
         syllabusOpen,
+        every: every ?? '2-weeks',
         sections: sections.map((one) => ({ ...one, items: [] })),
       }),
     ),
@@ -163,7 +165,7 @@ describe('GET /api/courses', () => {
   it('offers the first unopened week after this one, or none', async () => {
     const t = setup(person(['teacher']));
     const outline = (sections: Section[], thisWeek: string | null = null) =>
-      t.store.outline.mockResolvedValueOnce({ ...base, thisWeek, sections });
+      t.store.outline.mockResolvedValueOnce({ ...base, every: 'week', thisWeek, sections });
     const next = async () =>
       (await list(await t.app.request('/api/courses?teaching=true')))[0]?.summary?.next?.id;
     // Closed again, and before this week: it is not the next one to prepare.
@@ -266,7 +268,11 @@ describe('GET a week', () => {
   ];
   function withItems(open = true) {
     const t = setup(person(['student']));
-    t.store.outline.mockResolvedValue({ ...base, sections: [week({ items, open })] });
+    t.store.outline.mockResolvedValue({
+      ...base,
+      every: 'week',
+      sections: [week({ items, open })],
+    });
     t.store.text.mockImplementation(async (_, id) =>
       id === TEXT_ITEM ? { version: 3, body: words } : undefined,
     );
@@ -398,6 +404,45 @@ describe('PUT a course', () => {
     expect(response.status).toBe(500);
     expect(t.metrics.join('')).toContain('PeopleOperationFailure');
   });
+});
+
+// How often a class meets (specs/012-week-cadence/contracts/api.md).
+describe("a class's frequency", () => {
+  it('is in a teaching view, and not in what readers are given', async () => {
+    const teaching = await setup(person(['teacher'])).app.request(`${PATH}?teaching=true`);
+    expect(courseSchema.parse(await teaching.json()).every).toBe('2-weeks');
+    const reading = await setup(person(['student'])).app.request(PATH);
+    expect(await reading.json()).not.toHaveProperty('every');
+  });
+
+  it('is saved with a change that has it, and given back', async () => {
+    const t = setup(person(['teacher']));
+    const response = await t.app.request(PATH, put({ ...change, every: 'month' }));
+    expect(response.status).toBe(200);
+    expect(courseSchema.parse(await response.json()).every).toBe('month');
+    expect(t.store.saveOutline).toHaveBeenCalledWith(expect.objectContaining({ every: 'month' }));
+  });
+
+  it('is left to the store to keep when a change does not have it', async () => {
+    const t = setup(person(['teacher']));
+    const response = await t.app.request(PATH, put(change));
+    expect(courseSchema.parse(await response.json()).every).toBe('2-weeks');
+    expect(t.store.saveOutline.mock.calls[0]?.[0]).not.toHaveProperty('every');
+  });
+
+  it.each(['fortnight', '2 weeks', '', null, 14])(
+    'refuses %j, and names no value',
+    async (every) => {
+      const t = setup(person(['teacher']));
+      const response = await t.app.request(PATH, put({ ...change, every }));
+      expect(response.status).toBe(400);
+      const body = await response.text();
+      expect(JSON.parse(body)).toMatchObject({ error: { code: 'invalid_request' } });
+      expect(body).not.toContain('fortnight');
+      expect(t.store.saveOutline).not.toHaveBeenCalled();
+      expect(t.lines.join('')).not.toContain('fortnight');
+    },
+  );
 });
 
 describe('during a support view', () => {

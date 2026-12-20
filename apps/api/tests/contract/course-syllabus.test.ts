@@ -47,6 +47,7 @@ function setup(caller: Person, syllabusOpen: boolean, session?: SupportSession) 
       version: 4,
       thisWeek: null,
       syllabusOpen,
+      every: 'week',
       sections: [],
     })),
     saveOutline: vi.fn<CourseStore['saveOutline']>(),

@@ -54,6 +54,7 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
       version: 4,
       thisWeek: null,
       syllabusOpen: false,
+      every: 'week',
       sections: [
         {
           id: SECTION,

@@ -68,6 +68,7 @@ function setup(
       version: 4,
       thisWeek: null,
       syllabusOpen: false,
+      every: 'week',
       sections: [
         {
           id: SECTION,

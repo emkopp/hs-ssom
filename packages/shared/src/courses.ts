@@ -28,6 +28,10 @@ export const titleSchema = plainText.refine((title) => title.length > 0, 'Write 
 export const topicSchema = plainText;
 /** A calendar date with no time, such as "2026-12-23", or none. */
 export const weekDateSchema = z.iso.date().nullable();
+/** How often a class meets (specs/012-week-cadence/data-model.md). */
+export const EVERY = ['week', '2-weeks', 'month'] as const;
+export const everySchema = z.enum(EVERY);
+export type Every = z.infer<typeof everySchema>;
 
 export const ITEM_KINDS = ['text', 'document'] as const;
 export const FILE_TYPES = ['pdf', 'docx'] as const;
@@ -58,6 +62,7 @@ export const storedOutlineSchema = z.object({
   version: z.number().int().min(1),
   thisWeek: z.guid().nullable().default(null),
   syllabusOpen: z.boolean().default(false),
+  every: everySchema.default('week'),
   sections: z.array(
     sectionSchema.extend({
       topic: z.string().default(''),
@@ -72,13 +77,15 @@ const once = (all: { id: string }[]) => new Set(all.map((one) => one.id)).size =
 /**
  * What a change to a course sends: every section and item that is to remain, in order. It
  * names items by ID and title only, so it cannot create one or change what it is. Every field
- * is required, so an old page cannot open or close a week by leaving one out.
+ * is required, so an old page cannot open or close a week by leaving one out. The one exception
+ * is how often the class meets: left out, the stored one is kept, as only adding weeks sends it.
  */
 export const saveCourseSchema = z
   .strictObject({
     version: z.number().int().min(0),
     thisWeek: z.guid().nullable(),
     syllabusOpen: z.boolean(),
+    every: everySchema.optional(),
     sections: z
       .array(
         z.strictObject({
@@ -111,6 +118,8 @@ export const courseSchema = z.strictObject({
   /** Already worked out: the open week to show first, if any. */
   thisWeek: z.guid().nullable(),
   syllabusOpen: z.boolean(),
+  /** Only while teaching. A reply without it, from before it existed, means every week. */
+  every: everySchema.optional(),
   sections: z.array(sectionSchema).max(MAX_SECTIONS),
 });
 
@@ -212,25 +221,43 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const daysAfter = (date: string, days: number) =>
   new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10);
 
-/** The date to offer for the next week: seven days after the last week that has one. */
-export function nextWeekDate(sections: Section[]): string | null {
+/**
+ * The date `steps` meetings after `date`. Monthly, it is the same weekday in the same place in
+ * the month (the second Monday), or the month's last such weekday where it has no fifth.
+ */
+function stepFrom(date: string, every: Every, steps: number): string {
+  if (every === 'week') return daysAfter(date, 7 * steps);
+  if (every === '2-weeks') return daysAfter(date, 14 * steps);
+  const start = new Date(`${date}T00:00:00Z`);
+  const place = Math.ceil(start.getUTCDate() / 7);
+  const year = start.getUTCFullYear();
+  const month = start.getUTCMonth() + steps;
+  const firstDay = new Date(Date.UTC(year, month, 1)).getUTCDay();
+  const lastDate = new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
+  let day = 1 + ((start.getUTCDay() - firstDay + 7) % 7) + 7 * (place - 1);
+  if (day > lastDate) day -= 7;
+  return new Date(Date.UTC(year, month, day)).toISOString().slice(0, 10);
+}
+
+/** The date to offer for the next week: one step after the last week that has one. */
+export function nextWeekDate(sections: Section[], every: Every = 'week'): string | null {
   const last = sections.findLast((one) => one.date !== null)?.date;
-  return last ? daysAfter(last, 7) : null;
+  return last ? stepFrom(last, every, 1) : null;
 }
 
 /** New weeks to put after the others: numbered on from the highest, empty, and not open. */
 export function addedWeeks(
   sections: Section[],
-  wanted: { count: number; from: string | null; ids: readonly string[] },
+  wanted: { count: number; from: string | null; ids: readonly string[]; every?: Every },
 ): Section[] {
-  const { count, from, ids } = wanted;
+  const { count, from, ids, every = 'week' } = wanted;
   const numbers = sections.map((one) => Number(/^Week (\d{1,4})$/.exec(one.title)?.[1] ?? 0));
   const highest = Math.max(0, ...numbers);
   return ids.slice(0, count).map((id, place) => ({
     id,
     title: `Week ${highest + place + 1}`,
     topic: '',
-    date: from === null ? null : daysAfter(from, 7 * place),
+    date: from === null ? null : stepFrom(from, every, place),
     open: false,
     items: [],
   }));
