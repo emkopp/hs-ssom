@@ -136,8 +136,8 @@ Assumes 10 MB of table data in all, which is well above today's size.
 | One alarm (the free ten are in use) | USD 0.10 | USD 0.10 |
 | **Added a month** | **About USD 0.15** | **About USD 0.15** |
 
-Within the spec's target of USD 0.50. Prices are US East figures; Ohio is confirmed in
-[quickstart step 1](quickstart.md#1-owner-prices-for-ohio). If the tables grow, export and
+Within the spec's target of USD 0.50. Prices are US East figures; the owner checked them
+for Ohio on 2026-12-20 ([quickstart step 1](quickstart.md#1-owner-prices-for-ohio)). If the tables grow, export and
 backup cost grow in step: 1 GB of tables would add about USD 3.20 a month.
 
 ## 8. Scaling limits and failure modes

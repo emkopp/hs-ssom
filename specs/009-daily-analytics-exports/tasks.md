@@ -141,7 +141,7 @@ queries, with no other change.
 - [X] T013 **OWNER** From an unmodified `main`, apply bootstrap, then approve the dev release
   (quickstart.md step 2)
 - [ ] T014 **OWNER** Do quickstart.md steps 1, 3, and 4 the next morning, and step 5 over the
-  following month; record the results
+  following month; record the results. Steps 1, 3, and 4 are done (2026-12-20); step 5 is left
 
 ## Dependencies
 

@@ -50,8 +50,8 @@ first seen in dev. See [research.md](research.md#not-proven-until-the-first-rele
   and the owner received the email. This proves research item 3, except the return to OK an
   hour later, which was not watched.
 
-Still to do (T014): the next-morning checks after the scheduled runs, the Ohio prices
-(step 1), and the month of daily copies (step 5).
+Still to do (T014): the month of daily copies and its cost (step 5). The other parts are recorded in
+[the checks on 2026-12-20](#scheduled-copies-queries-and-prices-2026-12-20).
 
 ## Added after the release (2026-12-10)
 
@@ -64,4 +64,25 @@ Still to do (T014): the next-morning checks after the scheduled runs, the Ohio p
   variables marked sensitive, values unchanged), 1 destroyed (the old `approval-waits`). A
   read-only plan afterwards showed no changes.
 - The owner ran all six views, and they worked, so their declared columns match their queries.
+
+## Scheduled copies, queries, and prices (2026-12-20)
+
+Read from dev:
+
+| Check | Result |
+|-------|--------|
+| Copies that can be queried | One for every day from 2026-12-11 to 2026-12-20, for both tables |
+| Exports | All 10 for each table completed |
+| The run on 2026-12-20 | Started at 08:00 UTC and published at 10:00 UTC, with no failure |
+| Alarm `analytics-copy` | OK. After the failure test it returned to OK in 3 hours, not one |
+| The site's other alarms | OK |
+
+The alarm's return to OK proves the rest of research "Not proven" item 3.
+
+The owner reported that:
+
+- The saved queries checked out (quickstart step 3).
+- The Ohio prices checked out against [plan.md](plan.md#7-cost-impact) (step 1).
+
+Copies older than 30 days can first be removed around 2027-01-11, so that part is not yet proven.
 

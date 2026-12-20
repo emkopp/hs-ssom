@@ -53,7 +53,7 @@ In the Athena console, choose workgroup `hs-ssom-dev-analytics` and database
 
 Invoke `hs-ssom-dev-analytics` once with `{"step": "finish", "day": "2026-01-01"}`, a day with
 no export. Expected: no partition for that day, and the alarm emails the owner. It returns to OK
-about an hour later.
+within a few hours (3 in the test on 2026-12-10).
 
 ## 5. Owner: over the following days
 
