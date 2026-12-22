@@ -75,3 +75,26 @@ Constraints for each level:
 - MUST flag best practices and explain trade-offs
 - MUST still execute the user's choice if they disagree with a suggestion
 <!-- END AWS Agent Toolkit rules -->
+
+# Project agents
+
+Four agents are defined in `.claude/agents/`. Each file sets the agent's model, effort, and
+limits. Delegating to them is approved for work that fits a role; do a small job directly when
+handing it over would cost more than doing it.
+
+| Agent | Model and effort | Use it for |
+|-------|------------------|------------|
+| `pm` | Opus 5.6, high | Specs, clarifying requirements, task lists, and checking finished work against the spec |
+| `architect` | Opus 5.6, high | Plans, tech specs, ADRs, and design reviews, only in the cases below |
+| `engineer` | Sonnet 5.6, medium | Building a defined task or fix, with its tests |
+| `minion` | Haiku 5.5, medium | One small, exact job with a known command, script, or skill: reading files, checking status, opening a PR, deleting merged branches |
+
+- Use the `architect` only for a new AWS service or resource type, a new architectural element,
+  a significant change to an existing design, or recommendations for new skills. Work that
+  follows an accepted ADR or an existing pattern goes straight to the `engineer`.
+- Give work to the least costly agent that can do it without guessing. An agent that meets a
+  decision outside its role stops and hands it back.
+- The `architect` recommends skills that would move repeated work from itself to the `engineer`,
+  or from the `engineer` to the `minion`. The owner decides which are made.
+- The constitution (`.specify/memory/constitution.md`) applies to every agent. Only the owner
+  merges, releases, and approves ADRs.
