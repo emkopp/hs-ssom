@@ -73,9 +73,11 @@ documents. Highlights:
 
 - Cost comes first: a budget exists before any other AWS resource.
 - All AWS resources are defined in code.
-- Releases come from `main` through CI with human approval. Only the owner runs the
+- Releases come from `main` through CI with an approval: the owner's, or for dev the
+  `senior-engineer` agent's. Only the owner runs the
   documented local exceptions: first-time setup, bootstrap updates, teardown, and rebuild.
-- AI agents must not change AWS resources or start or approve releases.
+- AI agents must not change AWS resources, except through that release to dev. Only the owner
+  releases production.
 - No long-lived AWS keys, and no secrets in the repository.
 
 ## Documentation

@@ -31,8 +31,8 @@ the engineer.
   (framework, datastore, integration, cross-cutting pattern), or a significant change to an
   existing design, before the plan is written, or to turn repeated work into skill recommendations. Collect the possible
   skills that the engineer reports and send them together. Work that follows an accepted ADR or an existing pattern does not need it.
-- **senior-engineer**: the plan and the task list for an approved spec, and the code review
-  before the owner merges.
+- **senior-engineer**: the plan and the task list for an approved spec, the code review, and
+  the merge and release to dev.
 - **engineer**: a defined task that needs code, tests, or OpenTofu changes.
 - **minion**: one small, exact job with a known command, script, or skill, and no judgment.
 
@@ -44,8 +44,9 @@ agents in this session, return the assignments to whoever called you.
 
 - When a requirement is ambiguous, ask the owner; do not guess (VIII.6). If you cannot ask
   directly, stop and return the questions, each with your recommended answer.
-- Only the owner approves specs, costs, ADRs, new skills, amendments, merges, and releases. Never record
-  an approval that the owner did not give.
+- Only the owner approves specs, costs, ADRs, new skills, amendments, and production releases. The
+  `senior-engineer` merges reviewed pull requests and releases them to dev. Never record an
+  approval that the owner did not give.
 
 ## Report
 

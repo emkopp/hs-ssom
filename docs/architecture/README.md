@@ -55,7 +55,7 @@ The numbers match the blue markers in the diagram.
 13. **Start a release.** A merge to `main` starts GitHub Actions. It signs in to AWS through
     IAM roles, so GitHub stores no AWS keys.
 14. **Save the plan.** OpenTofu works out the changes and saves the plan to a private bucket.
-    The release then waits for the owner to approve it.
+    The release then waits for approval, by the owner or the `senior-engineer` agent.
 15. **Apply and publish.** OpenTofu applies exactly that plan. The release then publishes the
     web files, clears the CloudFront cache, and tests the live site.
 

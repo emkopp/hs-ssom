@@ -20,10 +20,11 @@ neighbors.
 ## Rules for whoever runs these tasks
 
 - **OWNER** tasks are only the owner's. Never mark one done without the owner's word.
-- Agents MUST NOT apply, destroy, start or approve a release, run `infra:bootstrap`, or change AWS, GitHub settings,
+- Agents MUST NOT apply, destroy, start or approve a release (except the `senior-engineer`, to dev only), run `infra:bootstrap`, or change AWS, GitHub settings,
   DNS, stored data, or OpenTofu state (II.6). This covers every command that "changes production" in
   [contracts/commands.md](contracts/commands.md). Agents commit, push, or open a pull request only when the owner
-  asks, and never merge.
+  asks. Only the `senior-engineer` merges, as constitution VII.8 allows. Where a task marked **OWNER** says to merge a
+  build pull request or approve a **dev** release, it may do that part. Every other part stays the owner's.
 - The repository and its logs are public: no account IDs, ARNs with one, emails, bucket names, assigned addresses, or
   role identifiers of any environment (FR-033). Private values go only into a `*.local.md` file.
 - Never log, record, or return in an error a person's name, address, or its hash.
