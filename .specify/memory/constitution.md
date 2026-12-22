@@ -65,17 +65,22 @@ estimates need current pricing for the account's plan.
 - **II.6** Agents MUST NOT run `tofu apply` or `tofu destroy`, directly or through a
   script or other wrapper. Agents MUST NOT create, change, or delete AWS resources,
   settings, permissions, or stored data by any other route, including the AWS CLI,
-  SDKs, AWS MCP tools, or the console, and MUST NOT start or approve a release. Agents
-  MUST NOT change OpenTofu state. Agents MAY run `fmt`, `validate`, and `plan`, plus
-  the `init` these require without migrating state, and MAY read from AWS. The
-  temporary state lock taken by `plan` is allowed. Agents MAY also run automated and
-  load tests that write test data to a dev environment, only through its application
-  interfaces or through test code limited to test data. A human applies.
+  SDKs, AWS MCP tools, or the console, and MUST NOT start or approve a release. The one
+  exception is `dev`: the `senior-engineer` agent MAY start, re-run, and approve a release
+  of `main` to `dev`. It MUST read the plan first, MUST NOT use the override that allows
+  losing data, and MUST NOT release while a step that the owner has to do first is open.
+  Only the owner releases `prod`. Agents MUST NOT change OpenTofu state. Agents MAY run
+  `fmt`, `validate`, and `plan`, plus the `init` these require without migrating state,
+  and MAY read from AWS. The temporary state lock taken by `plan` is allowed. Agents MAY
+  also run automated and load tests that write test data to a dev environment, only
+  through its application interfaces or through test code limited to test data. Except in
+  a release to `dev`, a human applies.
 
 Note: OpenTofu is the open-source fork of Terraform; its command is `tofu`. "State" is
 its record of what it manages and can contain sensitive values. Locking stops two runs
-from writing state at once. For II.5 and II.6 together, a human applies by authorizing
-the CI apply from `main`, for example with a GitHub Actions environment approval.
+from writing state at once. For II.5 and II.6 together, applying means authorizing the CI
+apply from `main` with a GitHub Actions environment approval. Agents use the owner's GitHub
+sign-in, so GitHub cannot tell the two apart: these limits rest on the agents' instructions.
 
 *Rationale: reviewed code makes environments repeatable and removable.*
 
@@ -180,15 +185,20 @@ standard parameters have no storage charge. Include the choice in I.1.
   (specs, records, documentation, issue text) SHOULD get `[skip ci]`, which releases
   nothing. Any other change SHOULD get `[fast ci]`, which skips the repeat of the checks
   and the browser tests on `main`, because the pull request already ran them; the plan,
-  the owner's approval, the apply, and the smoke test still happen. A change that is
+  the approval, the apply, and the smoke test still happen. A change that is
   large, or whose risk the pull request's checks do not cover, SHOULD get neither, so that
   the full release runs. The reason is stated in the pull request description.
 - **VII.7** The marker MUST be in the title of the squash commit that reaches `main`
-  (the pull request title, or the owner's edit of it when merging), because the release
+  (the pull request title, or the edit of it when merging), because the release
   reads only that title for `[fast ci]`. `[skip ci]` MUST NOT be put in any commit
   message on the branch: it would skip the pull request's own checks, and the required
-  check would never report, so the pull request could not be merged. Agents MUST NOT merge;
-  they state the chosen marker in the pull request description for the owner to apply.
+  check would never report, so the pull request could not be merged. The author
+  states the chosen marker in the pull request description, for whoever merges to apply.
+- **VII.8** Only the owner and the `senior-engineer` agent merge. The agent MUST merge only
+  a pull request that it reviewed and found ready, at the commit it reviewed, with the
+  required check passed. It MUST NOT merge one that waits for the owner's approval of
+  anything, or that changes this constitution or the agents' instructions. When a merge
+  leaves work that only the owner can do, the agent MUST tell them each step.
 
 Note: a contract test checks that requests and responses match the agreed API schema.
 DynamoDB Local runs on your machine but does not reproduce all AWS behavior, including
@@ -278,4 +288,4 @@ dependency must support it.
   document, before merge. An ADR alone does not waive a rule unless that rule
   provides for it.
 
-**Version**: 2.2.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-22
+**Version**: 3.0.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-22

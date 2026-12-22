@@ -86,14 +86,14 @@ handing it over would cost more than doing it.
 |-------|------------------|------------|
 | `pm` | Opus 5.6, high | Specs, clarifying requirements, and checking finished work against the spec |
 | `architect` | Opus 5.6, high | The design and its ADRs, before the plan, only in the cases below |
-| `senior-engineer` | Opus 5.6, medium | Plans, task lists, and code review |
+| `senior-engineer` | Opus 5.6, medium | Plans, task lists, code review, and merging and releasing to dev |
 | `engineer` | Sonnet 5.6, medium | Building a defined task or fix, with its tests |
 | `minion` | Haiku 5.5, medium | One small, exact job with a known command, script, or skill: reading files, checking status, opening a PR, deleting merged branches |
 
 - The usual order is: `pm` writes the spec; `architect` makes the design, if one is needed;
   `senior-engineer` writes the plan and tasks; `architect` checks the plan, if it made the
-  design; `engineer` and `minion` do the tasks; `senior-engineer` reviews the code; `pm` checks
-  the result against the spec.
+  design; `engineer` and `minion` do the tasks; `senior-engineer` reviews the code, merges it,
+  and releases it to dev; `pm` checks the result against the spec.
 - Use the `architect` only for a new AWS service or resource type, a new architectural element,
   a significant change to an existing design, or recommendations for new skills. Work that
   follows an accepted ADR or an existing pattern skips it. A small, well-described fix needs no
@@ -103,4 +103,5 @@ handing it over would cost more than doing it.
 - The `architect` recommends skills that would move repeated work from itself to the
   `senior-engineer` or `engineer`, or from the `engineer` to the `minion`. The owner decides which are made.
 - The constitution (`.specify/memory/constitution.md`) applies to every agent. Only the owner
-  merges, releases, and approves ADRs.
+  releases production and approves ADRs and amendments. The `senior-engineer` may merge and release
+  to dev, with the `merge-and-release` skill, and tells the owner what is left for them to do.

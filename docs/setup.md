@@ -153,7 +153,8 @@ Do this after the first pull request has run, so GitHub offers the `gate` check,
 ### 7. Merge and release
 
 1. Merge when `gate` passes. The `release` workflow runs checks, makes a plan, and then
-   **waits for you**.
+   **waits for approval**. The `senior-engineer` agent may merge and approve too (constitution
+   II.6, VII.8). These steps are for doing it yourself.
 2. Open the run, read the **Plan dev** step, and approve the `dev` deployment.
 3. The release applies that exact plan, publishes the site, and tests it over HTTPS and
    HTTP. The first one can take several minutes while CloudFront is created.
