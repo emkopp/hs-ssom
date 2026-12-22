@@ -29,24 +29,24 @@ Owner, at Squarespace. "Coming Soon" should stay up throughout, because the targ
 
 | # | Who | What | Expect |
 |---|-----|------|--------|
-| 1 | Agent, then owner merges | **PR 1**: dev's rights narrowed, the budget, the place for tested bundles | The preview changes policies, the budget, and one bucket rule. Nothing deleted |
+| 1 | Agent, then owner merges | **PR 1**: dev's rights narrowed, the budget, the place for tested bundles | The preview changes policies, the budget, one bucket rule, and one tag on dev's certificate. Nothing deleted |
 | 2 | Owner | Applies the shared bootstrap ([steps](../../docs/setup.md#later-bootstrap-changes)), then approves the full dev release | Dev works with fewer rights |
 | 3 | Agent, then owner merges | **PR 2**: closed sign-up, names, Amazon on or off, file history, alarms, `infra/envs/prod`, and its preview | Dev's plan changes function code, one setting, and `config.json`. A pull request shows a plan of production from nothing |
 | 4 | Owner | Makes the GitHub environments `prod-plan` and `prod` ([R3](research.md)), reopens each, and checks it | All rules shown as set |
 | 5 | Agent, then owner merges | **PR 3**: `infra/bootstrap/prod`, `release-prod.yml`, kept bundles, owner commands, `docs/production.md` | A full dev run, which keeps the first bundle |
-| 6 | Owner | `npm run infra:bootstrap -- prod` | It checks step 4, then adds one boundary, two roles with their policies, one certificate, and the fence around dev |
+| 6 | Owner | `npm run infra:bootstrap -- prod` | It checks step 4, then adds one boundary, two roles with their policies, one certificate, and the fence around dev. Every policy is shown in full; [what to check](contracts/access.md#productions-roles) |
 | 7 | Owner | Adds the two validation records at Squarespace within 72 hours, for good | The certificate shows `ISSUED` |
 | 8 | Owner | Adds the secrets of the two environments: role, state bucket, alert email | |
-| 9 | Owner | Reads and accepts [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) | The date is written there |
+| 9 | Owner | Accepts anything that building added to [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out). All ten rows are accepted | The date there covers the whole list |
 | 10 | Owner | **Release 1** of the version from step 5 | Everything is added. The site answers at its assigned address |
 | 11 | Owner | Confirms the alert email from AWS | Subscribed |
-| 12 | Owner | `npm run infra:bootstrap -- prod` again | It adds only the fence around production. No dev release between 10 and 12 |
-| 13 | Owner | `people -- prod create-owner`, with the address that the owner's **Amazon** account has. Signs in with the emailed password, then `make-admin` | Signed in as administrator at the assigned address |
-| 14 | Agent and owner | The separation check ([contract](contracts/access.md#separation-check)) | Every attempt is refused |
+| 12 | Owner | `npm run infra:bootstrap -- prod` again | It adds only the fence around production, then runs part B of the separation check, which passes. No dev release between 10 and 12 |
+| 13 | Agent and owner | Part A of the separation check ([contract](contracts/access.md#separation-check)): the owner starts `separation-check.yml` and approves its `dev` job; a minion opens the practice pull request, which is then closed | Every attempt is refused in all three jobs. **If not, stop here** |
+| 14 | Owner | `people -- prod create-owner`, with the address that the owner's **Amazon** account has. Signs in with the emailed password, then `make-admin` | Signed in as administrator at the assigned address |
 | 15 | Owner | Switches the names (below) | `https://hs-ssom.org` shows the site |
 | 16 | Owner | `amazon:addresses -- prod`, registers a **new** security profile at Amazon with the privacy page of `hs-ssom.org`, then `amazon:credentials -- prod` | "Stored" |
 | 17 | Agent, then owner merges | **PR 4**: `hs-ssom.org` is the main address, Amazon on, `level` 2 | A full dev run |
-| 18 | Owner | **Release 2** | All live checks pass at `https://hs-ssom.org` |
+| 18 | Owner | **Release 2**, then `npm run separation:check` (an agent may run it) | All live checks pass at `https://hs-ssom.org`. Part B passes, with the Amazon provider "there" |
 | 19 | Owner | `people -- prod allow-amazon`, Continue with Amazon, connects it with the password | Both ways lead to the same account |
 
 From here on, every change follows the normal way: a pull request, a full dev run, and a production release when the

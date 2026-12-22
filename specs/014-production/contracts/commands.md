@@ -1,6 +1,7 @@
 # Contract: Owner Commands
 
 Run by the owner on their own computer, signed in to AWS. Agents run none that changes anything (II.6).
+An agent may run `separation:check`, which only reads.
 
 **Changes production** means: the command says what it will do, then does nothing until the owner has typed `prod`.
 It refuses to run without a keyboard, so a script cannot answer.
@@ -18,7 +19,8 @@ It refuses to run without a keyboard, so a script cannot answer.
 | `npm run release:plan -- prod <run>` | No | Shows the full saved plan, or the full output of applying it |
 | `npm run restore -- prod <time>` | Yes | [R12](../research.md). `<time>` is `2027-01-15T18:30Z`, in UTC. It also prints the time in the computer's own zone |
 | `npm run restore -- prod confirm` | Yes | Ends a restore: deletes its exports. The history expires by itself |
-| `npm run infra:bootstrap -- prod` | Yes | Applies `infra/bootstrap/prod` with the same refusals as the shared one, and checks the GitHub environments first ([R3](../research.md)) |
+| `npm run infra:bootstrap -- prod` | Yes | Applies `infra/bootstrap/prod` with the same refusals as the shared one, and checks the GitHub environments first ([R3](../research.md)). Refuses a plan in which a policy's text is not known yet. Ends with `separation:check`, also when nothing changed. Before release 1 that says "production does not exist yet", which is not a pass but no failure either |
+| `npm run separation:check` | No | Part B of the [separation check](access.md#part-b-awss-own-policy-simulator-for-what-the-roles-cannot-find-and-the-other-direction): asks AWS's policy simulator whether dev and production can reach each other. Prints names of attempts and "refused", "ALLOWED", or "unclear", never an ID. Fails unless every answer is "refused" and everything it must check exists. It also says whether production's Amazon provider is "there" or "not there yet", which is no failure. It covers both environments, so it takes no name |
 
 ## Refuse production
 

@@ -3,8 +3,9 @@
 **Branch**: `014-production` | **Date**: 2026-12-22 | **Spec**: [spec.md](spec.md)
 
 **Status**: Approved by the owner on 2026-12-22, with all ten [decisions below](#decisions-for-the-owner) answered as
-recommended. Nothing is built before the bare name is proven at Squarespace
-([quickstart step 1](quickstart.md#1-prove-the-bare-name-before-anything-is-built)). The tasks are in [tasks.md](tasks.md).
+recommended, and the two rows added later to decision 10's list accepted. Nothing is built before the bare name is
+proven at Squarespace ([quickstart step 1](quickstart.md#1-prove-the-bare-name-before-anything-is-built)). The tasks are
+in [tasks.md](tasks.md).
 
 ## Summary
 
@@ -82,8 +83,8 @@ Reasons are in [research.md](research.md), stored items in [data-model.md](data-
   `release-proof.ts`, `release-plan.ts`, `live-check.ts` (the live site's checks, taken from the released version, R7),
   and `separation-check.ts` are new; `plan-guard.ts` gets production's
   rules; `publish-web.ts`, `status.ts`, `people.ts`, `amazon.ts`, `bootstrap.ts`, and `infra-check.ts` accept `prod`.
-- **Workflows**: `release-prod.yml` (new); `release.yml` keeps the tested bundle; `pr.yml` previews production from
-  nothing.
+- **Workflows**: `release-prod.yml` and `separation-check.yml` (new); `release.yml` keeps the tested bundle;
+  `pr.yml` previews production from nothing.
 - **Documents**: `docs/production.md` (new, the owner's steps), `docs/operations.md` (domain, recovery, delete),
   `docs/setup.md`, the architecture page, `README.md`, and one sentence each in specs 002, 004, 006, and 013 that points here.
 
@@ -107,7 +108,7 @@ No route is added or changed. `config.json` gets `signUp`, and Cognito's functio
 | Module or root | Change |
 |----------------|--------|
 | `infra/modules/ci-access` (new) | The policy documents of `infra/bootstrap/ci.tf`, for a given environment. No resources |
-| `infra/bootstrap` | Uses that module, with dev's narrowed rights. Budget USD 5. Rules for `builds/tested/` in the state bucket. **The owner applies it** |
+| `infra/bootstrap` | Uses that module, with dev's narrowed rights. Dev's certificate gets the tag `environment = dev`. Budget USD 5. Rules for `builds/tested/` in the state bucket. **The owner applies it** |
 | `infra/bootstrap/prod` (new) | Production's boundary, two roles, certificate for `hs-ssom.org` and `www`, and the two fences. **The owner applies it** |
 | `infra/modules/web` | A list of names in place of one; the first is the main one |
 | `infra/modules/auth` | `sign_up` (default `open`) and `amazon` (default on). No change to the user pool's attributes, which would replace the pool |
@@ -128,6 +129,9 @@ Roles, rights, narrowing, and what stays possible: [contracts/access.md](contrac
 
 - Two new roles, each trusting one GitHub environment by its exact name.
 - Dev's three roles lose rights and gain one: writing new bundles under `builds/tested/`.
+- Pull requests may read dev's CI roles and policies by exact name only, so not the fence.
+- Certificate reads are limited by tag in both environments, so the owner sees every policy's text before applying.
+- The [separation check](contracts/access.md#separation-check) needs no new right, role, or stored ID.
 - `post-confirmation` keeps `GetItem` and `PutItem` on the people table. The permit needs no more. No other function
   changes.
 - The owner's commands use the owner's own sign-in.
@@ -191,7 +195,9 @@ The domain's yearly fee at Squarespace is outside AWS and does not change. The a
 | A restore stops halfway | Run it again with the same time. The way back stays valid |
 | A save during a restore | Items changed since the restore's own export are reported and not overwritten. Nobody else has access until spec 015, which must add a way to close the site |
 | A restore to more than 30 days ago | Refused |
-| Dev is torn down and rebuilt | Production is not touched. The fence around dev needs a bootstrap run for the new IDs |
+| Dev is torn down and rebuilt | Production is not touched. The fence around dev needs a bootstrap run for the new IDs, which also checks it |
+| A production release replaces its API, distribution, or a CloudFront policy | The fence names the old one. The owner runs the production bootstrap before the next dev release |
+| The separation check finds something allowed or unclear | Setup stops before the names are switched. Later, no dev release until it is fixed. Production stays up |
 
 ## Test strategy
 
@@ -214,8 +220,8 @@ Tests come first (VII).
   dev's rights and the reverse, the narrowed rights, the denials; modules with the settings on and off; a plan of
   dev that is unchanged where it should be.
 - **After release**: on dev, as today. On production, only the checks without signing in
-  ([release contract](contracts/release.md#checks-of-the-live-site)), the separation check, and the
-  [proof steps](quickstart.md#3-proof).
+  ([release contract](contracts/release.md#checks-of-the-live-site)), the
+  [separation check](contracts/access.md#separation-check) in its two parts, and the [proof steps](quickstart.md#3-proof).
 
 ## Rollback
 
@@ -258,7 +264,7 @@ Decision 8 is for release 1 only. The approval covers no apply, release, GitHub 
 | 7 | FR-020 keeps the replaced state "until the owner confirms", FR-023 at most 35 days | Read them together as: 30 days to confirm | PR 3 | Accepted |
 | 8 | Release 1 is checked at the assigned address, because the names are switched only after it works (FR-004, FR-025) | Accept for release 1 only | Release 1 | Accepted, for release 1 only |
 | 9 | A `[fast ci]` version can get its full dev run only while it is the newest on `main` (US2.4) | Accept. Later versions can be released instead | PR 3 | Accepted |
-| 10 | [What cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) between dev and production (FR-015) | Accept, after reading it | Release 1 | Accepted |
+| 10 | [What cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) between dev and production (FR-015) | Accept, after reading it | Release 1 | Accepted, with rows 9 and 10, which were added later |
 
 And one proof only the owner can give: the bare name at Squarespace, step 1 of the quickstart.
 
@@ -275,7 +281,7 @@ infra/bootstrap/                      ci.tf, budget.tf, state.tf, prod/ (new)
 infra/modules/                        ci-access/ (new), web/, auth/, data/, monitoring/
 infra/envs/                           prod/, dev/
 scripts/                              restore, release-proof, release-plan, live-check, separation-check (new), and those above
-.github/workflows/                    release-prod.yml (new), release.yml, pr.yml
+.github/workflows/                    release-prod.yml, separation-check.yml (new), release.yml, pr.yml
 ```
 
 ## Complexity Tracking

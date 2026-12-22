@@ -39,28 +39,21 @@ neighbors.
 
 ## What blocks what
 
-The owner's ten decisions were answered on 2026-12-22 ([plan](plan.md#decisions-for-the-owner)), so no task waits for a
+The owner's ten decisions were answered on 2026-12-22 ([plan](plan.md#decisions-for-the-owner)), and all ten rows of
+[what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) were accepted the same day. No task waits for a
 decision of the owner. What remains:
 
 | Block | Tasks | Ends with |
 |-------|-------|-----------|
 | **B1** The bare name is not proven | T006 to the end | T003 and T004. If the proof fails, all work stops and the owner decides |
-| **B2** Open point for the architect: how the separation check gets its targets, and where it runs ([below](#open-point-for-the-architect)) | T048, and through it the end of PR 3 (T049 on) | The architect's answer in contracts/access.md |
 | Owner steps, each named in the task that needs it | | |
 
-### Open point for the architect
-
-[contracts/access.md](contracts/access.md#separation-check) has a job, started by hand, that acts with dev's real
-roles and tries to reach production. It does not say:
-
-1. which workflow file holds it. plan.md names none, and a test allows only the files it lists;
-2. how the job learns production's API, user pool, and distribution IDs. Dev's roles cannot look all of them up, the
-   IDs may not be in the repository or logs, and a pull request's job can read only repository secrets.
 
 ## Phase 1: Before anything is built
 
 - [X] T001 **OWNER** Approve the spec, the sign-up words, ADRs 0026 to 0029, and the plan's ten decisions, and amendment
-  1. Answered on 2026-12-22: "i approve the architects proposals"
+  1. Answered on 2026-12-22: "i approve the architects proposals". Rows 9 and 10 of decision 10's list came later and
+  were accepted the same day: "yes, i accept rows 9 and 10"
 - [ ] T002 `minion` When the owner asks: commit this branch's documents and open the planning pull request, proposing
   `[skip ci]` in its description in words, with the reason. Never put the marker in a commit message (VII.7).
   Files: none changed. **Check**: `gate` passes
@@ -93,15 +86,36 @@ roles and tries to reach production. It does not say:
 - [ ] T008 [US3] `engineer` Tests first, in `infra/bootstrap/tests/ci.tftest.hcl`, for the module with `dev` and with
   `prod`: exact trust; no `prod` name in dev's rights and the reverse; every row of
   [contracts/access.md](contracts/access.md) "Production's roles" and "Changes to dev's rights"; policy size and
-  policies per role (one place left for the fence). Meets: FR-013, FR-014. **Check**: the new runs fail for the right
-  reason
+  policies per role (one place left for the fence). Among them:
+  - CloudFront functions can be read only as `hs-ssom-dev-*`, and certificates only with the environment's tags
+    (`project` and `environment`), for `dev` and `prod`. The run `ci_roles_only_read_certificates` expects no condition
+    today and changes. No CI role may change a certificate's tags;
+  - the pull request role reads exactly dev's three CI roles, their policies, and dev's boundary, compared with a list
+    written out in the test, not taken from the module;
+  - none of its patterns matches `hs-ssom-prod-boundary`, or a name that starts with `hs-ssom-ci-prod-`. That covers
+    production's CI roles, their policies, and both fences.
+
+  Meets: FR-013, FR-014. **Check**: the new runs fail for the right reason
 - [ ] T009 [US3] `engineer` Narrow dev's rights in `infra/modules/ci-access/main.tf` as "Changes to dev's rights" says:
   user pools and distributions by dev's tags, `sns:Unsubscribe` by topic. Also:
-  - limit the pull request role's `ReadCiRolesAndPolicies`, today `hs-ssom-ci-*`, to dev's own roles and policies **by
-    exact name**. Otherwise a pull request could read production's CI policies, and the fence's IDs (FR-014);
-  - deny every CI role `bootstrap-prod/*`, and changes to production's CI roles, policies, boundary, and fence.
+  - `cloudfront:DescribeFunction` and `GetFunction` only on `hs-ssom-dev-*`, in a statement of their own. The list
+    calls and the reads of policies and access controls beside them stay on `*`;
+  - `acm:DescribeCertificate`, `GetCertificate`, and `ListTagsForCertificate` only with the environment's tags.
+    `aws_acm_certificate.dev` in `infra/bootstrap/certificate.tf` gets the tag `environment = "dev"`, which it lacks
+    today. No certificate ID goes into a policy: an ID not known yet would hide the whole text from the owner.
+    `ListCertificates` stays on `*`: the lookup in `infra/envs/dev/main.tf` lists first, then opens only certificates
+    for dev's name;
+  - the pull request role's `ReadCiRolesAndPolicies`, today `hs-ssom-ci-*`, only on dev's own roles, policies, and
+    boundary, **by exact name**. The module makes the list from the names it gives, so nobody keeps it by hand.
+    Otherwise a pull request could read production's CI policies, and the fence's IDs (FR-014);
+  - deny every CI role `bootstrap-prod/*`, and changes to production's CI roles, policies, boundary, and fence. Today's
+    denial for `hs-ssom-ci-*` covers all of these but the boundary;
+  - a test in `scripts/tests/bootstrap.test.ts` that no `.tf` file of `infra/bootstrap`, its `prod/` folder, or
+    `infra/modules/ci-access` uses `managed_policy_arns` or `aws_iam_role_policy_attachments_exclusive`, which would
+    remove the fence.
 
-  Meets: FR-013, FR-014. **Check**: T008's runs pass; the plan of `infra/bootstrap` changes policies only
+  Meets: FR-013, FR-014. **Check**: T008's runs pass; the plan of `infra/bootstrap` changes policies and adds one
+  tag to dev's certificate, in place; `ci-dev-read`, today 5,191 of at most 6,144 characters, still fits, or is split in two
 - [ ] T010 [US2] `engineer` The place for tested bundles: in `infra/bootstrap/state.tf`, a rule that expires
   `builds/tested/` after 180 days, with old versions 1 day after, and the new names in the comment "Layout"; in
   `infra/modules/ci-access`, dev's release role may only `PutObject` there, and only with `s3:if-none-match` present
@@ -117,8 +131,8 @@ roles and tries to reach production. It does not say:
   owner if AWS refuses the narrowed right, which only a teardown can show. Meets: FR-015. **Check**: links resolve
 - [ ] T013 `engineer` Finish PR 1: `npm run check`, `npm test`, `npm run infra:check`, read-only plans of `infra/bootstrap`
   and dev, the plan's cost note against the changes, and a search of changed files for private values. Record results
-  in `specs/014-production/verification.md`. Meets: VII.5, VIII.3. **Check**: bootstrap changes policies, the budget, and
-  one bucket rule, with 0 to destroy; dev has no change
+  in `specs/014-production/verification.md`. Meets: VII.5, VIII.3. **Check**: bootstrap changes policies, the budget, one
+  bucket rule, and one tag on dev's certificate, with 0 to destroy or replace; dev has no change
 - [ ] T014 `minion` When the owner asks, open PR 1 from the finished branch, with **no** marker and the reason: rights are
   proven only by a full release. **Check**: `gate` passes
 - [ ] T015 **OWNER** Merge PR 1. Apply the shared bootstrap
@@ -240,16 +254,23 @@ change for its users.
 - [ ] T034 [US3] `engineer` Tests first, then `infra/bootstrap/prod/` (`main.tf`, `ci.tf`, `certificate.tf`, `fence.tf`,
   `variables.tf`, `outputs.tf`, `versions.tf`, lock file, `tests/prod.tftest.hcl`): the boundary, two roles that trust
   only `prod-plan` and `prod`, the certificate for both names in `us-east-1`, and the two fences by ID
-  ([R4](research.md)), each made only when its IDs are given. Role and policy names fit T009's denials and are not
-  readable by pull requests, and production's release role, which manages `hs-ssom-prod-*`, cannot change them. Add the root to `scripts/infra-check.ts`. Meets: FR-011 to FR-015. **Check**: runs for no IDs,
-  only dev's, and both; sizes and counts within AWS's limits; the validation output is not copied anywhere
+  ([R4](research.md)), each made only when its IDs are given. Production's CI roles, their policies, and both fences are
+  named `hs-ssom-ci-prod-*`, so that dev's denials cover them, pull requests cannot read them, and production's release
+  role, which manages `hs-ssom-prod-*`, cannot change them. Only the boundary is `hs-ssom-prod-boundary`. The certificate
+  carries the tags `project` and `environment = "prod"`, and the roles' certificate reads are limited by them, not by
+  its ID. Add the root to `scripts/infra-check.ts`. Meets: FR-011 to FR-015. **Check**: runs for no IDs, only dev's, and both, and for every
+  name; sizes and counts within AWS's limits; in a plan from nothing, the text of every policy and of both roles'
+  trust is known; the validation output is not copied anywhere
 - [ ] T035 [US7] `engineer` Tests first in `scripts/tests/bootstrap.test.ts`, then the mode `prod` in `scripts/bootstrap.ts`, with
   the refusals of the shared mode, state at `bootstrap-prod/terraform.tfstate`, and the typed name `prod`. It reads both
   GitHub environments and stops unless their rules are there, asks about the bypass setting, finds both environments'
-  IDs by name, and says which fence it makes. It refuses to delete or replace the roles, boundary, or an issued
-  certificate. The shared mode must accept the ignored files that this one leaves in `infra/bootstrap/prod/`
-  (`.terraform/`, `backend_override.tf`), which it refuses today. Meets: FR-011, FR-013, FR-031. **Check**: tests, one with a
-  missing reviewer and one with an ID that is not found
+  IDs by name in `scripts/environment-ids.ts` (new, so that T048 can use it too), and says which fence it makes. It
+  refuses to delete or replace the roles, boundary, or an issued certificate. It also refuses,
+  before asking for approval, a plan in which the text of a policy or of a role's trust is not known yet
+  (`after_unknown` in the plan's JSON). The shared mode must accept the ignored files that this one leaves in `infra/bootstrap/prod/`
+  (`.terraform/`, `backend_override.tf`), which it refuses today. The contract also has this command end with part B of the
+  separation check. T048 adds that step, because its script does not exist yet. Meets: FR-011, FR-013, FR-031.
+  **Check**: tests, one with a missing reviewer, one with an ID that is not found, and one with an unknown policy text; nothing it prints holds an ID
 - [ ] T036 [US3] `engineer` `.github/workflows/pr.yml`: also plan `infra/bootstrap/prod` from an empty state, always. Test first
   in `scripts/tests/workflows.test.ts`. Meets: FR-014, II.5. **Check**: the preview only adds, and names no state
 
@@ -284,7 +305,8 @@ change for its users.
 - [ ] T043 [US2] `engineer` Tests first in `scripts/tests/workflows.test.ts`, then `.github/workflows/release-prod.yml`: the three
   jobs of [contracts/release.md](contracts/release.md#jobs), `actions: read` for `check` only, `queue: max`, the guard and
   proof from `main`, the code, publishing, and live checks from `version`, and values masked before use. The test
-  refuses any other trigger, an override, or a file in the list of workflows that is not expected. Actions stay pinned to
+  refuses any other trigger, an override, or a workflow file that is not expected. Its list of files gets
+  `release-prod.yml` here, and `separation-check.yml` in T048, when that file exists. Actions stay pinned to
   the recorded commits. Meets: FR-007 to FR-011, FR-022, FR-025, FR-033, SC-002. **Check**: tests; the first real run is
   T055
 
@@ -315,11 +337,38 @@ change for its users.
   saved meanwhile reported and not overwritten, and `confirm`. Work on DynamoDB's raw item form, which needs no library.
   No `Scan`. Meets: FR-019 to FR-021, FR-023, SC-006, AP-3 to AP-5. **Check**: those tests; the restore record holds
   only times and counts
-- [ ] T048 [US3] `engineer` **Blocked: B2, the architect.** Then, tests first, `scripts/separation-check.ts` and its job: every "No"
-  of [contracts/access.md "Reach"](contracts/access.md#reach) with the real roles, each attempt harmless if it were
-  allowed, printing only the attempt's name and "refused" or "ALLOWED". Files: the script,
-  `scripts/tests/separation-check.test.ts`, the workflow file the architect names, `workflows.test.ts`. Meets: FR-013,
-  FR-014, SC-004. **Check**: tests; an error that is not "denied" counts as a failure
+- [ ] T048 [US3] `engineer` The separation check, as [contracts/access.md](contracts/access.md#separation-check) says. Tests
+  first, in `scripts/tests/separation-check.test.ts` (new) and `scripts/tests/workflows.test.ts`. Files:
+  - `scripts/separation-check.ts`: part A for the workflow, part B as `npm run separation:check` (`package.json`). It
+    calls AWS through the `aws` command, as `scripts/publish-web.ts` does, because no new library is allowed. It keeps
+    AWS's error text to itself: that text holds the account ID;
+  - `.github/workflows/separation-check.yml`: the three jobs. The state bucket's name comes from the secret
+    `TF_STATE_BUCKET`, which these kinds of job already have;
+  - `scripts/separation-actions.json` (new): for every resource that an "Allow" statement in `infra/modules/ci-access`
+    names, the boundary included, its kinds or the reason why it is not checked; and for each kind, its actions and the
+    environments that have it, as the contract's table says. A run in `infra/bootstrap/tests/ci.tftest.hcl` compares it
+    with the module's statements, for `dev` and `prod`, and fails for a resource without an entry, or for an action on
+    one of the five things in the fence that the file lacks;
+  - `scripts/bootstrap.ts` and `scripts/tests/bootstrap.test.ts`: the mode `prod` ends with part B, also when there was
+    nothing to apply. "Production does not exist yet" is not a pass, but does not make the command fail. Any other
+    result that is not a pass does.
+
+  Tests for the workflow: exactly the two triggers; each job's condition, with the same-repository rule for
+  `pull-request` and `main` for the other two; `dev` as environment of `dev-release` only; one role secret for each job
+  (`AWS_ROLE_PR_PLAN`, `AWS_ROLE_MAIN_PLAN`, `AWS_ROLE_DEPLOY`); the new file in the list of workflows. Tests for the
+  script: every row of part A's table is tried, and every row of part B's; only "access denied" passes, while success,
+  "not found", 412, a timeout, and a target not found fail; a write only after the list shows the file, and always with
+  `If-None-Match`; the header policy's delete uses a made-up version mark, never one that was read; made-up errors with
+  an account ID, ARN, and address print none of them; the simulator's answer is read for each resource, with a sample
+  whose summary hides an allowed one; "not allowed" where the fence must deny explicitly fails; a missing fence, role,
+  or target fails; production not there yet, only partly there, and there.
+
+  More tests: a right is tested against a made-up name inside a real container for items, files, log entries, and saved
+  plans; a kind missing in an environment that should have it fails; the Amazon provider is reported as "there" or "not
+  there yet" and never fails part B; in part A its "not found" fails.
+
+  Meets: FR-013, FR-014, SC-004. **Check**: those tests. The first real run of part B is in T053, of part A in T056.
+  **Needs**: T034, T035; after T043, which changes the same test file
 
 ### Documents and finish
 
@@ -327,10 +376,12 @@ change for its users.
   - `docs/production.md` (new): the owner's steps from [quickstart 2](quickstart.md#2-the-pull-requests-and-steps), each
     using only what earlier ones made; first `tofu init` of `infra/envs/prod`, which `status` and `amazon:addresses`
     need; releasing; **returning to the previous version**; restoring, with who gains access; the way back for the
-    names; test alerts; what to do when `prod-plan` or `prod` is changed;
-  - `docs/operations.md` (domain, recovery, deletes, teardown's list, the production bootstrap after a dev rebuild),
-    `docs/setup.md`, `docs/amazon-sign-in.md`, `docs/architecture/` (through its model files, never the generated pages),
-    and `README.md`, which says there is no production;
+    names; test alerts; what to do when `prod-plan` or `prod` is changed; the table
+    ["When it runs, and what a failure stops"](contracts/access.md#when-it-runs-and-what-a-failure-stops) of the
+    separation check;
+  - `docs/operations.md` (domain, recovery, deletes, teardown's list, the production bootstrap after a dev rebuild, and
+    the same table of the separation check), `docs/setup.md` (after a change to a CI role: part B, then part A),
+    `docs/amazon-sign-in.md`, `docs/architecture/` (through its model files, never the generated pages), and `README.md`, which says there is no production;
   - one sentence each in the specs 002, 004, 006, and 013 that points here ([plan](plan.md#design)).
 
   Meets: FR-004, FR-015, FR-021, FR-024, FR-029, SC-009. **Check**: read against the quickstart step by step; links
@@ -351,19 +402,26 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
 
 - [ ] T053 [US7] **OWNER** `npm run infra:bootstrap -- prod`; add the two validation records at Squarespace within 72 hours, for
   good; when the certificate shows `ISSUED`, add the secrets of both GitHub environments. Meets: FR-001, FR-011.
-  **Check**: only adds: one boundary, two roles, one certificate, the fence around dev
-- [ ] T054 [US3] **OWNER** Read [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) again, only if the list
-  changed after 2026-12-22, when it was accepted. Meets: FR-015. **Check**: the date in the contract is not older than
-  the list
+  **Check**: only adds: one boundary, two roles with their policies, one certificate, the fence around dev. It ends with
+  "production does not exist yet", which is expected here and is not a pass. The plan shows every
+  policy in full. Read them against [what the owner sees](contracts/access.md#productions-roles)
+- [ ] T054 [US3] **OWNER** Accept what building added to
+  [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) after 2026-12-22, when all ten rows were
+  accepted. An agent compares the list with that day's and shows you any new row, or says that there is none. Meets:
+  FR-015. **Check**: the contract's date of acceptance covers every row
 - [ ] T055 [US2] **OWNER** **Release 1** of T052's version: read the summary and `release:plan`, then approve. Confirm the alert
   email from AWS. Run `infra:bootstrap -- prod` again, which adds the fence around production. **No dev release from the
   start of this task to its end.** Meets: FR-007 to FR-013, FR-027. **Check**: everything is added; the live checks pass at
-  the assigned address, with the names "not yet"; the second bootstrap adds only the fence
-- [ ] T056 [US3] **OWNER** Start the separation check (T048) as dev's release, dev's plan, and a practice pull request that a
-  minion opens when asked, and that is then closed. An agent records it. Meets: SC-004. **Check**: every attempt is
-  refused. **One "ALLOWED" stops the work before the names are switched**
+  the assigned address, with the names "not yet"; the second bootstrap adds only the fence, and
+  **part B passes** at its end, with the Amazon provider "not there yet", which is expected. If it does not, stop here
+- [ ] T056 [US3] **OWNER** Part A of the [separation check](contracts/access.md#part-a-real-attempts-with-devs-real-roles):
+  start `separation-check.yml` on `main`, and approve its `dev` job. When you ask, a `minion` opens a pull request from
+  the newest `main` with one empty commit, on a branch named `separation-check`. It says there that it is never merged,
+  and uses no marker: `[skip ci]` in the commit would skip the check. After the run it closes the pull request unmerged
+  and deletes the branch. An agent records the results. Meets: SC-004. **Check**: every attempt is "refused" in all
+  three jobs. **One "ALLOWED" or "unclear" stops the work**: no owner account, no names, no Amazon
 - [ ] T057 [US7] **OWNER** `create-owner` with the address of your Amazon account, sign in with the emailed password, then
-  `make-admin`. Meets: FR-029, US7.1, US7.3. **Check**: `/admin` opens at the assigned address
+  `make-admin`. **Needs**: T056 passed. Meets: FR-029, US7.1, US7.3. **Check**: `/admin` opens at the assigned address
 - [ ] T058 [US1] **OWNER** Switch the names at Squarespace
   ([steps and way back](quickstart.md#switching-the-names-step-15)). Meets: FR-001, FR-004. **Check**: `https://hs-ssom.org`
   shows the site; dev, the text record, and both validation records are unchanged. **Undo**: the old records from the
@@ -381,8 +439,10 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
   no change; no private value
 - [ ] T061 `minion` When the owner asks, open PR 4, with **no** marker and the reason: production accepts only a full run.
   **Check**: `gate` passes
-- [ ] T062 [US2] **OWNER** Merge PR 4, approve the full dev release, then do **release 2** of that version. Meets: US2.1, US2.2,
-  FR-025. **Check**: all live checks pass at `https://hs-ssom.org`, with none "not yet"
+- [ ] T062 [US2] **OWNER** Merge PR 4, approve the full dev release, then do **release 2** of that version. Then run
+  `npm run separation:check`, or ask an agent to. Meets: US2.1, US2.2, FR-025, SC-004. **Check**: all live checks pass at
+  `https://hs-ssom.org`, with none "not yet"; part B passes, with the Amazon provider "there". If part B does not pass:
+  no T063 and no dev release until it is fixed
 - [ ] T063 [US7] **OWNER** `allow-amazon`, **do T066 first within its 15 minutes**, then Continue with Amazon and connect it with
   the password. If the permit ran out, run the command again. Meets: US7.2, US7.3. **Check**: both ways lead to the same
   account
@@ -443,7 +503,7 @@ values. The numbers are those of [quickstart 3](quickstart.md#3-proof).
 |-------|----------------------------|----------|-----------|
 | US1 The address, closed sign-up | T064, T065 | T016, T018 to T022, T060 | T058, T062, T064, T065 |
 | US2 Release by hand | T067 | T010, T032, T038, T039, T041 to T043 | T055, T062, T067 |
-| US3 Separation | T056, T073 | T006 to T009, T012, T026, T028, T034, T036, T048 | T056, T073 |
+| US3 Separation | T056, T073 | T006 to T009, T012, T026, T028, T034, T036, T048 | T055, T056, T073 |
 | US4 No accidental loss | T068 | T021, T027, T037 | T068 |
 | US5 Go back in time | T070, T074 | T024, T047 | T070, T074, T076 |
 | US6 Know that it works | T069 | T011, T025, T040 | T055, T062, T069 |
@@ -457,8 +517,8 @@ T015 → T016 → T018, T019 → T020;  T017 → T018
 T015 → T021 → T022, T023, T024, T025, T026 → T027 → T028 → T029 → T030 → T031
 T016, T018 → T027;  T020 → T029
 T031 → T034 → T035, T036;  T037 to T041 → T042 → T043;  T044 → T045, T046, T047
-B2 → T048;  T034 to T048 → T049 → T050 → T051 → T052;  T031 → T032 → T033 → T052
-T005, T052 → T053 → T054 → T055 → T056, T057 → T058 → T059 → T060 → T061 → T062 → T063 (with T066 inside it)
+T034, T035, T043 → T048;  T034 to T048 → T049 → T050 → T051 → T052;  T031 → T032 → T033 → T052
+T005, T052 → T053 → T054 → T055 → T056 → T057 → T058 → T059 → T060 → T061 → T062 → T063 (with T066 inside it)
 T063 → T064, T065, T067 to T070 → T071 → T072 → T073 → T074 → T075 → T077;  T070 → T076
 ```
 

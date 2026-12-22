@@ -72,7 +72,11 @@ wait timer (delays, but does not ask).
    dev's roles, so production's IDs are only in production's state. Production's roles get the same fence
    around dev. The bootstrap script finds the IDs by name and passes them in; they are never in the repository.
 
-Also narrowed: `sns:Unsubscribe`, which AWS now lists as limited by topic. What cannot be narrowed is in
+Also narrowed: `sns:Unsubscribe`, which AWS now lists as limited by topic; reading CloudFront functions, by name;
+reading certificates, by tag; and the pull request role's right to read CI roles and policies, which today
+matches `hs-ssom-ci-*` and would show the fence's contents, to dev's exact names. The preview of the shared root does
+not need to read the fence ([contract](contracts/access.md#what-pull-requests-can-see-of-the-fence)). What cannot be
+narrowed is in
 [contracts/access.md](contracts/access.md#what-cannot-be-ruled-out), for the owner to accept (FR-015).
 
 **Rationale**: API IDs are random, and dev's role may also *tag*, so a rule "only APIs tagged dev" could be
@@ -81,7 +85,12 @@ the older kind of API, not for ours. A denial by ID depends on neither, and a de
 the time between the first production release, which makes the IDs, and the bootstrap update that adds the
 fence. Nothing real is in production then, and it is on the owner's list.
 
-**Alternatives considered**: tag conditions only (above); a separate AWS project (decided against); dev's API ID
+Certificates are limited by tag and not by ID in both environments: an ID that does not exist yet makes the whole
+policy "(known after apply)", in production's first bootstrap and in every `replace-certificate`, and the owner would
+approve text they cannot see. No CI role may change a certificate's tags.
+
+**Alternatives considered**: tag conditions only (above); certificate reads in a policy of their own, limited by ID
+(that one text would still be unseen); a separate AWS project (decided against); dev's API ID
 as an allow-list (a dev rebuild makes a new ID, and dev's release would then fail until a bootstrap update).
 
 ## R5. A plan on every pull request, without production's state (II.5 and FR-014)
@@ -271,6 +280,31 @@ alarm's name in the subject, so the email says "prod". Spec 015 adds the sign-up
 
 **Alternatives considered**: one combined alarm (USD 0.50, more than the five); all of dev's (USD 1.00).
 
+## R15. Proving the separation
+
+**Decision**: Two parts ([contract](contracts/access.md#separation-check)). In GitHub, dev's three real roles try to
+reach production, using only what they can find themselves. On the owner's computer, AWS's policy simulator answers
+for the things they cannot find (the distribution and its access control), for production's roles, and for the
+functions. Production's IDs never go to GitHub.
+
+**Rationale**: Each role trusts one exact subject, so each needs its own kind of job: a pull request without an
+environment, a job on `main` without one, and a job in `dev`, with the owner's approval. A job that names an
+environment gets another subject, so the first two can use repository secrets only, and any code in a pull request can
+read those. Giving it the IDs would open nothing by itself, because the fence holds without secrecy. But it would
+give pull requests a stored setting of production (FR-014) and change ADR 0027, which keeps the IDs in production's
+bootstrap state. It is not needed: a list call already shows the API, and header policies hold the sign-in name.
+AWS says that simulator results can differ from the live service. That is why the real attempts stay for everything
+the roles can find, the Amazon secret included.
+
+What must exist is what AWS checks a right against. The Amazon provider is made in release 2, but its right is checked
+against the user pool, so nothing is lost by testing it after release 1. Every "Allow" is tied to a kind of thing or
+to a reason, because a list kept by hand had already missed logs, alarms, and schedules.
+
+**Alternatives considered**: the IDs as repository secrets, for the time of the check (above); as inputs of a run
+(GitHub does not promise to keep those private); the simulator alone (smallest, but SC-004 asks for attempts, and it
+cannot test who may sign in as a role); real attempts by production's roles (another job that may use the role
+that changes production); the attempts on every pull request (a failure at AWS would block all work).
+
 ## Facts confirmed on 2026-12-22
 
 The AWS MCP tools could not be loaded. These come from AWS's public documentation, its service authorization
@@ -290,6 +324,17 @@ reference, and its public price list.
 | The backup window can be set in days (`recovery_period_in_days`) in the pinned provider | [AWS provider 6.73.0, `aws_dynamodb_table`](https://github.com/hashicorp/terraform-provider-aws/blob/v6.73.0/website/docs/r/dynamodb_table.html.markdown) |
 | Old file versions expire a set number of days after they were replaced, rounded up to midnight UTC; copying is the safe way to restore one | [S3 lifecycle rules](https://docs.aws.amazon.com/AmazonS3/latest/userguide/intro-lifecycle-rules.html) |
 | HTTP APIs, user pools, and distributions can be limited by tag; CloudFront access controls and header policies only by ID, and creating them not at all; log delivery and log resource policies take no resource; Unsubscribe lists the topic | [Service authorization reference](https://docs.aws.amazon.com/service-authorization/latest/reference/reference_policies_actions-resources-contextkeys.html) |
+| A job's subject is `environment:NAME` if it names one, else `pull_request` for that event, else the branch | [GitHub: OpenID Connect reference](https://docs.github.com/en/actions/reference/security/oidc) |
+| The simulator carries nothing out, covers a role's policies and the project's service control policies, and can differ from the live service. Its summary shows the strictest result of all resources, so each resource's own result must be read | [SimulatePrincipalPolicy](https://docs.aws.amazon.com/IAM/latest/APIReference/API_SimulatePrincipalPolicy.html), [EvaluationResult](https://docs.aws.amazon.com/IAM/latest/APIReference/API_EvaluationResult.html) |
+| Policies, policy versions, certificates, and CloudFront functions can be limited by exact resource. `DescribeUserPoolDomain`, `GetLogDelivery`, and list calls take none | [Service authorization data](https://servicereference.us-east-1.amazonaws.com/) (`iam`, `acm`, `cloudfront`, `cognito-idp`, `logs`) |
+| Listing a role's policies returns names and ARNs, not contents | [ListAttachedRolePolicies](https://docs.aws.amazon.com/IAM/latest/APIReference/API_ListAttachedRolePolicies.html) |
+| Reading or changing a sign-in provider is checked against the user pool. Reading log entries, alarms, schedules, and subscriptions can be limited by resource | [Service authorization data](https://servicereference.us-east-1.amazonaws.com/) (`cognito-idp`, `logs`, `cloudwatch`, `scheduler`, `sns`) |
+| Certificates can be limited by tag | [ACM and IAM](https://docs.aws.amazon.com/acm/latest/userguide/security_iam_service-with-iam.html) |
+| A plan's JSON marks each value that is not known yet (`after_unknown`) | [OpenTofu: JSON output](https://opentofu.org/docs/internals/json-format/) |
+| A certificate's details name what uses it | [CertificateDetail](https://docs.aws.amazon.com/acm/latest/APIReference/API_CertificateDetail.html) |
+| The provider ignores attachments that it does not manage, unless `managed_policy_arns` is set. Its certificate lookup opens only certificates for the asked name | [AWS provider 6.73.0, `aws_iam_role`](https://github.com/hashicorp/terraform-provider-aws/blob/v6.73.0/website/docs/r/iam_role.html.markdown) and its source for `aws_acm_certificate` |
+| S3 answers 412 to a write with `If-None-Match` when the file exists | [Conditional writes](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes.html) |
+| Without the right to list, S3 answers 403 for a missing file even if reading is allowed. So stored files are checked with the simulator | [GetObject](https://docs.aws.amazon.com/AmazonS3/latest/API/API_GetObject.html) |
 | Required reviewers work for public repositories | [GitHub: deployments and environments](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments) |
 | A workflow that names an environment that does not exist creates it, without rules | [GitHub: managing environments](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments) |
 | A waiting run is replaced by the next one, unless the group uses `queue: max` | [GitHub: concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency) |
@@ -305,5 +350,11 @@ Prices are in [the plan](plan.md#cost-impact), with their sources.
 | What the browser receives when the function refuses an Amazon sign-in. Other projects report a return to the site with the function's text in it; AWS's page does not describe it | The trial in quickstart. The page does not depend on the text ([sign-up contract](contracts/sign-up.md)) |
 | That no name or address of a refused person is in CloudTrail's entry for the return from Amazon. AWS gives no example of that entry | The owner looks at the event history after the trial |
 | That `sns:Unsubscribe` works when limited to a topic, and the exact form of an API's tag address in the fence | The first dev release after the change, and the separation check |
+| That a certificate's details name a CloudFront distribution (the page says "AWS resources"). The right is narrowed either way | Not needed |
+| That reading a certificate works when limited by tag, as AWS documents | The first dev release after the change |
+| That Cognito refuses for a missing right before it looks whether the provider exists. If not, the answer is "not found", which fails | The first run of part A |
+| That each service accepts "remove a tag that is not there" without an error. Nothing can change either way | Only if an attempt is wrongly allowed |
+| That the preview of `infra/bootstrap` prints no note about the fence's attachment. It could show the fence's name only | The first pull request that changes `infra/bootstrap` after the fence |
+| That the simulator applies a function role's boundary by itself. If not, it can only report too much as allowed | The first run of part B |
 | That file versions are removed on the day they expire. AWS does it in the background and promises no time | 31 days leaves about 3 days inside FR-023 |
 | This month's real bill for dev | The owner compares it with the estimate in AWS Billing |

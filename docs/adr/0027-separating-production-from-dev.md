@@ -28,6 +28,8 @@ out of their reach.
   the release, where the guard refuses it.
 - The fence around production exists only after its first release and one more bootstrap run.
 - After a dev rebuild, the owner runs production's bootstrap again.
+- The separation is proven in two parts: real attempts by dev's roles, with only what they can find themselves, and
+  AWS's policy simulator on the owner's computer for the rest. So the IDs still go nowhere else (research R15).
 - Shared limits remain: 50 sign-in emails a day, request rates, and a spend limit that pauses the project.
 
 ## Alternatives
