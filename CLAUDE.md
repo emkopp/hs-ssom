@@ -78,23 +78,29 @@ Constraints for each level:
 
 # Project agents
 
-Four agents are defined in `.claude/agents/`. Each file sets the agent's model, effort, and
+Five agents are defined in `.claude/agents/`. Each file sets the agent's model, effort, and
 limits. Delegating to them is approved for work that fits a role; do a small job directly when
 handing it over would cost more than doing it.
 
 | Agent | Model and effort | Use it for |
 |-------|------------------|------------|
-| `pm` | Opus 5.6, high | Specs, clarifying requirements, task lists, and checking finished work against the spec |
-| `architect` | Opus 5.6, high | Plans, tech specs, ADRs, and design reviews, only in the cases below |
+| `pm` | Opus 5.6, high | Specs, clarifying requirements, and checking finished work against the spec |
+| `architect` | Opus 5.6, high | The design and its ADRs, before the plan, only in the cases below |
+| `senior-engineer` | Opus 5.6, medium | Plans, task lists, and code review |
 | `engineer` | Sonnet 5.6, medium | Building a defined task or fix, with its tests |
 | `minion` | Haiku 5.5, medium | One small, exact job with a known command, script, or skill: reading files, checking status, opening a PR, deleting merged branches |
 
+- The usual order is: `pm` writes the spec; `architect` makes the design, if one is needed;
+  `senior-engineer` writes the plan and tasks; `architect` checks the plan, if it made the
+  design; `engineer` and `minion` do the tasks; `senior-engineer` reviews the code; `pm` checks
+  the result against the spec.
 - Use the `architect` only for a new AWS service or resource type, a new architectural element,
   a significant change to an existing design, or recommendations for new skills. Work that
-  follows an accepted ADR or an existing pattern goes straight to the `engineer`.
+  follows an accepted ADR or an existing pattern skips it. A small, well-described fix needs no
+  plan and goes straight to the `engineer`.
 - Give work to the least costly agent that can do it without guessing. An agent that meets a
   decision outside its role stops and hands it back.
-- The `architect` recommends skills that would move repeated work from itself to the `engineer`,
-  or from the `engineer` to the `minion`. The owner decides which are made.
+- The `architect` recommends skills that would move repeated work from itself to the
+  `senior-engineer` or `engineer`, or from the `engineer` to the `minion`. The owner decides which are made.
 - The constitution (`.specify/memory/constitution.md`) applies to every agent. Only the owner
   merges, releases, and approves ADRs.

@@ -32,7 +32,9 @@ the person who runs this project.
   exists.
 - **I.5** Every experiment MUST be destroyable with a single command. The budget and
   the state storage are not part of an experiment: teardown MUST keep them. The
-  documentation MUST list everything teardown keeps and its expected cost.
+  documentation MUST list everything teardown keeps and its expected cost. `prod` is not
+  an experiment. Teardown and rebuild MUST refuse it. Removing it needs the owner's
+  written decision.
 
 Note: a budget alert only notifies; it does not by itself stop spending. DynamoDB's
 always-free throughput allowance applies to provisioned capacity, so on-demand reads
@@ -276,4 +278,4 @@ dependency must support it.
   document, before merge. An ADR alone does not waive a rule unless that rule
   provides for it.
 
-**Version**: 2.1.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-09
+**Version**: 2.2.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-22
