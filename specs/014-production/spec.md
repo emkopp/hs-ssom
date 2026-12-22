@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-22
 
-**Status**: Approved by the owner on 2026-12-22, with the [plan](plan.md)'s ten decisions. Not built
+**Status**: Approved by the owner on 2026-12-22, with the [plan](plan.md)'s ten decisions. The address was changed
+later that day by the owner's decision (Clarifications). Not built
 
 **Input**: User description: "Production environment: a first production site, released safely, used only by
 the owner until a later spec opens it to students." The owner's decisions, scope, and closing conditions are
@@ -25,11 +26,19 @@ kept below under Assumptions, Out of Scope, and Done When.
   - FR-020 and FR-023 together give the owner 30 days to confirm a restore.
   - The first production release is checked at the assigned address only (FR-004, FR-025).
   - A `[fast ci]` version can get its full dev run only while it is the newest on `main` (Story 2).
+- Later that day the owner wrote: "actually i want to leave DNS on squarespace for now. adjust plans for that".
+- Q: DNS stays managed at Squarespace in every option. Today `hs-ssom.org` and `www` show "Coming Soon". What address
+  should production use for now? → A: `app.hs-ssom.org`
+  - Until then, this spec put production at `hs-ssom.org`, in place of "Coming Soon". FR-001 to FR-004 and Story 1
+    now follow the new answer.
+  - `hs-ssom.org`, `www`, the "Coming Soon" page, and the domain's DNSSEC setting stay exactly as they are. The owner
+    only adds records for the new name, as for dev.
+  - Moving to the bare name `hs-ssom.org` is a later change.
 
 ## Why
 
 Only dev exists. It can be torn down with all its data, so nothing real can be kept there. The school needs a
-site at its own address whose data is protected and which changes only when the owner decides.
+site at an address under its own name whose data is protected and which changes only when the owner decides.
 
 **Features included** (constitution IX.6): this spec includes `prod` for specs 001 to 008 and 010 to 013. Notes
 stay hidden, as spec 011 left them, and sign-up is closed to everyone but the owner (FR-006). The daily
@@ -40,23 +49,23 @@ analytics copies (spec 009) are not included.
 **Production** is the new site, and **dev** is the present one. A **version** is one state of `main`. A **full
 dev run** is a release of a version to dev in which every check and every browser test passed.
 
-### User Story 1 - Open the site at the school's own address (Priority: P1)
+### User Story 1 - Open the site at an address of the school's own (Priority: P1)
 
-A visitor types `hs-ssom.org` and gets the school's site instead of the "Coming Soon" page.
+A visitor types `app.hs-ssom.org` and gets the school's site.
 
-**Why this priority**: It is the address the school needs, and everything else protects what is behind it.
+**Why this priority**: Without a lasting address there is no production, and everything else protects what is behind it.
 
 **Independent Test**: From a browser that has never visited the site, open each form of the address, with and
 without a page path. Try to sign up as a stranger, by password and with Amazon. Then open dev.
 
 **Acceptance Scenarios**:
 
-1. **Given** any visitor, **When** they open `https://hs-ssom.org`, **Then** the home page loads over a secure
-   connection with no browser warning.
-2. **Given** any visitor, **When** they open `www.hs-ssom.org` or an `http://` form, **Then** they arrive at
-   `https://hs-ssom.org`, on the page they asked for.
+1. **Given** any visitor, **When** they open `https://app.hs-ssom.org`, **Then** the home page loads over a
+   secure connection with no browser warning.
+2. **Given** any visitor, **When** they open the `http://` form or the address the hosting provider assigned,
+   **Then** they arrive at `https://app.hs-ssom.org`, on the page they asked for.
 3. **Given** production is live, **When** someone uses `dev.hs-ssom.org`, **Then** it works as before, with the
-   same accounts and data, and sign-up there stays open.
+   same accounts and data, and sign-up there stays open. `hs-ssom.org` and `www.hs-ssom.org` still show "Coming Soon".
 4. **Given** a stranger on production, **When** they look for a way to sign up, **Then** they read that sign-up is not
    open yet, and the site does not ask for their name or email address to join.
 5. **Given** a stranger who tries anyway, by password, with Amazon, or without using the pages, **When** the attempt
@@ -161,7 +170,7 @@ Each release checks the live site by itself, and the owner gets an email when pr
 **Acceptance Scenarios**:
 
 1. **Given** an approved release, **When** its changes are made, **Then** the live site is checked at
-   `https://hs-ssom.org` without signing in, and the release shows as failed if a check fails.
+   `https://app.hs-ssom.org` without signing in, and the release shows as failed if a check fails.
 2. **Given** a problem in production, **When** the alert email arrives, **Then** it says "prod" before the owner
    opens any link. An alert about dev says "dev".
 
@@ -179,7 +188,8 @@ administrator.
 **Acceptance Scenarios**:
 
 1. **Given** nothing of production exists, **When** the owner follows the steps in order, **Then** each step
-   succeeds with what the earlier ones made, and they end signed in as administrator at `https://hs-ssom.org`.
+   succeeds with what the earlier ones made, and they end signed in as administrator at
+   `https://app.hs-ssom.org`.
 2. **Given** the production site is registered with Amazon, separately from dev, **When** the owner chooses
    Continue with Amazon, **Then** they reach their production account.
 3. **Given** sign-up is closed, **When** the owner follows the written way in, **Then** their own account is made, and
@@ -189,9 +199,10 @@ administrator.
 
 ### Edge Cases
 
-- **The bare name `hs-ssom.org` cannot point at the site from Squarespace**: work stops and the owner is asked.
-  This is found out before anything else of production is built.
-- **Names take time to spread**: some visitors still see "Coming Soon" for a while. The owner is told to expect it.
+- **Someone types `hs-ssom.org` or `www`**: they still see "Coming Soon", which does not lead to production. This is
+  expected until the later change.
+- **Names take time to spread**: just after its record is added, `app.hs-ssom.org` may not open for some visitors. The
+  owner is told to expect it.
 - **A stranger chooses Continue with Amazon on the sign-in page**: they are told that sign-up is not open yet.
   Whatever Amazon sent about them is not kept.
 - **A stranger tries the owner's email address**: they gain nothing, and the owner's account is unchanged.
@@ -220,15 +231,15 @@ administrator.
 
 **The site**
 
-- **FR-001**: Production MUST be reachable at `https://hs-ssom.org`, its one main address, in place of the
-  "Coming Soon" page.
-- **FR-002**: `www.hs-ssom.org`, every `http://` form, and any address the hosting provider assigns MUST lead to
-  the main address and keep the page asked for.
-- **FR-003**: `dev.hs-ssom.org` MUST keep working unchanged, and security rules set for production's names MUST
+- **FR-001**: Production MUST be reachable at `https://app.hs-ssom.org`, its one main address.
+- **FR-002**: The `http://` form and any address the hosting provider assigns MUST lead to the main address and keep
+  the page asked for.
+- **FR-003**: `dev.hs-ssom.org` MUST keep working unchanged, and security rules set for production's name MUST
   NOT be applied to other names under the domain.
 - **FR-004**: The domain and its records MUST stay at Squarespace, and its declaration that it sends no mail MUST
-  be kept. The names MUST be switched to production only once the site works, by written steps that include a
-  way back.
+  be kept. `hs-ssom.org`, `www.hs-ssom.org`, the "Coming Soon" page, and the DNSSEC setting MUST stay as they are: the
+  owner only adds records for `app.hs-ssom.org`. The record that leads visitors to production MUST be added only once
+  the site works, by written steps that include a way back.
 - **FR-005**: Production MUST offer the features listed under "Why", with notes hidden and sign-up closed
   (FR-006), and no others.
 - **FR-006**: Until a later spec opens it, sign-up on production MUST be closed to everyone but the owner, by
@@ -305,9 +316,9 @@ administrator.
 
 ### Out of Scope
 
-Opening sign-up on production; real students' details; privacy wording and self-service account deletion; a new
-email sender; the daily analytics copies (spec 009); copying data from dev; loading prepared classes into
-production; a staging environment.
+Production at the bare name `hs-ssom.org` or at `www`, which is a later change; opening sign-up on production; real
+students' details; privacy wording and self-service account deletion; a new email sender; the daily analytics copies
+(spec 009); copying data from dev; loading prepared classes into production; a staging environment.
 
 ### Access Patterns
 
@@ -346,8 +357,8 @@ files at once, a few times a year at most, with no filter or order.
 
 ### Done When
 
-The owner is signed in as administrator at `https://hs-ssom.org`, a second release has gone through the full path,
-a restore and a return to the previous version have both been practised, a test alert has reached the owner, and
+The owner is signed in as administrator at `https://app.hs-ssom.org`, a second release has gone through the full
+path, a restore and a return to the previous version have both been practised, a test alert has reached the owner, and
 a dev release has left production unchanged.
 
 ## Cost Impact
@@ -383,6 +394,7 @@ Decided by the owner on 2026-12-22:
 
 - Production is in the same AWS project as dev.
 - The domain and its records stay at Squarespace.
+- Production's address is `app.hs-ssom.org` for now.
 - Production has no test users.
 - The cost ceiling is USD 5 a month before credits, and the budget alert changes to match.
 - Production is not an "experiment". Constitution 2.2.0 says so (I.5).
@@ -407,9 +419,9 @@ Added while writing this spec:
 
 ## Dependencies
 
-- **Squarespace** can point the bare name at the site. This is not confirmed, and is checked first.
-- **Spec 002**: dev's name and the rules for the domain. This spec ends its rule that `hs-ssom.org` and `www` are
-  left unchanged.
+- **Squarespace**: the owner can add records for a name under the domain there, as was done for dev.
+- **Spec 002**: dev's name and the rules for the domain. Its rule that `hs-ssom.org` and `www` are left unchanged
+  still holds.
 - **Specs 001, 004, 005, 006, and 010** left production out. This spec includes it. Specs 004 and 006 let anyone
   sign up. Production does not, until a later spec. Real students' details, which spec 004 also left to a later
   decision, still wait.

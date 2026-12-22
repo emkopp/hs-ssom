@@ -36,5 +36,7 @@
 - The owner settled the conflicts with the constitution on 2026-12-22, after the plan: the change to I.5 is
   approved (version 2.2.0), and the two to II.5 are not needed.
 - The owner approved the text of the spec on 2026-12-22.
+- Later that day the owner changed production's address to `app.hs-ssom.org`. Story 1, FR-001 to FR-004, and the
+  places that name the address follow it. The list above was checked again, and every item still holds.
 - `main`, `[fast ci]`, "pull request", and "prod" are the owner's own words for how releases work, and are kept.
   The section on the constitution quotes that document's terms.

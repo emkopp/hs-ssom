@@ -3,24 +3,31 @@
 Each decision names the requirement or the finding it answers. AWS and other outside facts are listed with
 their source, and with what is **not verified**, at [the end](#facts-confirmed-on-2026-12-22).
 
-## R1. Can the bare name point at the site from Squarespace?
+## R1. Production's address
 
-**Decision**: Yes, according to Squarespace. Use a custom record of type **ALIAS** with `@` as its name and the
-site's assigned address as its data, and a CNAME for `www`. Before anything else is built, the owner proves it
-with a harmless target ([quickstart step 1](quickstart.md#1-prove-the-bare-name-before-anything-is-built)).
+**Decision**: `app.hs-ssom.org`, as the owner decided on 2026-12-22. It works as dev's name does (spec 002): one
+certificate from `us-east-1` for this one name, a validation record and a CNAME that the owner adds at Squarespace, and
+the web module's present `domain` and `domain_is_main`. No module needs a change for it.
 
-**Rationale**: Squarespace's own article "DNS records for web hosting" gives this ALIAS as the way to point a
-bare name at another host. It also says that DNSSEC (signed name records) must be switched off first, and that
-a CNAME cannot be used at `@`. The article does not say:
+**Rationale**: A CNAME for a name under the domain is already proven there by dev. It touches none of the present
+records, so building waits for nothing at Squarespace. The site's sign-in address, content security policy, alarms, and
+Amazon's two addresses do not contain the site's name. What does: the sign-in return addresses, the file bucket's allowed
+origins, the page checker, the live checks, and the privacy page at Amazon. All but the last come from one setting in
+`infra/envs/prod`.
+
+**Alternatives considered**: the bare name `hs-ssom.org` with `www`, which was this plan's first design. The owner put
+it off.
+
+**For the later change to the bare name** (out of scope here): Squarespace's article "DNS records for web hosting" gives
+a record of type ALIAS at `@` for it. It also says that DNSSEC (signed name records) must be switched off first, and
+that a CNAME cannot be used at `@`. The article does not say:
 
 - whether Squarespace's own default records must be deleted first (deleting them disconnects "Coming Soon");
 - whether the ALIAS can stand beside the text record that says the domain sends no mail;
 - that CloudFront was tried as a target.
 
-So it is confirmed as a feature and not yet confirmed for this domain. That is why the proof comes first. If
-Squarespace refuses, or the text record is lost, work stops and the owner decides. No other route is chosen here.
-
-**Alternatives considered**: none. The owner decided that the domain and its records stay at Squarespace.
+It was not tried on this domain. That change needs its own spec, a certificate and a web module for more than one name,
+and `app.hs-ssom.org` leading to the new address.
 
 ## R2. Where production's setup lives
 
@@ -167,17 +174,18 @@ broken); comparing dates (says nothing about data).
 **Decision**: The auth module gets a setting for Amazon, on or off. With it off, it makes no provider and reads
 no entry. Production is set up in two releases:
 
-| Release | Names | Amazon | Makes possible |
+| Release | Name | Amazon | Makes possible |
 |---------|-------|--------|----------------|
-| 1 | Certificate and names attached. The assigned address is the main one | Off | The site can be tried. The two Amazon entries and the sign-in address exist |
-| 2 | `hs-ssom.org` is the main address | On | The finished site |
+| 1 | `app.hs-ssom.org` and its certificate attached. The assigned address is the main one | Off | The site can be tried. The two Amazon entries and the sign-in address exist |
+| 2 | `app.hs-ssom.org` is the main address | On | The finished site |
 
-Between them the owner switches the name records, registers the site with Amazon, and stores the ID and secret.
-The web module takes a list of names; the first is the main one, and `www` and the assigned address redirect.
+Between them the owner adds the `app` record, registers the site with Amazon, and stores the ID and secret. These are
+dev's stages `attached` and `main`. In the second, the assigned address redirects.
 
 **Rationale**: The module refuses to plan until the entries are filled, and the same configuration creates them.
-Dev solved this by hand. A setting solves it in the open. The same two stages let the names be switched only when
-the site works (FR-004), as spec 002 did for dev, and give the second release that "Done When" asks for.
+Dev solved this by hand. A setting solves it in the open. The `app` record needs
+two stages as well: what it points at is not known until release 1 has made it, and it is added only when the site works
+(FR-004). So two releases are the fewest, and they give the second release that "Done When" asks for.
 
 **Alternatives considered**: making the entries in bootstrap (production's secrets then depend on two roots);
 dropping the refusal (a release could then set up Amazon with the text "not-set").
@@ -312,7 +320,8 @@ reference, and its public price list.
 
 | Fact | Source |
 |------|--------|
-| A bare name can use an ALIAS at `@`; DNSSEC must be off; no CNAME at `@` | [Squarespace: DNS records for web hosting](https://support.squarespace.com/hc/en-us/articles/31119879125645-DNS-records-for-web-hosting) |
+| For the later change only: a bare name can use an ALIAS at `@`; DNSSEC must be off; no CNAME at `@` | [Squarespace: DNS records for web hosting](https://support.squarespace.com/hc/en-us/articles/31119879125645-DNS-records-for-web-hosting) |
+| `app.hs-ssom.org` has no record today, and the domain has no record (CAA) that limits who may issue certificates | Public lookup |
 | One validation CNAME for each name of a certificate, kept for renewal; the request times out after 72 hours | [ACM DNS validation](https://docs.aws.amazon.com/acm/latest/userguide/dns-validation.html) |
 | With self-registration off, the public sign-up call is refused and the pages show no sign-up link | [Cognito sign-up policy](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-settings-admin-create-user-policy.html) |
 | The pre sign-up function runs before a local **or federated** user is created, and can deny it | [Pre sign-up trigger](https://docs.aws.amazon.com/cognito/latest/developerguide/user-pool-lambda-pre-sign-up.html) |
@@ -345,8 +354,6 @@ Prices are in [the plan](plan.md#cost-impact), with their sources.
 
 | What | How it is settled |
 |------|-------------------|
-| The ALIAS on this domain, beside the text record, and whether DNSSEC is on | The owner's proof, quickstart step 1 |
-| An ALIAS with CloudFront as its target, including addresses of the newer kind (IPv6) | The name switch, which has a way back |
 | What the browser receives when the function refuses an Amazon sign-in. Other projects report a return to the site with the function's text in it; AWS's page does not describe it | The trial in quickstart. The page does not depend on the text ([sign-up contract](contracts/sign-up.md)) |
 | That no name or address of a refused person is in CloudTrail's entry for the return from Amazon. AWS gives no example of that entry | The owner looks at the event history after the trial |
 | That `sns:Unsubscribe` works when limited to a topic, and the exact form of an API's tag address in the fence | The first dev release after the change, and the separation check |

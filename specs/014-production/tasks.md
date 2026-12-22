@@ -41,34 +41,29 @@ neighbors.
 
 The owner's ten decisions were answered on 2026-12-22 ([plan](plan.md#decisions-for-the-owner)), and all ten rows of
 [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) were accepted the same day. No task waits for a
-decision of the owner. What remains:
+decision of the owner, and none waits for Squarespace before T053: the owner chose `app.hs-ssom.org` on 2026-12-22, which
+ended block B1, the proof of the bare name. What remains are owner steps, each named in the task that needs it.
 
-| Block | Tasks | Ends with |
-|-------|-------|-----------|
-| **B1** The bare name is not proven | T006 to the end | T003 and T004. If the proof fails, all work stops and the owner decides |
-| Owner steps, each named in the task that needs it | | |
-
+**As soon as T003 is done** (pull request #77 merged), these can start: T005, T006, T011, and T012.
 
 ## Phase 1: Before anything is built
 
 - [X] T001 **OWNER** Approve the spec, the sign-up words, ADRs 0026 to 0029, and the plan's ten decisions, and amendment
   1. Answered on 2026-12-22: "i approve the architects proposals". Rows 9 and 10 of decision 10's list came later and
   were accepted the same day: "yes, i accept rows 9 and 10"
-- [ ] T002 `minion` When the owner asks: commit this branch's documents and open the planning pull request, proposing
-  `[skip ci]` in its description in words, with the reason. Never put the marker in a commit message (VII.7).
+- [ ] T002 `minion` When the owner asks: commit this branch's documents, push them to the planning pull request (#77, open),
+  and bring its description up to date: the address, no open proof, the number of tasks. It proposes the skip marker in
+  words, with the reason. Never put the marker in a commit message (VII.7).
   Files: none changed. **Check**: `gate` passes
-- [ ] T003 **OWNER** Merge T002's pull request, and do steps 1 to 3 of
-  [quickstart 1](quickstart.md#1-prove-the-bare-name-before-anything-is-built) at Squarespace. The two do not depend on
-  each other. Meets: FR-004, Dependencies. **Check**: Squarespace accepts the ALIAS beside the text record
-- [ ] T004 `minion` After the old TTL has passed, do steps 4 and 5 of quickstart 1 (public lookups, read only) and open
-  `https://dev.hs-ssom.org`. Report the result, not the addresses. Meets: FR-003, FR-004. **Check**: addresses are
-  returned, `v=spf1 -all` is there, dev answers. **If one fails: stop everything. The owner puts the records back**
+- [ ] T003 **OWNER** Merge T002's pull request, with `[skip ci]` in the title. It includes the change of address. (This
+  task also had the ALIAS proof, which is withdrawn.) **Check**: `main` has these documents, and nothing was released
+- T004 Withdrawn on 2026-12-22: it checked the ALIAS proof, which `app.hs-ssom.org` does not need
 - [ ] T005 [P] **OWNER** Finish the open dev checks of spec 013 (its T025 and T026), and note dev's cost for the month
   before credits in AWS Billing. An agent records both, in `specs/013-class-cleanup/verification.md` and
   `specs/014-production/verification.md` (new). Meets: spec Dependencies; FR-028. **Check**: spec 013's dev table is
   filled; the bill is compared with the plan's figure for dev
 
-**Checkpoint**: the bare name works. Everything below needs it (B1).
+**Checkpoint**: the plan is on `main`. T005 does not hold up Phase 2; only T053 needs it.
 
 ## Phase 2: PR 1, dev narrowed (foundation for US3)
 
@@ -143,7 +138,7 @@ decision of the owner. What remains:
 
 ## Phase 3: PR 2, what production needs from the shared parts (US1, US4, US5, US6)
 
-**Needs**: T015. **Goal**: the site can be closed, named, versioned, and planned as production, and dev does not
+**Needs**: T015. **Goal**: the site can be closed, versioned, and planned as production, and dev does not
 change for its users.
 
 ### Closed sign-up
@@ -184,17 +179,16 @@ change for its users.
 - [ ] T021 [US4] `engineer` Tests first, in `infra/envs/prod/tests/prod.tftest.hcl` (new, with stand-in AWS data; add the
   folder to `rootsWithTests` in `scripts/infra-check.ts`, with `scripts/tests/infra-check.test.ts`): deletion protection on
   the pool and all tables, no `force_destroy`, 31 days of versions and backup, closed sign-up, Amazon off and on, five
-  alarms, no test-user entries, no analytics, and each name stage. The same file style for `infra/envs/dev/tests/`
-  (new): open, no versions, no recovery bucket, all alarms. Meets: FR-005, FR-012, FR-016, FR-026, IX.6. **Check**: the
+  alarms, no test-user entries, no analytics, and each stage of the name: at `attached` sign-in and file requests are
+  accepted at the assigned address and at `app.hs-ssom.org`, at `main` sign-in only at the second, and no other name is
+  on the distribution. The same file style for `infra/envs/dev/tests/`
+  (new): open, no versions, no recovery bucket, all alarms. Meets: FR-001, FR-002, FR-005, FR-012, FR-016, FR-026, IX.6. **Check**: the
   runs fail first, then pass with T027
 
 ### Modules
 
-- [ ] T022 [P] [US1] `engineer` `infra/modules/web`: a list of names in place of one, the first the main one; all are on the
-  distribution, and every other host redirects to the main one when it is main. Keep `include_subdomains = false`.
-  `infra/envs/dev/main.tf` passes a list of one. Tests first in `scripts/tests/{delivery,domain}.test.ts`: `www`, the
-  assigned address, path and query kept, `/api` never redirected. Meets: FR-001 to FR-003, SC-001. **Check**: tests;
-  dev's plan has no change from this
+- T022 Withdrawn on 2026-12-22: it gave `infra/modules/web` a list of names. The module already serves one, and
+  `scripts/tests/{delivery,domain}.test.ts` already test the redirect and that no rule reaches other names (FR-002, FR-003)
 - [ ] T023 [P] [US7] `engineer` `infra/modules/auth`: `sign_up` (default `open`; `closed` sets Cognito to accounts made by an
   administrator only, and gives the function `SIGN_UP`), and `amazon` (default on; off makes no provider and reads no
   entry). Meets: FR-006, FR-029, FR-030. **Check**: T021's runs; dev's plan shows the provider moved to `[0]`, not
@@ -215,12 +209,13 @@ change for its users.
 
 ### Production's root
 
-- [ ] T027 [US4] `engineer` `infra/envs/prod/` (`main.tf`, `variables.tf`, `outputs.tf`): names `hs-ssom.org` and `www` with
-  dev's stages, set to `attached`; Amazon off; closed sign-up; 31 days; the alarms of T025; no test-user entries;
+- [ ] T027 [US4] `engineer` `infra/envs/prod/` (`main.tf`, `variables.tf`, `outputs.tf`): `domain_name` `app.hs-ssom.org` and
+  `domain_stage` as in `infra/envs/dev/main.tf`, set to `attached`, with the same lookup of
+  the certificate; Amazon off; closed sign-up; 31 days; the alarms of T025; no test-user entries;
   `preview_only`, with stand-ins for the certificate and Amazon's entries; the outputs that dev has, `sign_up`, and the
   recovery bucket; `compatibility.json` with `level` 1 (data-model.md "Settings", `compatibility.json.level`). While
-  `attached`, sign-in and file requests are accepted at the assigned address **and both names**, because the names are
-  switched before release 2. Update the comments that say production is not planned. Meets: FR-001, FR-005, FR-010,
+  `attached`, sign-in and file requests are accepted at the assigned address **and** at `app.hs-ssom.org`, because its
+  record is added before release 2. Update the comments that say production is not planned. Meets: FR-001, FR-005, FR-010,
   FR-012, FR-019, FR-029. **Check**: T021's runs
 - [ ] T028 [US3] `engineer` `.github/workflows/pr.yml`: a step that plans `infra/envs/prod` with `preview_only` from an empty
   state, with a local backend and the present pull request role; it never names production's state. Test first in
@@ -253,7 +248,8 @@ change for its users.
 
 - [ ] T034 [US3] `engineer` Tests first, then `infra/bootstrap/prod/` (`main.tf`, `ci.tf`, `certificate.tf`, `fence.tf`,
   `variables.tf`, `outputs.tf`, `versions.tf`, lock file, `tests/prod.tftest.hcl`): the boundary, two roles that trust
-  only `prod-plan` and `prod`, the certificate for both names in `us-east-1`, and the two fences by ID
+  only `prod-plan` and `prod`, the certificate for `app.hs-ssom.org` alone in `us-east-1`, with
+  its validation record as an output, and the two fences by ID
   ([R4](research.md)), each made only when its IDs are given. Production's CI roles, their policies, and both fences are
   named `hs-ssom-ci-prod-*`, so that dev's denials cover them, pull requests cannot read them, and production's release
   role, which manages `hs-ssom-prod-*`, cannot change them. Only the boundary is `hs-ssom-prod-boundary`. The certificate
@@ -375,14 +371,15 @@ change for its users.
 - [ ] T049 [P] [US7] `engineer` Documents:
   - `docs/production.md` (new): the owner's steps from [quickstart 2](quickstart.md#2-the-pull-requests-and-steps), each
     using only what earlier ones made; first `tofu init` of `infra/envs/prod`, which `status` and `amazon:addresses`
-    need; releasing; **returning to the previous version**; restoring, with who gains access; the way back for the
-    names; test alerts; what to do when `prod-plan` or `prod` is changed; the table
+    need; releasing; **returning to the previous version**; restoring, with who gains access; the `app` record and
+    its way back; test alerts; what to do when `prod-plan` or `prod` is changed; the table
     ["When it runs, and what a failure stops"](contracts/access.md#when-it-runs-and-what-a-failure-stops) of the
     separation check;
-  - `docs/operations.md` (domain, recovery, deletes, teardown's list, the production bootstrap after a dev rebuild, and
+  - `docs/operations.md` (domain: production's two records beside dev's two, everything else at Squarespace left alone,
+    DNSSEC included; recovery, deletes, teardown's list, the production bootstrap after a dev rebuild, and
     the same table of the separation check), `docs/setup.md` (after a change to a CI role: part B, then part A),
     `docs/amazon-sign-in.md`, `docs/architecture/` (through its model files, never the generated pages), and `README.md`, which says there is no production;
-  - one sentence each in the specs 002, 004, 006, and 013 that points here ([plan](plan.md#design)).
+  - one sentence each in the specs 004, 006, and 013 that points here ([plan](plan.md#design)).
 
   Meets: FR-004, FR-015, FR-021, FR-024, FR-029, SC-009. **Check**: read against the quickstart step by step; links
   resolve; no private value
@@ -400,7 +397,7 @@ change for its users.
 
 In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-steps), steps 6 to 16.
 
-- [ ] T053 [US7] **OWNER** `npm run infra:bootstrap -- prod`; add the two validation records at Squarespace within 72 hours, for
+- [ ] T053 [US7] **OWNER** `npm run infra:bootstrap -- prod`; add the validation record at Squarespace within 72 hours, for
   good; when the certificate shows `ISSUED`, add the secrets of both GitHub environments. Meets: FR-001, FR-011.
   **Check**: only adds: one boundary, two roles with their policies, one certificate, the fence around dev. It ends with
   "production does not exist yet", which is expected here and is not a pass. The plan shows every
@@ -412,22 +409,22 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
 - [ ] T055 [US2] **OWNER** **Release 1** of T052's version: read the summary and `release:plan`, then approve. Confirm the alert
   email from AWS. Run `infra:bootstrap -- prod` again, which adds the fence around production. **No dev release from the
   start of this task to its end.** Meets: FR-007 to FR-013, FR-027. **Check**: everything is added; the live checks pass at
-  the assigned address, with the names "not yet"; the second bootstrap adds only the fence, and
+  the assigned address, with those about `app.hs-ssom.org` "not yet"; the second bootstrap adds only the fence, and
   **part B passes** at its end, with the Amazon provider "not there yet", which is expected. If it does not, stop here
 - [ ] T056 [US3] **OWNER** Part A of the [separation check](contracts/access.md#part-a-real-attempts-with-devs-real-roles):
   start `separation-check.yml` on `main`, and approve its `dev` job. When you ask, a `minion` opens a pull request from
   the newest `main` with one empty commit, on a branch named `separation-check`. It says there that it is never merged,
   and uses no marker: `[skip ci]` in the commit would skip the check. After the run it closes the pull request unmerged
   and deletes the branch. An agent records the results. Meets: SC-004. **Check**: every attempt is "refused" in all
-  three jobs. **One "ALLOWED" or "unclear" stops the work**: no owner account, no names, no Amazon
+  three jobs. **One "ALLOWED" or "unclear" stops the work**: no owner account, no `app` record, no Amazon
 - [ ] T057 [US7] **OWNER** `create-owner` with the address of your Amazon account, sign in with the emailed password, then
   `make-admin`. **Needs**: T056 passed. Meets: FR-029, US7.1, US7.3. **Check**: `/admin` opens at the assigned address
-- [ ] T058 [US1] **OWNER** Switch the names at Squarespace
-  ([steps and way back](quickstart.md#switching-the-names-step-15)). Meets: FR-001, FR-004. **Check**: `https://hs-ssom.org`
-  shows the site; dev, the text record, and both validation records are unchanged. **Undo**: the old records from the
-  private file
-- [ ] T059 [US7] **OWNER** `amazon:addresses -- prod`, register a **new** security profile at Amazon, then
-  `amazon:credentials -- prod`. Meets: FR-030. **Check**: "Stored"
+- [ ] T058 [US1] **OWNER** Add the `app` record at Squarespace, a CNAME to the site's assigned address
+  ([steps and way back](quickstart.md#adding-the-app-record-step-15)). **Needs**: T055, which makes that address, and T056
+  passed. Meets: FR-001, FR-003, FR-004. **Check**: `https://app.hs-ssom.org` shows the site; every other record is
+  unchanged; dev works; `hs-ssom.org` and `www` still show "Coming Soon". **Undo**: delete the `app` record
+- [ ] T059 [US7] **OWNER** `amazon:addresses -- prod`, register a **new** security profile at Amazon, with
+  `https://app.hs-ssom.org/privacy` as its privacy page, then `amazon:credentials -- prod`. Meets: FR-030. **Check**: "Stored"
 
 ## Phase 7: PR 4 and release 2, the finished site (US1, US7)
 
@@ -441,7 +438,7 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
   **Check**: `gate` passes
 - [ ] T062 [US2] **OWNER** Merge PR 4, approve the full dev release, then do **release 2** of that version. Then run
   `npm run separation:check`, or ask an agent to. Meets: US2.1, US2.2, FR-025, SC-004. **Check**: all live checks pass at
-  `https://hs-ssom.org`, with none "not yet"; part B passes, with the Amazon provider "there". If part B does not pass:
+  `https://app.hs-ssom.org`, with none "not yet"; part B passes, with the Amazon provider "there". If part B does not pass:
   no T063 and no dev release until it is fixed
 - [ ] T063 [US7] **OWNER** `allow-amazon`, **do T066 first within its 15 minutes**, then Continue with Amazon and connect it with
   the password. If the permit ran out, run the command again. Meets: US7.2, US7.3. **Check**: both ways lead to the same
@@ -455,7 +452,7 @@ By the owner on production. An agent records each result in `specs/014-productio
 values. The numbers are those of [quickstart 3](quickstart.md#3-proof).
 
 - [ ] T064 [US1] **OWNER** Proof 1 and 2: every form of the address, on a computer and a phone; dev, and its account on
-  production. Meets: SC-001, US1.1 to US1.3, US3.4. **Check**: as the table says
+  production; `hs-ssom.org` and `www`, still as before. Meets: SC-001, US1.1 to US1.3, US3.4. **Check**: as the table says
 - [ ] T065 [US1] **OWNER** Proof 3 and 4: sign-up as a stranger in each way, with a second Amazon account, then AWS's event history.
   Meets: FR-006, SC-011. **Check**: refused; no account; no name or address in logs or the history. **If there is one:
   stop, and an agent takes it to the architect**
@@ -501,7 +498,7 @@ values. The numbers are those of [quickstart 3](quickstart.md#3-proof).
 
 | Story | Independent test (spec.md) | Built in | Proven in |
 |-------|----------------------------|----------|-----------|
-| US1 The address, closed sign-up | T064, T065 | T016, T018 to T022, T060 | T058, T062, T064, T065 |
+| US1 The address, closed sign-up | T064, T065 | T016, T018 to T021, T027, T060 | T058, T062, T064, T065 |
 | US2 Release by hand | T067 | T010, T032, T038, T039, T041 to T043 | T055, T062, T067 |
 | US3 Separation | T056, T073 | T006 to T009, T012, T026, T028, T034, T036, T048 | T055, T056, T073 |
 | US4 No accidental loss | T068 | T021, T027, T037 | T068 |
@@ -512,9 +509,10 @@ values. The numbers are those of [quickstart 3](quickstart.md#3-proof).
 ## Dependencies
 
 ```text
-T003 → T004 → T006 → T007, T008 → T009 → T010 → T013;  T011, T012 → T013 → T014 → T015
+T002 → T003 → T005, T006, T011, T012
+T006 → T007, T008 → T009 → T010 → T013;  T011, T012 → T013 → T014 → T015
 T015 → T016 → T018, T019 → T020;  T017 → T018
-T015 → T021 → T022, T023, T024, T025, T026 → T027 → T028 → T029 → T030 → T031
+T015 → T021 → T023, T024, T025, T026 → T027 → T028 → T029 → T030 → T031
 T016, T018 → T027;  T020 → T029
 T031 → T034 → T035, T036;  T037 to T041 → T042 → T043;  T044 → T045, T046, T047
 T034, T035, T043 → T048;  T034 to T048 → T049 → T050 → T051 → T052;  T031 → T032 → T033 → T052
@@ -525,7 +523,7 @@ T063 → T064, T065, T067 to T070 → T071 → T072 → T073 → T074 → T075 �
 ## Parallel examples
 
 - T005 with everything in Phases 1 to 5: only production's setup waits for it.
-- T022, T023, T024, and T025 change different modules. T016 and T017 touch different packages.
+- T023, T024, and T025 change different modules. T016 and T017 touch different packages.
 - T037 to T041 are separate scripts, each with its own test file. T032 can be done any time after T031.
 
 ## Undoing it

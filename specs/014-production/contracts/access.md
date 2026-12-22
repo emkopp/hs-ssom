@@ -79,7 +79,7 @@ accepted on: 2026-12-22. If building adds to the list, the owner must accept the
 
 | # | What remains | Why | What limits it |
 |---|--------------|-----|----------------|
-| 1 | Until the fence is added, dev's release could change production's new API and CloudFront policies | Their IDs do not exist before the first release | Minutes to hours, no real data, names not switched, no dev release in that time |
+| 1 | Until the fence is added, dev's release could change production's new API and CloudFront policies | Their IDs do not exist before the first release | Minutes to hours, no real data, no `app` record yet, no dev release in that time |
 | 2 | Dev's release can create further CloudFront access controls and header policies, and log deliveries, and can change log deliveries and log access rules in the whole project | AWS lets none of these be limited to a resource | Only code on `main`, after the owner's approval of a dev release |
 | 3 | List calls show that production's resources exist: names, and in some lists settings | AWS gives list calls no narrower form | No stored data or secret is in them. Checked in the separation check |
 | 4 | Whoever controls dev's pipeline makes the bundle that production later runs | Production runs what dev tested (FR-009) | Bundles cannot be replaced, the checksum is compared, and the code is on `main` |
@@ -194,8 +194,8 @@ and SC-004 asks for attempts by dev and pull requests.
 | Dev was torn down and rebuilt | `infra:bootstrap -- prod`, which renews the fence around dev and runs part B. Part A is not needed: dev's roles and production are the same |
 | A production release that made or replaced one of the five things in the fence | The same command. No dev release until part B passes |
 
-Any "ALLOWED" or "unclear" makes the run fail. Before the names are switched, setup stops there: no owner account, no
-names, no Amazon. Later, the owner approves no dev release, and agents push to no pull request except the one with the
+Any "ALLOWED" or "unclear" makes the run fail. Before the `app` record is added, setup stops there: no owner account, no
+`app` record, no Amazon. Later, the owner approves no dev release, and agents push to no pull request except the one with the
 fix, until it is applied and both parts pass. This is a rule for people: nothing in GitHub enforces it. Production
 stays up.
 

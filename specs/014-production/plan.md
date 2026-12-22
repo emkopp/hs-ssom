@@ -3,9 +3,8 @@
 **Branch**: `014-production` | **Date**: 2026-12-22 | **Spec**: [spec.md](spec.md)
 
 **Status**: Approved by the owner on 2026-12-22, with all ten [decisions below](#decisions-for-the-owner) answered as
-recommended, and the two rows added later to decision 10's list accepted. Nothing is built before the bare name is
-proven at Squarespace ([quickstart step 1](quickstart.md#1-prove-the-bare-name-before-anything-is-built)). The tasks are
-in [tasks.md](tasks.md).
+recommended, and the two rows added later to decision 10's list accepted. Later that day the owner changed the address
+to `app.hs-ssom.org` ([R1](research.md)). Building waits for nothing at Squarespace. The tasks are in [tasks.md](tasks.md).
 
 ## Summary
 
@@ -14,6 +13,7 @@ state, certificate, and a release workflow that only the owner can start, for a 
 record, using the very bundle dev tested. Dev's roles are fenced off from it. Course files get 31 days of history,
 and an owner command returns people, courses, and files to a chosen time. Sign-up is refused by the service and
 explained on the pages. Four pull requests, and two production releases with owner steps between them.
+Its address is `https://app.hs-ssom.org`, set up the way dev's name was.
 
 ## Technical Context
 
@@ -67,7 +67,7 @@ Reasons are in [research.md](research.md), stored items in [data-model.md](data-
 | Bootstrap covers dev only | A second root with its own state, using a shared module for the rules ([R2](research.md)) |
 | Dev's release can change other APIs and CloudFront settings | Tag limits and a fence by ID. What is left is listed for the owner ([R4](research.md), [access](contracts/access.md#what-cannot-be-ruled-out)) |
 | The GitHub environment must come before the role | Owner step 4, before the workflow is merged, and checked by the script ([R3](research.md)) |
-| `infra/envs/prod` has no names | A list of names and the two stages dev used ([R9](research.md)) |
+| `infra/envs/prod` has no name | `app.hs-ssom.org`, with dev's setting and stages, `attached` and then `main` ([R1](research.md), [R9](research.md)) |
 | Amazon's entries are needed before they exist | Amazon off in release 1, on in release 2 ([R9](research.md)) |
 | Files have no versions | 31 days of versions, on production only. Spec 013's words stay ([R12](research.md), [R13](research.md)) |
 | Workflow and scripts handle only dev | A second workflow, and `prod` in the commands that need it ([R7](research.md), [commands](contracts/commands.md)) |
@@ -86,7 +86,7 @@ Reasons are in [research.md](research.md), stored items in [data-model.md](data-
 - **Workflows**: `release-prod.yml` and `separation-check.yml` (new); `release.yml` keeps the tested bundle;
   `pr.yml` previews production from nothing.
 - **Documents**: `docs/production.md` (new, the owner's steps), `docs/operations.md` (domain, recovery, delete),
-  `docs/setup.md`, the architecture page, `README.md`, and one sentence each in specs 002, 004, 006, and 013 that points here.
+  `docs/setup.md`, the architecture page, `README.md`, and one sentence each in specs 004, 006, and 013 that points here.
 
 ## Access patterns
 
@@ -109,13 +109,13 @@ No route is added or changed. `config.json` gets `signUp`, and Cognito's functio
 |----------------|--------|
 | `infra/modules/ci-access` (new) | The policy documents of `infra/bootstrap/ci.tf`, for a given environment. No resources |
 | `infra/bootstrap` | Uses that module, with dev's narrowed rights. Dev's certificate gets the tag `environment = dev`. Budget USD 5. Rules for `builds/tested/` in the state bucket. **The owner applies it** |
-| `infra/bootstrap/prod` (new) | Production's boundary, two roles, certificate for `hs-ssom.org` and `www`, and the two fences. **The owner applies it** |
-| `infra/modules/web` | A list of names in place of one; the first is the main one |
+| `infra/bootstrap/prod` (new) | Production's boundary, two roles, certificate for `app.hs-ssom.org`, and the two fences. **The owner applies it** |
+| `infra/modules/web` | None. It already serves one name of the site's own, as dev uses it |
 | `infra/modules/auth` | `sign_up` (default `open`) and `amazon` (default on). No change to the user pool's attributes, which would replace the pool |
 | `infra/modules/data` | File history in days, the backup window, and test-user entries, each with dev's present state as the default; the recovery bucket, only when history is on |
 | `infra/modules/monitoring` | Notes alarms and the sign-up alarm can be left out |
-| `infra/envs/prod` | Names with stages, closed sign-up, 31 days of history, `preview_only`, the outputs dev has. No analytics |
-| `infra/envs/dev` | Passes the list form of its name. Nothing else |
+| `infra/envs/prod` | Its name with dev's stages, closed sign-up, 31 days of history, `preview_only`, the outputs dev has. No analytics |
+| `infra/envs/dev` | One new output, `sign_up`. Nothing else |
 
 No function's memory or timeout changes. They stay as earlier plans set them, and production uses the same values.
 
@@ -173,15 +173,16 @@ while its deleted copies are kept. Sources: [price list](https://pricing.us-east
 [S3](https://aws.amazon.com/s3/pricing/), [ACM](https://aws.amazon.com/certificate-manager/pricing/),
 [Parameter Store](https://aws.amazon.com/systems-manager/pricing/).
 
-The domain's yearly fee at Squarespace is outside AWS and does not change. The alert only sends an email.
+The name `app.hs-ssom.org` adds nothing: its certificate and its place on the distribution have no charge. The domain's
+yearly fee at Squarespace is outside AWS and does not change. The alert only sends an email.
 
 ## Scaling limits and failure modes
 
 | Limit or failure | What happens |
 |------------------|--------------|
-| Squarespace refuses the ALIAS | Found in step 1, before anything is built. Stop, and the owner decides |
-| The names are switched and the site fails | The way back at Squarespace. Up to 4 hours for some visitors |
-| A validation record is removed | The certificate stops renewing. The guide says to keep both for good |
+| The `app` record is missing or points at an old address | The site does not open at its name, and after release 2 the `landing` alarm fires. The owner corrects the record. Up to 4 hours for some visitors, Squarespace's present time for keeping a record |
+| DNSSEC is switched off or on at Squarespace | Every name of the domain, dev included, can stop opening until the change has spread. The guide says to leave it |
+| The validation record is removed | The certificate stops renewing. The guide says to keep it for good |
 | Lambda functions at once | Each has a reserved share, 47 for each environment, 94 of the project's 400. Beyond a share, requests are refused and can be tried again |
 | DynamoDB slows requests down (throttling) | The AWS library tries again; if that fails, the request fails and counts for the alarm |
 | Cold start | Under a second more, as on dev. The closed check adds one small write |
@@ -196,8 +197,8 @@ The domain's yearly fee at Squarespace is outside AWS and does not change. The a
 | A save during a restore | Items changed since the restore's own export are reported and not overwritten. Nobody else has access until spec 015, which must add a way to close the site |
 | A restore to more than 30 days ago | Refused |
 | Dev is torn down and rebuilt | Production is not touched. The fence around dev needs a bootstrap run for the new IDs, which also checks it |
-| A production release replaces its API, distribution, or a CloudFront policy | The fence names the old one. The owner runs the production bootstrap before the next dev release |
-| The separation check finds something allowed or unclear | Setup stops before the names are switched. Later, no dev release until it is fixed. Production stays up |
+| A production release replaces its API, distribution, or a CloudFront policy | The fence names the old one. The owner runs the production bootstrap before the next dev release. A new distribution also needs a new target in the `app` record |
+| The separation check finds something allowed or unclear | Setup stops before the `app` record is added. Later, no dev release until it is fixed. Production stays up |
 
 ## Test strategy
 
@@ -228,7 +229,7 @@ Tests come first (VII).
 | What | How |
 |------|-----|
 | A bad version | Release the previous one ([R8](research.md)). Data stays |
-| The names | The old records at Squarespace |
+| The name | Before release 2: delete the `app` record. After it: release the stage `attached` first ([steps](quickstart.md#adding-the-app-record-step-15)) |
 | Narrowed dev rights | Revert, and the owner applies the shared bootstrap again |
 | Closed sign-up or file history | Revert by pull request. Old versions then still expire. Switching versions off on production is refused by the guard, so it needs a decision and a change of the guard first |
 | All of production | Not by command. It needs the owner's written decision and its own pull request that lifts the protections. Until then it costs about USD 0.65 a month |
@@ -243,7 +244,7 @@ Four pull requests, and a small fifth for the practice, in the order and with th
 |----|---------|--------|-----|
 | This one | Spec, plan, ADRs | `[skip ci]` | Documents only |
 | 1 | Dev narrowed, budget, room for bundles | none | Rights are proven only by a full release |
-| 2 | Closed sign-up, names, history, alarms, `infra/envs/prod` | none | Changes modules and sign-in on dev |
+| 2 | Closed sign-up, history, alarms, `infra/envs/prod` | none | Changes modules and sign-in on dev |
 | 3 | Production's bootstrap, workflow, commands, guide | none | Its full dev run keeps the first bundle |
 | 4 | Main address, Amazon on | none | Production accepts only a full run |
 | 5 | The first small correction and the records so far: version 3 for the [previous version practice](quickstart.md#3-proof) | none | The same |
@@ -252,6 +253,9 @@ Four pull requests, and a small fifth for the practice, in the order and with th
 
 The owner answered on 2026-12-22, "i approve the architects proposals", which settles all ten as recommended.
 Decision 8 is for release 1 only. The approval covers no apply, release, GitHub setting, DNS change, or merge.
+
+The address was changed after these answers. It changes none of them. Decision 8 gave the switch of the old names as its
+reason. The reason is now that the `app` record needs an address that only release 1 makes. What was accepted is the same.
 
 | # | Decision | Recommendation | Needed before | Answer, 2026-12-22 |
 |---|----------|----------------|---------------|--------------------|
@@ -262,11 +266,9 @@ Decision 8 is for release 1 only. The approval covers no apply, release, GitHub 
 | 5 | **Amendment 3** (recovery). The design changes no AWS resource outside a release | Not needed. Confirm that a restore of data by your own command is no "apply" | PR 3 | Confirmed: no "apply". Amendment 3 is not needed |
 | 6 | `restore` can remove data that came after the chosen time, while FR-018 has every other command that could delete data refuse production | Accept it as the one exception: it asks first, and the replaced state is kept | PR 3 | Accepted |
 | 7 | FR-020 keeps the replaced state "until the owner confirms", FR-023 at most 35 days | Read them together as: 30 days to confirm | PR 3 | Accepted |
-| 8 | Release 1 is checked at the assigned address, because the names are switched only after it works (FR-004, FR-025) | Accept for release 1 only | Release 1 | Accepted, for release 1 only |
+| 8 | Release 1 is checked at the assigned address, because the name leads there only after it works (FR-004, FR-025) | Accept for release 1 only | Release 1 | Accepted, for release 1 only |
 | 9 | A `[fast ci]` version can get its full dev run only while it is the newest on `main` (US2.4) | Accept. Later versions can be released instead | PR 3 | Accepted |
 | 10 | [What cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) between dev and production (FR-015) | Accept, after reading it | Release 1 | Accepted, with rows 9 and 10, which were added later |
-
-And one proof only the owner can give: the bare name at Squarespace, step 1 of the quickstart.
 
 ## Project Structure
 
@@ -278,7 +280,7 @@ packages/shared/src/config.ts
 apps/api/src/                         triggers/post-confirmation/, data/people.ts
 apps/web/src/                         routes/home.tsx, routes/auth-callback.tsx, features/account/connect.tsx
 infra/bootstrap/                      ci.tf, budget.tf, state.tf, prod/ (new)
-infra/modules/                        ci-access/ (new), web/, auth/, data/, monitoring/
+infra/modules/                        ci-access/ (new), auth/, data/, monitoring/
 infra/envs/                           prod/, dev/
 scripts/                              restore, release-proof, release-plan, live-check, separation-check (new), and those above
 .github/workflows/                    release-prod.yml, separation-check.yml (new), release.yml, pr.yml
