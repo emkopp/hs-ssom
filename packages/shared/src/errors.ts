@@ -13,6 +13,8 @@ export const errorCodeSchema = z.enum([
   'not_found',
   'conflict',
   'last_administrator',
+  'not_retired',
+  'people_placed',
   'not_accepted',
   'picture_missing',
   'too_large',

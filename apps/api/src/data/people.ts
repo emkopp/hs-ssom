@@ -109,7 +109,7 @@ export interface PeopleStore {
   /** Classes by name, or year levels in their order, including retired ones. */
   entries(kind: ListKind): Promise<ListEntry[]>;
   entry(kind: ListKind, id: string): Promise<ListEntry | undefined>;
-  /** Adds, renames, or retires one. Entries are never deleted. */
+  /** Adds, renames, or retires one. Refused while it is being deleted (class-delete.ts). */
   saveEntry(
     input: ListEntry & { kind: ListKind; actorId: string; idempotencyKey: string },
   ): Promise<void>;
@@ -166,7 +166,7 @@ export interface PeopleStoreOptions {
 }
 
 const key = (userId: string) => ({ pk: `PERSON#${userId}`, sk: 'PROFILE' });
-const LIST_KEYS: Record<ListKind, string> = { class: 'LIST#CLASS', year: 'LIST#YEAR' };
+export const LIST_KEYS: Record<ListKind, string> = { class: 'LIST#CLASS', year: 'LIST#YEAR' };
 const ADMIN_COUNT = { pk: 'COUNT#ADMIN', sk: 'COUNT' };
 const CHANGE_PREFIX = 'CHANGE#';
 const sessionKey = (supportId: string) => ({ pk: `PERSON#${supportId}`, sk: 'SESSION' });
@@ -240,6 +240,7 @@ const toEntry = (item: Item): ListEntry => ({
   name: String(item.name),
   retired: item.retired === true,
   ...(item.order === undefined ? {} : { order: Number(item.order) }),
+  ...(item.deleting === undefined ? {} : { deleting: true as const }),
 });
 
 const notAllowed = () =>
@@ -635,6 +636,7 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
             retired,
             ...(order === undefined ? {} : { order }),
           },
+          ConditionExpression: 'attribute_not_exists(deleting)',
         },
         rememberRequest(actorId, idempotencyKey, fingerprint),
       ]);

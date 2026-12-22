@@ -21,6 +21,8 @@ export interface LogFields {
   day?: string;
   exportStatus?: string;
   count?: number;
+  /** The ID of a class or year level, never its name (specs/013-class-cleanup). */
+  entryId?: string;
   /** Only the error's name and stack frames are written, never its message. */
   error?: unknown;
 }
@@ -54,6 +56,7 @@ const ALLOWED_FIELDS = [
   'day',
   'exportStatus',
   'count',
+  'entryId',
 ] as const;
 
 // Event names are fixed identifiers, so free text (which could hold data) is refused.

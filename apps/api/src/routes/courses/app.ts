@@ -36,6 +36,7 @@ import {
   uploadFormSchema,
   uploadRequestSchema,
   weekSchema,
+  type ListKind,
   type Section,
   type WeekSummary,
 } from '@hs-ssom/shared';
@@ -95,7 +96,10 @@ export function createCoursesApp(options: CoursesAppOptions) {
   // Also refuses every change during a support view.
   const viewer = requireAbility(people, 'courses.view');
 
-  const lists = () => Promise.all([people.entries('class'), people.entries('year')]);
+  // One that is being deleted is no longer there, so nothing can be read from it or added to it.
+  const listed = async (kind: ListKind) =>
+    (await people.entries(kind)).filter((one) => !one.deleting);
+  const lists = () => Promise.all([listed('class'), listed('year')]);
 
   /** The course in the address, once the caller is allowed what the route does with it. */
   async function allowed(c: Context<AppEnv>, need: 'read' | 'edit') {

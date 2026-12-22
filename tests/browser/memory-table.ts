@@ -1,11 +1,15 @@
-// Stands in for a DynamoDB table, in memory, so that the real course service can run in the
-// browser tests. It knows only the four commands and four conditions that the course store
-// uses, and fails on anything else. The store itself is tested against DynamoDB Local.
-import { TransactionCanceledException } from '@aws-sdk/client-dynamodb';
+// Stands in for a DynamoDB table, in memory, so that the real service can run in the
+// browser tests. It knows only the commands, conditions, and queries that those tests need, and
+// fails on anything else. The stores themselves are tested against DynamoDB Local.
+import {
+  ConditionalCheckFailedException,
+  TransactionCanceledException,
+} from '@aws-sdk/client-dynamodb';
 import {
   DeleteCommand,
   GetCommand,
   PutCommand,
+  QueryCommand,
   TransactWriteCommand,
   type DynamoDBDocumentClient,
 } from '@aws-sdk/lib-dynamodb';
@@ -24,6 +28,9 @@ const keyOf = (item: Item | undefined) => `${String(item?.pk)}|${String(item?.sk
 export function createMemoryTable() {
   const items = new Map<string, Item>();
 
+  /** The entry's mark of a delete (specs/013-class-cleanup/data-model.md). */
+  const markOf = (held: Item | undefined) => held?.deleting as Item | undefined;
+
   function allowed(write: Write): boolean {
     const held = items.get(keyOf(write.Item ?? write.Key));
     const values = write.ExpressionAttributeValues ?? {};
@@ -38,6 +45,18 @@ export function createMemoryTable() {
         return held?.version === values[':previous'];
       case 'attribute_not_exists(pk) OR expiresAt <= :now':
         return !held || Number(held.expiresAt) <= Number(values[':now']);
+      case 'attribute_not_exists(deleting)':
+        return !markOf(held);
+      case 'retired = :yes AND #name = :name AND attribute_not_exists(deleting)':
+        return held?.retired === true && held.name === values[':name'] && !markOf(held);
+      case 'deleting.requestKey = :key AND deleting.#at = :at AND attribute_not_exists(deleting.checked)':
+        return (
+          markOf(held)?.requestKey === values[':key'] &&
+          markOf(held)?.at === values[':at'] &&
+          !markOf(held)?.checked
+        );
+      case 'attribute_exists(deleting.checked)':
+        return markOf(held)?.checked !== undefined;
       default:
         throw new Error(`Unknown condition: ${write.ConditionExpression}`);
     }
@@ -51,7 +70,9 @@ export function createMemoryTable() {
       return { Item: item && structuredClone(item) };
     }
     if (command instanceof PutCommand) {
-      if (!allowed(command.input)) throw new Error('A condition was not met.');
+      if (!allowed(command.input)) {
+        throw new ConditionalCheckFailedException({ message: 'Refused.', $metadata: {} });
+      }
       store(command.input);
       return {};
     }
@@ -70,6 +91,16 @@ export function createMemoryTable() {
         else throw new Error('Unknown write.');
       }
       return {};
+    }
+    if (command instanceof QueryCommand) {
+      const { KeyConditionExpression: asked, ExpressionAttributeValues: values = {} } =
+        command.input;
+      const found = [...items.values()].filter((item) => {
+        if (asked === 'pk = :pk') return item.pk === values[':pk'];
+        if (asked === '#status = :status') return item.status === values[':status'];
+        throw new Error(`Unknown query: ${asked}`);
+      });
+      return { Items: structuredClone(found) };
     }
     throw new Error('Unknown command.');
   }

@@ -9,14 +9,17 @@ export const YEAR = id('d');
 export const CLASS_NAME = 'Foundations';
 export const YEAR_NAME = 'Year 1';
 export const WEEK_ONE = id('a1');
+/** A second class, with nobody in it. */
+export const OLD_CLASS = id('e');
+export const OLD_CLASS_NAME = 'Pilot';
 const NOTES = id('b1');
 
-const person = (end: string, role: Role): Person => ({
+const person = (end: string, role: Role, placed = true): Person => ({
   userId: id(end),
   email: `${role}@example.com`,
   status: 'approved',
   roles: [role],
-  placements: [{ classId: CLASS, yearId: YEAR }],
+  placements: placed ? [{ classId: CLASS, yearId: YEAR }] : [],
   createdAt: '2026-12-01T12:00:00.000Z',
   version: 1,
 });
@@ -24,10 +27,25 @@ const person = (end: string, role: Role): Person => ({
 export const PEOPLE = [
   { token: 'teacher', person: person('1', 'teacher') },
   { token: 'student', person: person('2', 'student') },
+  { token: 'administrator', person: person('3', 'administrator', false) },
 ];
 
-/** A course saved before weeks could be opened, as spec 005 stored it. */
+/**
+ * The people, the lists, and two courses. The first was saved before weeks could be opened, as
+ * spec 005 stored it.
+ */
 export const TABLE_ITEMS = [
+  ...PEOPLE.map((one) => ({ pk: `PERSON#${one.person.userId}`, sk: 'PROFILE', ...one.person })),
+  { pk: 'LIST#CLASS', sk: CLASS, name: CLASS_NAME, retired: false },
+  { pk: 'LIST#CLASS', sk: OLD_CLASS, name: OLD_CLASS_NAME, retired: false },
+  { pk: 'LIST#YEAR', sk: YEAR, name: YEAR_NAME, order: 1, retired: false },
+  {
+    pk: `COURSE#${OLD_CLASS}#${YEAR}`,
+    sk: 'OUTLINE',
+    version: 1,
+    sections: [{ id: id('a2'), title: 'Week 1', items: [] }],
+  },
+  { pk: `COURSE#${OLD_CLASS}#${YEAR}`, sk: 'SYLLABUS', version: 1, body: '{"type":"doc"}' },
   {
     pk: `COURSE#${CLASS}#${YEAR}`,
     sk: 'OUTLINE',

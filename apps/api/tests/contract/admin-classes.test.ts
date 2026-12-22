@@ -100,7 +100,22 @@ describe('the lists', () => {
     });
   });
 
+  it('marks an entry that is being deleted, and leaves the mark out of the others', async () => {
+    const t = setup();
+    t.store.entries.mockResolvedValue([
+      { id: CLASS, name: 'Going', retired: true, deleting: true },
+      { id: YEAR, name: 'Staying', retired: true },
+    ]);
+    expect(await (await t.app.request('/api/admin/classes')).json()).toEqual({
+      items: [
+        { id: CLASS, name: 'Going', retired: true, deleting: true },
+        { id: YEAR, name: 'Staying', retired: true },
+      ],
+    });
+  });
+
   it.each([
+    ['a mark of a delete', `classes/${CLASS}`, { name: 'x', retired: true, deleting: true }],
     ['an empty name', `classes/${CLASS}`, { name: ' ', retired: false }],
     ['no retired mark', `classes/${CLASS}`, { name: 'x' }],
     ['an order for a class', `classes/${CLASS}`, { name: 'x', retired: false, order: 1 }],

@@ -1,17 +1,23 @@
 // TESTS ONLY. Serves the built site on this computer with the site's real security headers,
-// and answers the API: the real course service over a table and files held in memory, with
-// made-up people. Nothing here reaches AWS.
+// and answers the API: the real course and class services over a table and files held in
+// memory, with made-up people. Nothing here reaches AWS.
 import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { readFile } from 'node:fs/promises';
 import { extname, join, sep } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { abilitiesOf } from '../../packages/shared/src/index.ts';
+import { createDeleteStore } from '../../apps/api/src/data/class-delete.ts';
 import { createCourseStore } from '../../apps/api/src/data/courses.ts';
 import { createMemoryFileStore } from '../../apps/api/src/data/files.ts';
+import { createPeopleStore } from '../../apps/api/src/data/people.ts';
+import type { Authenticate } from '../../apps/api/src/lib/app.ts';
 import { createMetrics } from '../../apps/api/src/lib/metrics.ts';
+import { createAdminApp } from '../../apps/api/src/routes/admin/app.ts';
+import { createClassDeleteApp } from '../../apps/api/src/routes/class-delete/app.ts';
 import { createCoursesApp } from '../../apps/api/src/routes/courses/app.ts';
-import { CLASS, CLASS_NAME, PEOPLE, TABLE_ITEMS, YEAR, YEAR_NAME } from './data.ts';
+import { CLASS_NAME, OLD_CLASS, PEOPLE, TABLE_ITEMS, YEAR, YEAR_NAME } from './data.ts';
 import { createMemoryTable } from './memory-table.ts';
 import { securityHeaders } from './security-headers.ts';
 
@@ -50,6 +56,7 @@ const files = {
 function startAfresh() {
   table.clear();
   TABLE_ITEMS.forEach(table.put);
+  memory.put(`files/${OLD_CLASS}/${YEAR}/handout`, new Uint8Array(3));
 }
 startAfresh();
 
@@ -58,21 +65,33 @@ const personOf = (authorization: string | undefined) =>
   PEOPLE.find(({ token }) => authorization === `Bearer ${token}`)?.person;
 
 const quiet = () => undefined;
+const authenticate: Authenticate = (c) => {
+  const person = personOf(c.req.header('authorization'));
+  return person ? { userId: person.userId } : null;
+};
+const metrics = createMetrics({ environment: 'test', write: quiet });
+// One table holds everything: no key is used for two things.
+const { client } = table;
+const people = createPeopleStore({ client, tableName: 'people' });
+const shared = { authenticate, metrics };
 const courses = createCoursesApp({
-  authenticate: (c) => {
-    const person = personOf(c.req.header('authorization'));
-    return person ? { userId: person.userId } : null;
-  },
-  store: createCourseStore({ client: table.client, tableName: 'courses', files }),
-  people: {
-    get: async (userId) => PEOPLE.find(({ person }) => person.userId === userId)?.person,
-    session: async () => undefined,
-    entries: async (kind) =>
-      kind === 'class'
-        ? [{ id: CLASS, name: CLASS_NAME, retired: false }]
-        : [{ id: YEAR, name: YEAR_NAME, order: 1, retired: false }],
-  },
-  metrics: createMetrics({ environment: 'test', write: quiet }),
+  ...shared,
+  store: createCourseStore({ client, tableName: 'courses', files }),
+  people,
+});
+const admin = createAdminApp({ ...shared, store: people });
+const classDelete = createClassDeleteApp({
+  ...shared,
+  store: createDeleteStore({
+    client,
+    peopleTable: 'people',
+    coursesTable: 'courses',
+    people,
+    files,
+    // Long enough to see that it runs, instead of 10 seconds.
+    wait: () => sleep(500),
+  }),
+  people,
 });
 
 const app = new Hono();
@@ -112,6 +131,9 @@ app.get('/api/local-files/*', (c) => {
   const type = c.req.query('picture') ? 'image/jpeg' : 'application/octet-stream';
   return c.body(Uint8Array.from(bytes), 200, { 'content-type': type });
 });
+app.get('/api/admin/classes/:id/material', (c) => classDelete.fetch(c.req.raw));
+app.delete('/api/admin/classes/:id', (c) => classDelete.fetch(c.req.raw));
+app.all('/api/admin/*', (c) => admin.fetch(c.req.raw));
 app.all('/api/courses', (c) => courses.fetch(c.req.raw));
 app.all('/api/courses/*', (c) => courses.fetch(c.req.raw));
 app.all('/api/*', (c) => c.json({ message: 'Not Found' }, 404));

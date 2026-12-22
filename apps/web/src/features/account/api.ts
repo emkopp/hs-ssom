@@ -4,6 +4,8 @@ import {
   classListSchema,
   classSchema,
   decisionResultSchema,
+  deleteResultSchema,
+  materialSchema,
   memberListSchema,
   linkTokenSchema,
   meSchema,
@@ -136,3 +138,23 @@ export function saveEntry(
     change('PUT', entry, idempotencyKey),
   );
 }
+
+// Deleting a class or year level (specs/013-class-cleanup/contracts/api.md).
+
+const entryPath = (kind: ListKind, id: string) => `${LIST_PATHS[kind]}/${encodeURIComponent(id)}`;
+
+/** What a delete would lose, and the state that the delete must confirm. */
+export const getMaterial = (auth: NotesAuth, kind: ListKind, id: string) =>
+  request(auth, `${entryPath(kind, id)}/material`, materialSchema);
+
+/** Not done means that the same request, with the same key, must be sent again. */
+export const deleteEntry = (
+  auth: NotesAuth,
+  kind: ListKind,
+  id: string,
+  { state, key }: { state: string; key: string },
+) =>
+  request(auth, `${entryPath(kind, id)}?${new URLSearchParams({ state })}`, deleteResultSchema, {
+    method: 'DELETE',
+    headers: { 'idempotency-key': key },
+  });

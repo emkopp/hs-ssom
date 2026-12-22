@@ -57,6 +57,11 @@ variable "admin_zip_path" {
   type        = string
 }
 
+variable "class_delete_zip_path" {
+  description = "The bundle made by \"npm run build\"."
+  type        = string
+}
+
 variable "people_zip_path" {
   description = "The bundle made by \"npm run build\"."
   type        = string

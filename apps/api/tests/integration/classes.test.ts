@@ -3,7 +3,7 @@
 //
 // The table is shared by every test, so each test looks only at its own entries.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb';
 import type { Placement, Role } from '@hs-ssom/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -98,6 +98,41 @@ describe('the lists', () => {
     await store.saveEntry({ ...request(), kind: 'class', id, name: 'Later', retired: false });
     await store.saveEntry(input);
     expect(await store.entry('class', id)).toMatchObject({ name: 'Later' });
+  });
+});
+
+describe('an entry that is being deleted', () => {
+  const marked = async (kind: 'class' | 'year') => {
+    const id = randomUUID();
+    await client.send(
+      new PutCommand({
+        TableName: TABLE,
+        Item: {
+          pk: kind === 'class' ? 'LIST#CLASS' : 'LIST#YEAR',
+          sk: id,
+          name: 'Going',
+          retired: true,
+          ...(kind === 'year' ? { order: 1 } : {}),
+          deleting: { requestKey: 'key-1', by: 'admin-1', at: 'now', state: 'x' },
+        },
+      }),
+    );
+    return id;
+  };
+
+  it('says so, and nothing more about the delete', async () => {
+    const id = await marked('class');
+    const expected = { id, name: 'Going', retired: true, deleting: true };
+    expect(await store.entry('class', id)).toEqual(expected);
+    expect(await store.entries('class')).toContainEqual(expected);
+  });
+
+  it.each(['class', 'year'] as const)('cannot be renamed or restored: %s', async (kind) => {
+    const id = await marked(kind);
+    await expect(
+      store.saveEntry({ ...request(), kind, id, name: 'Back', retired: false, order: 1 }),
+    ).rejects.toMatchObject({ status: 409, code: 'conflict' });
+    expect(await store.entry(kind, id)).toMatchObject({ name: 'Going', deleting: true });
   });
 });
 

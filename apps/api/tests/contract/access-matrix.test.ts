@@ -4,11 +4,13 @@
 // that the code under test is not the source of the answers.
 import { ROLES, STATUSES, type Role } from '@hs-ssom/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { DeleteStore } from '../../src/data/class-delete.ts';
 import type { NotesStore } from '../../src/data/notes.ts';
 import type { PeopleStore, Person, SupportSession } from '../../src/data/people.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createAdminApp } from '../../src/routes/admin/app.ts';
+import { createClassDeleteApp } from '../../src/routes/class-delete/app.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
 import { fakeAccounts, fakePeople } from '../support/signin.ts';
 import { createNotesApp } from '../../src/routes/notes/app.ts';
@@ -45,7 +47,7 @@ const until = '2026-12-09T13:00:00.000Z';
 
 interface Route {
   name: string;
-  app: 'admin' | 'notes' | 'me';
+  app: 'admin' | 'classDelete' | 'notes' | 'me';
   method: 'GET' | 'PUT' | 'POST' | 'DELETE';
   path: string;
   body?: unknown;
@@ -154,6 +156,38 @@ const ROUTES: Route[] = [
     method: 'PUT',
     path: `/api/admin/years/${ENTRY}`,
     body: { name: 'First year', order: 1, retired: false },
+    needs: 'admin.change',
+    success: 200,
+  },
+  {
+    name: 'what deleting a class loses',
+    app: 'classDelete',
+    method: 'GET',
+    path: `/api/admin/classes/${ENTRY}/material`,
+    needs: 'admin.change',
+    success: 200,
+  },
+  {
+    name: 'delete a class',
+    app: 'classDelete',
+    method: 'DELETE',
+    path: `/api/admin/classes/${ENTRY}?state=${'a'.repeat(32)}`,
+    needs: 'admin.change',
+    success: 200,
+  },
+  {
+    name: 'what deleting a year loses',
+    app: 'classDelete',
+    method: 'GET',
+    path: `/api/admin/years/${ENTRY}/material`,
+    needs: 'admin.change',
+    success: 200,
+  },
+  {
+    name: 'delete a year',
+    app: 'classDelete',
+    method: 'DELETE',
+    path: `/api/admin/years/${ENTRY}?state=${'a'.repeat(32)}`,
     needs: 'admin.change',
     success: 200,
   },
@@ -310,6 +344,17 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
     list: vi.fn<NotesStore['list']>(async () => ({ notes: [] })),
     delete: vi.fn<NotesStore['delete']>(),
   };
+  const deletes = {
+    material: vi.fn<DeleteStore['material']>(async () => ({
+      people: 0,
+      weeks: 0,
+      texts: 0,
+      files: 0,
+      state: 'a'.repeat(32),
+      deleting: false,
+    })),
+    remove: vi.fn<DeleteStore['remove']>(async () => true),
+  };
   const shared = {
     authenticate: () => ({ userId: CALLER }),
     metrics: createMetrics({ environment: 'test', write: () => undefined }),
@@ -319,8 +364,10 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
   return {
     people,
     notes,
+    deletes,
     apps: {
       admin: createAdminApp({ ...shared, store: people }),
+      classDelete: createClassDeleteApp({ ...shared, store: deletes, people }),
       notes: createNotesApp({ ...shared, store: notes, people }),
       me: createMeApp({
         ...shared,
@@ -343,7 +390,7 @@ const call = (t: Setup, route: Route) =>
 /** A refusal must not have reached anything that changes or reads private data. */
 function untouched(t: Setup, route: Route) {
   if (route.needs === null) return;
-  const { people, notes } = t;
+  const { people, notes, deletes } = t;
   for (const fn of [
     people.decide,
     people.changeRoles,
@@ -357,6 +404,8 @@ function untouched(t: Setup, route: Route) {
     notes.create,
     notes.list,
     notes.delete,
+    deletes.material,
+    deletes.remove,
   ]) {
     expect(fn).not.toHaveBeenCalled();
   }
@@ -431,6 +480,7 @@ describe('every role and status against every route', () => {
       };
       const closed = {
         admin: createAdminApp({ ...shared, store: t.people }),
+        classDelete: createClassDeleteApp({ ...shared, store: t.deletes, people: t.people }),
         notes: createNotesApp({ ...shared, store: t.notes, people: t.people }),
         me: createMeApp({ ...shared, store: t.people }),
       };

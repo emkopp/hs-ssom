@@ -189,6 +189,14 @@ locals {
       ]
       Resource = local.analytics_catalog_arns
     },
+    {
+      # For the function that deletes classes (specs/013-class-cleanup).
+      Sid       = "ListCourseFiles"
+      Effect    = "Allow"
+      Action    = ["s3:ListBucket"]
+      Resource  = local.files_bucket_arns
+      Condition = { StringLike = { "s3:prefix" = "files/*" } }
+    },
   ]
 
   # ---------------------------------------------------------------------------------------

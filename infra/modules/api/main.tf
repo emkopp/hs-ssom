@@ -143,6 +143,63 @@ module "courses" {
   permissions_boundary_arn = var.permissions_boundary_arn
 }
 
+# Deletes a retired class or year level with all its courses (specs/013-class-cleanup). It is
+# the only function that may list files, so no other can find or remove a whole class.
+module "class_delete" {
+  source = "../function"
+
+  name        = "${var.name_prefix}-class-delete"
+  zip_path    = var.class_delete_zip_path
+  memory_size = 256
+  # It waits 10 seconds before it deletes, and answers before the gateway gives up at 30.
+  timeout              = 29
+  reserved_concurrency = 2
+
+  environment = {
+    PEOPLE_TABLE_NAME  = var.people_table_name
+    COURSES_TABLE_NAME = var.courses_table_name
+    FILES_BUCKET_NAME  = var.files_bucket_name
+    ENVIRONMENT        = var.environment
+  }
+  # DeleteItem on people is for the class or year level itself.
+  statements = [{
+    Sid      = "CallerPeopleAndLists"
+    Effect   = "Allow"
+    Action   = ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:DeleteItem"]
+    Resource = var.people_table_arn
+    }, {
+    # To count the people who are placed in it.
+    Sid      = "PeopleByStatus"
+    Effect   = "Allow"
+    Action   = ["dynamodb:Query"]
+    Resource = "${var.people_table_arn}/index/byStatus"
+    }, {
+    Sid      = "CourseRecords"
+    Effect   = "Allow"
+    Action   = ["dynamodb:Query", "dynamodb:DeleteItem"]
+    Resource = var.courses_table_arn
+    }, {
+    # Some files are named by no course, after an earlier clean-up failed. Only a list finds them.
+    Sid       = "ListCourseFiles"
+    Effect    = "Allow"
+    Action    = ["s3:ListBucket"]
+    Resource  = var.files_bucket_arn
+    Condition = { StringLike = { "s3:prefix" = "files/*" } }
+    }, {
+    # It can delete files, but not read or write one. "*" stands for the IDs in their names.
+    Sid      = "DeleteCourseFiles"
+    Effect   = "Allow"
+    Action   = ["s3:DeleteObject"]
+    Resource = "${var.files_bucket_arn}/files/*"
+    }, {
+    Sid      = "DeleteUnfinishedUploads"
+    Effect   = "Allow"
+    Action   = ["s3:DeleteObject"]
+    Resource = "${var.files_bucket_arn}/pending/*"
+  }]
+  permissions_boundary_arn = var.permissions_boundary_arn
+}
+
 resource "aws_apigatewayv2_api" "this" {
   name          = "${var.name_prefix}-api"
   protocol_type = "HTTP"
@@ -243,6 +300,30 @@ resource "aws_apigatewayv2_route" "admin" {
   authorization_scopes = ["openid"]
 }
 
+resource "aws_apigatewayv2_integration" "class_delete" {
+  api_id                 = aws_apigatewayv2_api.this.id
+  integration_type       = "AWS_PROXY"
+  integration_uri        = module.class_delete.invoke_arn
+  payload_format_version = "2.0"
+}
+
+resource "aws_apigatewayv2_route" "class_delete" {
+  for_each = toset([
+    "GET /api/admin/classes/{id}/material",
+    "GET /api/admin/years/{id}/material",
+    "DELETE /api/admin/classes/{id}",
+    "DELETE /api/admin/years/{id}",
+  ])
+
+  api_id    = aws_apigatewayv2_api.this.id
+  route_key = each.value
+  target    = "integrations/${aws_apigatewayv2_integration.class_delete.id}"
+
+  authorization_type   = "JWT"
+  authorizer_id        = aws_apigatewayv2_authorizer.jwt.id
+  authorization_scopes = ["openid"]
+}
+
 resource "aws_apigatewayv2_integration" "courses" {
   api_id                 = aws_apigatewayv2_api.this.id
   integration_type       = "AWS_PROXY"
@@ -315,6 +396,7 @@ resource "aws_apigatewayv2_stage" "default" {
     aws_apigatewayv2_route.notes,
     aws_apigatewayv2_route.me,
     aws_apigatewayv2_route.admin,
+    aws_apigatewayv2_route.class_delete,
     aws_apigatewayv2_route.courses,
   ]
 }
@@ -374,6 +456,22 @@ resource "aws_lambda_permission" "admin" {
   function_name = module.admin.name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/admin/*"
+}
+
+# Only this function's own routes. "*" stands for the stage and the entry's ID.
+resource "aws_lambda_permission" "class_delete" {
+  for_each = {
+    LookAtClass = "GET/api/admin/classes/*/material"
+    LookAtYear  = "GET/api/admin/years/*/material"
+    DeleteClass = "DELETE/api/admin/classes/*"
+    DeleteYear  = "DELETE/api/admin/years/*"
+  }
+
+  statement_id  = "AllowThisApi${each.key}"
+  action        = "lambda:InvokeFunction"
+  function_name = module.class_delete.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/${each.value}"
 }
 
 resource "aws_lambda_permission" "support" {

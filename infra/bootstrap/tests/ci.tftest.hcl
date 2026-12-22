@@ -236,9 +236,20 @@ run "course_files_are_for_functions_only" {
       for s in local.boundary_statements : contains([
         "${local.files_bucket_arns}/*", "${local.analytics_bucket_arns}/exports/*",
       ], s.Resource)
-      if anytrue([for a in flatten([s.Action]) : startswith(a, "s3:")])
+      if anytrue([for a in flatten([s.Action]) : startswith(a, "s3:") && a != "s3:ListBucket"])
     ])
     error_message = "The boundary reaches objects outside the files bucket and analytics exports."
+  }
+
+  # Listing is only for finding the files of a class that is being deleted.
+  assert {
+    condition = [
+      for s in local.boundary_statements : [s.Action, s.Resource, s.Condition]
+      if contains(flatten([s.Action]), "s3:ListBucket")
+      ] == [
+      [["s3:ListBucket"], local.files_bucket_arns, { StringLike = { "s3:prefix" = "files/*" } }]
+    ]
+    error_message = "The boundary may list only course files, by their beginning."
   }
 
   assert {
@@ -302,7 +313,7 @@ run "deploy_creates_roles_only_inside_the_boundary" {
       "logs:CreateLogStream", "logs:PutLogEvents", "xray:PutTraceSegments",
       "xray:PutTelemetryRecords", "dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem",
       "dynamodb:DeleteItem", "lambda:InvokeFunction", "s3:GetObject", "s3:PutObject",
-      "s3:DeleteObject", "cognito-idp:ListUsers", "cognito-idp:AdminGetUser",
+      "s3:DeleteObject", "s3:ListBucket", "cognito-idp:ListUsers", "cognito-idp:AdminGetUser",
       "cognito-idp:AdminDeleteUser", "cognito-idp:AdminLinkProviderForUser",
       "dynamodb:ExportTableToPointInTime", "dynamodb:DescribeExport", "dynamodb:ListExports",
       "s3:AbortMultipartUpload", "s3:PutObjectAcl", "glue:BatchDeletePartition",

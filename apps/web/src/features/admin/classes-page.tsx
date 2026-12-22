@@ -1,11 +1,12 @@
-// The lists of classes and year levels. Entries are renamed or retired, never deleted, so
-// that placements and records keep their meaning.
+// The lists of classes and year levels. Entries are renamed or retired. A retired one with no
+// people can also be deleted for good (specs/013-class-cleanup).
 import type { ListEntry, ListKind } from '@hs-ssom/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import { saveEntry } from '../account/api.ts';
 import { SignInRequiredError, type NotesAuth } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
+import { DeleteEntry } from './delete-entry.tsx';
 import { useEntries } from './use-entries.ts';
 import './admin.css';
 
@@ -41,7 +42,12 @@ const Failure = ({ error }: { error: Error | null }) =>
     <p role="alert">The change was not saved. Try again.{referenceOf(error)}</p>
   ) : null;
 
-function Entry(props: { auth: NotesAuth; kind: ListKind; entry: ListEntry }) {
+function Entry(props: {
+  auth: NotesAuth;
+  kind: ListKind;
+  entry: ListEntry;
+  onGone: (message: string) => void;
+}) {
   const { entry } = props;
   const save = useSave(props.auth, props.kind);
   const [name, setName] = useState(entry.name);
@@ -53,25 +59,36 @@ function Entry(props: { auth: NotesAuth; kind: ListKind; entry: ListEntry }) {
 
   return (
     <li className="card">
-      <form className="entry-row" onSubmit={rename}>
-        <input
-          aria-label={WORDS[props.kind].name}
-          maxLength={100}
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-        />
-        <button type="submit" disabled={save.isPending}>
-          Rename
-        </button>
-        <button
-          type="button"
-          disabled={save.isPending}
-          onClick={() => save.mutate({ ...entry, retired: !entry.retired })}
-        >
-          {entry.retired ? 'Restore' : 'Retire'}
-        </button>
-      </form>
-      {entry.retired && <p className="applicant-detail">Retired</p>}
+      <div className="entry-row">
+        {entry.deleting ? (
+          <p className="entry-name">{entry.name}</p>
+        ) : (
+          <form className="entry-row entry-form" onSubmit={rename}>
+            <input
+              aria-label={WORDS[props.kind].name}
+              maxLength={100}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+            <button type="submit" disabled={save.isPending}>
+              Rename
+            </button>
+            <button
+              type="button"
+              disabled={save.isPending}
+              onClick={() => save.mutate({ ...entry, retired: !entry.retired })}
+            >
+              {entry.retired ? 'Restore' : 'Retire'}
+            </button>
+          </form>
+        )}
+        {entry.retired && <DeleteEntry {...props} />}
+      </div>
+      {entry.retired && (
+        <p className="applicant-detail">
+          {entry.deleting ? 'The delete is not finished.' : 'Retired'}
+        </p>
+      )}
       <Failure error={save.error} />
     </li>
   );
@@ -85,6 +102,8 @@ function EntryList(props: { auth: NotesAuth; kind: ListKind; mayChange: boolean 
   const [name, setName] = useState('');
   // Kept until the entry is saved, so a second try cannot add it twice.
   const id = useRef<string>(undefined);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [gone, setGone] = useState('');
 
   function add(event: FormEvent) {
     event.preventDefault();
@@ -109,8 +128,11 @@ function EntryList(props: { auth: NotesAuth; kind: ListKind; mayChange: boolean 
   }
 
   return (
-    <section aria-labelledby={`${kind}-heading`}>
-      <h2 id={`${kind}-heading`}>{words.heading}</h2>
+    <section className="entry-list" aria-labelledby={`${kind}-heading`}>
+      <h2 ref={heading} id={`${kind}-heading`} tabIndex={-1}>
+        {words.heading}
+      </h2>
+      <p role="status">{gone}</p>
       {list.isPending && <p className="muted">Loading…</p>}
       {list.error && <p role="alert">The lists could not be loaded.{referenceOf(list.error)}</p>}
       {list.data?.length === 0 && <p className="muted">None yet.</p>}
@@ -119,7 +141,17 @@ function EntryList(props: { auth: NotesAuth; kind: ListKind; mayChange: boolean 
           {list.data.map((entry) =>
             props.mayChange ? (
               // Starts again from what is saved after each change.
-              <Entry key={`${entry.id} ${entry.name}`} auth={auth} kind={kind} entry={entry} />
+              <Entry
+                key={`${entry.id} ${entry.name}`}
+                auth={auth}
+                kind={kind}
+                entry={entry}
+                onGone={(message) => {
+                  setGone(message);
+                  // The button that opened the dialog leaves with its entry.
+                  heading.current?.focus();
+                }}
+              />
             ) : (
               <li key={entry.id} className="card">
                 <p>{entry.name}</p>
