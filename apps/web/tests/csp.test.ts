@@ -25,6 +25,7 @@ describe('Content Security Policy compatibility', () => {
         userPoolId: 'example-pool',
         clientId: 'example-client',
         authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
+        signUp: 'open',
       }).success,
     ).toBe(true);
     expect(z.object({ name: z.string() }).safeParse({ name: 'x' }).success).toBe(true);

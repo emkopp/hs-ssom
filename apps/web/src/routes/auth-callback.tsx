@@ -2,11 +2,14 @@
 // tokens and goes to the person's first page (arrival.tsx), replacing this history entry so
 // the code leaves the address. A connection to Amazon that this tab started is finished on
 // /account first.
+//
+// The words for a failure while sign-up is closed are in
+// specs/014-production/contracts/sign-up.md "The pages". Nothing from the address is shown.
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import type { Auth } from '../auth/auth.ts';
-import { useAuth } from '../auth/use-auth.ts';
+import { useAuth, useSignUp } from '../auth/use-auth.ts';
 import { getMe } from '../features/account/api.ts';
 import { ME_KEY } from '../features/account/use-me.ts';
 import { PageFrame } from '../ui/page-frame.tsx';
@@ -29,6 +32,7 @@ async function destinationAfterSignIn(auth: Auth, queryClient: QueryClient) {
 function FinishSignIn({ auth, callbackUrl }: { auth: Auth; callbackUrl: string }) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const signUp = useSignUp();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -51,15 +55,31 @@ function FinishSignIn({ auth, callbackUrl }: { auth: Auth; callbackUrl: string }
 
   if (!failed) return <p className="muted">Signing in…</p>;
   // Nothing starts again by itself, which could repeat without end.
+  const home = (
+    <p>
+      <Link to="/">Go to the home page</Link>
+    </p>
+  );
+  // AWS does not document what it sends back for a refused sign-up, so while sign-up is
+  // closed these words are for any failure. Each sentence is true in every case.
+  if (signUp === 'closed') {
+    return (
+      <>
+        <p role="alert">
+          Sign-in did not finish. Sign-up is not open yet, so only people who already have an
+          account can sign in. This site did not keep your name or email address.
+        </p>
+        {home}
+      </>
+    );
+  }
   return (
     <>
       <p role="alert">Sign-in did not finish.</p>
       <button type="button" className="button-primary" onClick={() => auth.signIn()}>
         Try again
       </button>
-      <p>
-        <Link to="/">Go to the home page</Link>
-      </p>
+      {home}
     </>
   );
 }

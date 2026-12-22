@@ -24,6 +24,7 @@ const config = {
   userPoolId: 'us-east-2_example',
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
+  signUp: 'open',
 };
 const ISSUER = `https://cognito-idp.${config.region}.amazonaws.com/${config.userPoolId}`;
 const SITE = window.location.origin;
@@ -625,6 +626,38 @@ describe('pages that need sign-in', () => {
       ).toBe(true);
       expect(screen.getByRole('link', { name: 'Go to the home page' })).toBeTruthy();
       expectFrame('Signing in');
+    });
+
+    // specs/014-production/contracts/sign-up.md "The pages". AWS does not document what it
+    // sends back for a refusal, so these words are for any failed sign-in while closed.
+    it.each([
+      ['a refusal', 'error=invalid_request&error_description=Words+from+the+address'],
+      ['any other failure', 'error=access_denied'],
+    ])('says, while sign-up is closed, why %s may have happened', async (_what, query) => {
+      configReply = () => json({ ...config, signUp: 'closed' });
+      open(`/auth/callback?${query}&state=unknown-state`);
+      // Read out as one alert, with all three sentences.
+      expect((await screen.findByRole('alert')).textContent).toBe(
+        'Sign-in did not finish. Sign-up is not open yet, so only people who already have an ' +
+          'account can sign in. This site did not keep your name or email address.',
+      );
+      expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+      expect(within(screen.getByRole('main')).queryAllByRole('button')).toEqual([]);
+      expect(document.body.textContent).not.toContain('Words from the address');
+      expect(document.body.textContent).not.toContain('access_denied');
+      expect(navigate).not.toHaveBeenCalled();
+
+      // The one way on can be reached with the keyboard.
+      const home = within(screen.getByRole('main')).getByRole('link', {
+        name: 'Go to the home page',
+      });
+      home.focus();
+      expect(document.activeElement).toBe(home);
+      fireEvent.click(home);
+      expect(
+        await screen.findByRole('heading', { level: 1, name: 'Come hungry. Leave on fire.' }),
+      ).toBeTruthy();
+      expectFrame('Come hungry. Leave on fire.');
     });
 
     it('says it is signing out, quietly', async () => {

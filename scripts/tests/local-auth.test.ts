@@ -8,6 +8,7 @@ const config = JSON.stringify({
   userPoolId: 'us-east-2_example',
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
+  signUp: 'open',
 });
 
 describe('local sign-in settings', () => {
@@ -19,6 +20,16 @@ describe('local sign-in settings', () => {
         AUTH_CLIENT_ID: 'example-client',
       },
     });
+  });
+
+  it('come from a config.json with closed sign-up too', () => {
+    const closed = config.replace('"open"', '"closed"');
+    expect(localAuthEnv({}, closed).env.AUTH_CLIENT_ID).toBe('example-client');
+  });
+
+  it('are left out when config.json says nothing about sign-up', () => {
+    const old = config.replace(',"signUp":"open"', '');
+    expect(localAuthEnv({}, old).env).toEqual({});
   });
 
   it.each(['AUTH_ISSUER', 'AUTH_CLIENT_ID'])('are left alone when %s is already set', (name) => {

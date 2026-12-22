@@ -7,8 +7,8 @@
 # customer-managed KMS key has a monthly charge (ADR 0011).
 #
 # Point-in-time recovery ("continuous backup") has a storage charge. Only the people and
-# courses tables have it, because the daily analytics export needs it (ADR 0023). The notes
-# and approved-emails data needs no recovery.
+# courses tables have it, because the daily analytics export (ADR 0023) and production's
+# restore (ADR 0028) need it. The notes and approved-emails data needs no recovery.
 #trivy:ignore:AVD-AWS-0024
 #trivy:ignore:AVD-AWS-0025
 resource "aws_dynamodb_table" "notes" {
@@ -101,7 +101,8 @@ resource "aws_dynamodb_table" "people" {
 
   # Continuous backup, which the daily analytics export reads (ADR 0023).
   point_in_time_recovery {
-    enabled = true
+    enabled                 = true
+    recovery_period_in_days = var.backup_days
   }
 
   deletion_protection_enabled = var.deletion_protection
@@ -132,7 +133,8 @@ resource "aws_dynamodb_table" "courses" {
 
   # Continuous backup, which the daily analytics export reads (ADR 0023).
   point_in_time_recovery {
-    enabled = true
+    enabled                 = true
+    recovery_period_in_days = var.backup_days
   }
 
   deletion_protection_enabled = var.deletion_protection
@@ -142,8 +144,9 @@ resource "aws_dynamodb_table" "courses" {
 # bucket is public: the API makes short-lived signed links, only after checking who may
 # have the file. The browser sends and fetches files with those links, never through CloudFront.
 #
-# Access logs and versioning are left out to avoid storage cost. S3-managed keys (AES256)
-# cost nothing, and a customer-managed KMS key has a monthly charge.
+# Access logs are left out to avoid storage cost, and so is versioning where no file history
+# is asked for. S3-managed keys (AES256) cost nothing, and a customer-managed KMS key has a
+# monthly charge.
 #trivy:ignore:AVD-AWS-0089
 #trivy:ignore:AVD-AWS-0090
 resource "aws_s3_bucket" "files" {
@@ -196,8 +199,21 @@ resource "aws_s3_bucket_policy" "files" {
   depends_on = [aws_s3_bucket_public_access_block.files]
 }
 
+# With versioning, a changed or removed file is kept as an old version, which can be
+# brought back (ADR 0028).
+resource "aws_s3_bucket_versioning" "files" {
+  count = var.file_history_days > 0 ? 1 : 0
+
+  bucket = aws_s3_bucket.files.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
 # An upload that was never added to a course is removed after a day, along with any
-# upload that was left half finished.
+# upload that was left half finished. Old versions of course files expire after the history
+# period.
 resource "aws_s3_bucket_lifecycle_configuration" "files" {
   bucket = aws_s3_bucket.files.id
 
@@ -216,7 +232,39 @@ resource "aws_s3_bucket_lifecycle_configuration" "files" {
     abort_incomplete_multipart_upload {
       days_after_initiation = 1
     }
+
+    dynamic "noncurrent_version_expiration" {
+      for_each = var.file_history_days > 0 ? [1] : []
+
+      content {
+        noncurrent_days = noncurrent_version_expiration.value
+      }
+    }
   }
+
+  dynamic "rule" {
+    for_each = var.file_history_days > 0 ? [var.file_history_days] : []
+
+    content {
+      id     = "expire-old-file-versions"
+      status = "Enabled"
+
+      filter {
+        prefix = "files/"
+      }
+
+      noncurrent_version_expiration {
+        noncurrent_days = rule.value
+      }
+
+      # A removed file leaves a "delete marker", which goes once its last version has.
+      expiration {
+        expired_object_delete_marker = true
+      }
+    }
+  }
+
+  depends_on = [aws_s3_bucket_versioning.files]
 }
 
 # Lets the site's own pages send files to the bucket and fetch them from it. A request

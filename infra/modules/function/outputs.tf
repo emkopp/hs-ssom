@@ -9,3 +9,9 @@ output "name" {
 output "invoke_arn" {
   value = aws_lambda_function.this.invoke_arn
 }
+
+# Sensitive for the same reason as the input.
+output "environment" {
+  value     = var.environment
+  sensitive = true
+}

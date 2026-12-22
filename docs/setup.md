@@ -13,8 +13,9 @@ message, or pull request.
 - Node.js 24, OpenTofu 1.13.10, Git, the AWS CLI, and the GitHub CLI
   (`winget install GitHub.cli`)
 - Your `hs-ssom` AWS sign-in, which already passed the OpenTofu test (T024)
-- Your work committed. Run `npm ci`, `npm run check`, `npm test`, and
-  `npm run infra:check`; all must pass.
+- Your work committed. Run `npm ci`, `npm run build`, `npm run check`, `npm test`, and
+  `npm run infra:check`; all must pass. The build comes first: the infrastructure tests use
+  the function bundles that it makes.
 
 ## First-time setup order
 

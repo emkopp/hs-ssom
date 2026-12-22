@@ -35,7 +35,10 @@ locals {
   web_bucket_arns = "arn:aws:s3:::${local.env_prefix}-web-*"
   # Course documents (specs/005-course-management, ADR 0020).
   files_bucket_arns = "arn:aws:s3:::${local.env_prefix}-files-*"
-  table_arns        = "arn:aws:dynamodb:${local.arn_region}:table/${local.env_prefix}-*"
+  # Production's restore exports and records (ADR 0028). Dev has no such bucket. Must match
+  # the name in modules/data.
+  recovery_bucket_arns = [for arn in ["arn:aws:s3:::${local.env_prefix}-recovery-*"] : arn if local.prod]
+  table_arns           = "arn:aws:dynamodb:${local.arn_region}:table/${local.env_prefix}-*"
 
   # Daily analytics copies (specs/009-daily-analytics-exports, ADR 0023). Only these two
   # tables are copied. Must match the names in modules/data and modules/analytics.
@@ -255,6 +258,7 @@ locals {
       Resource = concat(
         [local.web_bucket_arns, local.files_bucket_arns],
         [for bucket in [local.analytics_bucket_arns] : bucket if !local.prod],
+        local.recovery_bucket_arns,
       )
     },
     {
@@ -453,7 +457,23 @@ locals {
   # ---------------------------------------------------------------------------------------
   # All CI roles: never read or change stored data. An explicit Deny beats any Allow.
   # ---------------------------------------------------------------------------------------
-  no_user_data_statements = [
+  no_user_data_statements = concat(local.no_stored_data_statements, local.no_recovery_object_statements)
+
+  # CI manages the recovery bucket, but never touches what a restore puts in it. No function
+  # may reach it either: the boundary does not name it.
+  no_recovery_object_statements = [
+    for bucket in local.recovery_bucket_arns : {
+      Sid    = "NoRecoveryObjects"
+      Effect = "Deny"
+      Action = [
+        "s3:DeleteObject", "s3:DeleteObjectVersion", "s3:GetObject", "s3:GetObjectVersion",
+        "s3:PutObject",
+      ]
+      Resource = "${bucket}/*"
+    }
+  ]
+
+  no_stored_data_statements = [
     {
       Sid    = "NoStoredData"
       Effect = "Deny"
@@ -780,8 +800,8 @@ locals {
 
   deploy_edge_statements = [
     {
-      # "PutBucket*" covers the many bucket settings, on the environment's web, files, and
-      # (dev only) analytics buckets.
+      # "PutBucket*" covers the many bucket settings, on the environment's web and files
+      # buckets, dev's analytics bucket, and production's recovery bucket.
       Sid    = "ManageWebBucket"
       Effect = "Allow"
       Action = [
@@ -791,6 +811,7 @@ locals {
       Resource = concat(
         [local.web_bucket_arns, local.files_bucket_arns],
         [for bucket in [local.analytics_bucket_arns] : bucket if !local.prod],
+        local.recovery_bucket_arns,
       )
     },
     {

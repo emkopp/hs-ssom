@@ -35,6 +35,7 @@ module "post_confirmation" {
   environment = {
     PEOPLE_TABLE_NAME = var.people_table_name
     ENVIRONMENT       = var.environment
+    SIGN_UP           = var.sign_up
   }
   statements = [{
     Sid      = "RecordPerson"
@@ -42,7 +43,8 @@ module "post_confirmation" {
     Action   = ["dynamodb:PutItem"]
     Resource = var.people_table_arn
     }, {
-    # Whether an address is reserved for signing in with Amazon.
+    # Whether an address is reserved for signing in with Amazon, and, while sign-up is
+    # closed, whether it holds a permit to sign up. PutItem above also marks a permit used.
     Sid      = "ReadReservation"
     Effect   = "Allow"
     Action   = ["dynamodb:GetItem"]
@@ -99,10 +101,11 @@ resource "aws_cognito_user_pool" "this" {
     temporary_password_validity_days = 7
   }
 
-  # Anyone may sign up. A new account can use nothing until an administrator approves it
-  # (ADR 0019).
+  # While sign-up is open, anyone may make an account, which can use nothing until an
+  # administrator approves it (ADR 0019). While it is closed, only an administrator makes
+  # accounts, and the function above refuses the other ways (ADR 0029).
   admin_create_user_config {
-    allow_admin_create_user_only = false
+    allow_admin_create_user_only = var.sign_up == "closed"
   }
 
   account_recovery_setting {
@@ -140,24 +143,36 @@ resource "aws_cognito_user_pool_domain" "this" {
 }
 
 # The ID and secret from Amazon, which the owner stores with "npm run amazon:credentials".
-# OpenTofu treats the values as sensitive: plans show "(sensitive value)".
+# OpenTofu treats the values as sensitive: plans show "(sensitive value)". Without Amazon,
+# or in a preview, which has no entries to read yet, nothing is read.
 data "aws_ssm_parameter" "amazon_client_id" {
+  count = var.amazon && !var.amazon_stand_in ? 1 : 0
+
   name = var.amazon_client_id_parameter
 }
 
 data "aws_ssm_parameter" "amazon_client_secret" {
+  count = var.amazon && !var.amazon_stand_in ? 1 : 0
+
   name = var.amazon_client_secret_parameter
+}
+
+locals {
+  amazon_client_id     = var.amazon_stand_in ? "preview-only" : one(data.aws_ssm_parameter.amazon_client_id[*].value)
+  amazon_client_secret = var.amazon_stand_in ? "preview-only" : one(data.aws_ssm_parameter.amazon_client_secret[*].value)
 }
 
 # "Continue with Amazon" on the sign-in and sign-up pages.
 resource "aws_cognito_identity_provider" "amazon" {
+  count = var.amazon ? 1 : 0
+
   user_pool_id  = aws_cognito_user_pool.this.id
   provider_name = "LoginWithAmazon"
   provider_type = "LoginWithAmazon"
 
   provider_details = {
-    client_id     = data.aws_ssm_parameter.amazon_client_id.value
-    client_secret = data.aws_ssm_parameter.amazon_client_secret.value
+    client_id     = local.amazon_client_id
+    client_secret = local.amazon_client_secret
     # "profile" is the name, the email address, and Amazon's ID for the person.
     authorize_scopes = "profile"
     # Cognito fills these in itself. They are written here so that a plan does not show
@@ -179,8 +194,7 @@ resource "aws_cognito_identity_provider" "amazon" {
   lifecycle {
     precondition {
       condition = nonsensitive(
-        data.aws_ssm_parameter.amazon_client_id.value != "not-set" &&
-        data.aws_ssm_parameter.amazon_client_secret.value != "not-set"
+        local.amazon_client_id != "not-set" && local.amazon_client_secret != "not-set"
       )
       error_message = "The Amazon ID and secret are not stored yet. Follow docs/amazon-sign-in.md."
     }
@@ -201,7 +215,7 @@ resource "aws_cognito_user_pool_client" "web" {
   allowed_oauth_scopes = ["openid", "email"]
   # "COGNITO" is the pool's own passwords. Removing Amazon from this list takes its button
   # away at once.
-  supported_identity_providers = ["COGNITO", aws_cognito_identity_provider.amazon.provider_name]
+  supported_identity_providers = concat(["COGNITO"], aws_cognito_identity_provider.amazon[*].provider_name)
   callback_urls                = [for site in local.sites : "${site}/auth/callback"]
   logout_urls                  = [for site in local.sites : "${site}/"]
 

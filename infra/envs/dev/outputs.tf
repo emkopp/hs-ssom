@@ -41,3 +41,8 @@ output "client_id" {
 output "auth_domain" {
   value = module.auth.auth_origin
 }
+
+# Whether people may make their own accounts: config.json's "signUp".
+output "sign_up" {
+  value = local.sign_up
+}

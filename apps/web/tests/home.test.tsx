@@ -1,6 +1,7 @@
 // The school home page. Its layout and words are in
-// specs/008-bright-flame-branding/contracts/pages-and-text.md, which the owner approved: a
-// change here needs a change there first.
+// specs/008-bright-flame-branding/contracts/pages-and-text.md, and what differs while sign-up
+// is closed in specs/014-production/contracts/sign-up.md "The pages". The owner approved
+// both: a change here needs a change there first.
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -30,6 +31,8 @@ const SECTIONS = [
       'is approved you can see only the public pages.',
   ],
 ] as const;
+const CLOSED_NOTE = 'Sign-up is not open yet. If you already have an account, you can sign in.';
+const CLOSED_ACCESS = 'Sign-up is not open yet. This page will tell you how to join when it opens.';
 
 let configReply: () => Response;
 let accountReply: () => Response;
@@ -74,8 +77,14 @@ const linkNames = (within_: HTMLElement) =>
     .getAllByRole('link')
     .map((link) => link.textContent);
 
+/** The page, once it knows from its settings whether sign-up is open. */
 async function loaded() {
   await screen.findByRole('heading', { level: 1, name: HEADLINE });
+  await vi.waitFor(() =>
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Getting access' }).nextElementSibling,
+    ).toBeTruthy(),
+  );
 }
 
 function expectCards() {
@@ -208,9 +217,89 @@ describe('the home page', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Sign-in is not available right now.',
     );
-    expectCards();
+    for (const [heading, text] of SECTIONS.slice(0, 2)) {
+      const found = screen.getByRole('heading', { level: 2, name: heading });
+      expect(textOf(found.nextElementSibling)).toBe(text);
+    }
+    expectNothingAboutSignUp();
     for (const button of screen.getAllByRole<HTMLButtonElement>('button')) {
       expect(button.disabled).toBe(true);
     }
+  });
+});
+
+/** Neither words nor a button about sign-up, which could be wrong. */
+function expectNothingAboutSignUp() {
+  expect(screen.queryByRole('button', { name: 'Sign up' })).toBeNull();
+  expect(screen.queryByText(NOTE)).toBeNull();
+  expect(screen.queryByText(CLOSED_NOTE)).toBeNull();
+  expect(closingBand()).toBeNull();
+  const access = screen.getByRole('heading', { level: 2, name: 'Getting access' });
+  expect(access.nextElementSibling).toBeNull();
+}
+
+describe('the home page before its settings have loaded', () => {
+  it('says and offers nothing about sign-up', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn<typeof fetch>(() => new Promise<Response>(() => {})),
+    );
+    open();
+    await screen.findByRole('heading', { level: 1, name: HEADLINE });
+    expectNothingAboutSignUp();
+    for (const button of screen.getAllByRole<HTMLButtonElement>('button')) {
+      expect([button.textContent, button.disabled]).toEqual(['Sign in', true]);
+    }
+  });
+});
+
+describe('the home page while sign-up is closed', () => {
+  beforeEach(() => {
+    configReply = () => json({ ...config, signUp: 'closed' });
+  });
+
+  it('offers a visitor only "Sign in", and says that sign-up is not open yet', async () => {
+    open();
+    await loaded();
+    expect(screen.getAllByRole('button').map(textOf)).toEqual(['Sign in', 'Sign in']);
+    expect(within(screen.getByRole('banner')).getByRole('button').textContent).toBe('Sign in');
+    expect(textOf(within(panel()).getByRole('button').parentElement?.nextElementSibling)).toBe(
+      CLOSED_NOTE,
+    );
+    expect(screen.queryByText(NOTE)).toBeNull();
+    expect(document.querySelectorAll('.button-primary')).toHaveLength(0);
+    // Nothing takes the keyboard from the top of the page.
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  it('has the new words on the third card, and no closing band', async () => {
+    open();
+    await loaded();
+    const access = screen.getByRole('heading', { level: 2, name: 'Getting access' });
+    expect(textOf(access.nextElementSibling)).toBe(CLOSED_ACCESS);
+    expect(closingBand()).toBeNull();
+    expect(within(screen.getByRole('main')).getAllByRole('heading').map(textOf)).toEqual([
+      HEADLINE,
+      ...SECTIONS.map(([heading]) => heading),
+    ]);
+  });
+
+  it('goes to the sign-in service from "Sign in"', async () => {
+    open();
+    await loaded();
+    const button = within(panel()).getByRole<HTMLButtonElement>('button', { name: 'Sign in' });
+    await vi.waitFor(() => expect(button.disabled).toBe(false));
+    button.click();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledOnce());
+    expect(new URL(String(navigate.mock.calls[0]?.[0])).pathname).toBe('/oauth2/authorize');
+  });
+
+  it('gives a member the same quick links, and nothing about signing in', async () => {
+    signedIn();
+    open();
+    const links = await quickLinks();
+    await vi.waitFor(() => expect(linkNames(links)).toEqual(['Courses', 'Account']));
+    expect(screen.queryByText(CLOSED_NOTE)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
   });
 });

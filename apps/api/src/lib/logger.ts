@@ -15,6 +15,8 @@ export interface LogFields {
   operation?: string;
   check?: string;
   outcome?: string;
+  /** Why something was refused, as a fixed word. */
+  reason?: string;
   /** The analytics job's step, table, and day (specs/009-daily-analytics-exports). */
   step?: string;
   table?: string;
@@ -51,6 +53,7 @@ const ALLOWED_FIELDS = [
   'operation',
   'check',
   'outcome',
+  'reason',
   'step',
   'table',
   'day',

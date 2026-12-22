@@ -15,7 +15,8 @@ describe('checkSteps', () => {
 
   it('checks formatting, runs the offline tests, tflint, and Trivy', () => {
     expect(commandLines).toContain('tofu fmt -check -recursive infra');
-    expect(commandLines).toContain('tofu -chdir=infra/bootstrap test -no-color');
+    // Bootstrap's rules, and each environment's settings (specs/014-production).
+    for (const root of roots) expect(commandLines).toContain(`tofu -chdir=${root} test -no-color`);
     expect(steps.some((step) => step.command === 'tflint')).toBe(true);
     const trivy = steps.find((step) => step.command === 'trivy');
     expect(trivy?.args).toEqual(expect.arrayContaining(['config', '--exit-code', '1', 'infra']));

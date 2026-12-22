@@ -15,6 +15,7 @@ const config = {
   userPoolId: 'us-east-2_example',
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
+  signUp: 'open',
 };
 const ISSUER = `https://cognito-idp.${config.region}.amazonaws.com/${config.userPoolId}`;
 const SITE = window.location.origin;
@@ -84,11 +85,14 @@ function open(path: string) {
   return router;
 }
 
-/** The button in the headline panel. The header and the closing band repeat them. */
+/**
+ * The button in the headline panel. The header and the closing band repeat them. "Sign up"
+ * appears once the settings say that sign-up is open.
+ */
 const button = async (name: string) =>
   within(
     await screen.findByRole('region', { name: 'Come hungry. Leave on fire.' }),
-  ).getByRole<HTMLButtonElement>('button', { name });
+  ).findByRole<HTMLButtonElement>('button', { name });
 
 /** Waits until the button can be used, which is once sign-in is ready. */
 async function press(name: string) {
@@ -111,7 +115,7 @@ describe('the landing page, signed out', () => {
       await screen.findByRole('heading', { level: 1, name: 'Come hungry. Leave on fire.' }),
     ).toBeTruthy();
     expect(screen.getByText('The online home for students of HS-SSOM.')).toBeTruthy();
-    expect(screen.getByText(/school reviews each new account/i)).toBeTruthy();
+    expect(await screen.findByText(/school reviews each new account/i)).toBeTruthy();
     expect(await button('Sign in')).toBeTruthy();
     expect(await button('Sign up')).toBeTruthy();
   });

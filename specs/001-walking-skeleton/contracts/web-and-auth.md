@@ -48,10 +48,11 @@ The build is the same for every environment. At release, `/config.json` is writt
 OpenTofu outputs and served without caching. It holds only public values:
 
 ```json
-{ "region": "…", "userPoolId": "…", "clientId": "…", "authDomain": "https://…" }
+{ "region": "…", "userPoolId": "…", "clientId": "…", "authDomain": "https://…", "signUp": "open" }
 ```
 
-All four values are required in the file. Releases before the sign-in service exists handle
+All five values are required in the file. `signUp`, `open` or `closed`, was added by
+[spec 014](../../014-production/contracts/sign-up.md#the-pages). Releases before the sign-in service exists handle
 it by what OpenTofu outputs:
 
 | Sign-in outputs (user pool ID, client ID, sign-in address) | Release |

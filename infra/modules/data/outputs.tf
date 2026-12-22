@@ -57,3 +57,64 @@ output "files_bucket_arn" {
 output "files_origin" {
   value = "https://${aws_s3_bucket.files.bucket_regional_domain_name}"
 }
+
+# Null where there is no recovery bucket.
+output "recovery_bucket_name" {
+  value = one(aws_s3_bucket.recovery[*].bucket)
+}
+
+output "recovery_bucket_arn" {
+  value = one(aws_s3_bucket.recovery[*].arn)
+}
+
+# What this module was set to, for the offline checks ("tofu test"), which cannot read a
+# module's resources.
+output "settings" {
+  value = {
+    deletion_protection = {
+      notes           = aws_dynamodb_table.notes.deletion_protection_enabled
+      approved_emails = aws_dynamodb_table.approved_emails.deletion_protection_enabled
+      people          = aws_dynamodb_table.people.deletion_protection_enabled
+      courses         = aws_dynamodb_table.courses.deletion_protection_enabled
+    }
+    backup = {
+      for name, table in { people = aws_dynamodb_table.people, courses = aws_dynamodb_table.courses } : name => {
+        enabled                   = table.point_in_time_recovery[0].enabled
+        days                      = table.point_in_time_recovery[0].recovery_period_in_days
+      }
+    }
+    files_force_destroy = aws_s3_bucket.files.force_destroy
+    files_versioning    = one(aws_s3_bucket_versioning.files[*].versioning_configuration[0].status)
+    files_rules = {
+      for rule in aws_s3_bucket_lifecycle_configuration.files.rule : rule.id => {
+        prefix = rule.filter[0].prefix
+        # The provider reports 0 where a rule expires nothing by age.
+        expire_days            = try(one([for expiry in rule.expiration : expiry.days if expiry.days > 0]), null)
+        old_version_days       = try(rule.noncurrent_version_expiration[0].noncurrent_days, null)
+        removes_delete_markers = coalesce(try(rule.expiration[0].expired_object_delete_marker, null), false)
+      }
+    }
+    recovery = local.recovery == 0 ? null : {
+      force_destroy = aws_s3_bucket.recovery[0].force_destroy
+      rules = {
+        for rule in aws_s3_bucket_lifecycle_configuration.recovery[0].rule :
+        rule.filter[0].prefix => rule.expiration[0].days
+      }
+      private = alltrue([
+        aws_s3_bucket_public_access_block.recovery[0].block_public_acls,
+        aws_s3_bucket_public_access_block.recovery[0].block_public_policy,
+        aws_s3_bucket_public_access_block.recovery[0].ignore_public_acls,
+        aws_s3_bucket_public_access_block.recovery[0].restrict_public_buckets,
+      ])
+      encryption = one(aws_s3_bucket_server_side_encryption_configuration.recovery[0].rule).apply_server_side_encryption_by_default[0].sse_algorithm
+      # The statements are read from the local, because the policy's text is unknown until
+      # apply. So that they count, the policy that carries them must be there too.
+      https_only = length(aws_s3_bucket_policy.recovery) == 1 && anytrue([
+        for statement in local.recovery_statements :
+        statement.Effect == "Deny" && statement.Action == "s3:*" && statement.Condition.Bool["aws:SecureTransport"] == "false"
+      ])
+    }
+    test_users   = length(aws_ssm_parameter.test_user)
+    cors_origins = toset(one(aws_s3_bucket_cors_configuration.files.cors_rule).allowed_origins)
+  }
+}

@@ -9,6 +9,7 @@ const valid = {
   userPoolId: 'example-pool',
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
+  signUp: 'open',
 };
 
 function open(path: string, configResponse: () => Response) {

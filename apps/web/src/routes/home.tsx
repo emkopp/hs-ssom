@@ -2,10 +2,11 @@
 // to decide what to offer. Only when there is one does it ask the API who that is.
 //
 // Its layout and new words are in specs/008-bright-flame-branding/contracts/pages-and-text.md.
-// The three cards' words are from specs 003, 004, 006, and 011. All were approved by the owner:
-// change them there first.
+// The three cards' words are from specs 003, 004, 006, and 011. What differs while sign-up is
+// closed is in specs/014-production/contracts/sign-up.md "The pages". All were approved by the
+// owner: change them there first.
 import type { Auth } from '../auth/auth.ts';
-import { useAuth } from '../auth/use-auth.ts';
+import { useAuth, useSignUp } from '../auth/use-auth.ts';
 import dove from '../assets/dove.svg';
 import whiteDove from '../assets/dove-white.svg';
 import { useMe } from '../features/account/use-me.ts';
@@ -24,11 +25,13 @@ const CARDS = [
     heading: 'For students',
     text: 'Once you have signed in, you can open your courses. Each week has its own page with what to read, see, and do, and you can go back to earlier weeks at any time.',
   },
-  {
-    heading: 'Getting access',
-    text: 'Anyone can choose Sign up and enter the code that is sent to them, or choose Continue with Amazon. Then give your name, and the school will review your request. Until it is approved you can see only the public pages.',
-  },
 ];
+
+/** The third card's words, by whether sign-up is open. */
+const GETTING_ACCESS = {
+  open: 'Anyone can choose Sign up and enter the code that is sent to them, or choose Continue with Amazon. Then give your name, and the school will review your request. Until it is approved you can see only the public pages.',
+  closed: 'Sign-up is not open yet. This page will tell you how to join when it opens.',
+};
 
 /** The way to the member's pages. If their account cannot be read, only Account is offered. */
 function QuickLinks({ auth }: { auth: Auth }) {
@@ -44,11 +47,13 @@ function QuickLinks({ auth }: { auth: Auth }) {
 
 export function HomePage({ navigate }: { navigate: (url: string) => void }) {
   const state = useAuth(navigate);
+  const setting = useSignUp();
   const auth = state.status === 'ready' ? state.auth : null;
   const signedIn = auth !== null && auth.accessToken() !== null;
 
-  // Off until the page has loaded its sign-in settings.
-  const signUp = (
+  // The buttons are off until sign-in is ready. "Sign up" is there only once the settings say
+  // that sign-up is open.
+  const signUp = setting === 'open' && (
     <button
       type="button"
       className="button-primary"
@@ -88,7 +93,12 @@ export function HomePage({ navigate }: { navigate: (url: string) => void }) {
                   {signUp}
                   {signIn}
                 </div>
-                <p>The school reviews each new account before it can be used.</p>
+                {setting === 'open' && (
+                  <p>The school reviews each new account before it can be used.</p>
+                )}
+                {setting === 'closed' && (
+                  <p>Sign-up is not open yet. If you already have an account, you can sign in.</p>
+                )}
               </>
             )}
             {state.status === 'failed' && <AuthStatus status="failed" />}
@@ -100,19 +110,21 @@ export function HomePage({ navigate }: { navigate: (url: string) => void }) {
       {signedIn && <QuickLinks auth={auth} />}
 
       <div className="home-width home-cards">
-        {CARDS.map(({ heading, text }) => (
-          <section className="home-card" key={heading}>
-            {/* A photo can take the dove's place later: it fills the same space. */}
-            <div className="home-card-picture">
-              <img src={dove} alt="" width="96" height="96" />
-            </div>
-            <h2>{heading}</h2>
-            <p>{text}</p>
-          </section>
-        ))}
+        {[...CARDS, { heading: 'Getting access', text: setting && GETTING_ACCESS[setting] }].map(
+          ({ heading, text }) => (
+            <section className="home-card" key={heading}>
+              {/* A photo can take the dove's place later: it fills the same space. */}
+              <div className="home-card-picture">
+                <img src={dove} alt="" width="96" height="96" />
+              </div>
+              <h2>{heading}</h2>
+              {text && <p>{text}</p>}
+            </section>
+          ),
+        )}
       </div>
 
-      {!signedIn && (
+      {!signedIn && setting === 'open' && (
         <section className="home-band" aria-labelledby="home-ready">
           <h2 id="home-ready">Ready to start?</h2>
           {signUp}

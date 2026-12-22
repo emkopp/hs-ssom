@@ -37,3 +37,50 @@ stays as it is.
 after the owner has applied `infra/bootstrap` show that (T015). Whether reading a certificate limited by tag
 works, as research R15 lists. The simulator can differ from the live service, and was not given the permissions
 boundary or the project's service control policies.
+
+## Pull request 1 released to dev, 2026-12-22 (T014, T015)
+
+Pull request #78 was opened with no marker and passed `gate`. The owner merged it and applied the shared bootstrap.
+The `senior-engineer` agent approved the dev release, as constitution 3.0.0 allows.
+
+| Check | Result |
+|-------|--------|
+| Read-only plan of `infra/bootstrap` before the release | No changes |
+| Start of the release | #78 was merged with the skip marker, so the release was started by hand on `ee8bcd4`: [run](https://github.com/emkopp/hs-ssom/actions/runs/51175061051). The plan job started after the bootstrap apply |
+| Dev's plan and apply | Plan: no changes. Apply: 0 added, 0 changed, 0 destroyed |
+| Smoke test | Pass |
+| End-to-end tests | 9 passed, 1 skipped on purpose (notes, spec 011) |
+| Dev's plan role reads the certificate by tag | Proven by this run |
+
+**Still unproven**: the rows that T015 in [tasks.md](tasks.md) already lists.
+
+## Pull request 2 built, 2026-12-22 (T016 to T029)
+
+Checked on the owner's computer before the pull request was opened. Nothing was applied, released, or changed in AWS.
+
+| Check | Result |
+|-------|--------|
+| `npm run check` | Pass |
+| `npm test` | 3,454 of 3,454 in 83 files. A clean copy counts one fewer, 3,453: the Git-ignored `infra/bootstrap/backend_override.tf` is present on this computer |
+| `npm run test:integration` (own DynamoDB Local) | 204 of 204 in 14 files |
+| `npm run build`, then `npm run test:browser` | Pass; 30 of 30 |
+| `npm run infra:check` | Pass: `tofu test` 37 bootstrap, 3 dev, 9 production; tflint and Trivy clean |
+| Read-only plan of dev | 0 to add, 8 to change, 0 to destroy. All 8 are function code (`source_code_hash`); the post-confirmation function also gets `SIGN_UP`. Two addresses move to `[0]` with no change: the Amazon provider and the sign-up alarm. New output `sign_up`. No replacement. The user pool does not change |
+| Read-only plan of `infra/bootstrap` | No changes |
+| Plan of production from an empty state, `preview_only` | 137 to add, 0 to change, 0 to destroy. The alert address is not in its text |
+| Dev's CI policies, trust, and boundary | Same text before and after (compared by checksum) |
+| Private values in changed files | None found |
+
+**Alarms per environment** (observability):
+
+| Environment | Alarms | Metrics |
+|-------------|--------|---------|
+| Dev | `api-5xx`, `landing`, `auth-pages`, `sign-in-failures`, `people-failures`, `sign-up-record-errors`, `note-add-failures`, `note-list-failures`, `note-delete-failures`, and analytics' own | 11, as before |
+| Production | `api-5xx`, `landing`, `auth-pages`, `sign-in-failures`, `people-failures` | 6 |
+
+**Cost** (VIII.3): dev adds nothing billable. Production's resources do not exist yet, so nothing is added until
+release 1. The figures in [plan.md](plan.md#cost-impact) still hold; they were not compared with a bill.
+
+**Not checked.** The "Preview production" step in GitHub, with the pull request role (T028 stays open until the pull
+request shows it; the local plan used the owner's sign-in). Production's rights to the recovery bucket with real roles.
+Anything on dev after the release (T031).

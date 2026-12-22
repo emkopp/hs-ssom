@@ -63,3 +63,18 @@ variable "api_id" {
   description = "For the server error alarm."
   type        = string
 }
+
+variable "note_alarms" {
+  description = "Make the three alarms for notes. Off where notes are hidden."
+  type        = bool
+  default     = true
+}
+
+variable "sign_up_alarm" {
+  description = <<-EOT
+    Make the alarm for failed sign-up records. Off while sign-up is closed, when each refused
+    stranger counts as an error of that function.
+  EOT
+  type        = bool
+  default     = true
+}

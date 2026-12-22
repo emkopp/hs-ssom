@@ -6,6 +6,7 @@ export const config = {
   userPoolId: 'us-east-2_example',
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
+  signUp: 'open',
 };
 
 export const json = (body: unknown, status = 200) =>
