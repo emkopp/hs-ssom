@@ -14,7 +14,7 @@ description: "Task list for Production"
 
 **Tests**: required by the constitution (VII). Write them first and see them fail.
 
-**Who**: `engineer`, `minion`, or **OWNER**, at the start of each task. `[P]` can be done at the same time as its
+**Who**: `engineer`, `minion`, `architect`, or **OWNER**, at the start of each task. `[P]` can be done at the same time as its
 neighbors.
 
 ## Rules for whoever runs these tasks
@@ -42,7 +42,9 @@ neighbors.
 The owner's ten decisions were answered on 2026-12-22 ([plan](plan.md#decisions-for-the-owner)), and all ten rows of
 [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) were accepted the same day. No task waits for a
 decision of the owner, and none waits for Squarespace before T053: the owner chose `app.hs-ssom.org` on 2026-12-22, which
-ended block B1, the proof of the bare name. What remains are owner steps, each named in the task that needs it.
+ended block B1, the proof of the bare name. What remains are owner steps, each named in the task that needs it, and five
+open points for the architect in T078, which T034, T035, and T048 wait for. Two of them may add to the accepted list,
+and then the owner must accept the addition before T055.
 
 **As soon as T003 is done** (pull request #77 merged), these can start: T005, T006, T011, and T012.
 
@@ -51,12 +53,12 @@ ended block B1, the proof of the bare name. What remains are owner steps, each n
 - [X] T001 **OWNER** Approve the spec, the sign-up words, ADRs 0026 to 0029, and the plan's ten decisions, and amendment
   1. Answered on 2026-12-22: "i approve the architects proposals". Rows 9 and 10 of decision 10's list came later and
   were accepted the same day: "yes, i accept rows 9 and 10"
-- [ ] T002 `minion` When the owner asks: commit this branch's documents, push them to the planning pull request (#77, open),
+- [X] T002 `minion` When the owner asks: commit this branch's documents, push them to the planning pull request (#77, open),
   and bring its description up to date: the address, no open proof, the number of tasks. It proposes the skip marker in
   words, with the reason. Never put the marker in a commit message (VII.7).
-  Files: none changed. **Check**: `gate` passes
-- [ ] T003 **OWNER** Merge T002's pull request, with `[skip ci]` in the title. It includes the change of address. (This
-  task also had the ALIAS proof, which is withdrawn.) **Check**: `main` has these documents, and nothing was released
+  Files: none changed. **Check**: `gate` passes. The owner said "merged" on 2026-12-22 (#77)
+- [X] T003 **OWNER** Merge T002's pull request, with `[skip ci]` in the title. It includes the change of address. (This
+  task also had the ALIAS proof, which is withdrawn.) **Check**: `main` has these documents, and nothing was released. Merged as 1b2dc91
 - T004 Withdrawn on 2026-12-22: it checked the ALIAS proof, which `app.hs-ssom.org` does not need
 - [ ] T005 [P] **OWNER** Finish the open dev checks of spec 013 (its T025 and T026), and note dev's cost for the month
   before credits in AWS Billing. An agent records both, in `specs/013-class-cleanup/verification.md` and
@@ -69,16 +71,16 @@ ended block B1, the proof of the bare name. What remains are owner steps, each n
 
 **Goal**: dev works with fewer rights, and there is a place for tested bundles.
 
-- [ ] T006 [US3] `engineer` Move the policy documents of `infra/bootstrap/ci.tf` into `infra/modules/ci-access/`
+- [X] T006 [US3] `engineer` Move the policy documents of `infra/bootstrap/ci.tf` into `infra/modules/ci-access/`
   (`main.tf`, `variables.tf`, `outputs.tf`, `versions.tf`; no resources), for a given environment
   ([R2](research.md)), and use it from `ci.tf`. Dev's resource addresses and policy texts stay the same. Meets: FR-012,
   FR-013. **Check**: existing runs of `infra/bootstrap/tests/ci.tftest.hcl` pass, changed only in how they read the
   documents; a read-only plan of `infra/bootstrap` shows no change
-- [ ] T007 [US3] `engineer` Teach the tools about the module, which today they would miss: `scripts/bootstrap.ts` refuses
+- [X] T007 [US3] `engineer` Teach the tools about the module, which today they would miss: `scripts/bootstrap.ts` refuses
   Git-ignored files in `infra/modules/ci-access` too; `.github/workflows/pr.yml` previews bootstrap when that folder
   changes, not only `infra/bootstrap`. Tests first in `scripts/tests/bootstrap.test.ts` and
   `scripts/tests/workflows.test.ts`. Meets: II.5. **Check**: those tests
-- [ ] T008 [US3] `engineer` Tests first, in `infra/bootstrap/tests/ci.tftest.hcl`, for the module with `dev` and with
+- [X] T008 [US3] `engineer` Tests first, in `infra/bootstrap/tests/ci.tftest.hcl`, for the module with `dev` and with
   `prod`: exact trust; no `prod` name in dev's rights and the reverse; every row of
   [contracts/access.md](contracts/access.md) "Production's roles" and "Changes to dev's rights"; policy size and
   policies per role (one place left for the fence). Among them:
@@ -91,7 +93,7 @@ ended block B1, the proof of the bare name. What remains are owner steps, each n
     production's CI roles, their policies, and both fences.
 
   Meets: FR-013, FR-014. **Check**: the new runs fail for the right reason
-- [ ] T009 [US3] `engineer` Narrow dev's rights in `infra/modules/ci-access/main.tf` as "Changes to dev's rights" says:
+- [X] T009 [US3] `engineer` Narrow dev's rights in `infra/modules/ci-access/main.tf` as "Changes to dev's rights" says:
   user pools and distributions by dev's tags, `sns:Unsubscribe` by topic. Also:
   - `cloudfront:DescribeFunction` and `GetFunction` only on `hs-ssom-dev-*`, in a statement of their own. The list
     calls and the reads of policies and access controls beside them stay on `*`;
@@ -111,28 +113,50 @@ ended block B1, the proof of the bare name. What remains are owner steps, each n
 
   Meets: FR-013, FR-014. **Check**: T008's runs pass; the plan of `infra/bootstrap` changes policies and adds one
   tag to dev's certificate, in place; `ci-dev-read`, today 5,191 of at most 6,144 characters, still fits, or is split in two
-- [ ] T010 [US2] `engineer` The place for tested bundles: in `infra/bootstrap/state.tf`, a rule that expires
+- [X] T010 [US2] `engineer` The place for tested bundles: in `infra/bootstrap/state.tf`, a rule that expires
   `builds/tested/` after 180 days, with old versions 1 day after, and the new names in the comment "Layout"; in
   `infra/modules/ci-access`, dev's release role may only `PutObject` there, and only with `s3:if-none-match` present
   (a `Null` condition), so that AWS itself refuses a replacement
   ([AWS](https://docs.aws.amazon.com/AmazonS3/latest/userguide/conditional-writes-enforce.html)). Tests first, in
   `ci.tftest.hcl`. Meets: FR-009, FR-022. **Check**: the runs; `builds/prod/` has no expiry; the plan shows one bucket
   rule
-- [ ] T011 [P] [US6] `engineer` Budget USD 5 in `infra/bootstrap/budget.tf`, its test in `ci.tftest.hcl`, and the USD 1 in
+- [X] T011 [P] [US6] `engineer` Budget USD 5 in `infra/bootstrap/budget.tf`, its test in `ci.tftest.hcl`, and the USD 1 in
   `docs/operations.md` "Cost, credits, and plan expiry" and `docs/architecture/README.md`. Meets: FR-028. **Check**: test;
   no USD 1 budget is left in `docs/`
-- [ ] T012 [P] [US3] `engineer` Documents: a line in `docs/adr/0011-infrastructure-foundations.md` "Accepted limits" that
-  points to ADR 0027; in `docs/operations.md` "Teardown", that a dev teardown may leave the alert subscription to the
-  owner if AWS refuses the narrowed right, which only a teardown can show. Meets: FR-015. **Check**: links resolve
-- [ ] T013 `engineer` Finish PR 1: `npm run check`, `npm test`, `npm run infra:check`, read-only plans of `infra/bootstrap`
+- [X] T012 [P] [US3] `engineer` Documents: a line in `docs/adr/0011-infrastructure-foundations.md` "Accepted limits" that
+  points to ADR 0027 and does not say that production exists already; in `docs/operations.md`, a note "Changing the alert
+  email": a release ends the old subscription with the narrowed right; if AWS refuses, the release fails there, and the
+  owner ends the old one, starts a new release, and confirms the new address. A dev teardown is not affected, because
+  `infra:destroy` uses the owner's sign-in, not the release role (corrected on 2026-12-22: this task first said the
+  opposite). Meets: FR-015. **Check**: links resolve; the note names the release, not the teardown, as what can fail
+- [X] T013 `engineer` Finish PR 1: `npm run check`, `npm test`, `npm run infra:check`, read-only plans of `infra/bootstrap`
   and dev, the plan's cost note against the changes, and a search of changed files for private values. Record results
   in `specs/014-production/verification.md`. Meets: VII.5, VIII.3. **Check**: bootstrap changes policies, the budget, one
   bucket rule, and one tag on dev's certificate, with 0 to destroy or replace; dev has no change
 - [ ] T014 `minion` When the owner asks, open PR 1 from the finished branch, with **no** marker and the reason: rights are
   proven only by a full release. **Check**: `gate` passes
-- [ ] T015 **OWNER** Merge PR 1. Apply the shared bootstrap
-  ([steps](../../docs/setup.md#later-bootstrap-changes)), **then** approve the full dev release. **Check**: the release
-  is green, end-to-end tests included. **Undo**: revert by pull request, and apply the shared bootstrap again
+- [ ] T015 **OWNER** Merge PR 1 and prove the new rights, in this order:
+  1. Merge. This starts a `release` run, whose plan may be made with the **old** rights. Do **not** approve it.
+  2. Apply the shared bootstrap ([steps](../../docs/setup.md#later-bootstrap-changes)). A plan or preview that runs
+     during the apply can fail at the certificate. That is harmless.
+  3. When the run waits for approval, cancel it. (If it has failed already, go on.) Then choose **Re-run all jobs**, never
+     "Re-run failed jobs", which would use the old plan again. The new attempt makes and saves its own plan, under its
+     own name. Or cancel it and start a new run on `main`; a new run waits as long as the first one does.
+  4. Approve the new attempt.
+
+  **Check**: the plan job started after the apply, its plan shows no change, and the release is green, end-to-end tests
+  included. **Undo**: revert by pull request, and apply the shared bootstrap again.
+
+  This proves the rights of dev's plan role, the certificate read by tag included, and that dev's release still publishes.
+  With nothing to change in dev, the release role hardly uses its narrowed reads. Still unproven:
+
+  | What | Proven by |
+  |------|-----------|
+  | The pull request role's reads, of dev and of `infra/bootstrap` | The preview of PR 2 (T030). T026 changes the module, so bootstrap is previewed too |
+  | The release role's reads of the user pool and distribution by tag, and of the edge function by name | For dev, the first release that changes one of them; no task here is sure to. T055 uses the same rules for production's role |
+  | `sns:Unsubscribe` limited to a topic | No task. Only a release that replaces the alert subscription. T078 settles what the contract says |
+  | Writing a tested bundle under `builds/tested/` | T052. That a second write is refused rests on AWS's documentation and the test of the rule |
+  | That dev's roles cannot reach production | T053 (part B) and T056 (part A) |
 
 **Checkpoint**: dev runs with fewer rights.
 
@@ -242,7 +266,24 @@ change for its users.
 
 ## Phase 5: PR 3, releasing and owner commands (US2 to US7)
 
-**Needs**: T031. T032 and T033 before the merge.
+**Needs**: T031. T032 and T033 before the merge. T078 before T034.
+
+### Open points for the architect
+
+- [ ] T078 [US3] `architect` Settle these five points from the review of PR 1, in the contracts, and correct the tasks they
+  touch. Can start now. Whatever changes a right is built in T034, with its test, in `infra/modules/ci-access`.
+
+  | # | Point | Settle before | To the owner? |
+  |---|-------|---------------|---------------|
+  | 1 | [contracts/release.md](contracts/release.md#what-may-be-printed) saves the apply output beside the plan, but [contracts/access.md](contracts/access.md#productions-roles) gives production's release role no `PutObject` on `plans/prod/`. Proposed: give it, only with `If-None-Match`, so that it cannot replace a saved plan. The same condition for `builds/prod/`, except `live.json`, which must be replaced | T034; T043 uses it | Only if it changes ADR 0027 or the accepted list. The owner reads the final text in T053 |
+  | 2 | `sns:Unsubscribe`. AWS's authorization reference limits it by topic, but its [SNS guide](https://docs.aws.amazon.com/sns/latest/dg/sns-using-identity-based-policies.html) says that IAM does not restrict it. Say what the row "End any alert subscription" and part B's "unsubscribe" can really prove. Correct "a dev teardown leaves the subscription to the owner": a teardown uses the owner's sign-in; a release that replaces the subscription is what could fail | T048 | Yes, if "IAM may not limit this" joins the accepted list |
+  | 3 | A deleted distribution has no tags, so AWS probably answers "access denied" instead of "not found". A release that deletes it would fail, and so would every plan after a deletion by hand. Proposed: also allow `GetDistribution` when the `environment` tag is absent, which production's never is; or accept it and document the repair | T034 | Only if it changes ADR 0027 or the accepted list. If dev's text changes, the owner applies the shared bootstrap again after merging PR 3, as in T015 |
+  | 4 | `cloudfront:CreateFunction` takes no resource, so dev's release could create a function under production's name and block its first release. It could not change production's own. ADR 0011 accepts the right, but the ten rows do not name this | T053 | Yes, if it joins the accepted list |
+  | 5 | Dev's release can relabel or rename its **own** things as production's. T035 finds IDs by name. Proposed: it refuses when a name has more than one match, and compares the tags | T035 | No |
+
+  Meets: FR-013 to FR-015. **Check**: the two contracts agree; each point has an answer in a contract or a task; anything
+  that adds to [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) or changes ADR 0027 is accepted by
+  the owner, with the date, before T055
 
 ### Production's own setup
 
@@ -500,7 +541,7 @@ values. The numbers are those of [quickstart 3](quickstart.md#3-proof).
 |-------|----------------------------|----------|-----------|
 | US1 The address, closed sign-up | T064, T065 | T016, T018 to T021, T027, T060 | T058, T062, T064, T065 |
 | US2 Release by hand | T067 | T010, T032, T038, T039, T041 to T043 | T055, T062, T067 |
-| US3 Separation | T056, T073 | T006 to T009, T012, T026, T028, T034, T036, T048 | T055, T056, T073 |
+| US3 Separation | T056, T073 | T006 to T009, T012, T026, T028, T034, T036, T048, T078 | T055, T056, T073 |
 | US4 No accidental loss | T068 | T021, T027, T037 | T068 |
 | US5 Go back in time | T070, T074 | T024, T047 | T070, T074, T076 |
 | US6 Know that it works | T069 | T011, T025, T040 | T055, T062, T069 |
@@ -514,6 +555,7 @@ T006 → T007, T008 → T009 → T010 → T013;  T011, T012 → T013 → T014 �
 T015 → T016 → T018, T019 → T020;  T017 → T018
 T015 → T021 → T023, T024, T025, T026 → T027 → T028 → T029 → T030 → T031
 T016, T018 → T027;  T020 → T029
+T003 → T078 → T034, T035, T048;  T078 (what the owner must accept) → T055
 T031 → T034 → T035, T036;  T037 to T041 → T042 → T043;  T044 → T045, T046, T047
 T034, T035, T043 → T048;  T034 to T048 → T049 → T050 → T051 → T052;  T031 → T032 → T033 → T052
 T005, T052 → T053 → T054 → T055 → T056 → T057 → T058 → T059 → T060 → T061 → T062 → T063 (with T066 inside it)
@@ -523,6 +565,7 @@ T063 → T064, T065, T067 to T070 → T071 → T072 → T073 → T074 → T075 �
 ## Parallel examples
 
 - T005 with everything in Phases 1 to 5: only production's setup waits for it.
+- T078 with everything in Phases 2 to 4.
 - T023, T024, and T025 change different modules. T016 and T017 touch different packages.
 - T037 to T041 are separate scripts, each with its own test file. T032 can be done any time after T031.
 

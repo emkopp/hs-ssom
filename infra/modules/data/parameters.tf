@@ -9,7 +9,7 @@
 # here except tags makes the provider try to rewrite the entry without a value.
 #
 # The provider decrypts these entries whenever it reads them, so the CI plan roles may
-# decrypt exactly these two names (ADR 0014; infra/bootstrap/ci.tf must match).
+# decrypt exactly these two names (ADR 0014; infra/modules/ci-access must match).
 resource "aws_ssm_parameter" "test_user" {
   for_each = toset(["1", "2"])
 

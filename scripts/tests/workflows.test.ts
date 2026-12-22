@@ -259,6 +259,14 @@ describe('pr.yml', () => {
     expect(run).not.toMatch(/tofu[^\n]*\bapply\b/);
   });
 
+  // The rules that bootstrap applies are written in the module.
+  it('previews bootstrap when its folder or the module of its rules changed', () => {
+    const preview = workflow().jobs.preview!.steps!.find((s) => s.name === 'Preview bootstrap')!;
+    expect(preview.run).toContain(
+      'if git diff --quiet "$BASE_SHA" HEAD -- infra/bootstrap infra/modules/ci-access; then',
+    );
+  });
+
   it('previews alongside the checks, not after them', () => {
     expect(workflow().jobs.preview!.needs).toBeUndefined();
   });

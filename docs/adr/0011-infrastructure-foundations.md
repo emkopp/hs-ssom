@@ -44,6 +44,10 @@ of the CI permissions found gaps in the planned rules.
   deleting functions stay limited to `hs-ssom-dev-*` names.
 - The deploy role trusts any job that names the `dev` GitHub environment. Its approval and
   `main`-only rules in GitHub are the real gate, so they must exist before the role does.
+- On 2026-12-22 the owner accepted that production will share this AWS project.
+  [ADR 0027](0027-separating-production-from-dev.md) changes the limits above: several are
+  narrowed, and a fence around each environment comes with production's setup. The rules are
+  now written in `infra/modules/ci-access`.
 
 ## Alternatives
 

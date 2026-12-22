@@ -85,7 +85,7 @@ destroyed.
 When it finishes:
 
 1. Run `tofu -chdir=infra/bootstrap state list`. The budget must be listed.
-2. In the AWS Billing console (view only), check the budget: USD 1 a month, credits
+2. In the AWS Billing console (view only), check the budget: USD 5 a month, credits
    excluded, alerts for actual and forecast cost, sent to your address.
 3. Save the state bucket name somewhere private, such as `aws-account.local.md`.
 4. Delete the leftover `terraform.tfstate*` files in `infra/bootstrap`. They contain
@@ -289,7 +289,8 @@ The certificate for the site's own name is also made this way; its records at th
 company are in the [operations guide](operations.md#own-domain).
 
 The script refuses to run if there are uncommitted or untracked changes, the commit is not
-on `origin/main`, Git-ignored OpenTofu files are present in `infra/bootstrap`, the state
+on `origin/main`, Git-ignored OpenTofu files are present in `infra/bootstrap` or
+`infra/modules/ci-access`, the state
 does not hold this project's budget, or the plan would delete or replace the budget or the
 state storage. It asks again before applying a commit older than the latest `main`.
 

@@ -5,7 +5,7 @@
 resource "aws_budgets_budget" "monthly" {
   name         = "${local.project}-monthly"
   budget_type  = "COST"
-  limit_amount = "1"
+  limit_amount = "5"
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 

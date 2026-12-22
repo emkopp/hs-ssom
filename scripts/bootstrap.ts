@@ -35,6 +35,8 @@ export interface Deps {
 }
 
 const ROOT = 'infra/bootstrap';
+// Where the root's own policies are written, so it is checked like the root.
+const RULES_MODULE = 'infra/modules/ci-access';
 const BACKEND_FILE = `${ROOT}/backend_override.tf`;
 const PLAN_NAME = 'bootstrap.tfplan';
 const PLAN_FILE = `${ROOT}/${PLAN_NAME}`;
@@ -152,7 +154,7 @@ export async function bootstrap(mode: Mode, deps: Deps): Promise<void> {
   const ignored = step(
     'listing files',
     'git',
-    ['status', '--porcelain', '--ignored', '--untracked-files=all', '--', ROOT],
+    ['status', '--porcelain', '--ignored', '--untracked-files=all', '--', ROOT, RULES_MODULE],
     true,
   )
     .split('\n')
