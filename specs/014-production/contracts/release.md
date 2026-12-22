@@ -43,23 +43,42 @@ Runs share one concurrency group with `queue: max` and never cancel each other, 
    goes to a private file, not to the log.
 5. The guard of `main` reads the plan. It refuses:
    - deleting, replacing, or forgetting the user pool, a table, or the files bucket;
+   - the same for the distribution: the `app` record points at its address, and the release could not finish
+     ([why](#if-the-distribution-is-gone));
    - switching off deletion protection, continuous backup, or file versions, or shortening their time;
    - a plan made with `preview_only`.
-6. Save the plan, a readable copy of it, and the bundle at `plans/prod/<run>-<attempt>/`, which expires after 7 days.
+6. Save at `plans/prod/<run>-<attempt>/`, which expires after 7 days: the plan and the bundle as `release.tar.gz`, and a
+   readable copy of the plan as `plan.txt`. Each only if the name is free.
 7. Write the public summary: the version, the version now live, and one line for each change with **resource
    address and action only**. It ends with the command that shows the full plan.
 
 ### `release`
 
 1. After the owner's approval: fetch, compare the checksum given by `plan`, and apply **that** plan. If production
-   changed after it was made, OpenTofu refuses it: "Production changed. Start a new release."
+   changed after it was made, OpenTofu refuses it: "Production changed. Start a new release." The full output goes to a
+   private file, and then, also when applying failed, to `plans/prod/<run>-<attempt>/apply.txt`, with the attempt of
+   **this** job, so that the name is always free. If it cannot be saved, the summary says so and the release goes on.
 2. Publish the web files with the script of `version`.
 3. Check the live site ([below](#checks-of-the-live-site)).
-4. Keep the bundle at `builds/prod/<version>.tar.gz` if it is not there, and write `builds/prod/live.json`.
+4. Keep the bundle at `builds/prod/<version>.tar.gz`, only if the name is free. S3's answer 412 means that it is there
+   already, which is no failure. Any other error is. Then replace `builds/prod/live.json`.
 5. Always: a summary of which steps were done.
 
 If a step fails, the run is red and nothing is undone by itself. The owner starts the release again or puts back the
 previous version. Both are ordinary releases.
+
+The release role's rights allow exactly these writes ([access contract](access.md#productions-roles)).
+
+### If the distribution is gone
+
+CI roles may read a distribution only by its tags. A deleted one has none, so AWS probably answers "access denied", and
+OpenTofu, which waits for "not found", stops: in the release that deletes it, and in every plan after a deletion by hand.
+Nothing planned deletes or replaces it, and production's guard refuses it. The rights stay as narrow as they are.
+
+The owner's repair, for either environment, in `docs/operations.md`: check in AWS that the distribution is really gone;
+`tofu -chdir=infra/envs/<env> state rm module.web.aws_cloudfront_distribution.web` with the owner's own sign-in, never an
+agent (II.6); start a new release, which makes a new one; point that environment's record at Squarespace at the new
+address; run `npm run infra:bootstrap -- prod`, which renews the fence.
 
 ## Checks of the live site
 
@@ -88,5 +107,5 @@ the plan. It is written only if the name is free (S3's `If-None-Match`). It neve
 
 The account number, assigned addresses, bucket names, sign-in address, IDs, and emails are never printed (FR-033).
 Values that a step must use are masked in the log first. Applying prints addresses and actions only; its full
-output is saved beside the plan. On an error, the log gives the resource's address and the error's type, and the
+output is saved beside the plan, as `apply.txt`. On an error, the log gives the resource's address and the error's type, and the
 command that shows the rest.

@@ -197,7 +197,9 @@ yearly fee at Squarespace is outside AWS and does not change. The alert only sen
 | A save during a restore | Items changed since the restore's own export are reported and not overwritten. Nobody else has access until spec 015, which must add a way to close the site |
 | A restore to more than 30 days ago | Refused |
 | Dev is torn down and rebuilt | Production is not touched. The fence around dev needs a bootstrap run for the new IDs, which also checks it |
-| A production release replaces its API, distribution, or a CloudFront policy | The fence names the old one. The owner runs the production bootstrap before the next dev release. A new distribution also needs a new target in the `app` record |
+| A production release replaces its API or a CloudFront policy | The fence names the old one. The owner runs the production bootstrap before the next dev release |
+| The distribution is deleted or replaced | Production's guard refuses it in a release. After a deletion by hand, plans fail until the owner's [repair](contracts/release.md#if-the-distribution-is-gone) |
+| Dev's release took a name that production needs | Production's release stops. The owner deletes the stray one and releases again (row 12 of the [FR-015 list](contracts/access.md#what-cannot-be-ruled-out)) |
 | The separation check finds something allowed or unclear | Setup stops before the `app` record is added. Later, no dev release until it is fixed. Production stays up |
 
 ## Test strategy
@@ -245,7 +247,7 @@ Four pull requests, and a small fifth for the practice, in the order and with th
 | This one | Spec, plan, ADRs | `[skip ci]` | Documents only |
 | 1 | Dev narrowed, budget, room for bundles | none | Rights are proven only by a full release |
 | 2 | Closed sign-up, history, alarms, `infra/envs/prod` | none | Changes modules and sign-in on dev |
-| 3 | Production's bootstrap, workflow, commands, guide | none | Its full dev run keeps the first bundle |
+| 3 | Production's bootstrap, workflow, commands, guide, and a second log word for a failed permit check | none | Its full dev run keeps the first bundle |
 | 4 | Main address, Amazon on | none | Production accepts only a full run |
 | 5 | The first small correction and the records so far: version 3 for the [previous version practice](quickstart.md#3-proof) | none | The same |
 

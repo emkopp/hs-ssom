@@ -19,8 +19,16 @@ The function, `post-confirmation`, gets `SIGN_UP` as a setting. In closed mode:
   must exist, be unused, and not be expired. Anything else, an error included, is a refusal.
 - `PreSignUp_SignUp`: refuse. Cognito should already have done so.
 - `PreSignUp_AdminCreateUser`: let through.
-- A refusal throws the fixed text `Sign-up is not open yet.` and logs one line, `signup.refused`, with the reason
-  `closed` and no address, name, ID, or hash. The event is never logged.
+- A refusal throws the fixed text `Sign-up is not open yet.` and logs one line, `signup.refused`, with a reason and no
+  address, name, ID, or hash. The event is never logged. There are two reasons, both fixed words:
+
+  | Reason | Level | When |
+  |--------|-------|------|
+  | `closed` | `info` | Every normal refusal: no permit, used, expired, no address from Amazon, or a password sign-up |
+  | `check_failed` | `error` | The permit could not be read or used, because the table gave an error. The error itself is not logged, not even its name |
+
+  Both refuse with the same text, so a visitor cannot tell them apart. The second tells the owner that a refused permit is
+  a fault to look into, and not one that ran out.
 
 If the setting is missing or unknown, the function acts as closed. In open mode nothing changes from today, and no
 permit is read.

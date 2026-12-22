@@ -40,12 +40,10 @@ neighbors.
 
 ## What blocks what
 
-The owner's ten decisions were answered on 2026-12-22 ([plan](plan.md#decisions-for-the-owner)), and all ten rows of
-[what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) were accepted the same day. No task waits for a
+The owner's ten decisions were answered on 2026-12-22 ([plan](plan.md#decisions-for-the-owner)), and all twelve rows of
+[what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) were accepted the same day, the last two from T078. No task waits for a
 decision of the owner, and none waits for Squarespace before T053: the owner chose `app.hs-ssom.org` on 2026-12-22, which
-ended block B1, the proof of the bare name. What remains are owner steps, each named in the task that needs it, and five
-open points for the architect in T078, which T034, T035, and T048 wait for. Two of them may add to the accepted list,
-and then the owner must accept the addition before T055.
+ended block B1, the proof of the bare name. What remains are owner steps, each named in the task that needs it.
 
 **As soon as T003 is done** (pull request #77 merged), these can start: T005, T006, T011, and T012.
 
@@ -155,7 +153,7 @@ and then the owner must accept the addition before T055.
   |------|-----------|
   | The pull request role's reads, of dev and of `infra/bootstrap` | The preview of PR 2 (T030). T026 changes the module, so bootstrap is previewed too |
   | The release role's reads of the user pool and distribution by tag, and of the edge function by name | For dev, the first release that changes one of them; no task here is sure to. T055 uses the same rules for production's role |
-  | `sns:Unsubscribe` limited to a topic | No task. Only a release that replaces the alert subscription. T078 settles what the contract says |
+  | `sns:Unsubscribe` limited to a topic | No task. Only a release that replaces the alert subscription. The contract does not count it as protection (T078, row 11) |
   | Writing a tested bundle under `builds/tested/` | T052. That a second write is refused rests on AWS's documentation and the test of the rule |
   | That dev's roles cannot reach production | T053 (part B) and T056 (part A) |
 
@@ -242,7 +240,7 @@ change for its users.
   `attached`, sign-in and file requests are accepted at the assigned address **and** at `app.hs-ssom.org`, because its
   record is added before release 2. Update the comments that say production is not planned. Meets: FR-001, FR-005, FR-010,
   FR-012, FR-019, FR-029. **Check**: T021's runs
-- [ ] T028 [US3] `engineer` `.github/workflows/pr.yml`: a step that plans `infra/envs/prod` with `preview_only` from an empty
+- [X] T028 [US3] `engineer` `.github/workflows/pr.yml`: a step that plans `infra/envs/prod` with `preview_only` from an empty
   state, with a local backend and the present pull request role; it never names production's state. Test first in
   `scripts/tests/workflows.test.ts`. Meets: FR-014, II.5 as read in [R5](research.md). **Check**: the pull request shows a
   plan that only adds; the test fails if the step gets the state bucket
@@ -250,9 +248,9 @@ change for its users.
   dev, the cost note, and a search for private values. Record in `specs/014-production/verification.md`. Observability: the
   alarm list per environment. Meets: VII.5, VIII.3, FR-028. **Check**: dev updates function code and one function's
   settings, and destroys and replaces nothing
-- [ ] T030 `minion` When the owner asks, open PR 2, with **no** marker and the reason: it changes modules and sign-in on dev.
-  **Check**: `gate` passes
-- [ ] T031 **OWNER** Merge PR 2, approve the full dev release, then run `npm run status -- dev`: without it, the local web app
+- [X] T030 `minion` When the owner asks, open PR 2, with **no** marker and the reason: it changes modules and sign-in on dev.
+  **Check**: `gate` passes. #80
+- [X] T031 **OWNER** Merge PR 2, approve the full dev release, then run `npm run status -- dev`: without it, the local web app
   refuses its old `config.json`, which lacks `signUp`. **Check**: on dev, **Sign up** is there and works with a password
   and with Amazon (US1.3). **Undo**: revert by pull request; no data changes
 
@@ -267,24 +265,28 @@ change for its users.
 
 ## Phase 5: PR 3, releasing and owner commands (US2 to US7)
 
-**Needs**: T031. T032 and T033 before the merge. T078 before T034.
+**Needs**: T031. T032 and T033 before the merge. The answers of T078, which are in the contracts.
 
 ### Open points for the architect
 
-- [ ] T078 [US3] `architect` Settle these five points from the review of PR 1, in the contracts, and correct the tasks they
-  touch. Can start now. Whatever changes a right is built in T034, with its test, in `infra/modules/ci-access`.
+- [X] T078 [US3] `architect` Settle the five points from the review of PR 1, and one from the review of PR 2, in the
+  contracts, and correct the tasks they touch. **Settled on 2026-12-22, and the owner accepted rows 11 and 12 that day.**
+  Reasons and what was not chosen: [R16](research.md).
 
-  | # | Point | Settle before | To the owner? |
-  |---|-------|---------------|---------------|
-  | 1 | [contracts/release.md](contracts/release.md#what-may-be-printed) saves the apply output beside the plan, but [contracts/access.md](contracts/access.md#productions-roles) gives production's release role no `PutObject` on `plans/prod/`. Proposed: give it, only with `If-None-Match`, so that it cannot replace a saved plan. The same condition for `builds/prod/`, except `live.json`, which must be replaced | T034; T043 uses it | Only if it changes ADR 0027 or the accepted list. The owner reads the final text in T053 |
-  | 2 | `sns:Unsubscribe`. AWS's authorization reference limits it by topic, but its [SNS guide](https://docs.aws.amazon.com/sns/latest/dg/sns-using-identity-based-policies.html) says that IAM does not restrict it. Say what the row "End any alert subscription" and part B's "unsubscribe" can really prove. Correct "a dev teardown leaves the subscription to the owner": a teardown uses the owner's sign-in; a release that replaces the subscription is what could fail | T048 | Yes, if "IAM may not limit this" joins the accepted list |
-  | 3 | A deleted distribution has no tags, so AWS probably answers "access denied" instead of "not found". A release that deletes it would fail, and so would every plan after a deletion by hand. Proposed: also allow `GetDistribution` when the `environment` tag is absent, which production's never is; or accept it and document the repair | T034 | Only if it changes ADR 0027 or the accepted list. If dev's text changes, the owner applies the shared bootstrap again after merging PR 3, as in T015 |
-  | 4 | `cloudfront:CreateFunction` takes no resource, so dev's release could create a function under production's name and block its first release. It could not change production's own. ADR 0011 accepts the right, but the ten rows do not name this | T053 | Yes, if it joins the accepted list |
-  | 5 | Dev's release can relabel or rename its **own** things as production's. T035 finds IDs by name. Proposed: it refuses when a name has more than one match, and compares the tags | T035 | No |
+  | # | Point | Answer | Built in | To the owner? |
+  |---|-------|--------|----------|---------------|
+  | 1 | Saving the apply output; replacing files under `plans/prod/` and `builds/prod/` | [Rights in the state bucket](contracts/access.md#productions-roles): "add" only, except `live.json` | T034, T039, T043 | No |
+  | 2 | `sns:Unsubscribe` | Written by topic, not counted as protection, not in part B. Both parts test listing the subscriptions instead | T048 | Row 11, accepted |
+  | 3 | A deleted distribution | No new right. Production's guard refuses it, and the owner has a [repair](contracts/release.md#if-the-distribution-is-gone) | T037, T049 | No |
+  | 4 | `cloudfront:CreateFunction` under production's name | Cannot be limited. The release stops, and the owner deletes the stray one | T049 | Row 12, accepted |
+  | 5 | Dev's release relabels its own things | [How the IDs are found](contracts/access.md#how-the-ids-are-found) | T035, T048 | No |
+  | 6 | A failed permit check looks like a normal refusal in the log | A second fixed word, [`check_failed`](contracts/sign-up.md#the-service) | T079 | No |
 
-  Meets: FR-013 to FR-015. **Check**: the two contracts agree; each point has an answer in a contract or a task; anything
-  that adds to [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) or changes ADR 0027 is accepted by
-  the owner, with the date, before T055
+  Dev's policy text does not change, so the owner does **not** apply the shared bootstrap again after PR 3.
+
+  Meets: FR-013 to FR-015. **Check**: the two contracts agree; each point has an answer in a contract or a task; rows 11
+  and 12 of [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) are accepted by the owner, with the
+  date, before T055
 
 ### Production's own setup
 
@@ -296,19 +298,35 @@ change for its users.
   named `hs-ssom-ci-prod-*`, so that dev's denials cover them, pull requests cannot read them, and production's release
   role, which manages `hs-ssom-prod-*`, cannot change them. Only the boundary is `hs-ssom-prod-boundary`. The certificate
   carries the tags `project` and `environment = "prod"`, and the roles' certificate reads are limited by them, not by
-  its ID. Add the root to `scripts/infra-check.ts`. Meets: FR-011 to FR-015. **Check**: runs for no IDs, only dev's, and both, and for every
+  its ID. Add the root to `scripts/infra-check.ts`.
+
+  In `infra/modules/ci-access`, for production only, the [rights in the state bucket](contracts/access.md#productions-roles),
+  tests first in `infra/bootstrap/tests/ci_access.tftest.hcl`. "Add" is the condition of `KeepTestedBundles`:
+  - the plan role's `SavePlans`: `GetObject` stays, and `PutObject` on `plans/prod/*` becomes "add";
+  - the release role gets "add" on `plans/prod/*/apply.txt`. `KeepReleasedBundles` is split: `GetObject` on
+    `builds/prod/*`, "add" on `builds/prod/*.tar.gz`, and `PutObject` without a condition on `builds/prod/live.json` alone.
+
+  A run compares the whole list of each role's statements on `/plans/` and `/builds/` with one written out in the test, as
+  `dev_release_may_only_add_tested_bundles` does, and finds no right to delete there. Another shows that dev's documents
+  stay the same.
+
+  Meets: FR-011 to FR-015. **Check**: runs for no IDs, only dev's, and both, and for every
   name; sizes and counts within AWS's limits; in a plan from nothing, the text of every policy and of both roles'
-  trust is known; the validation output is not copied anywhere
+  trust is known; the validation output is not copied anywhere; the read-only plan of `infra/bootstrap` shows no change
 - [ ] T035 [US7] `engineer` Tests first in `scripts/tests/bootstrap.test.ts`, then the mode `prod` in `scripts/bootstrap.ts`, with
   the refusals of the shared mode, state at `bootstrap-prod/terraform.tfstate`, and the typed name `prod`. It reads both
   GitHub environments and stops unless their rules are there, asks about the bypass setting, finds both environments'
-  IDs by name in `scripts/environment-ids.ts` (new, so that T048 can use it too), and says which fence it makes. It
+  IDs in `scripts/environment-ids.ts` (new, so that T048 can use it too), as
+  [How the IDs are found](contracts/access.md#how-the-ids-are-found) says, and says which fence it makes. It
   refuses to delete or replace the roles, boundary, or an issued certificate. It also refuses,
   before asking for approval, a plan in which the text of a policy or of a role's trust is not known yet
   (`after_unknown` in the plan's JSON). The shared mode must accept the ignored files that this one leaves in `infra/bootstrap/prod/`
   (`.terraform/`, `backend_override.tf`), which it refuses today. The contract also has this command end with part B of the
   separation check. T048 adds that step, because its script does not exist yet. Meets: FR-011, FR-013, FR-031.
-  **Check**: tests, one with a missing reviewer, one with an ID that is not found, and one with an unknown policy text; nothing it prints holds an ID
+  **Check**: tests, one with a missing reviewer and one with an unknown policy text. For the IDs, tests first in
+  `scripts/tests/environment-ids.test.ts` (new): all five of both; none of production's; some of production's; one of dev's
+  missing; two of one name, the second on a later page; the right name with the other environment's tags, and with none; an
+  access control and a header policy that the distribution does not use. Nothing it prints holds an ID
 - [ ] T036 [US3] `engineer` `.github/workflows/pr.yml`: also plan `infra/bootstrap/prod` from an empty state, always. Test first
   in `scripts/tests/workflows.test.ts`. Meets: FR-014, II.5. **Check**: the preview only adds, and names no state
 
@@ -316,7 +334,7 @@ change for its users.
 
 - [ ] T037 [P] [US4] `engineer` Tests first in `scripts/tests/plan-guard.test.ts`, then production's rules in
   `scripts/plan-guard.ts`, as [contracts/release.md "plan"](contracts/release.md#plan) step 5 says: each protection
-  switched off or shortened, a `preview_only` plan, and no override even when `ALLOW_DATA_REPLACEMENT` is set. Dev's rules
+  switched off or shortened, a distribution deleted, replaced, or forgotten, a `preview_only` plan, and no override even when `ALLOW_DATA_REPLACEMENT` is set. Dev's rules
   and `rebuild.ts` do not change. Meets: FR-016, SC-005, quickstart proof 8. **Check**: a sample plan for each refusal,
   one that replaces each kind of stored data included
 - [ ] T038 [P] [US2] `engineer` Tests first in `scripts/tests/release-proof.test.ts` (new), then `scripts/release-proof.ts`: the rules
@@ -326,7 +344,7 @@ change for its users.
 - [ ] T039 [P] [US2] `engineer` Tests first in `scripts/tests/release-plan.test.ts` (new), then `scripts/release-plan.ts`: the public
   summary (version, live version or "none", address and action of each change), the comparison of
   `compatibility.json.level` with `live.json` (data-model.md "Settings"), and `npm run release:plan -- prod <run>` for the
-  owner, in `package.json`. Meets: FR-010, FR-022, FR-033. **Check**: a sample plan with an ID, address, bucket name, and
+  owner, in `package.json`: `plan.txt` and `apply.txt`, each from the newest attempt that has it. Meets: FR-010, FR-022, FR-033. **Check**: a sample plan with an ID, address, bucket name, and
   account number prints none of them; a lower level is refused
 - [ ] T040 [P] [US6] `engineer` Tests first in `scripts/tests/live-check.test.ts` (new), then `scripts/live-check.ts`: every row of
   [contracts/release.md "Checks of the live site"](contracts/release.md#checks-of-the-live-site), up to about 5 minutes
@@ -342,7 +360,10 @@ change for its users.
   step: T038 reads the names. Meets: FR-008, FR-009. **Check**: tests, one that ties the step names to T038
 - [ ] T043 [US2] `engineer` Tests first in `scripts/tests/workflows.test.ts`, then `.github/workflows/release-prod.yml`: the three
   jobs of [contracts/release.md](contracts/release.md#jobs), `actions: read` for `check` only, `queue: max`, the guard and
-  proof from `main`, the code, publishing, and live checks from `version`, and values masked before use. The test
+  proof from `main`, the code, publishing, and live checks from `version`, and values masked before use. Files go to
+  `plans/prod/` and `builds/prod/*.tar.gz` only with `aws s3api put-object --if-none-match '*'`: AWS refuses `aws s3 cp`
+  there. The apply output goes to `apply.txt`, with this job's own attempt, also when applying failed, and never to the
+  log. The test checks each of these, and that 412 passes for the released bundle only. The test also
   refuses any other trigger, an override, or a workflow file that is not expected. Its list of files gets
   `release-prod.yml` here, and `separation-check.yml` in T048, when that file exists. Actions stay pinned to
   the recorded commits. Meets: FR-007 to FR-011, FR-022, FR-025, FR-033, SC-002. **Check**: tests; the first real run is
@@ -370,7 +391,9 @@ change for its users.
   (new): times of 0 to 31 days, a time 29 days ago (US5.2), before the first release, and in the future; added, changed,
   and removed items; everything with `expiresAt` left alone; gained access, with "no" as default and "lesser" as the
   contract defines it; the number of administrators; a class half deleted at the chosen time; the right version of a
-  file, delete marks included. Integration tests in `apps/api/tests/integration/restore.test.ts` (new, beside
+  file, delete marks included. In the recovery bucket it writes only under `exports/` and `records/`, exactly as
+  [data-model.md](data-model.md#kept-history) says, with no personal details in any object name, and a test checks every name
+  it makes. Integration tests in `apps/api/tests/integration/restore.test.ts` (new, beside
   `course-load.test.ts`, which also tests a script): changes on both sides, stopped after each step and finished, an item
   saved meanwhile reported and not overwritten, and `confirm`. Work on DynamoDB's raw item form, which needs no library.
   No `Scan`. Meets: FR-019 to FR-021, FR-023, SC-006, AP-3 to AP-5. **Check**: those tests; the restore record holds
@@ -403,10 +426,24 @@ change for its users.
 
   More tests: a right is tested against a made-up name inside a real container for items, files, log entries, and saved
   plans; a kind missing in an environment that should have it fails; the Amazon provider is reported as "there" or "not
-  there yet" and never fails part B; in part A its "not found" fails.
+  there yet" and never fails part B; in part A its "not found" fails; the subscriptions of production's alert topic are
+  tried in both parts, and an answer that holds an address prints none of it; `sns:Unsubscribe` and
+  `sns:GetSubscriptionAttributes` are in `scripts/separation-actions.json` with their reason, not as checked actions; the
+  refusals of `scripts/environment-ids.ts` end part B as failures.
 
   Meets: FR-013, FR-014, SC-004. **Check**: those tests. The first real run of part B is in T053, of part A in T056.
   **Needs**: T034, T035; after T043, which changes the same test file
+
+### Closed sign-up, the second reason
+
+- [ ] T079 [P] [US1] `engineer` Tests first in `apps/api/tests/contract/post-confirmation.test.ts`, then
+  `apps/api/src/triggers/post-confirmation/handler.ts`: when `usePermit` throws, the one line `signup.refused` has the reason
+  `check_failed`, at the level `error`, as [contracts/sign-up.md](contracts/sign-up.md#the-service) says. It still refuses
+  with the same text, and does not log the error. Every other refusal keeps `closed`, at `info`. No page and no alarm
+  changes. Meets: FR-006, SC-011. **Check**: those tests: a failing table when reading and when writing the permit gives
+  `check_failed`; no permit, used, expired, no address, a password sign-up, and a missing setting give `closed`; each logs
+  one line, and none holds the made-up name, address, ID, hash, or error text. **Needs**: T031. In PR 3, so it is on
+  production before T063
 
 ### Documents and finish
 
@@ -414,11 +451,14 @@ change for its users.
   - `docs/production.md` (new): the owner's steps from [quickstart 2](quickstart.md#2-the-pull-requests-and-steps), each
     using only what earlier ones made; first `tofu init` of `infra/envs/prod`, which `status` and `amazon:addresses`
     need; releasing; **returning to the previous version**; restoring, with who gains access; the `app` record and
-    its way back; test alerts; what to do when `prod-plan` or `prod` is changed; the table
+    its way back; test alerts; the [repair](contracts/release.md#if-the-distribution-is-gone) when the distribution is gone; a
+    release that stops because a CloudFront name is taken (row 12: how to tell the stray one, delete it, release again); the
+    two reasons of `signup.refused` and what each asks for; what to do when `prod-plan` or `prod` is changed; the table
     ["When it runs, and what a failure stops"](contracts/access.md#when-it-runs-and-what-a-failure-stops) of the
     separation check;
   - `docs/operations.md` (domain: production's two records beside dev's two, everything else at Squarespace left alone,
-    DNSSEC included; recovery, deletes, teardown's list, the production bootstrap after a dev rebuild, and
+    DNSSEC included; recovery, deletes, teardown's list, the same repair for dev, the production bootstrap after a dev
+    rebuild, and
     the same table of the separation check), `docs/setup.md` (after a change to a CI role: part B, then part A),
     `docs/amazon-sign-in.md`, `docs/architecture/` (through its model files, never the generated pages), and `README.md`, which says there is no production;
   - one sentence each in the specs 004, 006, and 013 that points here ([plan](plan.md#design)).
@@ -427,7 +467,8 @@ change for its users.
   resolve; no private value
 - [ ] T050 `engineer` Finish PR 3: all commands of quickstart 3 "On a computer", read-only plans, a preview of both production
   roots, the cost note, and a search for private values. Record in `specs/014-production/verification.md`. Meets: VII.5,
-  VIII.3, FR-033. **Check**: dev changes nothing but what the bundle step needs; production's previews only add
+  VIII.3, FR-033. **Check**: dev's plan changes nothing but the code of
+  `post-confirmation` (T079); `infra/bootstrap` has no change; production's previews only add
 - [ ] T051 `minion` When the owner asks, open PR 3, with **no** marker and the reason: its full dev run keeps the first bundle.
   **Check**: `gate` passes
 - [ ] T052 **OWNER** After T032, merge PR 3 and approve the full dev release. **Check**: "Release status" shows the bundle as
@@ -445,8 +486,9 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
   "production does not exist yet", which is expected here and is not a pass. The plan shows every
   policy in full. Read them against [what the owner sees](contracts/access.md#productions-roles)
 - [ ] T054 [US3] **OWNER** Accept what building added to
-  [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) after 2026-12-22, when all ten rows were
-  accepted. An agent compares the list with that day's and shows you any new row, or says that there is none. Meets:
+  [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) after 2026-12-22, when rows 1 to 12 were
+  accepted. An agent compares the list with
+  that day's and shows you each new row. Meets:
   FR-015. **Check**: the contract's date of acceptance covers every row
 - [ ] T055 [US2] **OWNER** **Release 1** of T052's version: read the summary and `release:plan`, then approve. Confirm the alert
   email from AWS. Run `infra:bootstrap -- prod` again, which adds the fence around production. **No dev release from the
@@ -472,7 +514,9 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
 
 **Needs**: T058 and T059.
 
-- [ ] T060 [US1] `engineer` In `infra/envs/prod/`: stage `main`, Amazon on, `level` 2, with the tests of T021 changed first. Run the
+- [ ] T060 [US1] `engineer` In `infra/envs/prod/variables.tf`, change two defaults: `amazon` to `true` and `domain_stage` to
+  `"main"`. That is how release 2 turns Amazon on and makes the name the main address: no workflow passes either value. In
+  `compatibility.json`, `level` 2. Change the tests of T021 first. Run the
   checks of T029 again, and record what T053 to T059 showed in `specs/014-production/verification.md`.
   Meets: FR-001, FR-002, FR-025, FR-030. **Check**: `infra:check`; the pull request's preview resolves with Amazon on; dev has
   no change; no private value
@@ -540,7 +584,7 @@ values. The numbers are those of [quickstart 3](quickstart.md#3-proof).
 
 | Story | Independent test (spec.md) | Built in | Proven in |
 |-------|----------------------------|----------|-----------|
-| US1 The address, closed sign-up | T064, T065 | T016, T018 to T021, T027, T060 | T058, T062, T064, T065 |
+| US1 The address, closed sign-up | T064, T065 | T016, T018 to T021, T027, T060, T079 | T058, T062, T064, T065 |
 | US2 Release by hand | T067 | T010, T032, T038, T039, T041 to T043 | T055, T062, T067 |
 | US3 Separation | T056, T073 | T006 to T009, T012, T026, T028, T034, T036, T048, T078 | T055, T056, T073 |
 | US4 No accidental loss | T068 | T021, T027, T037 | T068 |
@@ -556,9 +600,9 @@ T006 → T007, T008 → T009 → T010 → T013;  T011, T012 → T013 → T014 �
 T015 → T016 → T018, T019 → T020;  T017 → T018
 T015 → T021 → T023, T024, T025, T026 → T027 → T028 → T029 → T030 → T031
 T016, T018 → T027;  T020 → T029
-T003 → T078 → T034, T035, T048;  T078 (what the owner must accept) → T055
+T003 → T078 (the answers) → T034, T035, T037, T039, T043, T048, T049;  T078 (rows 11 and 12 accepted) → T055
 T031 → T034 → T035, T036;  T037 to T041 → T042 → T043;  T044 → T045, T046, T047
-T034, T035, T043 → T048;  T034 to T048 → T049 → T050 → T051 → T052;  T031 → T032 → T033 → T052
+T034, T035, T043 → T048;  T031 → T079;  T034 to T048, T079 → T049 → T050 → T051 → T052;  T031 → T032 → T033 → T052
 T005, T052 → T053 → T054 → T055 → T056 → T057 → T058 → T059 → T060 → T061 → T062 → T063 (with T066 inside it)
 T063 → T064, T065, T067 to T070 → T071 → T072 → T073 → T074 → T075 → T077;  T070 → T076
 ```
@@ -566,7 +610,7 @@ T063 → T064, T065, T067 to T070 → T071 → T072 → T073 → T074 → T075 �
 ## Parallel examples
 
 - T005 with everything in Phases 1 to 5: only production's setup waits for it.
-- T078 with everything in Phases 2 to 4.
+- T079 with everything in Phase 5.
 - T023, T024, and T025 change different modules. T016 and T017 touch different packages.
 - T037 to T041 are separate scripts, each with its own test file. T032 can be done any time after T031.
 

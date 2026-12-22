@@ -43,9 +43,9 @@ or a setup they would undo. 1 is the first setup release, 2 the first finished o
 |------|------------|------|
 | `envs/prod/terraform.tfstate` | Production's release | For good |
 | `bootstrap-prod/terraform.tfstate` | The owner | For good |
-| `plans/prod/<run>-<attempt>/` | Production's plan and release | 7 days (present rule) |
+| `plans/prod/<run>-<attempt>/` | Production's plan (`release.tar.gz`, `plan.txt`) and release (`apply.txt`). Never replaced | 7 days (present rule) |
 | `builds/tested/<commit>/<run>-<attempt>.tar.gz` | Dev's release, after its browser tests | 180 days |
-| `builds/prod/<commit>.tar.gz` | Production's release, after it succeeded | For good |
+| `builds/prod/<commit>.tar.gz` | Production's release, after it succeeded. Never replaced | For good |
 | `builds/prod/live.json` | The same | Replaced by each release |
 
 `live.json` holds the live commit, its `level`, the run, and the time. Bundles hold only what is public anyway: the
@@ -58,9 +58,13 @@ site's files and the functions' code.
 | People and courses | Continuous backup, 31 days | Unchanged (35 days, AWS's default) | 31 days after a change |
 | Files under `files/` | Versions on; old ones expire after 31 days | No versions | About 32 days, and AWS promises no exact time |
 | Files under `pending/` | Expire after 1 day, old versions after 1 more | 1 day | About 3 days |
-| Exports in the recovery bucket | Expire after 1 day | No such bucket | 30 + about 2 days |
-| Restore records in the recovery bucket | Times and counts, no details of people. Expire after 35 days | - | 35 days |
+| Exports in the recovery bucket, under `exports/` | Expire after 1 day | No such bucket | 30 + about 2 days |
+| Restore records in the recovery bucket, under `records/` | Times and counts, no details of people. Expire after 35 days | - | 35 days |
 | Sign-in accounts | Cognito's own history of 1 day | The same | 1 day |
+
+The rules in `infra/modules/data/recovery.tf` match exactly `exports/` and `records/`: a file under any other name would never
+expire. No object name in this bucket holds a person's name, address, or ID, or a hash of one, only times and AWS's own
+export IDs.
 
 All are inside the 35 days of FR-023. All are private to the owner: no function or CI role can read them. Approved
 emails and notes are left over from earlier specs, are not used, and are not restored.
