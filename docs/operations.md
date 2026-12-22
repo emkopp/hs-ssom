@@ -297,6 +297,27 @@ one for good ([spec 013](../specs/013-class-cleanup/spec.md)).
 - **Who deleted what**: the People table keeps a record for each, with the IDs of the administrators
   and the times, and no name. It is in the daily copies too.
 
+## Loading a class
+
+A class can be prepared as files and loaded in one step: `course.md` (settings, syllabus, and weeks),
+the PDF and Word files it names, and `videos.json` (YouTube addresses). Keep its folder in
+`courses.local/`, which Git ignores: course material must never be in this public repository.
+
+```powershell
+npm run course -- check courses.local/<folder>
+npm run course -- dev courses.local/<folder>
+```
+
+- `check` reads the files, shows the weeks, dates, and items, and sends nothing.
+- `dev` needs `AWS_PROFILE`, and only the owner runs it. It asks before it changes anything. It adds
+  the class and year if they are missing, then the weeks, texts, documents, and syllabus, and opens
+  the weeks marked `open: yes` last, when everything is there.
+- **It never deletes or closes anything.** If it fails part of the way, run it again: it goes on from
+  there. What is already on the site is kept, even if the files differ.
+- `--update` at the end also replaces the words, topics, and dates on the site with those in the files,
+  including changes made in Teach. A changed document must first be deleted in Teach.
+- Dates follow from `start` and `every`. After changing `start`, use `--update`.
+
 ## Course pictures and videos
 
 Pictures in texts and syllabuses are in the private files bucket, beside the documents
