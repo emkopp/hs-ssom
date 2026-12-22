@@ -16,7 +16,7 @@ It refuses to run without a keyboard, so a script cannot answer.
 | `npm run people -- prod import` | Yes | Adds a record for accounts that have none, as **waiting**, with no role. On dev it still adds approved guests |
 | `npm run amazon:addresses -- prod` | No | Prints the two addresses to register at Amazon |
 | `npm run amazon:credentials -- prod` | Yes | Stores the Amazon ID and secret |
-| `npm run release:plan -- prod <run>` | No | Shows the full saved plan, or the full output of applying it |
+| `npm run release:plan -- prod <run>` | No | Shows the full saved plan (`plan.txt`) and, once there is one, the full output of applying it (`apply.txt`), each from the run's newest attempt that has it |
 | `npm run restore -- prod <time>` | Yes | [R12](../research.md). `<time>` is `2027-01-15T18:30Z`, in UTC. It also prints the time in the computer's own zone |
 | `npm run restore -- prod confirm` | Yes | Ends a restore: deletes its exports. The history expires by itself |
 | `npm run infra:bootstrap -- prod` | Yes | Applies `infra/bootstrap/prod` with the same refusals as the shared one, and checks the GitHub environments first ([R3](../research.md)). Refuses a plan in which a policy's text is not known yet. Ends with `separation:check`, also when nothing changed. Before release 1 that says "production does not exist yet", which is not a pass but no failure either |
@@ -42,4 +42,5 @@ read any state.
 now. "Lesser" means the present status, only the roles held at both times, and the present placement.
 
 If it stops halfway, running it again with the same time finishes it: each step first looks at what is already
-right. The time for the way back is kept from the first run, in the recovery bucket.
+right. The time for the way back is kept from the first run, in the recovery bucket, under `records/`. Exports go under
+`exports/` ([names](../data-model.md#kept-history)).

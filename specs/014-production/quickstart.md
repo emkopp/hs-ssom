@@ -36,7 +36,7 @@ name of the domain, dev included, can stop opening for some visitors.
 | 6 | Owner | `npm run infra:bootstrap -- prod` | It checks step 4, then adds one boundary, two roles with their policies, one certificate, and the fence around dev. Every policy is shown in full; [what to check](contracts/access.md#productions-roles) |
 | 7 | Owner | Adds the validation record at Squarespace within 72 hours, for good | The certificate shows `ISSUED` |
 | 8 | Owner | Adds the secrets of the two environments: role, state bucket, alert email | |
-| 9 | Owner | Accepts anything that building added to [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out). All ten rows are accepted | The date there covers the whole list |
+| 9 | Owner | Accepts anything that building added to [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out). Rows 1 to 12 are accepted | The dates there cover the whole list |
 | 10 | Owner | **Release 1** of the version from step 5 | Everything is added. The site answers at its assigned address |
 | 11 | Owner | Confirms the alert email from AWS | Subscribed |
 | 12 | Owner | `npm run infra:bootstrap -- prod` again | It adds only the fence around production, then runs part B of the separation check, which passes. No dev release between 10 and 12 |

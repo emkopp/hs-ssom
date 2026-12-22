@@ -38,6 +38,9 @@ after the owner has applied `infra/bootstrap` show that (T015). Whether reading 
 works, as research R15 lists. The simulator can differ from the live service, and was not given the permissions
 boundary or the project's service control policies.
 
+The answer to this point is row 11 of the [access contract](contracts/access.md#what-cannot-be-ruled-out), which the
+owner accepted on 2026-12-22, and research R16.
+
 ## Pull request 1 released to dev, 2026-12-22 (T014, T015)
 
 Pull request #78 was opened with no marker and passed `gate`. The owner merged it and applied the shared bootstrap.
@@ -84,3 +87,37 @@ release 1. The figures in [plan.md](plan.md#cost-impact) still hold; they were n
 **Not checked.** The "Preview production" step in GitHub, with the pull request role (T028 stays open until the pull
 request shows it; the local plan used the owner's sign-in). Production's rights to the recovery bucket with real roles.
 Anything on dev after the release (T031).
+
+## Pull request 2 opened and released to dev, 2026-12-22 (T028, T030, T031)
+
+Pull request #80 was opened with no marker. The `senior-engineer` agent merged it as `5516a62` and approved the dev
+release, as constitution 3.0.0 allows.
+
+| Check | Result |
+|-------|--------|
+| `gate` on the pull request (T030) | Pass: [run](https://github.com/emkopp/hs-ssom/actions/runs/51192540511) |
+| "Preview production" in the same run (T028) | 137 to add, 0 to change, 0 to destroy, made with the pull request role, from an empty local state. The step names no state |
+| Dev's release | Full release, green: [run](https://github.com/emkopp/hs-ssom/actions/runs/51193449236) |
+| Dev's plan and apply | Both 0 added, 8 changed, 0 destroyed |
+| Smoke test | Pass |
+| End-to-end tests | 9 passed, 1 skipped |
+| Sign-up on dev after the release (US1.3) | Works with a password and with Amazon, as the owner reported on 2026-12-22 |
+| `npm run status -- dev` | Run by the owner on 2026-12-22. The local web app's `config.json` now has `signUp` set to `open` |
+
+## Checks for the architect's points, 2026-12-22 (T078)
+
+Read only. The simulator was given policy text with a made-up account and bucket, not a real role.
+
+| Asked | Answer |
+|-------|--------|
+| AWS's policy check (`validate-policy`) on the release role's new statements for `plans/prod/` and `builds/prod/` | No findings |
+| Simulator: may the release role write `apply.txt` and a released bundle? | Only with `If-None-Match` |
+| The same for the saved plan, `release.tar.gz` | Never |
+| The same for `live.json` | With and without |
+| Simulator: read a distribution under the tag limit | Allowed with the tags, refused without any, as after a deletion |
+| Simulator: `sns:Unsubscribe` and `sns:GetSubscriptionAttributes`, limited to dev's topic, on that topic and on a subscription of it | Both refused. But dev's real plan role, under the same rule, reads the alert subscription in every release. So the simulator's answer for these two proves nothing |
+| Simulator: `sns:ListSubscriptionsByTopic` under the same rule | Allowed on dev's topic, refused on production's |
+| Length of production's policies today | Release data 2,694 and plan 497 of 6,144 characters, so the new statements fit |
+
+**Not checked**: the plan role's changed statement, which has the same condition; and any of this with a real role, which
+production does not have yet.
