@@ -8,6 +8,7 @@ import {
   DeleteObjectCommand,
   GetObjectCommand,
   HeadObjectCommand,
+  ListObjectsV2Command,
   type S3Client,
 } from '@aws-sdk/client-s3';
 import { createPresignedPost } from '@aws-sdk/s3-presigned-post';
@@ -46,6 +47,11 @@ export interface FileStore {
   read(key: string, start: number, end: number): Promise<Uint8Array>;
   copy(from: string, to: string): Promise<void>;
   remove(key: string): Promise<void>;
+  /**
+   * Every file whose key begins with `prefix`. Only the function that deletes classes has the
+   * right to list (specs/013-class-cleanup/research.md, R2).
+   */
+  list(prefix: string): Promise<{ key: string; size: number }[]>;
   /** A link that shows the file in a page, or saves it under `name`. */
   link(key: string, options: { use: LinkUse; name: string; type: FileType }): Promise<string>;
   /** A link that shows a picture in a page. */
@@ -113,6 +119,21 @@ export function createS3FileStore(options: { client: S3Client; bucket: string })
       await client.send(new DeleteObjectCommand({ Bucket, Key: key }));
     },
 
+    async list(Prefix) {
+      const found: { key: string; size: number }[] = [];
+      let from: string | undefined;
+      do {
+        const page = await client.send(
+          new ListObjectsV2Command({ Bucket, Prefix, ContinuationToken: from }),
+        );
+        for (const { Key, Size } of page.Contents ?? []) {
+          if (Key !== undefined) found.push({ key: Key, size: Size ?? 0 });
+        }
+        from = page.IsTruncated ? page.NextContinuationToken : undefined;
+      } while (from);
+      return found;
+    },
+
     link(key, { use, name, type }) {
       return getSignedUrl(
         client,
@@ -168,6 +189,12 @@ export function createMemoryFileStore(): FileStore & {
       return Promise.resolve();
     },
     remove: (key) => Promise.resolve(void files.delete(key)),
+    list: (prefix) =>
+      Promise.resolve(
+        [...files]
+          .filter(([key]) => key.startsWith(prefix))
+          .map(([key, bytes]) => ({ key, size: bytes.length })),
+      ),
     link: (key, { use, name }) =>
       Promise.resolve(
         `/api/local-files/${key}?${new URLSearchParams({ disposition: dispositionFor(use, name) })}`,

@@ -10,6 +10,13 @@ resource "aws_cloudwatch_log_group" "this" {
   retention_in_days = 14
 }
 
+locals {
+  # Without the conditions that were not given, which a policy may not hold as "null".
+  statements = [
+    for s in var.statements : { for name, value in s : name => value if value != null }
+  ]
+}
+
 resource "aws_iam_role" "this" {
   name                 = var.name
   permissions_boundary = var.permissions_boundary_arn
@@ -45,7 +52,7 @@ resource "aws_iam_role_policy" "this" {
           Resource = "*"
         },
       ],
-      var.statements,
+      local.statements,
     )
   })
 }

@@ -52,6 +52,9 @@ playwright/.auth/
 *.local.md
 *.local.json
 
+# Course material prepared for the site. It is private and holds real names.
+courses.local/
+
 # Replies saved by running a function by hand (aws lambda invoke ... start-out.json)
 *-out.json
 

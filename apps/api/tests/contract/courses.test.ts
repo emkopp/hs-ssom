@@ -117,6 +117,28 @@ const base = { version: 2, thisWeek: null, syllabusOpen: false };
 const change = { ...base, sections: [week({ title: ' Week 3 ' })] };
 const list = async (response: Response) => courseListSchema.parse(await response.json()).courses;
 
+describe('a class or year level that is being deleted', () => {
+  it.each(['class', 'year'] as const)('is not there, by its %s', async (going) => {
+    const t = setup(person(['administrator']));
+    t.people.entries.mockImplementation(async (kind) => [
+      {
+        id: kind === 'class' ? CLASS : YEAR,
+        name: 'Going',
+        retired: true,
+        ...(kind === 'year' ? { order: 1 } : {}),
+        ...(kind === going ? { deleting: true as const } : {}),
+      },
+    ]);
+    for (const query of ['', '?teaching=true']) {
+      expect(await list(await t.app.request(`/api/courses${query}`))).toEqual([]);
+      expect((await t.app.request(`${PATH}${query}`)).status).toBe(404);
+    }
+    expect((await t.app.request(PATH, put(change))).status).toBe(404);
+    expect(t.store.outline).not.toHaveBeenCalled();
+    expect(t.store.saveOutline).not.toHaveBeenCalled();
+  });
+});
+
 describe('GET /api/courses', () => {
   it.each<Role>(['teacher', 'student'])('lists the courses a %s is placed in', async (role) => {
     const response = await setup(person([role])).app.request('/api/courses');

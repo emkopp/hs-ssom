@@ -32,6 +32,8 @@ variable "statements" {
     Effect   = string
     Action   = list(string)
     Resource = string
+    # Named here because OpenTofu silently drops a field that a type does not name.
+    Condition = optional(map(map(string)))
   }))
   default = []
 }

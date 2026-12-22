@@ -37,7 +37,7 @@ The numbers match the blue markers in the diagram.
 7. **Check the person.** The functions look up the caller in the People table to decide what
    they may do. The People and Admin functions also update it.
 8. **Read and write data.** Notes and course content are kept in their own DynamoDB tables,
-   billed per request.
+   billed per request. A function of its own deletes a retired class for good, with its files.
 9. **Sign a file link.** For a course file, the Courses function checks access, then makes a
    signed link that lasts 5 minutes. It also checks each upload before adding it to a course.
 10. **Move the file.** The browser sends or fetches the file directly with S3, up to 10 MB.

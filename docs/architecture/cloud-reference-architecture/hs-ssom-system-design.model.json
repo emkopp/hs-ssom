@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "HS-SSOM system design",
   "subtitle": "How the school site runs on AWS (dev environment, Region us-east-2).",
-  "description": "A browser reaches CloudFront, which serves web files from S3 and passes API calls to API Gateway, four Lambda functions and DynamoDB. Cognito handles sign-in, with optional Login with Amazon. Course files go directly between the browser and S3. A scheduled function checks the site, CloudWatch alarms email the owner, and GitHub Actions releases changes with OpenTofu. A daily copy of the People and Courses data for analytics is shown on its own page.",
+  "description": "A browser reaches CloudFront, which serves web files from S3 and passes API calls to API Gateway, five Lambda functions and DynamoDB. Cognito handles sign-in, with optional Login with Amazon. Course files go directly between the browser and S3. A scheduled function checks the site, CloudWatch alarms email the owner, and GitHub Actions releases changes with OpenTofu. A daily copy of the People and Courses data for analytics is shown on its own page.",
   "provider": "aws",
   "fileStem": "HS-SSOM_System_Design",
   "canvas": {
@@ -235,9 +235,24 @@
         "API back end"
       ]
     },
+    "DELETE": {
+      "x": 1356,
+      "y": 520,
+      "cls": "cloud",
+      "title": [
+        "Lambda: Delete classes"
+      ],
+      "sub": [
+        "/api/admin: classes, years"
+      ],
+      "short": "Delete function",
+      "roles": [
+        "API back end"
+      ]
+    },
     "ADMIN": {
       "x": 1356,
-      "y": 560,
+      "y": 600,
       "cls": "cloud",
       "title": [
         "Lambda: Admin"
@@ -252,7 +267,7 @@
     },
     "PEOPLE": {
       "x": 1356,
-      "y": 660,
+      "y": 690,
       "cls": "cloud",
       "title": [
         "Lambda: People"
@@ -514,15 +529,19 @@
       "to": "NOTES:l"
     },
     {
-      "from": "APIGW:b:40",
+      "from": "APIGW:b:45",
       "to": "COURSES:l"
     },
     {
-      "from": "APIGW:b",
+      "from": "APIGW:b:15",
+      "to": "DELETE:l"
+    },
+    {
+      "from": "APIGW:b:-15",
       "to": "ADMIN:l"
     },
     {
-      "from": "APIGW:b:-40",
+      "from": "APIGW:b:-45",
       "to": "PEOPLE:l"
     },
     {
@@ -549,21 +568,49 @@
     },
     {
       "from": "COURSES:r:15",
-      "to": "TCOURSES:l",
+      "to": "TCOURSES:l:-20",
       "via": [
-        "x1520"
+        "x1530"
+      ]
+    },
+    {
+      "from": "DELETE:r:-10",
+      "to": "TCOURSES:l"
+    },
+    {
+      "from": "DELETE:r:5",
+      "to": "FILES:r:14",
+      "label": "Deletes a class's files",
+      "at": [
+        1746,
+        579
+      ],
+      "via": [
+        "x1590",
+        "y564",
+        "x1877"
+      ]
+    },
+    {
+      "from": "DELETE:r:20",
+      "to": "TPEOPLE:l:-22",
+      "via": [
+        "x1570"
       ]
     },
     {
       "from": "ADMIN:r",
-      "to": "TPEOPLE:l:-14",
+      "to": "TPEOPLE:l:-6",
       "via": [
-        "x1580"
+        "x1545"
       ]
     },
     {
       "from": "PEOPLE:r",
-      "to": "TPEOPLE:l:8"
+      "to": "TPEOPLE:l:10",
+      "via": [
+        "x1545"
+      ]
     },
     {
       "from": "SIGNUP:r",

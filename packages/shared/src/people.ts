@@ -199,11 +199,34 @@ const order = z.number().int().min(0).max(999);
 export const saveClassSchema = z.strictObject({ name: personNameSchema, retired: z.boolean() });
 export const saveYearSchema = saveClassSchema.extend({ order });
 
-export const classSchema = saveClassSchema.extend({ id: z.string() });
-export const yearSchema = saveYearSchema.extend({ id: z.string() });
+// "deleting" is there only while a delete is under way or was not finished. Pages loaded before
+// it existed refuse a reply with it, so it is left out otherwise.
+const listed = { id: z.string(), deleting: z.literal(true).optional() };
+export const classSchema = saveClassSchema.extend(listed);
+export const yearSchema = saveYearSchema.extend(listed);
 export const classListSchema = z.strictObject({ items: z.array(classSchema) });
 export const yearListSchema = z.strictObject({ items: z.array(yearSchema) });
 
+const amount = z.number().int().min(0);
+
+/** What deleting a class or year level would lose (specs/013-class-cleanup). */
+export const materialSchema = z.strictObject({
+  people: amount,
+  weeks: amount,
+  texts: amount,
+  files: amount,
+  /** Sent back with the delete, which is refused if anything has changed since. */
+  state: z.string(),
+  deleting: z.boolean(),
+});
+export const deleteEntryQuerySchema = z.strictObject({
+  state: z.string().regex(/^[0-9a-f]{32}$/),
+});
+/** Not done: it is going well, but the same request must be sent again to go on. */
+export const deleteResultSchema = z.strictObject({ done: z.boolean() });
+
+export type Material = z.infer<typeof materialSchema>;
+export type DeleteResult = z.infer<typeof deleteResultSchema>;
 export type ListKind = (typeof LIST_KINDS)[number];
 /** A class, or a year level, which also has its place in the order. */
 export type ListEntry = z.infer<typeof classSchema> & { order?: number | undefined };

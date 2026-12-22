@@ -79,6 +79,62 @@
   gap: var(--space-related);
 }
 
+/* As wide as each other, whatever buttons their entries have. */
+.entry-list {
+  width: 100%;
+}
+
+/* The name's own form, beside "Delete". */
+.entry-row .entry-form {
+  flex: 1 1 18rem;
+}
+
+.entry-name {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.delete-entry {
+  width: min(32rem, calc(100vw - 2rem));
+  padding: var(--space-section);
+  border: 0;
+  border-radius: var(--radius-card);
+  color: var(--color-ink);
+}
+
+.delete-entry::backdrop {
+  background: rgb(31 26 23 / 55%);
+}
+
+.delete-entry h2 {
+  margin-top: 0;
+  overflow-wrap: anywhere;
+}
+
+.delete-entry form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-related);
+}
+
+.delete-entry label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.delete-entry input {
+  min-height: var(--height-target);
+  padding: 0 var(--space-related);
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font: inherit;
+}
+
 .entry-row input,
 .entry-row select {
   flex: 1;
@@ -90,4 +146,9 @@
   background: var(--color-white);
   color: var(--color-ink);
   font: inherit;
+}
+
+/* On a narrow screen the buttons go below, so that the name can still be read. */
+.entry-form input {
+  flex-basis: 10rem;
 }

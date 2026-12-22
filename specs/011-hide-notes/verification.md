@@ -61,3 +61,8 @@ support. The next release without the fast marker proves the fix.
 
 The release of pull request 71 (spec 012) followed with the fast marker, so it ran no tests after
 the release.
+
+## Release of pull request 72 (2026-12-20)
+
+A full release. Apply, publish, the smoke test, and the tests after the release passed, including
+`member.spec.ts`, which proves the fix above.

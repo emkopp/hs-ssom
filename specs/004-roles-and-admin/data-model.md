@@ -9,11 +9,15 @@ unchanged.
 |------|----|----|-------|
 | Person | `PERSON#<userId>` | `PROFILE` | See below |
 | Change record | `PERSON#<userId>` | `CHANGE#<time>#<id>` | actor ID, action, before, after, time |
-| Class | `LIST#CLASS` | `<classId>` | name, retired |
-| Year level | `LIST#YEAR` | `<yearId>` | name, order, retired |
+| Class | `LIST#CLASS` | `<classId>` | name, retired, `deleting` while it is being deleted |
+| Year level | `LIST#YEAR` | `<yearId>` | name, order, retired, `deleting` while it is being deleted |
+| Delete record | `DELETED#CLASS` or `DELETED#YEAR` | the entry's ID | who started and finished it, and when |
 | Administrator count | `COUNT#ADMIN` | `COUNT` | number of approved administrators |
 | Impersonation | `PERSON#<supportId>` | `SESSION` | target ID or role, started, `expiresAt` |
 | Idempotency | `IDEM#<actorId>` | `<key>` | request fingerprint, `expiresAt` (24 hours) |
+
+A retired class or year level with no people can be deleted for good. `deleting` and the delete record are
+described in [spec 013](../013-class-cleanup/data-model.md).
 
 `expiresAt` is the table's time-to-live attribute. Removal can lag, so the service also
 compares the time itself.

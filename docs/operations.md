@@ -277,6 +277,26 @@ npm run people -- dev show <address>
 For local development, run `npm run dev`, sign in, then `npm run people -- local make-admin`.
 It uses only the local database.
 
+## Classes and year levels
+
+Any administrator can add, rename, and retire them on **Classes and year levels**, and delete a retired
+one for good ([spec 013](../specs/013-class-cleanup/spec.md)).
+
+- **A delete cannot be undone.** It removes every week, text, syllabus, picture, and document of the
+  class at every year level, or of the year level in every class. The site keeps no copy. Only the
+  [daily copies](#analytics) still hold the texts, for up to 30 days, and never the files.
+- **People come first.** One with anyone placed in it, of any status, is refused. Take them out on
+  their own pages.
+- **"The delete is not finished."** The page was closed or something failed. Press **Finish
+  deleting**. Until then the class is closed to teachers and students. If someone is still placed,
+  it is refused, nothing is lost, and the class can be restored.
+- **"The numbers could not be loaded" every time**: check that the bootstrap update with
+  `ListCourseFiles` was applied. Without it, nothing can be deleted.
+- **Do not delete while a release runs.** For those minutes, a course that a teacher is saving could be
+  lost with the class.
+- **Who deleted what**: the People table keeps a record for each, with the IDs of the administrators
+  and the times, and no name. It is in the daily copies too.
+
 ## Course pictures and videos
 
 Pictures in texts and syllabuses are in the private files bucket, beside the documents

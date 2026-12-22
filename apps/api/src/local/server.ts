@@ -14,6 +14,7 @@ import { serve } from '@hono/node-server';
 import { Hono } from 'hono';
 import { pathToFileURL } from 'node:url';
 import { FILE_MAX_BYTES } from '@hs-ssom/shared';
+import { createDeleteStore } from '../data/class-delete.ts';
 import { createCourseStore } from '../data/courses.ts';
 import { createMemoryFileStore } from '../data/files.ts';
 import { createNotesStore } from '../data/notes.ts';
@@ -21,6 +22,7 @@ import { createPeopleStore, type PeopleStore } from '../data/people.ts';
 import type { Authenticate } from '../lib/app.ts';
 import { createMetrics } from '../lib/metrics.ts';
 import { createAdminApp } from '../routes/admin/app.ts';
+import { createClassDeleteApp } from '../routes/class-delete/app.ts';
 import { createCoursesApp } from '../routes/courses/app.ts';
 import { createMeApp } from '../routes/me/app.ts';
 import { createNotesApp } from '../routes/notes/app.ts';
@@ -100,10 +102,26 @@ export function createLocalApi(env: Record<string, string | undefined>) {
     people,
     metrics,
   });
+  const classDelete = createClassDeleteApp({
+    ...shared,
+    store: createDeleteStore({
+      client: database,
+      peopleTable: 'hs-ssom-local-people',
+      coursesTable: 'hs-ssom-local-courses',
+      people,
+      files,
+    }),
+    people,
+    metrics,
+  });
   // In AWS, the gateway sends each path to its own function.
   const app = new Hono();
   app.all('/api/me', (c) => me.fetch(c.req.raw));
   app.all('/api/me/*', (c) => me.fetch(c.req.raw));
+  for (const list of ['classes', 'years']) {
+    app.get(`/api/admin/${list}/:id/material`, (c) => classDelete.fetch(c.req.raw));
+    app.delete(`/api/admin/${list}/:id`, (c) => classDelete.fetch(c.req.raw));
+  }
   app.all('/api/admin/*', (c) => admin.fetch(c.req.raw));
   app.all('/api/support/*', (c) => admin.fetch(c.req.raw));
   // Stands in for the storage service, which the browser talks to directly in AWS. It checks
