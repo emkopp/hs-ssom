@@ -15,9 +15,12 @@ function setup(
   reservedBy = vi.fn<PeopleStore['reservedBy']>(async () => undefined),
 ) {
   const lines: string[] = [];
+  // As dev is. Closed sign-up is in the contract tests.
   const handler = createPostConfirmationHandler({
+    signUp: 'open',
     createIfAbsent,
     reservedBy,
+    usePermit: async () => false,
     loggerFor: (correlationId) =>
       createLogger({
         functionName: 'post-confirmation',

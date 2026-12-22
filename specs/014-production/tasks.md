@@ -134,9 +134,9 @@ and then the owner must accept the addition before T055.
   and dev, the plan's cost note against the changes, and a search of changed files for private values. Record results
   in `specs/014-production/verification.md`. Meets: VII.5, VIII.3. **Check**: bootstrap changes policies, the budget, one
   bucket rule, and one tag on dev's certificate, with 0 to destroy or replace; dev has no change
-- [ ] T014 `minion` When the owner asks, open PR 1 from the finished branch, with **no** marker and the reason: rights are
+- [X] T014 `minion` When the owner asks, open PR 1 from the finished branch, with **no** marker and the reason: rights are
   proven only by a full release. **Check**: `gate` passes
-- [ ] T015 **OWNER** Merge PR 1 and prove the new rights, in this order:
+- [X] T015 **OWNER** Merge PR 1 and prove the new rights, in this order:
   1. Merge. This starts a `release` run, whose plan may be made with the **old** rights. Do **not** approve it.
   2. Apply the shared bootstrap ([steps](../../docs/setup.md#later-bootstrap-changes)). A plan or preview that runs
      during the apply can fail at the certificate. That is harmless.
@@ -168,19 +168,19 @@ change for its users.
 
 ### Closed sign-up
 
-- [ ] T016 [US1] `engineer` Tests first, then the required field `signUp` (data-model.md "Settings", `config.json.signUp`)
+- [X] T016 [US1] `engineer` Tests first, then the required field `signUp` (data-model.md "Settings", `config.json.signUp`)
   in `packages/shared/src/config.ts`; `scripts/publish-web.ts` fills it from a new output `sign_up`;
   `infra/envs/dev/outputs.tf` gives `open`. Tests: `apps/web/tests/config.test.ts`,
   `scripts/tests/{publish-web,check-config,local-auth,status}.test.ts`. Add the field to every made-up config in
   `apps/web/tests/` and `tests/browser/server.ts`. Meets: FR-006, IX.2. **Check**: valid with each value, refused
   without it or with another
-- [ ] T017 [US7] `engineer` Tests first, then the permit in `apps/api/src/data/people.ts`: write one, and use one in a single
+- [X] T017 [US7] `engineer` Tests first, then the permit in `apps/api/src/data/people.ts`: write one, and use one in a single
   conditional write, as data-model.md "Permit" says for `Permit.pk`, `Permit.sk`, `Permit.expiresAt`, and
   `Permit.usedAt`. The used item keeps an `expiresAt`, so that DynamoDB still removes it. Tests in
   `apps/api/tests/integration/people.test.ts`: none, valid, used, expired but not yet removed, written again, and two
   uses at once, of which one wins. Only `GetItem` and `PutItem`, no `Scan`. Meets: FR-006, FR-029, V.1, AP-1, AP-2.
   **Check**: those tests; the item holds no address
-- [ ] T018 [US1] `engineer` Tests first, then the closed mode in `apps/api/src/triggers/post-confirmation/handler.ts`, as
+- [X] T018 [US1] `engineer` Tests first, then the closed mode in `apps/api/src/triggers/post-confirmation/handler.ts`, as
   [contracts/sign-up.md](contracts/sign-up.md#the-service) says, with `SIGN_UP` (data-model.md "Settings",
   `post-confirmation.SIGN_UP`). Amazon's address arrives as `custom:provider_email`, **not** `email`
   (`infra/modules/auth/main.tf`, `attribute_mapping`); without it, refuse. Contract tests in
@@ -188,20 +188,20 @@ change for its users.
   expired, a failing table, a missing or unknown setting. Meets: FR-006, SC-011. **Check**: those tests, which also
   search every log line and error for the made-up name, address, ID, and hash; `post-confirmation.test.ts` in `unit/`
   still passes in open mode
-- [ ] T019 [US1] `engineer` Tests first, then the pages: every row of
+- [X] T019 [US1] `engineer` Tests first, then the pages: every row of
   [contracts/sign-up.md "The pages"](contracts/sign-up.md#the-pages), open and closed, in `apps/web/src/routes/home.tsx`,
   `apps/web/src/routes/auth-callback.tsx`, and `apps/web/src/features/account/connect.tsx`. Before the settings have
   loaded, the home page shows neither words nor a button that could be wrong. Point the opening comments to this
   contract. Tests in `apps/web/tests/{home,landing,auth,connect}.test.tsx`: also focus, what is read out, and that no
   text from the address is shown. Meets: FR-005, FR-006, FR-034, US1.4. **Check**: those tests; the words match the
   contract letter by letter
-- [ ] T020 [US1] `engineer` Local browser test of the closed site: `tests/browser/server.ts` can serve `closed`, and
+- [X] T020 [US1] `engineer` Local browser test of the closed site: `tests/browser/server.ts` can serve `closed`, and
   `tests/browser/closed.spec.ts` (new) opens the home page and a refused return from Amazon, on a narrow screen and with
   the accessibility check. Meets: VII.4. **Check**: `npm run test:browser`
 
 ### Tests for the environments
 
-- [ ] T021 [US4] `engineer` Tests first, in `infra/envs/prod/tests/prod.tftest.hcl` (new, with stand-in AWS data; add the
+- [X] T021 [US4] `engineer` Tests first, in `infra/envs/prod/tests/prod.tftest.hcl` (new, with stand-in AWS data; add the
   folder to `rootsWithTests` in `scripts/infra-check.ts`, with `scripts/tests/infra-check.test.ts`): deletion protection on
   the pool and all tables, no `force_destroy`, 31 days of versions and backup, closed sign-up, Amazon off and on, five
   alarms, no test-user entries, no analytics, and each stage of the name: at `attached` sign-in and file requests are
@@ -214,27 +214,27 @@ change for its users.
 
 - T022 Withdrawn on 2026-12-22: it gave `infra/modules/web` a list of names. The module already serves one, and
   `scripts/tests/{delivery,domain}.test.ts` already test the redirect and that no rule reaches other names (FR-002, FR-003)
-- [ ] T023 [P] [US7] `engineer` `infra/modules/auth`: `sign_up` (default `open`; `closed` sets Cognito to accounts made by an
+- [X] T023 [P] [US7] `engineer` `infra/modules/auth`: `sign_up` (default `open`; `closed` sets Cognito to accounts made by an
   administrator only, and gives the function `SIGN_UP`), and `amazon` (default on; off makes no provider and reads no
   entry). Meets: FR-006, FR-029, FR-030. **Check**: T021's runs; dev's plan shows the provider moved to `[0]`, not
   replaced, and nothing on the pool but no change
-- [ ] T024 [P] [US5] `engineer` `infra/modules/data`: days of file history, the backup window
+- [X] T024 [P] [US5] `engineer` `infra/modules/data`: days of file history, the backup window
   (`recovery_period_in_days`), and test-user entries on or off, with dev's present state as defaults; versions and expiry
   as data-model.md "Kept history" says for `files/` and `pending/`; the recovery bucket, only when history is on:
   private, encrypted, HTTPS only, exports gone after 1 day and restore records after 35, never emptied by teardown.
   State the reason beside each Trivy exception that stays. Meets: FR-019, FR-023, FR-026, VI.3. **Check**: T021's runs;
   dev's plan has no change from this
-- [ ] T025 [P] [US6] `engineer` `infra/modules/monitoring`: the three notes alarms and the sign-up alarm can be left out.
+- [X] T025 [P] [US6] `engineer` `infra/modules/monitoring`: the three notes alarms and the sign-up alarm can be left out.
   Default: all, as dev has. Correct the comment on the free allowance in `alarms.tf`. Meets: FR-027, V.4. **Check**:
   T021's runs: production has exactly the five of [R14](research.md), on six metrics, all named `hs-ssom-prod-`
-- [ ] T026 [US3] `engineer` The right for the recovery bucket in `infra/modules/ci-access`, for production only: the release
+- [X] T026 [US3] `engineer` The right for the recovery bucket in `infra/modules/ci-access`, for production only: the release
   role manages its settings, and **no** CI role and no function may read, write, or delete an object in it. Its name
   fits none of today's patterns. Test first in `ci.tftest.hcl`. Meets: FR-013, FR-023. **Check**: the runs; dev's documents
   are unchanged
 
 ### Production's root
 
-- [ ] T027 [US4] `engineer` `infra/envs/prod/` (`main.tf`, `variables.tf`, `outputs.tf`): `domain_name` `app.hs-ssom.org` and
+- [X] T027 [US4] `engineer` `infra/envs/prod/` (`main.tf`, `variables.tf`, `outputs.tf`): `domain_name` `app.hs-ssom.org` and
   `domain_stage` as in `infra/envs/dev/main.tf`, set to `attached`, with the same lookup of
   the certificate; Amazon off; closed sign-up; 31 days; the alarms of T025; no test-user entries;
   `preview_only`, with stand-ins for the certificate and Amazon's entries; the outputs that dev has, `sign_up`, and the
@@ -246,7 +246,7 @@ change for its users.
   state, with a local backend and the present pull request role; it never names production's state. Test first in
   `scripts/tests/workflows.test.ts`. Meets: FR-014, II.5 as read in [R5](research.md). **Check**: the pull request shows a
   plan that only adds; the test fails if the step gets the state bucket
-- [ ] T029 `engineer` Finish PR 2: all commands of [quickstart 3 "On a computer"](quickstart.md#3-proof), a read-only plan of
+- [X] T029 `engineer` Finish PR 2: all commands of [quickstart 3 "On a computer"](quickstart.md#3-proof), a read-only plan of
   dev, the cost note, and a search for private values. Record in `specs/014-production/verification.md`. Observability: the
   alarm list per environment. Meets: VII.5, VIII.3, FR-028. **Check**: dev updates function code and one function's
   settings, and destroys and replaces nothing

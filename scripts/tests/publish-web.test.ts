@@ -10,6 +10,7 @@ const signIn = {
 };
 const base = {
   region: { value: 'us-east-2' },
+  sign_up: { value: 'open' },
   web_bucket: { value: 'hs-ssom-dev-web-example' },
   distribution_id: { value: 'EXAMPLE123' },
 };
@@ -81,6 +82,20 @@ describe('publishWeb', () => {
     expect(uploads[0]).toContain('s3 cp /tmp/generated-config.json');
     expect(t.lines().some((line) => line.includes('/build/config.json'))).toBe(false);
     expect(JSON.parse(t.written[0]!)).toMatchObject({ clientId: 'example-client' });
+  });
+
+  it.each(['open', 'closed'])('publishes that sign-up is %s', (signUp) => {
+    const t = run({ ...base, ...signIn, sign_up: { value: signUp } });
+    t.publish();
+    expect(JSON.parse(t.written[0]!)).toMatchObject({ signUp });
+  });
+
+  it('uploads nothing when it is not said whether sign-up is open', () => {
+    const { sign_up, ...rest } = { ...base, ...signIn };
+    void sign_up;
+    const t = run(rest);
+    expect(t.publish).toThrow();
+    expect(t.commands).toEqual([]);
   });
 
   it('writes no config.json while there are no sign-in outputs', () => {

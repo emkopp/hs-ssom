@@ -191,6 +191,30 @@ describe.each([
   });
 });
 
+// specs/014-production/contracts/sign-up.md "The pages".
+describe('while sign-up is closed', () => {
+  beforeEach(() => {
+    const answer = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) =>
+      String(input).endsWith('/config.json')
+        ? json({ ...config, signUp: 'closed' })
+        : answer(input, init),
+    );
+  });
+
+  it('does not offer a sign-up when Amazon shared no address', async () => {
+    signin = { provider: 'amazon', next: 'no-email', email: null };
+    open();
+    expect(
+      await screen.findByText(
+        'Amazon did not share an email address, so we cannot set up your account.',
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/sign up/i)).toBeNull();
+    expect(screen.getAllByRole('button', { name: 'Sign out' })).toHaveLength(2);
+  });
+});
+
 describe('an account with nothing to set up', () => {
   it('says to contact the school', async () => {
     signin = undefined;

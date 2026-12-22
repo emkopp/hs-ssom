@@ -27,6 +27,7 @@ const SHOWN = [
   ['Sign-in address', 'auth_domain'],
   ['User pool ID', 'user_pool_id'],
   ['App client ID', 'client_id'],
+  ['Sign-up', 'sign_up'],
   ['Region', 'region'],
   ['Web bucket', 'web_bucket'],
   ['CDN distribution ID', 'distribution_id'],

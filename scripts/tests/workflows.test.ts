@@ -267,6 +267,24 @@ describe('pr.yml', () => {
     );
   });
 
+  // specs/014-production research R5: a plan from an empty state, which reads nothing of
+  // production's.
+  it('previews production from an empty state, never from its real state', () => {
+    const job = workflow().jobs.preview!;
+    const preview = job.steps!.find((s) => s.name === 'Preview production')!;
+
+    expect(preview.if).toBeUndefined();
+    expect(preview.run).toContain('cat > infra/envs/prod/backend_override.tf');
+    expect(preview.run).toContain('backend "local" {}');
+    expect(preview.run).toMatch(/tofu -chdir=infra\/envs\/prod plan [^\n]*-var preview_only=true/);
+    expect(preview.run).not.toMatch(/tofu[^\n]*\bapply\b/);
+
+    // Given only the alert address: no state bucket, by any name, so it cannot reach the state.
+    expect(preview.env).toEqual({ TF_VAR_alert_email: '${{ secrets.ALERT_EMAIL }}' });
+    expect(JSON.stringify(preview)).not.toMatch(/STATE_BUCKET|backend-config|tfstate|"s3"/);
+    expect(job).not.toHaveProperty('env');
+  });
+
   it('previews alongside the checks, not after them', () => {
     expect(workflow().jobs.preview!.needs).toBeUndefined();
   });

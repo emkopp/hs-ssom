@@ -9,7 +9,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 export const roots = ['infra/bootstrap', 'infra/envs/dev', 'infra/envs/prod'];
-const rootsWithTests = ['infra/bootstrap'];
+const rootsWithTests = ['infra/bootstrap', 'infra/envs/dev', 'infra/envs/prod'];
 
 export interface Step {
   name: string;

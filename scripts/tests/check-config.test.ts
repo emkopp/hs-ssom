@@ -11,6 +11,7 @@ const valid = {
   userPoolId: 'example-pool',
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
+  signUp: 'open',
 };
 
 const check = (input: string) => spawnSync(process.execPath, [script], { input, encoding: 'utf8' });
@@ -22,10 +23,16 @@ describe('checking the released config.json', () => {
     expect(result.stdout).toContain('config.json is valid');
   });
 
+  it('accepts closed sign-up', () => {
+    expect(check(JSON.stringify({ ...valid, signUp: 'closed' })).status).toBe(0);
+  });
+
   it.each([
     ['nothing', ''],
     ['a web page', '<!doctype html><div id="root"></div>'],
     ['a missing value', JSON.stringify({ ...valid, clientId: undefined })],
+    ['no word on sign-up', JSON.stringify({ ...valid, signUp: undefined })],
+    ['a sign-up that is neither open nor closed', JSON.stringify({ ...valid, signUp: 'maybe' })],
     ['an empty value', JSON.stringify({ ...valid, userPoolId: '' })],
     ['an HTTP sign-in address', JSON.stringify({ ...valid, authDomain: 'http://example.com' })],
     ['an extra value', JSON.stringify({ ...valid, clientSecret: 'do-not-publish' })],

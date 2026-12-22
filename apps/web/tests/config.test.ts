@@ -6,6 +6,7 @@ const valid = {
   userPoolId: 'example-pool',
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
+  signUp: 'open',
 };
 
 const respond = (body: string, init: ResponseInit = {}) =>
@@ -23,6 +24,11 @@ async function failureReason(fetchFn: typeof fetch): Promise<string> {
 describe('loadRuntimeConfig', () => {
   it('returns a valid configuration', async () => {
     await expect(loadRuntimeConfig(respond(JSON.stringify(valid)))).resolves.toEqual(valid);
+  });
+
+  it.each(['open', 'closed'])('accepts sign-up that is %s', async (signUp) => {
+    const config = { ...valid, signUp };
+    await expect(loadRuntimeConfig(respond(JSON.stringify(config)))).resolves.toEqual(config);
   });
 
   it('asks for /config.json and bypasses the browser cache', async () => {
@@ -50,6 +56,8 @@ describe('loadRuntimeConfig', () => {
 
   it.each([
     ['a missing field', { ...valid, clientId: undefined }],
+    ['no word on sign-up', { ...valid, signUp: undefined }],
+    ['a sign-up that is neither open nor closed', { ...valid, signUp: 'invited' }],
     ['an empty field', { ...valid, userPoolId: '' }],
     ['a sign-in address without HTTPS', { ...valid, authDomain: 'http://example.com' }],
     ['a sign-in address that is not a URL', { ...valid, authDomain: 'example.com' }],

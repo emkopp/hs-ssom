@@ -49,3 +49,31 @@ describe('secure-connection rules', () => {
     expect(read('infra/modules/web/main.tf')).toContain('"TLSv1.2_2021"');
   });
 });
+
+// specs/014-production. What prod.tftest.hcl cannot see from a root: what is not there.
+describe('production', () => {
+  const prod = () => read('infra/envs/prod/main.tf');
+
+  it('has no analytics', () => {
+    expect(prod()).not.toContain('modules/analytics');
+  });
+
+  it('uses its own name, at the stage "attached" until release 2', () => {
+    expect(prod()).toMatch(/domain_name\s*=\s*"app\.hs-ssom\.org"/);
+    expect(read('infra/envs/prod/variables.tf')).toMatch(
+      /variable "domain_stage" \{[\s\S]*?default\s*=\s*"attached"/,
+    );
+  });
+
+  it('looks for an issued certificate for that name, except in a preview', () => {
+    const lookup = block(prod(), 'data "aws_acm_certificate" "prod"');
+    expect(lookup).toMatch(/count\s*=\s*var\.preview_only \? 0 : 1/);
+    expect(lookup).toMatch(/region\s*=\s*"us-east-1"/);
+    expect(lookup).toMatch(/statuses\s*=\s*\["ISSUED"\]/);
+  });
+
+  // data-model.md "Settings": a whole number that only goes up. 1 is the first release.
+  it('says which versions can follow it', () => {
+    expect(JSON.parse(read('infra/envs/prod/compatibility.json'))).toEqual({ level: 1 });
+  });
+});

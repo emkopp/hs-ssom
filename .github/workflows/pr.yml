@@ -75,6 +75,23 @@ jobs:
           aws-region: us-east-2
           mask-aws-account-id: true
 
+      # Production, from an empty state and with stand-ins for what does not exist there yet
+      # (specs/014-production research R5). It is given no state bucket: the state it plans
+      # from is a new local one, so nothing of production's is read. It shows that the whole
+      # configuration resolves, not what a release would change.
+      - name: Preview production
+        env:
+          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          set -euo pipefail
+          cat > infra/envs/prod/backend_override.tf <<EOF
+          terraform {
+            backend "local" {}
+          }
+          EOF
+          tofu -chdir=infra/envs/prod init -input=false -no-color -lockfile=readonly
+          tofu -chdir=infra/envs/prod plan -input=false -no-color -var preview_only=true
+
       # "-lock=false": the role is read-only, so it cannot take the state lock.
       - name: Preview dev
         env:

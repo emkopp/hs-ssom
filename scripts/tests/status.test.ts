@@ -27,6 +27,7 @@ const load = async () => {
 
 const outputs = {
   region: { value: 'us-east-2' },
+  sign_up: { value: 'open' },
   site_url: { value: 'https://site.example' },
   auth_domain: { value: 'https://example.auth.us-east-2.amazoncognito.com' },
   user_pool_id: { value: 'us-east-2_Example' },
@@ -126,6 +127,7 @@ describe('the status file', () => {
     const t = await run();
     const config = JSON.parse(t.written.get(t.module.WEB_CONFIG) ?? '') as unknown;
     expect(runtimeConfigSchema.parse(config).clientId).toBe('example-client');
+    expect(runtimeConfigSchema.parse(config).signUp).toBe('open');
     expect(t.status).toContain('`npm run dev` reads it');
     // Nothing is left to set by hand.
     expect(t.status).not.toContain('$env:AUTH_');

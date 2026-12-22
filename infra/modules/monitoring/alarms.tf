@@ -1,8 +1,9 @@
 # Alarms that email the owner (specs/001-walking-skeleton/plan.md "Observability").
 #
 # CloudWatch's free allowance is 10 "alarm metrics" in the whole account: an alarm that
-# calculates with two metrics counts as two. These use all 10, so another alarm, or a
-# second environment, is charged. The analytics alarm (modules/analytics) is the eleventh.
+# calculates with two metrics counts as two. Dev uses all 10 here, and the analytics alarm
+# (modules/analytics) is the eleventh. Production has 6 more, without the alarms for notes and
+# for sign-up records (specs/014-production research R14). Those above 10 are charged.
 #
 # A "period" is the time one data point covers. Unless noted, no data means no problem:
 # these metrics exist only when something happens.
@@ -28,7 +29,7 @@ locals {
 }
 
 resource "aws_cloudwatch_metric_alarm" "note_failures" {
-  for_each = local.failure_alarms
+  for_each = { for name, alarm in local.failure_alarms : name => alarm if var.note_alarms }
 
   alarm_name        = "${var.name_prefix}-${each.key}"
   alarm_description = each.value.description
@@ -149,6 +150,8 @@ resource "aws_cloudwatch_metric_alarm" "sign_in_failures" {
 # If this function fails, a new person has an account but no record, so they can use
 # nothing. "npm run people -- dev import" repairs it, as an approved guest.
 resource "aws_cloudwatch_metric_alarm" "sign_up_record_errors" {
+  count = var.sign_up_alarm ? 1 : 0
+
   alarm_name        = "${var.name_prefix}-sign-up-record-errors"
   alarm_description = "Recording a new sign-up failed."
 

@@ -1,11 +1,14 @@
-// The function Cognito calls around sign-up. It has two jobs:
+// The function Cognito calls around sign-up. It has three jobs:
 //
-// - before a password sign-up ("pre sign-up"), it refuses an address that signs in with a
+// - while sign-up is closed, before a new account is made ("pre sign-up"), it refuses
+//   everyone but the owner's command and one permitted Amazon sign-in
+//   (specs/014-production/contracts/sign-up.md);
+// - while it is open, before a password sign-up, it refuses an address that signs in with a
 //   provider and has no password (specs/006-amazon-sign-in/research.md R6);
 // - after an address is verified ("post confirmation"), it writes the person's record
 //   (specs/004-roles-and-admin/research.md R2).
 //
-// Nothing here may log or repeat the address.
+// Nothing here may log or repeat the address, the name, or an ID, and no event is logged.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import type { PostConfirmationTriggerEvent, PreSignUpTriggerEvent } from 'aws-lambda';
@@ -14,6 +17,9 @@ import { createPeopleStore, type PeopleStore } from '../../data/people.ts';
 import { createLogger, currentTraceId, type Logger } from '../../lib/logger.ts';
 
 export interface PostConfirmationOptions {
+  /** "SIGN_UP" as the function got it. Anything but "open" counts as closed (ADR 0029). */
+  signUp: string | undefined;
+  usePermit: PeopleStore['usePermit'];
   createIfAbsent: PeopleStore['createIfAbsent'];
   reservedBy: PeopleStore['reservedBy'];
   loggerFor?: (correlationId: string) => Logger;
@@ -22,6 +28,8 @@ export interface PostConfirmationOptions {
 type TriggerEvent = PostConfirmationTriggerEvent | PreSignUpTriggerEvent;
 
 const FAILED = 'Your account could not be set up.';
+/** The only words for a refusal while closed, whatever the reason. */
+const CLOSED = 'Sign-up is not open yet.';
 /** Cognito shows this on the sign-up page (contracts/api.md "Cognito triggers"). */
 const RESERVED = 'This address signs in with Amazon. Choose Continue with Amazon.';
 
@@ -48,6 +56,23 @@ export function createPostConfirmationHandler(options: PostConfirmationOptions) 
       logger.info('signin.refused', { outcome: 'reserved' });
       throw new Error(RESERVED);
     }
+  }
+
+  /** Throws unless this new account may be made while sign-up is closed. */
+  async function whileClosed(event: PreSignUpTriggerEvent, logger: Logger) {
+    // The owner's command, which needs the owner's own AWS sign-in.
+    if (event.triggerSource === 'PreSignUp_AdminCreateUser') return;
+    try {
+      if (event.triggerSource === 'PreSignUp_ExternalProvider') {
+        // Amazon's address is here, not in "email" (infra/modules/auth, attribute_mapping).
+        const email = event.request.userAttributes['custom:provider_email'];
+        if (email && (await options.usePermit(email))) return;
+      }
+    } catch {
+      // Not knowing is a refusal. The error is not logged: it may hold the address.
+    }
+    logger.info('signup.refused', { reason: 'closed' });
+    throw new Error(CLOSED);
   }
 
   async function afterConfirmation(event: PostConfirmationTriggerEvent, logger: Logger) {
@@ -78,7 +103,11 @@ export function createPostConfirmationHandler(options: PostConfirmationOptions) 
     context: { awsRequestId: string },
   ): Promise<Event> => {
     const received: TriggerEvent = event;
-    // Only a password sign-up is checked: not a provider's, nor one the owner makes.
+    if (options.signUp !== 'open' && received.triggerSource.startsWith('PreSignUp_')) {
+      await whileClosed(received as PreSignUpTriggerEvent, loggerFor(context.awsRequestId));
+      return event;
+    }
+    // While open, only a password sign-up is checked: not a provider's, nor one the owner makes.
     if (received.triggerSource === 'PreSignUp_SignUp') {
       await beforeSignUp(received, loggerFor(context.awsRequestId));
     }
@@ -106,6 +135,9 @@ export const handler = (event: TriggerEvent, context: { awsRequestId: string }) 
       tableName: requiredEnv('PEOPLE_TABLE_NAME'),
     });
     cached = createPostConfirmationHandler({
+      // Not required: without it the function is closed, which is the safe answer.
+      signUp: process.env.SIGN_UP,
+      usePermit: store.usePermit,
       createIfAbsent: store.createIfAbsent,
       reservedBy: store.reservedBy,
     });

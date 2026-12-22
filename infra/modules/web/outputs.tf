@@ -24,3 +24,12 @@ output "domain_url" {
 output "domain_target" {
   value = aws_cloudfront_distribution.web.domain_name
 }
+
+# What this module was set to, for the offline checks ("tofu test"), which cannot read a
+# module's resources.
+output "settings" {
+  value = {
+    force_destroy = aws_s3_bucket.web.force_destroy
+    aliases       = var.domain == null ? toset([]) : toset(aws_cloudfront_distribution.web.aliases)
+  }
+}

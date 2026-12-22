@@ -7,7 +7,7 @@ import { readFile } from 'node:fs/promises';
 import { extname, join, sep } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { abilitiesOf } from '../../packages/shared/src/index.ts';
+import { abilitiesOf, signUpSchema, type SignUp } from '../../packages/shared/src/index.ts';
 import { createDeleteStore } from '../../apps/api/src/data/class-delete.ts';
 import { createCourseStore } from '../../apps/api/src/data/courses.ts';
 import { createMemoryFileStore } from '../../apps/api/src/data/files.ts';
@@ -44,6 +44,8 @@ const config = {
   clientId: 'example-client',
   authDomain: AUTH_DOMAIN,
 };
+/** Open, as on dev, until a test closes it, as production is. */
+let signUp: SignUp = 'open';
 
 const table = createMemoryTable();
 const memory = createMemoryFileStore();
@@ -54,6 +56,7 @@ const files = {
   pictureLink: async (key: string) => `${await memory.pictureLink(key)}&link=${(links += 1)}`,
 };
 function startAfresh() {
+  signUp = 'open';
   table.clear();
   TABLE_ITEMS.forEach(table.put);
   memory.put(`files/${OLD_CLASS}/${YEAR}/handout`, new Uint8Array(3));
@@ -101,6 +104,11 @@ app.post('/test/reset', (c) => {
   return c.body(null, 204);
 });
 
+app.post('/test/sign-up/:setting', (c) => {
+  signUp = signUpSchema.parse(c.req.param('setting'));
+  return c.body(null, 204);
+});
+
 app.get('/api/me', (c) => {
   const person = personOf(c.req.header('authorization'));
   if (!person) return c.json({ message: 'Unauthorized' }, 401);
@@ -139,7 +147,7 @@ app.all('/api/courses/*', (c) => courses.fetch(c.req.raw));
 app.all('/api/*', (c) => c.json({ message: 'Not Found' }, 404));
 
 // Instead of any configuration that was on this computer when the site was built.
-app.get('/config.json', (c) => c.json(config, 200, headers));
+app.get('/config.json', (c) => c.json({ ...config, signUp }, 200, headers));
 
 app.get('*', async (c) => {
   const path = decodeURIComponent(new URL(c.req.url).pathname);

@@ -293,6 +293,7 @@ describe('web publishing', () => {
     user_pool_id: { value: 'example-pool' },
     client_id: { value: 'example-client' },
     auth_domain: { value: 'https://example.auth.us-east-2.amazoncognito.com' },
+    sign_up: { value: 'open' },
     web_bucket: { value: 'not-for-the-browser' },
   };
 
@@ -302,7 +303,20 @@ describe('web publishing', () => {
       userPoolId: 'example-pool',
       clientId: 'example-client',
       authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
+      signUp: 'open',
     });
+  });
+
+  it('says that sign-up is closed where the environment says so', async () => {
+    const { buildRuntimeConfig } = await load();
+    expect(buildRuntimeConfig({ ...outputs, sign_up: { value: 'closed' } })).toMatchObject({
+      signUp: 'closed',
+    });
+  });
+
+  it('refuses a sign-up that is neither open nor closed', async () => {
+    const { buildRuntimeConfig } = await load();
+    expect(() => buildRuntimeConfig({ ...outputs, sign_up: { value: 'invited' } })).toThrow();
   });
 
   it('refuses a sign-in address that is not HTTPS', async () => {
@@ -320,7 +334,7 @@ describe('web publishing', () => {
     expect(buildRuntimeConfig({})).toBeUndefined();
   });
 
-  it.each(['user_pool_id', 'client_id', 'auth_domain', 'region'] as const)(
+  it.each(['user_pool_id', 'client_id', 'auth_domain', 'region', 'sign_up'] as const)(
     'refuses a half-configured release that is missing %s',
     async (name) => {
       const { buildRuntimeConfig } = await load();

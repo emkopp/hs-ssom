@@ -1251,3 +1251,98 @@ run "dev_release_may_only_add_tested_bundles" {
     error_message = "Dev's plan roles must not reach the bundles."
   }
 }
+
+# Production's recovery bucket (data-model.md "Kept history"): its release makes and sets it up,
+# its plan reads the settings, and only the owner reaches what is in it.
+run "prod_manages_the_recovery_bucket_but_never_its_objects" {
+  command = plan
+
+  module {
+    source = "../modules/ci-access"
+  }
+
+  variables {
+    environment      = "prod"
+    project          = "hs-ssom"
+    region           = "us-east-2"
+    account_id       = "000000000000"
+    state_bucket_arn = "arn:aws:s3:::hs-ssom-tfstate-0123456789"
+  }
+
+  assert {
+    condition = length(setsubtract(
+      toset([
+        "s3:CreateBucket", "s3:DeleteBucketPolicy", "s3:PutBucket*", "s3:PutEncryptionConfiguration",
+        "s3:PutLifecycleConfiguration", "s3:GetBucket*", "s3:ListBucket",
+      ]),
+      toset(flatten([
+        for policy in local.ci_roles["ci-prod-deploy"].policies : [
+          for s in local.ci_policies[policy] : flatten([s.Action])
+          if s.Effect == "Allow" && contains(flatten([s.Resource]), "arn:aws:s3:::hs-ssom-prod-recovery-*")
+        ]
+      ])),
+    )) == 0
+    error_message = "Production's release role must manage the recovery bucket's settings."
+  }
+
+  assert {
+    condition = anytrue(flatten([
+      for policy in local.ci_roles["ci-prod-plan"].policies : [
+        for s in local.ci_policies[policy] :
+        s.Effect == "Allow" && contains(flatten([s.Resource]), "arn:aws:s3:::hs-ssom-prod-recovery-*") &&
+        contains(flatten([s.Action]), "s3:GetBucket*")
+      ]
+    ]))
+    error_message = "Production's plan role must read the recovery bucket's settings."
+  }
+
+  assert {
+    condition = alltrue(flatten([
+      for role in values(local.ci_roles) : [
+        for action in ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"] :
+        anytrue(flatten([
+          for policy in role.policies : [
+            for s in local.ci_policies[policy] :
+            s.Effect == "Deny" && contains(flatten([s.Resource]), "arn:aws:s3:::hs-ssom-prod-recovery-*/*") &&
+            contains(flatten([s.Action]), action)
+          ]
+        ]))
+      ]
+    ]))
+    error_message = "Every CI role must be denied the objects in the recovery bucket."
+  }
+
+  # No function either: nothing the boundary allows matches the bucket or an object in it.
+  assert {
+    condition = !anytrue(flatten([
+      for s in local.boundary_statements : [
+        for r in flatten([s.Resource]) : [
+          for name in ["arn:aws:s3:::hs-ssom-prod-recovery-0000", "arn:aws:s3:::hs-ssom-prod-recovery-0000/exports/x"] :
+          length(regexall("^${replace(r, "*", ".*")}$", name)) > 0
+        ] if r != "*"
+      ] if s.Effect == "Allow"
+    ]))
+    error_message = "No function may reach the recovery bucket."
+  }
+}
+
+run "dev_has_no_recovery_bucket_rights" {
+  command = plan
+
+  module {
+    source = "../modules/ci-access"
+  }
+
+  variables {
+    environment      = "dev"
+    project          = "hs-ssom"
+    region           = "us-east-2"
+    account_id       = "000000000000"
+    state_bucket_arn = "arn:aws:s3:::hs-ssom-tfstate-0123456789"
+  }
+
+  assert {
+    condition     = !strcontains(jsonencode([local.ci_policy_documents, local.boundary_statements]), "recovery")
+    error_message = "Dev's rules must not change for production's recovery bucket."
+  }
+}

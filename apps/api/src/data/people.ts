@@ -157,6 +157,13 @@ export interface PeopleStore {
   linkRequest(token: string): Promise<LinkRequest | undefined>;
   /** Marks a token used and records the connection. Refuses one used by another account. */
   completeLink(token: string, userId: string): Promise<void>;
+  /**
+   * Lets one new account with this address be made in the next 15 minutes, while sign-up is
+   * closed. Writing it again starts over.
+   */
+  allowSignUp(email: string): Promise<void>;
+  /** Uses the permit for an address. False without one that is unused and still in time. */
+  usePermit(email: string): Promise<boolean>;
 }
 
 export interface PeopleStoreOptions {
@@ -177,6 +184,13 @@ const reservationKey = (email: string) => ({
   sk: 'RESERVED',
 });
 const linkKey = (token: string) => ({ pk: `LINK#${sha256(token)}`, sk: 'LINK' });
+const permitKey = (email: string) => ({
+  pk: `PERMIT#${sha256(normalizeEmail(email))}`,
+  sk: 'PERMIT',
+});
+
+/** How long a permit to sign up lasts (specs/014-production/data-model.md). */
+const PERMIT_SECONDS = 15 * 60;
 
 /** How long a person has to sign in with their password and connect. */
 const LINK_SECONDS = 10 * 60;
@@ -539,6 +553,47 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
       ]);
       // The same request may have been sent twice at once.
       if (!written && (await readLink(token))?.usedBy !== userId) throw linkExpired();
+    },
+
+    async allowSignUp(email) {
+      await client.send(
+        new PutCommand({
+          TableName,
+          Item: {
+            ...permitKey(email),
+            expiresAt: Math.floor(now().getTime() / 1000) + PERMIT_SECONDS,
+          },
+        }),
+      );
+    },
+
+    async usePermit(email) {
+      const permit = permitKey(email);
+      const { Item } = await client.send(
+        new GetCommand({ TableName, Key: permit, ConsistentRead: true }),
+      );
+      if (!Item) return false;
+      try {
+        await client.send(
+          new PutCommand({
+            TableName,
+            // It keeps its time, so that DynamoDB still removes it.
+            Item: { ...Item, usedAt: now().toISOString() },
+            // The one write decides: of two uses at once, one finds it used. DynamoDB
+            // removes expired items late, so the time is compared here too.
+            ConditionExpression:
+              'expiresAt = :read AND expiresAt > :now AND attribute_not_exists(usedAt)',
+            ExpressionAttributeValues: {
+              ':read': Item.expiresAt,
+              ':now': Math.floor(now().getTime() / 1000),
+            },
+          }),
+        );
+        return true;
+      } catch (error) {
+        if (error instanceof ConditionalCheckFailedException) return false;
+        throw error;
+      }
     },
 
     async startSession({ supportId, target, idempotencyKey }) {

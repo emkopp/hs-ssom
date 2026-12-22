@@ -21,6 +21,10 @@ locals {
   # Change it one step at a time, through a pull request.
   domain_name  = "dev.hs-ssom.org"
   domain_stage = "main"
+
+  # Whether people may make their own accounts, "open" or "closed"
+  # (specs/014-production/contracts/sign-up.md).
+  sign_up = "open"
 }
 
 # The certificate that infra/bootstrap requested. Looked up by name, because its

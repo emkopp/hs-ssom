@@ -1,5 +1,6 @@
 // Gives pages the one sign-in object for this page load. It needs the runtime
 // configuration, so it is not ready at once.
+import type { SignUp } from '@hs-ssom/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { runtimeConfigQuery } from '../lib/config.ts';
 import { createAuth, type Auth } from './auth.ts';
@@ -11,6 +12,14 @@ export type AuthState =
   /** The configuration loaded, but sign-in could not start. */
   | { status: 'failed' }
   | { status: 'ready'; auth: Auth };
+
+/**
+ * Whether sign-up is open, for what a page shows. Undefined until the settings have loaded,
+ * and when they cannot: a page then says and offers nothing about signing up.
+ */
+export function useSignUp(): SignUp | undefined {
+  return useQuery(runtimeConfigQuery).data?.signUp;
+}
 
 export function useAuth(navigate: (url: string) => void): AuthState {
   const queryClient = useQueryClient();

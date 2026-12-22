@@ -286,3 +286,84 @@ describe('link requests', () => {
     expect(await store.changes(other.userId)).toEqual([]);
   });
 });
+
+// One new account with one address may be made while sign-up is closed
+// (specs/014-production/data-model.md "New item in the people table: permit").
+describe('a permit to sign up', () => {
+  const address = () => newPerson().email;
+  const permit = (email: string) => item(`PERMIT#${sha256(email)}`, 'PERMIT');
+  const seconds = NOW.getTime() / 1000;
+  const later = (minutes: number) =>
+    createPeopleStore({
+      client,
+      tableName: TABLE,
+      now: () => new Date(NOW.getTime() + minutes * 60_000),
+    });
+
+  it('is stored under the hash of the address, for 15 minutes, with no address', async () => {
+    const email = address();
+    await store.allowSignUp(` ${email.toUpperCase()} `);
+    const written = await permit(email);
+    expect(written).toEqual({
+      pk: `PERMIT#${sha256(email)}`,
+      sk: 'PERMIT',
+      expiresAt: seconds + 15 * 60,
+    });
+    expect(JSON.stringify(written)).not.toContain('@');
+  });
+
+  it('lets no one through where none was written', async () => {
+    const email = address();
+    expect(await store.usePermit(email)).toBe(false);
+    expect(await permit(email)).toBeUndefined();
+  });
+
+  it('is used once, in any letter case, and stays until DynamoDB removes it', async () => {
+    const email = address();
+    await store.allowSignUp(email);
+    expect(await later(14).usePermit(email.toUpperCase())).toBe(true);
+    expect(await permit(email)).toEqual({
+      pk: `PERMIT#${sha256(email)}`,
+      sk: 'PERMIT',
+      expiresAt: seconds + 15 * 60,
+      usedAt: new Date(NOW.getTime() + 14 * 60_000).toISOString(),
+    });
+    expect(await later(14).usePermit(email)).toBe(false);
+  });
+
+  // DynamoDB removes expired items late, so the time has to be compared.
+  it.each([15, 16, 60 * 24])(
+    'is refused %i minutes after it was written, while still stored',
+    async (minutes) => {
+      const email = address();
+      await store.allowSignUp(email);
+      expect(await later(minutes).usePermit(email)).toBe(false);
+      expect(await permit(email)).not.toHaveProperty('usedAt');
+    },
+  );
+
+  it('starts over when it is written again', async () => {
+    const email = address();
+    await store.allowSignUp(email);
+    expect(await store.usePermit(email)).toBe(true);
+    await later(30).allowSignUp(email);
+    expect(await permit(email)).not.toHaveProperty('usedAt');
+    expect(await later(31).usePermit(email)).toBe(true);
+  });
+
+  it('lets only one of two uses at once through', async () => {
+    for (let round = 0; round < 5; round += 1) {
+      const email = address();
+      await store.allowSignUp(email);
+      const results = await Promise.all([store.usePermit(email), store.usePermit(email)]);
+      expect(results.sort()).toEqual([false, true]);
+    }
+  });
+
+  it('is for one address only', async () => {
+    const email = address();
+    await store.allowSignUp(email);
+    expect(await store.usePermit(address())).toBe(false);
+    expect(await store.usePermit(email)).toBe(true);
+  });
+});

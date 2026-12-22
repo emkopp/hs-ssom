@@ -1,11 +1,13 @@
 // Setting up an account after signing in with Amazon, and connecting Amazon to an account
 // that already exists. The words are fixed by
-// specs/006-amazon-sign-in/contracts/pages-and-text.md. The service decides everything;
-// this only shows it.
+// specs/006-amazon-sign-in/contracts/pages-and-text.md, and what differs while sign-up is
+// closed by specs/014-production/contracts/sign-up.md "The pages". The service decides
+// everything; this only shows it.
 import { signinCodeSchema, type Signin } from '@hs-ssom/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import type { Auth } from '../../auth/auth.ts';
+import { useSignUp } from '../../auth/use-auth.ts';
 import { ApiError, SignInRequiredError } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
 import { confirmLink, confirmSigninCode, getSignin, sendSigninCode, startLink } from './api.ts';
@@ -142,6 +144,7 @@ function PasswordStep({ auth, email }: { auth: Auth; email: string }) {
 }
 
 function Step({ auth, signin }: { auth: Auth; signin: Signin }) {
+  const signUp = useSignUp();
   const { next, email } = signin;
   if (next === 'code' && email) return <CodeSteps auth={auth} email={email} />;
   if (next === 'password' && email) return <PasswordStep auth={auth} email={email} />;
@@ -150,7 +153,9 @@ function Step({ auth, signin }: { auth: Auth; signin: Signin }) {
       <p>
         {next === 'taken'
           ? `An account for ${email} already exists. Sign in the way you did before, or contact the school.`
-          : 'Amazon did not share an email address, so we cannot set up your account. You can sign up with your email address instead.'}
+          : `Amazon did not share an email address, so we cannot set up your account.${
+              signUp === 'open' ? ' You can sign up with your email address instead.' : ''
+            }`}
       </p>
       <button type="button" className="button-primary" onClick={() => void auth.signOut()}>
         Sign out

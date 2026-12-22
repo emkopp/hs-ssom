@@ -45,3 +45,37 @@ variable "files_cors_origins" {
     error_message = "Give at least one origin, each as https://host, with no path or wildcard."
   }
 }
+
+variable "backup_days" {
+  description = <<-EOT
+    Days of continuous backup of the people and courses tables, 1 to 35. Null leaves AWS's
+    default of 35.
+  EOT
+  type        = number
+  default     = null
+
+  validation {
+    condition     = var.backup_days == null ? true : var.backup_days >= 1 && var.backup_days <= 35
+    error_message = "backup_days must be 1 to 35."
+  }
+}
+
+variable "file_history_days" {
+  description = <<-EOT
+    Days an old version of a course file is kept. Above 0, the files bucket keeps versions
+    and the recovery bucket is made. 0 keeps no history.
+  EOT
+  type        = number
+  default     = 0
+
+  validation {
+    condition     = var.file_history_days >= 0
+    error_message = "file_history_days must be 0 or more."
+  }
+}
+
+variable "test_users" {
+  description = "Make the entries for the two test users of the end-to-end and load tests."
+  type        = bool
+  default     = true
+}

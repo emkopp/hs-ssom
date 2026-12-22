@@ -81,3 +81,32 @@ variable "amazon_client_secret_parameter" {
   description = "Name of the Parameter Store entry holding the secret Amazon gave the site."
   type        = string
 }
+
+variable "sign_up" {
+  description = <<-EOT
+    Whether people may make their own accounts, "open" or "closed"
+    (specs/014-production/contracts/sign-up.md).
+  EOT
+  type        = string
+  default     = "open"
+
+  validation {
+    condition     = contains(["open", "closed"], var.sign_up)
+    error_message = "sign_up must be \"open\" or \"closed\"."
+  }
+}
+
+variable "amazon" {
+  description = "Offer \"Continue with Amazon\"."
+  type        = bool
+  default     = true
+}
+
+variable "amazon_stand_in" {
+  description = <<-EOT
+    Use made-up values instead of reading the stored Amazon entries. Only for a preview
+    plan, made before the entries exist. Such a plan is never applied.
+  EOT
+  type        = bool
+  default     = false
+}

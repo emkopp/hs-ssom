@@ -50,6 +50,7 @@ export function buildRuntimeConfig(outputs: Outputs): RuntimeConfig | undefined 
     userPoolId: outputs.user_pool_id?.value,
     clientId: outputs.client_id?.value,
     authDomain: outputs.auth_domain?.value,
+    signUp: outputs.sign_up?.value,
   });
 }
 

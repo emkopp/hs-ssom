@@ -11,7 +11,7 @@
 # The provider decrypts these entries whenever it reads them, so the CI plan roles may
 # decrypt exactly these two names (ADR 0014; infra/modules/ci-access must match).
 resource "aws_ssm_parameter" "test_user" {
-  for_each = toset(["1", "2"])
+  for_each = toset(var.test_users ? ["1", "2"] : [])
 
   name             = "${var.parameter_path}/test-users/${each.key}"
   description      = "Sign-in details of test user ${each.key}, set by the owner"

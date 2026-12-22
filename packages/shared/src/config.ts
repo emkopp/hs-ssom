@@ -3,11 +3,20 @@
 // unknown keys are rejected to stop anything else being published by accident.
 import { z } from 'zod';
 
+/**
+ * Whether people may make their own accounts (specs/014-production/contracts/sign-up.md). The
+ * service enforces it; this only tells the pages what to show.
+ */
+export const signUpSchema = z.enum(['open', 'closed']);
+
+export type SignUp = z.infer<typeof signUpSchema>;
+
 export const runtimeConfigSchema = z.strictObject({
   region: z.string().min(1),
   userPoolId: z.string().min(1),
   clientId: z.string().min(1),
   authDomain: z.url({ protocol: /^https$/ }),
+  signUp: signUpSchema,
 });
 
 export type RuntimeConfig = z.infer<typeof runtimeConfigSchema>;

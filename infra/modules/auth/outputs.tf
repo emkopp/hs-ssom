@@ -23,3 +23,20 @@ output "issuer" {
 output "post_confirmation_function_name" {
   value = module.post_confirmation.name
 }
+
+# What this module was set to, for the offline checks ("tofu test"), which cannot read a
+# module's resources.
+output "settings" {
+  value = {
+    deletion_protection    = aws_cognito_user_pool.this.deletion_protection
+    admin_create_user_only = aws_cognito_user_pool.this.admin_create_user_config[0].allow_admin_create_user_only
+    sign_up                = nonsensitive(module.post_confirmation.environment["SIGN_UP"])
+    amazon_providers       = length(aws_cognito_identity_provider.amazon)
+    amazon_entries_read = (
+      length(data.aws_ssm_parameter.amazon_client_id) + length(data.aws_ssm_parameter.amazon_client_secret)
+    )
+    identity_providers = toset(aws_cognito_user_pool_client.web.supported_identity_providers)
+    callback_urls      = toset(aws_cognito_user_pool_client.web.callback_urls)
+    logout_urls        = toset(aws_cognito_user_pool_client.web.logout_urls)
+  }
+}
