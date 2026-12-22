@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          # Full history, to see whether infra/bootstrap changed.
+          # Full history, to see whether infra/bootstrap or its rules changed.
           fetch-depth: 0
 
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
@@ -94,7 +94,7 @@ jobs:
           TF_VAR_github_subject_prefix: ${{ secrets.OIDC_SUBJECT_PREFIX }}
         run: |
           set -euo pipefail
-          if git diff --quiet "$BASE_SHA" HEAD -- infra/bootstrap; then
+          if git diff --quiet "$BASE_SHA" HEAD -- infra/bootstrap infra/modules/ci-access; then
             echo "infra/bootstrap: unchanged"
             exit 0
           fi

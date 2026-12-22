@@ -13,6 +13,8 @@ a human must approve what is applied.
 ## Decision
 
 - A monthly USD 1 budget that excludes credits and refunds, with actual and forecast alerts.
+  (Since [spec 014](../../specs/014-production/plan.md) the amount is USD 5, for both
+  environments.)
 - One bootstrap root in which everything depends on the budget. It starts with local state,
   then moves state to S3. S3 native locking, with no lock table.
 - Saved release plans are kept in the private state bucket, not as public CI artifacts.

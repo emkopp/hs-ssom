@@ -62,7 +62,7 @@ The numbers match the blue markers in the diagram.
 ## Not drawn
 
 - **Budget alert:** AWS Budgets emails the owner when the month's cost passes, or is forecast
-  to pass, $1.
+  to pass, $5.
 - **Tracing:** every function also sends traces to AWS X-Ray.
 - **Analytics copies:** each day a scheduled function has DynamoDB export the People and
   Courses tables to a private bucket, which the owner queries with Athena

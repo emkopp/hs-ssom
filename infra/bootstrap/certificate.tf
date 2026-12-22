@@ -13,6 +13,12 @@ resource "aws_acm_certificate" "dev" {
   domain_name       = "dev.hs-ssom.org"
   validation_method = "DNS"
 
+  # Dev's CI roles may read only certificates with dev's tags. "project" comes from the
+  # provider's default tags.
+  tags = {
+    environment = "dev"
+  }
+
   # A replacement exists before the old one is removed.
   lifecycle {
     create_before_destroy = true

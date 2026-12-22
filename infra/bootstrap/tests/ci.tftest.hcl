@@ -35,11 +35,11 @@ run "budget_measures_cost_before_credits" {
 
   assert {
     condition = (
-      aws_budgets_budget.monthly.limit_amount == "1" &&
+      aws_budgets_budget.monthly.limit_amount == "5" &&
       aws_budgets_budget.monthly.limit_unit == "USD" &&
       aws_budgets_budget.monthly.time_unit == "MONTHLY"
     )
-    error_message = "The budget must be USD 1 a month."
+    error_message = "The budget must be USD 5 a month."
   }
 
   assert {
@@ -63,7 +63,7 @@ run "trust_rules_name_one_exact_subject" {
 
   assert {
     condition = alltrue([
-      for name, doc in local.ci_trust_documents :
+      for name, doc in module.ci_access.ci_trust_documents :
       join(",", keys(jsondecode(doc).Statement[0].Condition)) == "StringEquals" &&
       jsondecode(doc).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:aud"] == "sts.amazonaws.com" &&
       !strcontains(jsondecode(doc).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"], "*")
@@ -73,7 +73,7 @@ run "trust_rules_name_one_exact_subject" {
 
   assert {
     condition = {
-      for name, doc in local.ci_trust_documents :
+      for name, doc in module.ci_access.ci_trust_documents :
       name => jsondecode(doc).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"]
       } == {
       "ci-pr-plan"   = "repo:example-owner@1/example-repo@2:pull_request"
@@ -88,17 +88,17 @@ run "policies_fit_aws_limits" {
   command = plan
 
   assert {
-    condition     = alltrue([for doc in values(local.ci_policy_documents) : length(doc) <= 6144])
+    condition     = alltrue([for doc in values(module.ci_access.ci_policy_documents) : length(doc) <= 6144])
     error_message = "A managed policy may be at most 6,144 characters."
   }
 
   assert {
-    condition     = alltrue([for role in values(local.ci_roles) : length(role.policies) <= 10])
+    condition     = alltrue([for role in values(module.ci_access.ci_roles) : length(role.policies) <= 10])
     error_message = "A role may have at most 10 managed policies."
   }
 
   assert {
-    condition     = toset(flatten([for role in values(local.ci_roles) : role.policies])) == toset(keys(local.ci_policies))
+    condition     = toset(flatten([for role in values(module.ci_access.ci_roles) : role.policies])) == toset(keys(module.ci_access.ci_policies))
     error_message = "Every policy must be attached to a role, and every attachment must exist."
   }
 }
@@ -108,7 +108,7 @@ run "no_role_can_use_a_whole_service" {
 
   assert {
     condition = alltrue(flatten([
-      for statements in values(local.ci_policies) : [
+      for statements in values(module.ci_access.ci_policies) : [
         for s in statements : [
           for a in flatten([s.Action]) : a != "*" && !endswith(a, ":*")
         ] if s.Effect == "Allow"
@@ -124,8 +124,8 @@ run "plan_roles_cannot_change_resources_or_decrypt" {
   # The pull request role may only read.
   assert {
     condition = alltrue(flatten([
-      for policy in local.ci_roles["ci-pr-plan"].policies : [
-        for s in local.ci_policies[policy] : [
+      for policy in module.ci_access.ci_roles["ci-pr-plan"].policies : [
+        for s in module.ci_access.ci_policies[policy] : [
           for a in flatten([s.Action]) :
           can(regex("^[a-z0-9-]+:(Get|List|Describe|View)", a)) || a == "apigateway:GET"
         ] if s.Effect == "Allow"
@@ -137,7 +137,7 @@ run "plan_roles_cannot_change_resources_or_decrypt" {
   # The main plan role writes only saved plans and the lock file.
   assert {
     condition = toset(flatten([
-      for s in local.main_plan_write_statements : [s.Resource]
+      for s in module.ci_access.ci_policies["ci-main-plan-write"] : [s.Resource]
       ])) == toset([
       "arn:aws:s3:::hs-ssom-tfstate-0123456789/plans/dev/*",
       "arn:aws:s3:::hs-ssom-tfstate-0123456789/envs/dev/terraform.tfstate.tflock",
@@ -147,8 +147,8 @@ run "plan_roles_cannot_change_resources_or_decrypt" {
 
   assert {
     condition = alltrue([
-      for role in ["ci-pr-plan", "ci-main-plan"] : contains(local.ci_roles[role].policies, "ci-no-decrypt")
-    ]) && local.no_decrypt_statements[0].Effect == "Deny"
+      for role in ["ci-pr-plan", "ci-main-plan"] : contains(module.ci_access.ci_roles[role].policies, "ci-no-decrypt")
+    ]) && module.ci_access.ci_policies["ci-no-decrypt"][0].Effect == "Deny"
     error_message = "Plan roles must be denied decryption."
   }
 
@@ -159,7 +159,7 @@ run "plan_roles_cannot_change_resources_or_decrypt" {
   # rule is compared, because any further condition would be combined with "and", which
   # would deny less.
   assert {
-    condition = jsonencode(local.no_decrypt_statements) == jsonencode([
+    condition = jsonencode(module.ci_access.ci_policies["ci-no-decrypt"]) == jsonencode([
       {
         Sid      = "NoDecryption"
         Effect   = "Deny"
@@ -187,8 +187,8 @@ run "plan_roles_cannot_change_resources_or_decrypt" {
   assert {
     condition = !anytrue(flatten([
       for role in ["ci-pr-plan", "ci-main-plan"] : [
-        for policy in local.ci_roles[role].policies : [
-          for s in local.ci_policies[policy] : [
+        for policy in module.ci_access.ci_roles[role].policies : [
+          for s in module.ci_access.ci_policies[policy] : [
             for a in flatten([s.Action]) : startswith(a, "kms:")
           ] if s.Effect == "Allow"
         ]
@@ -199,7 +199,7 @@ run "plan_roles_cannot_change_resources_or_decrypt" {
 
   assert {
     condition = alltrue([
-      for role in values(local.ci_roles) : contains(role.policies, "ci-no-user-data")
+      for role in values(module.ci_access.ci_roles) : contains(role.policies, "ci-no-user-data")
     ])
     error_message = "Every CI role must be denied stored data."
   }
@@ -211,15 +211,15 @@ run "no_ci_role_is_allowed_stored_data" {
   assert {
     condition = length(setintersection(
       toset(flatten([
-        for statements in values(local.ci_policies) : [
+        for statements in values(module.ci_access.ci_policies) : [
           for s in statements : flatten([s.Action]) if s.Effect == "Allow"
         ]
       ])),
-      # The course files and analytics denials are limited to their buckets, and are
-      # checked below.
+      # The course files, analytics, and bootstrap state denials are limited to their own
+      # objects, and are checked below and in ci_access.tftest.hcl.
       toset(flatten([
-        for s in local.no_user_data_statements : s.Action
-        if !contains(["NoCourseFiles", "NoAnalyticsCopies"], s.Sid)
+        for s in module.ci_access.ci_policies["ci-no-user-data"] : s.Action
+        if !contains(["NoCourseFiles", "NoAnalyticsCopies", "NoOtherBootstrapState"], s.Sid)
       ])),
     )) == 0
     error_message = "An Allow names an action that reads or writes stored data."
@@ -233,8 +233,8 @@ run "course_files_are_for_functions_only" {
 
   assert {
     condition = alltrue([
-      for s in local.boundary_statements : contains([
-        "${local.files_bucket_arns}/*", "${local.analytics_bucket_arns}/exports/*",
+      for s in module.ci_access.boundary_statements : contains([
+        "${module.ci_access.arns.files_buckets}/*", "${module.ci_access.arns.analytics_bucket}/exports/*",
       ], s.Resource)
       if anytrue([for a in flatten([s.Action]) : startswith(a, "s3:") && a != "s3:ListBucket"])
     ])
@@ -244,20 +244,20 @@ run "course_files_are_for_functions_only" {
   # Listing is only for finding the files of a class that is being deleted.
   assert {
     condition = [
-      for s in local.boundary_statements : [s.Action, s.Resource, s.Condition]
+      for s in module.ci_access.boundary_statements : [s.Action, s.Resource, s.Condition]
       if contains(flatten([s.Action]), "s3:ListBucket")
       ] == [
-      [["s3:ListBucket"], local.files_bucket_arns, { StringLike = { "s3:prefix" = "files/*" } }]
+      [["s3:ListBucket"], module.ci_access.arns.files_buckets, { StringLike = { "s3:prefix" = "files/*" } }]
     ]
     error_message = "The boundary may list only course files, by their beginning."
   }
 
   assert {
     condition = alltrue([
-      for role in values(local.ci_roles) : anytrue(flatten([
+      for role in values(module.ci_access.ci_roles) : anytrue(flatten([
         for policy in role.policies : [
-          for s in local.ci_policies[policy] :
-          s.Effect == "Deny" && try(s.Resource == "${local.files_bucket_arns}/*", false) &&
+          for s in module.ci_access.ci_policies[policy] :
+          s.Effect == "Deny" && try(s.Resource == "${module.ci_access.arns.files_buckets}/*", false) &&
           contains(flatten([s.Action]), "s3:GetObject")
         ]
       ]))
@@ -271,9 +271,9 @@ run "no_ci_role_can_switch_to_another_role" {
 
   assert {
     condition = alltrue([
-      for role in values(local.ci_roles) : anytrue(flatten([
+      for role in values(module.ci_access.ci_roles) : anytrue(flatten([
         for policy in role.policies : [
-          for s in local.ci_policies[policy] :
+          for s in module.ci_access.ci_policies[policy] :
           s.Effect == "Deny" && contains(flatten([s.Action]), "sts:AssumeRole") && try(s.Resource == "*", false)
         ]
       ]))
@@ -288,8 +288,8 @@ run "deploy_creates_roles_only_inside_the_boundary" {
   # Each statement that can create a role or give it permissions requires the boundary.
   assert {
     condition = alltrue([
-      for s in local.deploy_compute_statements :
-      try(s.Condition.StringEquals["iam:PermissionsBoundary"], "") == local.boundary_arn
+      for s in module.ci_access.ci_policies["ci-deploy-compute"] :
+      try(s.Condition.StringEquals["iam:PermissionsBoundary"], "") == module.ci_access.arns.boundary
       if s.Effect == "Allow" && length(setintersection(
         toset(flatten([s.Action])),
         toset(["iam:CreateRole", "iam:PutRolePolicy", "iam:AttachRolePolicy"]),
@@ -300,8 +300,8 @@ run "deploy_creates_roles_only_inside_the_boundary" {
 
   assert {
     condition = alltrue([
-      for s in local.deploy_compute_statements :
-      s.Resource == local.dev_role_arns && can(s.Condition.StringEquals["iam:PassedToService"])
+      for s in module.ci_access.ci_policies["ci-deploy-compute"] :
+      s.Resource == module.ci_access.arns.roles && can(s.Condition.StringEquals["iam:PassedToService"])
       if s.Effect == "Allow" && contains(flatten([s.Action]), "iam:PassRole")
     ])
     error_message = "PassRole must be limited to dev roles and named services."
@@ -309,7 +309,7 @@ run "deploy_creates_roles_only_inside_the_boundary" {
 
   # The boundary itself allows only what the app's functions need.
   assert {
-    condition = toset(flatten([for s in local.boundary_statements : s.Action])) == toset([
+    condition = toset(flatten([for s in module.ci_access.boundary_statements : s.Action])) == toset([
       "logs:CreateLogStream", "logs:PutLogEvents", "xray:PutTraceSegments",
       "xray:PutTelemetryRecords", "dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem",
       "dynamodb:DeleteItem", "lambda:InvokeFunction", "s3:GetObject", "s3:PutObject",
@@ -325,8 +325,8 @@ run "deploy_creates_roles_only_inside_the_boundary" {
   # No dev-scoped pattern can match a CI role, a CI policy, or the state bucket.
   assert {
     condition = (
-      !startswith("arn:aws:iam::000000000000:role/hs-ssom-ci-deploy", trimsuffix(local.dev_role_arns, "*")) &&
-      !startswith(local.state_bucket_arn, trimsuffix(local.web_bucket_arns, "*"))
+      !startswith("arn:aws:iam::000000000000:role/hs-ssom-ci-deploy", trimsuffix(module.ci_access.arns.roles, "*")) &&
+      !startswith(local.state_bucket_arn, trimsuffix(module.ci_access.arns.web_buckets, "*"))
     )
     error_message = "A dev pattern reaches CI roles or state storage."
   }
@@ -340,7 +340,7 @@ run "deploy_can_create_tagged_cloudfront_resources" {
   assert {
     condition = alltrue([
       for action in ["cloudfront:CreateDistribution", "cloudfront:CreateFunction"] : anytrue([
-        for s in local.deploy_edge_statements :
+        for s in module.ci_access.ci_policies["ci-deploy-edge"] :
         s.Effect == "Allow" && try(s.Resource == "*", false) &&
         try(s.Condition.StringEquals["aws:RequestTag/project"], "") == "hs-ssom" &&
         try(s.Condition.StringEquals["aws:RequestTag/environment"], "") == "dev"
@@ -353,8 +353,8 @@ run "deploy_can_create_tagged_cloudfront_resources" {
   # The provider tags the function as it creates it, which needs its own permission.
   assert {
     condition = anytrue([
-      for s in local.deploy_edge_statements :
-      s.Effect == "Allow" && try(s.Resource == local.cf_function_arns, false)
+      for s in module.ci_access.ci_policies["ci-deploy-edge"] :
+      s.Effect == "Allow" && try(s.Resource == module.ci_access.arns.edge_functions, false)
       if contains(flatten([s.Action]), "cloudfront:TagResource")
     ])
     error_message = "The deploy role must be able to tag dev's edge function."
@@ -367,7 +367,7 @@ run "no_tag_grants_on_schedules" {
 
   assert {
     condition = !anytrue(flatten([
-      for statements in values(local.ci_policies) : [
+      for statements in values(module.ci_access.ci_policies) : [
         for s in statements : [
           for a in flatten([s.Action]) :
           contains(["scheduler:TagResource", "scheduler:ListTagsForResource"], a)
@@ -385,7 +385,7 @@ run "analytics_copies_are_for_the_job_only" {
 
   assert {
     condition = alltrue([
-      for s in local.boundary_statements : toset(flatten([s.Resource])) == toset([
+      for s in module.ci_access.boundary_statements : toset(flatten([s.Resource])) == toset([
         "arn:aws:dynamodb:us-east-2:000000000000:table/hs-ssom-dev-people",
         "arn:aws:dynamodb:us-east-2:000000000000:table/hs-ssom-dev-courses",
       ])
@@ -398,7 +398,7 @@ run "analytics_copies_are_for_the_job_only" {
   assert {
     condition = alltrue([
       for action in ["dynamodb:ExportTableToPointInTime", "glue:CreatePartition"] : anytrue([
-        for s in local.boundary_statements : contains(flatten([s.Action]), action)
+        for s in module.ci_access.boundary_statements : contains(flatten([s.Action]), action)
       ])
     ])
     error_message = "The boundary must let the analytics job export and add partitions."
@@ -406,7 +406,7 @@ run "analytics_copies_are_for_the_job_only" {
 
   assert {
     condition = alltrue([
-      for s in local.boundary_statements : toset(flatten([s.Resource])) == toset([
+      for s in module.ci_access.boundary_statements : toset(flatten([s.Resource])) == toset([
         "arn:aws:glue:us-east-2:000000000000:catalog",
         "arn:aws:glue:us-east-2:000000000000:database/hs_ssom_dev_analytics",
         "arn:aws:glue:us-east-2:000000000000:table/hs_ssom_dev_analytics/*",
@@ -419,10 +419,10 @@ run "analytics_copies_are_for_the_job_only" {
   # Every CI role is denied the copies and query results.
   assert {
     condition = alltrue([
-      for role in values(local.ci_roles) : anytrue(flatten([
+      for role in values(module.ci_access.ci_roles) : anytrue(flatten([
         for policy in role.policies : [
-          for s in local.ci_policies[policy] :
-          s.Effect == "Deny" && try(s.Resource == "${local.analytics_bucket_arns}/*", false) &&
+          for s in module.ci_access.ci_policies[policy] :
+          s.Effect == "Deny" && try(s.Resource == "${module.ci_access.arns.analytics_bucket}/*", false) &&
           contains(flatten([s.Action]), "s3:GetObject") &&
           contains(flatten([s.Action]), "s3:PutObject")
         ]
@@ -434,13 +434,13 @@ run "analytics_copies_are_for_the_job_only" {
   # Every CI role is denied exporting, querying, and adding partitions, everywhere.
   assert {
     condition = alltrue([
-      for role in values(local.ci_roles) : alltrue([
+      for role in values(module.ci_access.ci_roles) : alltrue([
         for action in [
           "dynamodb:ExportTableToPointInTime", "athena:StartQueryExecution",
           "athena:GetQueryResults", "glue:CreatePartition", "glue:BatchCreatePartition",
           ] : anytrue(flatten([
             for policy in role.policies : [
-              for s in local.ci_policies[policy] :
+              for s in module.ci_access.ci_policies[policy] :
               s.Effect == "Deny" && try(s.Resource == "*", false) &&
               contains(flatten([s.Action]), action)
             ]
@@ -453,7 +453,7 @@ run "analytics_copies_are_for_the_job_only" {
   # Only the deploy role may change the catalog and workgroup.
   assert {
     condition = alltrue([
-      for name, role in local.ci_roles :
+      for name, role in module.ci_access.ci_roles :
       contains(role.policies, "ci-deploy-analytics") == (name == "ci-deploy")
     ])
     error_message = "Only the deploy role may manage the analytics catalog and workgroup."
@@ -490,9 +490,9 @@ run "ci_roles_only_read_certificates" {
 
   assert {
     condition = alltrue([
-      for role in values(local.ci_roles) : toset(flatten([
+      for role in values(module.ci_access.ci_roles) : toset(flatten([
         for policy in role.policies : [
-          for s in local.ci_policies[policy] : [
+          for s in module.ci_access.ci_policies[policy] : [
             for a in flatten([s.Action]) : a if startswith(a, "acm:")
           ] if s.Effect == "Allow"
         ]
@@ -507,7 +507,7 @@ run "ci_roles_only_read_certificates" {
   # Only the list call may name every resource.
   assert {
     condition = alltrue(flatten([
-      for statements in values(local.ci_policies) : [
+      for statements in values(module.ci_access.ci_policies) : [
         for s in statements : (
           flatten([s.Action]) == ["acm:ListCertificates"] ?
           flatten([s.Resource]) == ["*"] :
@@ -516,6 +516,12 @@ run "ci_roles_only_read_certificates" {
       ]
     ]))
     error_message = "Certificate reads must be limited to certificates in us-east-1."
+  }
+
+  # Dev's certificate carries the tags that the reads require.
+  assert {
+    condition     = try(aws_acm_certificate.dev.tags["environment"], "") == "dev"
+    error_message = "Dev's certificate must be tagged environment = dev."
   }
 }
 
@@ -526,8 +532,8 @@ run "functions_reach_only_dev_accounts" {
 
   assert {
     condition = alltrue([
-      for s in local.boundary_statements :
-      s.Resource == local.user_pool_arns &&
+      for s in module.ci_access.boundary_statements :
+      s.Resource == module.ci_access.arns.user_pools &&
       try(s.Condition.StringEquals["aws:ResourceTag/project"], "") == "hs-ssom" &&
       try(s.Condition.StringEquals["aws:ResourceTag/environment"], "") == "dev"
       if anytrue([for a in flatten([s.Action]) : startswith(a, "cognito-idp:")])
@@ -538,9 +544,9 @@ run "functions_reach_only_dev_accounts" {
   # No CI role is allowed to link accounts, and every one is denied it.
   assert {
     condition = alltrue([
-      for role in values(local.ci_roles) : anytrue(flatten([
+      for role in values(module.ci_access.ci_roles) : anytrue(flatten([
         for policy in role.policies : [
-          for s in local.ci_policies[policy] :
+          for s in module.ci_access.ci_policies[policy] :
           s.Effect == "Deny" && try(s.Resource == "*", false) &&
           contains(flatten([s.Action]), "cognito-idp:AdminLinkProviderForUser")
         ]
@@ -556,11 +562,11 @@ run "ci_manages_the_sign_in_provider" {
 
   assert {
     condition = alltrue([
-      for role in values(local.ci_roles) : length(setsubtract(
+      for role in values(module.ci_access.ci_roles) : length(setsubtract(
         toset(["cognito-idp:DescribeIdentityProvider", "cognito-idp:ListIdentityProviders"]),
         toset(flatten([
           for policy in role.policies : [
-            for s in local.ci_policies[policy] : flatten([s.Action]) if s.Effect == "Allow"
+            for s in module.ci_access.ci_policies[policy] : flatten([s.Action]) if s.Effect == "Allow"
           ]
         ])),
       )) == 0
@@ -574,8 +580,8 @@ run "ci_manages_the_sign_in_provider" {
         "cognito-idp:AddCustomAttributes", "cognito-idp:CreateIdentityProvider",
         "cognito-idp:DeleteIdentityProvider", "cognito-idp:UpdateIdentityProvider",
         ] : anytrue([
-          for s in local.deploy_edge_statements :
-          s.Effect == "Allow" && try(s.Resource == local.user_pool_arns, false) &&
+          for s in module.ci_access.ci_policies["ci-deploy-edge"] :
+          s.Effect == "Allow" && try(s.Resource == module.ci_access.arns.user_pools, false) &&
           try(s.Condition.StringEquals["aws:ResourceTag/environment"], "") == "dev"
           if contains(flatten([s.Action]), action)
       ])
@@ -587,8 +593,8 @@ run "ci_manages_the_sign_in_provider" {
   assert {
     condition = alltrue(flatten([
       for role in ["ci-pr-plan", "ci-main-plan"] : [
-        for policy in local.ci_roles[role].policies : [
-          for s in local.ci_policies[policy] : [
+        for policy in module.ci_access.ci_roles[role].policies : [
+          for s in module.ci_access.ci_policies[policy] : [
             for a in flatten([s.Action]) :
             !can(regex("^cognito-idp:(Add|Create|Delete|Update)", a))
           ] if s.Effect == "Allow"
@@ -596,5 +602,33 @@ run "ci_manages_the_sign_in_provider" {
       ]
     ]))
     error_message = "Plan roles must not change user pools."
+  }
+}
+
+# specs/014-production, research R6: dev's release keeps each tested bundle for 180 days.
+# Released bundles under builds/prod/ never expire.
+run "tested_bundles_expire_and_released_ones_do_not" {
+  command = plan
+
+  assert {
+    condition = [
+      for rule in aws_s3_bucket_lifecycle_configuration.state.rule : [
+        rule.status, rule.expiration[0].days,
+        rule.noncurrent_version_expiration[0].noncurrent_days,
+      ]
+      if try(rule.filter[0].prefix, "") == "builds/tested/"
+    ] == [["Enabled", 180, 1]]
+    error_message = "Tested bundles must expire after 180 days, and old versions 1 day after."
+  }
+
+  # No rule that expires current files may cover builds/prod/, a rule for all files included.
+  assert {
+    condition = alltrue([
+      for rule in aws_s3_bucket_lifecycle_configuration.state.rule : (
+        length(rule.expiration) == 0 ||
+        !startswith("builds/prod/", try(coalesce(rule.filter[0].prefix, ""), ""))
+      )
+    ])
+    error_message = "Released bundles must not expire."
   }
 }

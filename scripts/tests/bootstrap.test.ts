@@ -1,5 +1,8 @@
 // The bootstrap script runs with the owner's admin sign-in. These tests use stand-ins for
-// every command, question, and file: nothing real is run.
+// every command, question, and file: nothing real is run. The last tests read the .tf files.
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { bootstrap, parseMode, protectedChanges, type Deps } from '../bootstrap.ts';
 
@@ -136,6 +139,25 @@ describe('refusals in both modes', () => {
     const t = setup({ results: { 'git status': { status: 0, stdout: `!! ${path}\n` } } });
     await expect(bootstrap('first-time', t.deps)).rejects.toThrow(path);
     expect(t.ran('tofu init')).toBe(false);
+  });
+});
+
+// The policies that bootstrap applies are written in this module too.
+describe('the module that writes the policies', () => {
+  it.each([
+    'infra/modules/ci-access/local_override.tf',
+    'infra/modules/ci-access/backend_override.tf',
+  ])('may not hold the Git-ignored file %s', async (path) => {
+    const t = setup({ results: { 'git status': { status: 0, stdout: `!! ${path}\n` } } });
+    await expect(bootstrap('first-time', t.deps)).rejects.toThrow(path);
+    expect(t.ran('tofu init')).toBe(false);
+  });
+
+  it('is included when Git is asked for ignored files', async () => {
+    const t = setup();
+    await bootstrap('first-time', t.deps);
+    const listing = t.calls.find((call) => call.includes('--ignored'));
+    expect(listing).toMatch(/ -- infra\/bootstrap infra\/modules\/ci-access$/);
   });
 });
 
@@ -396,5 +418,30 @@ describe('protectedChanges', () => {
   it('refuses a plan it cannot read', () => {
     expect(() => protectedChanges('not json')).toThrow();
     expect(() => protectedChanges('{}')).toThrow();
+  });
+});
+
+// Production's fence is attached to dev's roles by production's root (specs/014-production,
+// contracts/access.md). Either of these would make the shared root remove it.
+describe('the roles that bootstrap manages', () => {
+  const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const folders = ['infra/bootstrap', 'infra/bootstrap/prod', 'infra/modules/ci-access'];
+  const files = folders
+    .filter((folder) => existsSync(join(repoRoot, folder)))
+    .flatMap((folder) =>
+      readdirSync(join(repoRoot, folder))
+        .filter((file) => file.endsWith('.tf'))
+        .map((file) => `${folder}/${file}`),
+    );
+
+  it('reads the files that write the roles', () => {
+    expect(files).toEqual(
+      expect.arrayContaining(['infra/bootstrap/ci.tf', 'infra/modules/ci-access/main.tf']),
+    );
+  });
+
+  it.each(files)('%s does not claim the whole list of a role’s policies', (file) => {
+    const code = readFileSync(join(repoRoot, file), 'utf8').replace(/^\s*(#|\/\/).*$/gm, '');
+    expect(code).not.toMatch(/managed_policy_arns|aws_iam_role_policy_attachments_exclusive/);
   });
 });

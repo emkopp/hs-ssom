@@ -229,6 +229,11 @@ aws cloudwatch set-alarm-state --region us-east-2 --alarm-name hs-ssom-dev-landi
   --state-value ALARM --state-reason 'Test of the alert email'
 ```
 
+**Changing the alert email.** A release ends the old subscription with a right that is limited
+to dev's alert topic. If AWS refuses that, the release fails at the subscription. End the old
+one yourself in the SNS console, start a new release, and confirm the new address from the
+email. A teardown is not affected: it uses your own sign-in.
+
 ### Going back
 
 `domain_stage` in `infra/envs/dev/main.tf` sets how far the name is used. Change it through
@@ -415,7 +420,7 @@ a defect if one does.
 - **AWS Settings → Billing**: remaining credits, when they expire, the account plan, and any
   spend limit. A spend limit pauses the project when it is passed.
 - **Billing and Cost Management → Budgets → `hs-ssom-monthly`**: cost before credits. It
-  alerts when actual or forecast cost for the month passes USD 1.
+  alerts when actual or forecast cost for the month passes USD 5.
 
 Billing data is delayed by a day or more.
 

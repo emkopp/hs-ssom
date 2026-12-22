@@ -3,8 +3,11 @@
 #
 # Layout:
 #   bootstrap/terraform.tfstate
+#   bootstrap-prod/terraform.tfstate  production's roles; no CI role can read it
 #   envs/<env>/terraform.tfstate     (plus a .tflock object while a run holds the lock)
 #   plans/<env>/...                  saved release plans, deleted after 7 days
+#   builds/tested/<commit>/...       bundles that dev's tests passed on, kept 180 days
+#   builds/prod/...                  what production released, and live.json; no expiry
 
 # Bucket names are global. A random suffix avoids putting the account ID in the name.
 resource "random_id" "state" {
@@ -108,6 +111,25 @@ resource "aws_s3_bucket_lifecycle_configuration" "state" {
 
     expiration {
       days = 7
+    }
+
+    noncurrent_version_expiration {
+      noncurrent_days = 1
+    }
+  }
+
+  # Bundles that dev tested and production has not released (specs/014-production, R6).
+  # Nothing expires "builds/prod/".
+  rule {
+    id     = "expire-tested-bundles"
+    status = "Enabled"
+
+    filter {
+      prefix = "builds/tested/"
+    }
+
+    expiration {
+      days = 180
     }
 
     noncurrent_version_expiration {
