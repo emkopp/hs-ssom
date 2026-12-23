@@ -148,6 +148,7 @@ describe('running the guard in the release', () => {
   it.each(['', 'not json do-not-print', '{}'])('stops for unreadable input %j', (input) => {
     const result = run(input, 'true');
     expect(result.status).toBe(1);
+    expect(result.output).toContain('Re-run all jobs; if it fails again, plan on your computer');
     expect(result.output).not.toContain('do-not-print');
   });
 

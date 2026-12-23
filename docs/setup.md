@@ -108,6 +108,8 @@ Under **Settings → Secrets and variables → Actions**, add these **repository
 |--------|-------|
 | `AWS_ROLE_PR_PLAN` | The `ci-pr-plan` role identifier |
 | `AWS_ROLE_MAIN_PLAN` | The `ci-main-plan` role identifier |
+| `AWS_ROLE_PR_PLAN_ID` | The `ci-pr-plan` role's unique ID, set as shown below |
+| `AWS_ROLE_MAIN_PLAN_ID` | The `ci-main-plan` role's unique ID, set as shown below |
 | `TF_STATE_BUCKET` | The state bucket name |
 | `ALERT_EMAIL` | Your alert email |
 | `OIDC_SUBJECT_PREFIX` | The same `sub_claim_prefix` value as in step 3 |
@@ -117,8 +119,31 @@ Under **Settings → Environments → dev → Environment secrets**, add:
 | Secret | Value |
 |--------|-------|
 | `AWS_ROLE_DEPLOY` | The `ci-deploy` role identifier |
+| `AWS_ROLE_DEPLOY_ID` | The `ci-deploy` role's unique ID, set as shown below |
 
 The deploy role goes **only** in the environment, so only an approved job can read it.
+
+**The unique IDs.** Each role also has a unique ID, which starts with `AROA`. The sign-in step
+of a workflow prints it, and GitHub masks it only if the job uses a secret that holds exactly
+that text. This keeps identifiers out of the public log. These commands read each ID from AWS
+and pass it straight to GitHub. They show no ID:
+
+```powershell
+aws login --profile hs-ssom
+gh secret set AWS_ROLE_PR_PLAN_ID --body (aws iam get-role --role-name hs-ssom-ci-pr-plan --query Role.RoleId --output text --profile hs-ssom)
+gh secret set AWS_ROLE_MAIN_PLAN_ID --body (aws iam get-role --role-name hs-ssom-ci-main-plan --query Role.RoleId --output text --profile hs-ssom)
+gh secret set AWS_ROLE_DEPLOY_ID --env dev --body (aws iam get-role --role-name hs-ssom-ci-deploy --query Role.RoleId --output text --profile hs-ssom)
+```
+
+- `gh` confirms each secret by name. If it says `flag needs an argument: --body`, AWS gave no
+  ID and nothing was set: read the error above it.
+- Use `--body` as written, not a pipe. PowerShell adds a line break to piped text, and
+  `--body` passes only the ID.
+- A workflow stops before it signs in if the secret is missing or does not look like a unique
+  ID, so an ARN pasted by mistake is caught. **It cannot notice a wrong ID of the right form**,
+  such as another role's, before the sign-in prints the line. Keep each role name with its
+  secret.
+- A role that is ever made anew has a new ID. Set its secret again before any workflow runs.
 
 Then clear the values from your terminal:
 
@@ -342,6 +367,10 @@ npm run infra:bootstrap -- update
 ```powershell
 Remove-Item Env:TF_VAR_alert_email, Env:TF_VAR_github_subject_prefix, Env:TF_STATE_BUCKET, Env:AWS_PROFILE
 ```
+
+6. If the change made one of the three CI roles anew (the plan replaced it, or destroyed and
+   created it), set its [unique ID secret](#4-add-github-secrets) again before any workflow
+   runs.
 
 The certificate for the site's own name is also made this way; its records at the domain
 company are in the [operations guide](operations.md#own-domain).

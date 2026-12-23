@@ -55,7 +55,9 @@ async function main(): Promise<number> {
     changes = findProtectedChanges(JSON.parse(await text(process.stdin)));
   } catch {
     // The parser's own message can quote the input.
-    console.error('Plan guard: could not read the plan, so the release stops.');
+    console.error(
+      'Plan guard: could not read the plan, so the release stops. Re-run all jobs; if it fails again, plan on your computer (docs/setup.md).',
+    );
     return 1;
   }
 

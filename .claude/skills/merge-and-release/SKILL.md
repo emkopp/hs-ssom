@@ -86,7 +86,11 @@ gh run list --workflow release.yml --commit <merge commit> --json databaseId,sta
 gh run view <run> --json status,conclusion,jobs
 ```
 
-Read the **Plan dev** step in the log. Approve only if every change in it follows from this pull
+The **Plan dev** step shows only a summary, because the log is public. If it lists anything
+other than `last_modified` and `source_code_hash` on functions, read the full saved plan before
+you approve, as `docs/setup.md` "Reading a release's saved plan" shows. Quote no value from it,
+and delete the folder afterwards. If you cannot read it, leave the release waiting and tell the
+owner. Approve only if every change in it follows from this pull
 request, and nothing is destroyed or replaced that the description did not name. If not, leave
 it waiting and tell the owner.
 
