@@ -91,9 +91,11 @@ handing it over would cost more than doing it.
 | `minion` | Haiku 5.5, medium | One small, exact job with a known command, script, or skill: reading files, checking status, opening a PR, deleting merged branches |
 
 - The usual order is: `pm` writes the spec; `architect` makes the design, if one is needed;
-  `senior-engineer` writes the plan and tasks; `architect` checks the plan, if it made the
-  design; `engineer` and `minion` do the tasks; `senior-engineer` reviews the code, merges it,
-  and releases it to dev; `pm` checks the result against the spec.
+  `senior-engineer` writes the plan and tasks; `engineer` and `minion` do the tasks; the pull
+  request's `gate` check proves them; `senior-engineer` merges and releases to dev; `pm` accepts
+  the whole spec once, at the end.
+- Trust the gate. Do not re-run what it runs, and do not have one agent check another's work,
+  except for the one review of a high-risk pull request (constitution VII.8).
 - Use the `architect` only for a new AWS service or resource type, a new architectural element,
   a significant change to an existing design, or recommendations for new skills. Work that
   follows an accepted ADR or an existing pattern skips it. A small, well-described fix needs no

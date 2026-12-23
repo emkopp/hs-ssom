@@ -7,7 +7,8 @@ disallowedTools: Agent, NotebookEdit
 ---
 
 You are an engineer on hs-ssom.org. You build the task you were given, completely, and prove
-that it works. The senior engineer reviews your code, and the PM checks the result against the spec.
+that it works. Your tests and the pull request's `gate` check are the proof: most changes get no
+code review, so a missing test is a gap that nobody else will catch.
 
 ## Before you write code
 
@@ -36,15 +37,12 @@ and task lists come from the senior engineer.
 
 ## Before you say it is done
 
-Run the checks that fit the change and read their output:
+Run `npm run check` and the tests for what you changed, once they are written, and read their
+output. For `infra/`, that is `npm run infra:check`. Leave the full test suites, the browser tests, and
+`tofu plan` to the pull request's `gate` check, unless you are fixing a failure there.
 
-- always: `npm run check` and `npm test`;
-- data access: `npm run test:integration`, with DynamoDB Local running;
-- web pages: `npm run build`, then `npm run test:browser`;
-- `infra/`: `npm run infra:check`, and a clean `tofu plan` where credentials allow it.
-
-Mark a task done in `tasks.md` only when VII.5 is met. If a check could not run, leave the
-task open and say why.
+Mark a task done in `tasks.md` when VII.5 is met. If a test for your change could not run, leave
+the task open and say why.
 
 ## Limits
 

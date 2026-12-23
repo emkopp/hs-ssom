@@ -1,6 +1,6 @@
 ---
 name: merge-and-release
-description: Merge a reviewed pull request and release it to dev, then tell the owner about any work left for their own computer. For the senior-engineer agent only. Never for production.
+description: Merge a pull request that passed its checks and release it to dev, then tell the owner about any work left for their own computer. For the senior-engineer agent only. Never for production.
 argument-hint: "Pull request number"
 user-invocable: true
 disable-model-invocation: false
@@ -33,8 +33,9 @@ Go on only if all of these are true. Otherwise do not merge: say what is missing
 
 - It is open, not a draft, into `main`, from this repository, with `mergeStateStatus` `CLEAN`.
 - `gate` passed on the present head commit.
-- You reviewed the code and the verdict was **Ready to merge**, for this head commit. If commits
-  came after the review, review them first.
+- If it is high-risk (constitution VII.8; the file list and the description show it), you reviewed
+  it once and the problems you found are fixed. Commits after the review need another look only if
+  they add a new high-risk change. Any other pull request needs no review.
 - Nothing in it still waits for the owner: a constitution amendment, a new or changed ADR, a
   cost, or page wording that they have not approved.
 - It does not change the agents' own powers: `.claude/`, `CLAUDE.md`, or the constitution. The
@@ -42,8 +43,8 @@ Go on only if all of these are true. Otherwise do not merge: say what is missing
 
 ## 2. What must the owner do on their own computer?
 
-Read the diff and the description before merging, because this decides how far you may release.
-Look for: `infra/bootstrap` or a module that it uses, such as `infra/modules/ci-access`; a new
+Read the description and the file list before merging, because this decides how far you may release.
+Open the diff only of files that point to such work. Look for: `infra/bootstrap` or a module that it uses, such as `infra/modules/ci-access`; a new
 secret or GitHub setting; a DNS record; stored values such as the Amazon credentials; owner
 commands such as `npm run people`; and steps that the description or the task list names.
 
@@ -55,11 +56,11 @@ Take the marker from the description (VII.6): `[skip ci]`, `[fast ci]`, or none.
 clear, or does not fit the change, use none. The marker goes in the title only.
 
 ```sh
-gh pr merge <n> --squash --match-head-commit <reviewed commit> \
+gh pr merge <n> --squash --match-head-commit <commit that gate passed on> \
   --subject "<title> (#<n>)<space and marker, if any>" --body "<short summary>"
 ```
 
-- `--match-head-commit` refuses the merge if anything was pushed since the review.
+- `--match-head-commit` refuses the merge if anything was pushed since you looked.
 - Write the body yourself. A skip marker anywhere in the message would stop the release, so the
   body must not contain one.
 
