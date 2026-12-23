@@ -156,7 +156,9 @@ Do this after the first pull request has run, so GitHub offers the `gate` check,
 1. Merge when `gate` passes. The `release` workflow runs checks, makes a plan, and then
    **waits for approval**. The `senior-engineer` agent may merge and approve too (constitution
    II.6, VII.8). These steps are for doing it yourself.
-2. Open the run, read the **Plan dev** step, and approve the `dev` deployment.
+2. Open the run and read the **Plan dev** step. It is only a summary. If it lists anything
+   besides changes to `last_modified` and `source_code_hash`, read the full saved plan first
+   ([Logs are public](#logs-are-public)). Then approve the `dev` deployment.
 3. The release applies that exact plan, publishes the site, and tests it over HTTPS and
    HTTP. The first one can take several minutes while CloudFront is created.
 4. **Open the confirmation email from AWS and confirm the subscription**, or alarm email
@@ -203,6 +205,60 @@ nothing.
 
 Do not tick **Enable debug logging** when re-running a workflow. Debug logs print more than
 normal ones, including commit author details.
+
+The workflows run OpenTofu only through `scripts/tofu-log.ts`, which keeps values out of the
+log:
+
+- A **plan** shows each resource's address and action, the names of the attributes that change,
+  what forces a replacement, the output names, and the counts.
+- An **apply** shows each address and action, and the counts.
+- A **failure** shows the resource, the file and line, and the AWS error code. The rest of the
+  message is withheld.
+
+### Reading a release's saved plan
+
+The summary leaves out every value. To see what you are about to approve, read the plan that
+the run saved. A new plan made on your computer is not necessarily the same one. It is kept
+for 7 days under the run's number (the last part of the run's address) and attempt number
+(1, unless the run was re-run). Start on an up-to-date `main`:
+
+```powershell
+git switch main
+git pull
+aws login --profile hs-ssom
+npm run dev:shell
+```
+
+In the shell that opens:
+
+```powershell
+tofu -chdir=infra/envs/dev init -lockfile=readonly "-backend-config=bucket=$env:TF_STATE_BUCKET"
+$folder = Join-Path $env:TEMP 'hs-release'
+New-Item -ItemType Directory -Force $folder | Out-Null
+$key = 'plans/dev/<run number>-<attempt>/release.tar.gz'
+aws s3 cp "s3://$env:TF_STATE_BUCKET/$key" "$folder\release.tar.gz"
+tar -xzf "$folder\release.tar.gz" -C $folder infra/envs/dev/release.tfplan
+tofu -chdir=infra/envs/dev show "$folder\infra\envs\dev\release.tfplan"
+Remove-Item -Recurse -Force $folder
+exit
+```
+
+The saved plan holds private values: keep it out of the repository and remove it, as above.
+
+### Seeing a whole error message, or a pull request's plan
+
+Run `tofu plan` for the same commit on your computer. For dev:
+
+```powershell
+aws login --profile hs-ssom
+npm run dev:shell
+npm run build
+tofu -chdir=infra/envs/dev init -lockfile=readonly "-backend-config=bucket=$env:TF_STATE_BUCKET"
+tofu -chdir=infra/envs/dev plan
+exit
+```
+
+For bootstrap, [Later bootstrap changes](#later-bootstrap-changes) shows the whole plan.
 
 ## Test users
 
