@@ -135,6 +135,87 @@ describe('all workflows', () => {
   });
 });
 
+// The sign-in action prints the role's unique ID, and has no setting to stop it. GitHub masks
+// the value of a secret that the job uses, so each job names the ID of its own role.
+describe('the role ID in the logs', () => {
+  const signingIn = [
+    { file: 'pr.yml', id: 'preview', role: 'AWS_ROLE_PR_PLAN' },
+    { file: 'release.yml', id: 'plan', role: 'AWS_ROLE_MAIN_PLAN' },
+    { file: 'release.yml', id: 'release', role: 'AWS_ROLE_DEPLOY' },
+  ];
+  const bash =
+    process.platform === 'win32'
+      ? join(process.env.ProgramFiles ?? 'C:/Program Files', 'Git', 'bin', 'bash.exe')
+      : 'bash';
+  const stepsOf = (file: string, id: string) => load(file).jobs[id]!.steps!;
+  const signInAt = (steps: Step[]) =>
+    steps.findIndex((s) => s.uses?.startsWith('aws-actions/configure-aws-credentials@'));
+  const requireStep = (file: string, id: string) =>
+    stepsOf(file, id).find((s) => s.name === 'Require the AWS settings')!;
+
+  it('is known for every job that signs in', () => {
+    const names = allJobs()
+      .filter(({ job }) => usesAws(job))
+      .map(({ file, id }) => `${file} ${id}`);
+    expect(names.sort()).toEqual(signingIn.map(({ file, id }) => `${file} ${id}`).sort());
+  });
+
+  describe.each(signingIn)('$file $id', ({ file, id, role }) => {
+    it('requires the ID of its own role and no other, before it signs in', () => {
+      const steps = stepsOf(file, id);
+      const signIn = steps[signInAt(steps)]!;
+      expect(signIn.with?.['role-to-assume']).toBe(`\${{ secrets.${role} }}`);
+
+      const at = steps.findIndex((s) => s.name === 'Require the AWS settings');
+      expect(at).toBeGreaterThan(-1);
+      expect(at).toBeLessThan(signInAt(steps));
+      const required = steps[at]!;
+      expect(required.if).toBeUndefined();
+      expect(required.env!.ROLE_ID).toBe(`\${{ secrets.${role}_ID }}`);
+      expect(JSON.stringify(load(file).jobs[id]).match(/secrets\.AWS_ROLE_\w+_ID\b/g)).toEqual([
+        `secrets.${role}_ID`,
+      ]);
+    });
+
+    // The step is run as written, with made-up values for everything it is given.
+    const check = (roleId: string) => {
+      const step = requireStep(file, id);
+      const given = Object.fromEntries(Object.keys(step.env!).map((name) => [name, 'made-up']));
+      const result = spawnSync(bash, ['-c', step.run!], {
+        env: { ...process.env, ...given, ROLE_ID: roleId },
+        encoding: 'utf8',
+      });
+      return { status: result.status, output: result.stdout + result.stderr };
+    };
+
+    it('passes a role’s unique ID', () => {
+      expect(check('AROAMADEUPMADEUP12345')).toEqual({ status: 0, output: '' });
+    });
+
+    it('stops when it is missing', () => {
+      const result = check('');
+      expect(result.status).toBe(1);
+      expect(result.output).toContain('ROLE_ID');
+    });
+
+    it.each([
+      ['an ARN', 'arn:aws:iam::123456789012:role/made-up'],
+      ['a role name', 'hs-ssom-ci-made-up'],
+      ['a user’s ID', 'AIDAMADEUPMADEUP12345'],
+      ['the ID with a session name', 'AROAMADEUPMADEUP12345:made-up'],
+      ['the ID with a line break', 'AROAMADEUPMADEUP12345\n'],
+      ['the ID with text before it', 'made-up AROAMADEUPMADEUP12345'],
+      ['an ID that is too short', 'AROASHORT'],
+    ])('refuses %s, without printing it', (_, value) => {
+      const result = check(value);
+      expect(result.status).toBe(1);
+      expect(result.output).toContain(`${role}_ID`);
+      expect(result.output).toContain('public log');
+      expect(result.output).not.toContain(value.trim());
+    });
+  });
+});
+
 // These logs are public, and OpenTofu's own output quotes IDs, names, addresses, and ARNs.
 describe('what the logs may show', () => {
   // A command continued with "\\" is one command, so it is matched as one.
@@ -299,7 +380,10 @@ describe('pr.yml', () => {
     expect(workflow().jobs.preview!.if).toBe(
       'github.event.pull_request.head.repo.full_name == github.repository',
     );
-    expect(roleSecrets(workflow().jobs.preview!)).toEqual(['secrets.AWS_ROLE_PR_PLAN']);
+    expect(roleSecrets(workflow().jobs.preview!)).toEqual([
+      'secrets.AWS_ROLE_PR_PLAN',
+      'secrets.AWS_ROLE_PR_PLAN_ID',
+    ]);
   });
 
   it('previews dev without a lock, and bootstrap when it changed', () => {
@@ -438,8 +522,14 @@ describe('release.yml', () => {
     const { plan, release } = workflow().jobs;
     expect(release!.environment).toBe('dev');
     expect(plan!.environment).toBeUndefined();
-    expect(roleSecrets(plan!)).toEqual(['secrets.AWS_ROLE_MAIN_PLAN']);
-    expect(roleSecrets(release!)).toEqual(['secrets.AWS_ROLE_DEPLOY']);
+    expect(roleSecrets(plan!)).toEqual([
+      'secrets.AWS_ROLE_MAIN_PLAN',
+      'secrets.AWS_ROLE_MAIN_PLAN_ID',
+    ]);
+    expect(roleSecrets(release!)).toEqual([
+      'secrets.AWS_ROLE_DEPLOY',
+      'secrets.AWS_ROLE_DEPLOY_ID',
+    ]);
   });
 
   it('applies exactly the saved plan, after checking it is unchanged', () => {

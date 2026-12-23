@@ -97,15 +97,22 @@ jobs:
       - name: Require the AWS settings
         env:
           ROLE: ${{ secrets.AWS_ROLE_MAIN_PLAN }}
+          ROLE_ID: ${{ secrets.AWS_ROLE_MAIN_PLAN_ID }}
           STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
           ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
         run: |
-          for name in ROLE STATE_BUCKET ALERT_EMAIL; do
+          for name in ROLE ROLE_ID STATE_BUCKET ALERT_EMAIL; do
             if [ -z "${!name}" ]; then
               echo "A repository secret is missing ($name). See docs/setup.md." >&2
               exit 1
             fi
           done
+          # The sign-in below prints the role's unique ID. GitHub masks it only if this secret
+          # holds it exactly, which keeps identifiers out of the public log.
+          if [[ ! "$ROLE_ID" =~ ^AROA[A-Z0-9]{12,}$ ]]; then
+            echo "AWS_ROLE_MAIN_PLAN_ID is not a role's unique ID (AROA...). It keeps identifiers out of the public log. See docs/setup.md." >&2
+            exit 1
+          fi
 
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:
@@ -189,14 +196,21 @@ jobs:
       - name: Require the AWS settings
         env:
           ROLE: ${{ secrets.AWS_ROLE_DEPLOY }}
+          ROLE_ID: ${{ secrets.AWS_ROLE_DEPLOY_ID }}
           STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
         run: |
-          for name in ROLE STATE_BUCKET; do
+          for name in ROLE ROLE_ID STATE_BUCKET; do
             if [ -z "${!name}" ]; then
               echo "A secret is missing ($name). See docs/setup.md." >&2
               exit 1
             fi
           done
+          # The sign-in below prints the role's unique ID. GitHub masks it only if this secret
+          # holds it exactly, which keeps identifiers out of the public log.
+          if [[ ! "$ROLE_ID" =~ ^AROA[A-Z0-9]{12,}$ ]]; then
+            echo "AWS_ROLE_DEPLOY_ID is not a role's unique ID (AROA...). It keeps identifiers out of the public log. See docs/setup.md." >&2
+            exit 1
+          fi
 
       - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
         with:

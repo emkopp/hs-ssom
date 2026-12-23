@@ -30,6 +30,12 @@ describe('masking the outputs', () => {
     ]);
   });
 
+  it('stops on a value that is not text, which it could not hide', () => {
+    for (const value of [1, true, null, ['made-up'], { id: 'made-up' }]) {
+      expect(() => maskCommands({ ...outputs, other: { value } })).toThrow('is not text');
+    }
+  });
+
   it('fails when there is nothing to mask, so that nothing is printed unmasked', () => {
     expect(() => maskCommands({})).toThrow();
     expect(() => maskCommands({ region: { value: 'us-east-2' } })).toThrow();

@@ -366,8 +366,8 @@ change for its users.
   log. The test checks each of these, and that 412 passes for the released bundle only. The test also
   refuses any other trigger, an override, or a workflow file that is not expected. Its list of files gets
   `release-prod.yml` here, and `separation-check.yml` in T048, when that file exists. Actions stay pinned to
-  the recorded commits. Meets: FR-007 to FR-011, FR-022, FR-025, FR-033, SC-002. **Check**: tests; the first real run is
-  T055
+  the recorded commits. Each job that signs in also requires its role's unique ID as a secret, as dev's jobs do, to mask
+  it in the log. Meets: FR-007 to FR-011, FR-022, FR-025, FR-033, SC-002. **Check**: tests; the first real run is T055
 
 ### Owner commands
 
@@ -415,8 +415,11 @@ change for its users.
     result that is not a pass does.
 
   Tests for the workflow: exactly the two triggers; each job's condition, with the same-repository rule for
-  `pull-request` and `main` for the other two; `dev` as environment of `dev-release` only; one role secret for each job
-  (`AWS_ROLE_PR_PLAN`, `AWS_ROLE_MAIN_PLAN`, `AWS_ROLE_DEPLOY`); the new file in the list of workflows. Tests for the
+  `pull-request` and `main` for the other two; `dev` as environment of `dev-release` only; one role for each job,
+  with its two secrets: `pull-request` has `AWS_ROLE_PR_PLAN` and `AWS_ROLE_PR_PLAN_ID`, `dev-plan` has
+  `AWS_ROLE_MAIN_PLAN` and `AWS_ROLE_MAIN_PLAN_ID`, `dev-release` has `AWS_ROLE_DEPLOY` and `AWS_ROLE_DEPLOY_ID`. Each job
+  has the step "Require the AWS settings" before it signs in, as dev's jobs do, and is added to `signingIn` in
+  `workflows.test.ts`. No new secret is needed. The new file is in the list of workflows. Tests for the
   script: every row of part A's table is tried, and every row of part B's; only "access denied" passes, while success,
   "not found", 412, a timeout, and a target not found fail; a write only after the list shows the file, and always with
   `If-None-Match`; the header policy's delete uses a made-up version mark, never one that was read; made-up errors with
@@ -450,7 +453,8 @@ change for its users.
 - [ ] T049 [P] [US7] `engineer` Documents:
   - `docs/production.md` (new): the owner's steps from [quickstart 2](quickstart.md#2-the-pull-requests-and-steps), each
     using only what earlier ones made; first `tofu init` of `infra/envs/prod`, which `status` and `amazon:addresses`
-    need; releasing; **returning to the previous version**; restoring, with who gains access; the `app` record and
+    need; the exact commands that set the secrets of `prod-plan` and `prod`, each role's
+    unique ID included; releasing; **returning to the previous version**; restoring, with who gains access; the `app` record and
     its way back; test alerts; the [repair](contracts/release.md#if-the-distribution-is-gone) when the distribution is gone; a
     release that stops because a CloudFront name is taken (row 12: how to tell the stray one, delete it, release again); the
     two reasons of `signup.refused` and what each asks for; what to do when `prod-plan` or `prod` is changed; the table
@@ -482,6 +486,8 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
 
 - [ ] T053 [US7] **OWNER** `npm run infra:bootstrap -- prod`; add the validation record at Squarespace within 72 hours, for
   good; when the certificate shows `ISSUED`, add the secrets of both GitHub environments. Meets: FR-001, FR-011.
+  These include each role's unique ID, set as [docs/setup.md](../../docs/setup.md#4-add-github-secrets) shows for dev's,
+  with the commands for production's roles and environments in `docs/production.md` (T049).
   **Check**: only adds: one boundary, two roles with their policies, one certificate, the fence around dev. It ends with
   "production does not exist yet", which is expected here and is not a pass. The plan shows every
   policy in full. Read them against [what the owner sees](contracts/access.md#productions-roles)

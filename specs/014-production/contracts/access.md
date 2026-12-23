@@ -137,7 +137,8 @@ Rows 11 and 12 were added by T078.
 ## Separation check
 
 It proves the "No" entries of [Reach](#reach) (SC-004). One script, `scripts/separation-check.ts`, has two parts. Neither
-needs production's IDs in GitHub: they are in no secret, variable, input, or log ([R15](../research.md)).
+needs production's IDs in GitHub: they are in no secret, variable, input, or log ([R15](../research.md)). The one
+exception is the unique ID of each of production's two CI roles, a secret of its own environment that masks it in the log.
 
 ### Part A: real attempts, with dev's real roles
 

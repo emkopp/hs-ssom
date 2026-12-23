@@ -1,5 +1,7 @@
 // The wrapper through which the workflows run OpenTofu: their logs are public. The messages
 // here copy the shape of OpenTofu's "-json" output, with made-up values only.
+import { existsSync, writeFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runTofu, type Runner } from '../tofu-log.ts';
 
@@ -140,6 +142,31 @@ describe('plan', () => {
 
     expect(tofu.calls[0]!.filter((a) => a.startsWith('-out='))).toEqual(['-out=release.tfplan']);
     expect(tofu.calls[1]!.at(-1)).toBe('release.tfplan');
+  });
+
+  // A saved plan holds private values, so one that nobody asked to keep does not stay.
+  it('removes the plan it saved for itself, after the summary', async () => {
+    let saved = '';
+    let keptForSummary = false;
+    const tofu = fake({}, { lines: [planJson] });
+    const { status } = await run(args, {
+      calls: tofu.calls,
+      run(given, onLine) {
+        const out = given.find((arg) => arg.startsWith('-out='));
+        if (out) {
+          saved = out.slice('-out='.length);
+          writeFileSync(saved, 'made-up plan');
+        } else {
+          keptForSummary = existsSync(saved);
+        }
+        return tofu.run(given, onLine);
+      },
+    });
+
+    expect(status).toBe(0);
+    expect(keptForSummary).toBe(true);
+    expect(existsSync(saved)).toBe(false);
+    expect(existsSync(dirname(saved))).toBe(false);
   });
 
   // The parser's message quotes a short input whole.
