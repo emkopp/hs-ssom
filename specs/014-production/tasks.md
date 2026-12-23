@@ -34,9 +34,8 @@ neighbors.
 - **Never remove or change the user pool's `schema` block** in `infra/modules/auth/main.tf`: it would replace the pool.
 - Add no library and no AWS service. If more seems needed, stop and report.
 - The database on port 8000 is the owner's. Run integration tests on a DynamoDB Local container of your own.
-- A task is done only when tests, lint, and typecheck are clean, `tofu validate` and `tofu plan` are clean for
-  infrastructure it touches, and the cost note is current (VII.5). A plan that cannot be made yet: leave the task
-  open and write "awaiting plan".
+- A task is done when the tests for what it changed pass and the cost note is current. The pull request's `gate` check
+  proves the rest: do not repeat by hand what it runs (VII.5).
 
 ## What blocks what
 
@@ -258,10 +257,10 @@ change for its users.
 
 ## Phase 4: Before PR 3 is merged, the GitHub environments (US2)
 
-- [ ] T032 [US2] **OWNER** Make `prod-plan` and `prod` with the rules of [R3](research.md), reopen each, and check it,
-  administrator bypass off included. **Before T052.** Meets: FR-011. **Check**: all rules shown as set
-- [ ] T033 [US2] `minion` Read both environments with `gh api` (read only) and report their reviewer and branch rules.
-  **Check**: `prod` has a reviewer and `main` only, `prod-plan` has `main` only
+- [ ] T032 [US2] **OWNER** Make `prod-plan` and `prod` with the rules of [R3](research.md),
+  administrator bypass off included. **Before T052.** Meets: FR-011. **Check**: T033
+- [ ] T033 [US2] `minion` Read both environments with `gh api` (read only) and report their reviewer, branch, and
+  administrator bypass rules. **Check**: `prod` has a reviewer and `main` only, `prod-plan` has `main` only, bypass is off
 
 ## Phase 5: PR 3, releasing and owner commands (US2 to US7)
 
@@ -469,12 +468,11 @@ change for its users.
 
   Meets: FR-004, FR-015, FR-021, FR-024, FR-029, SC-009. **Check**: read against the quickstart step by step; links
   resolve; no private value
-- [ ] T050 `engineer` Finish PR 3: all commands of quickstart 3 "On a computer", read-only plans, a preview of both production
-  roots, the cost note, and a search for private values. Record in `specs/014-production/verification.md`. Meets: VII.5,
-  VIII.3, FR-033. **Check**: dev's plan changes nothing but the code of
-  `post-confirmation` (T079); `infra/bootstrap` has no change; production's previews only add
+- [ ] T050 `engineer` Finish PR 3: `npm run check`, the cost note, and a search for private values. Record in
+  `specs/014-production/verification.md`. Meets: VII.5, VIII.3, FR-033. **Check**: clean, and no private value
 - [ ] T051 `minion` When the owner asks, open PR 3, with **no** marker and the reason: its full dev run keeps the first bundle.
-  **Check**: `gate` passes
+  **Check**: `gate` passes, and its previews show that dev's plan changes nothing but the code of `post-confirmation` (T079),
+  `infra/bootstrap` has no change, and both production roots only add
 - [ ] T052 **OWNER** After T032, merge PR 3 and approve the full dev release. **Check**: "Release status" shows the bundle as
   kept. Note the commit: it is the version for release 1. **Undo**: revert by pull request; production does not exist yet
 
@@ -522,8 +520,8 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
 
 - [ ] T060 [US1] `engineer` In `infra/envs/prod/variables.tf`, change two defaults: `amazon` to `true` and `domain_stage` to
   `"main"`. That is how release 2 turns Amazon on and makes the name the main address: no workflow passes either value. In
-  `compatibility.json`, `level` 2. Change the tests of T021 first. Run the
-  checks of T029 again, and record what T053 to T059 showed in `specs/014-production/verification.md`.
+  `compatibility.json`, `level` 2. Change the tests of T021 first. Leave the
+  full checks to `gate`, and record what T053 to T059 showed in `specs/014-production/verification.md`.
   Meets: FR-001, FR-002, FR-025, FR-030. **Check**: `infra:check`; the pull request's preview resolves with Amazon on; dev has
   no change; no private value
 - [ ] T061 `minion` When the owner asks, open PR 4, with **no** marker and the reason: production accepts only a full run.

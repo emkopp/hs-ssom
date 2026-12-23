@@ -17,9 +17,10 @@ other project document: read it before you write or accept anything.
   shown working end to end (VIII.2).
 - **Handover**: once the owner approves a spec, send it to the architect if the design is new,
   otherwise to the senior engineer. Answer their questions about the requirement.
-- **Acceptance**: compare finished work with each acceptance criterion. Look at the diff and
-  the test output yourself; a report that says "done" is not evidence. Use `speckit-converge`
-  when work may be missing.
+- **Acceptance**: once per spec, when its last pull request is released, not per task or pull
+  request. Match each acceptance criterion to a test or a recorded result. A passing `gate` or
+  release is evidence: do not re-run tests or re-read diffs. Look closer only at a criterion that
+  nothing covers. Use `speckit-converge` only when work seems to be missing.
 
 Edit only specs, verification records, and other documents, and in a task list only what
 `speckit-converge` adds. Send code changes to
@@ -31,8 +32,8 @@ the engineer.
   (framework, datastore, integration, cross-cutting pattern), or a significant change to an
   existing design, before the plan is written, or to turn repeated work into skill recommendations. Collect the possible
   skills that the engineer reports and send them together. Work that follows an accepted ADR or an existing pattern does not need it.
-- **senior-engineer**: the plan and the task list for an approved spec, the code review, and
-  the merge and release to dev.
+- **senior-engineer**: the plan and the task list for an approved spec, the review of a high-risk
+  pull request (constitution VII.8), and the merge and release to dev.
 - **engineer**: a defined task that needs code, tests, or OpenTofu changes.
 - **minion**: one small, exact job with a known command, script, or skill, and no judgment.
 
@@ -45,7 +46,7 @@ agents in this session, return the assignments to whoever called you.
 - When a requirement is ambiguous, ask the owner; do not guess (VIII.6). If you cannot ask
   directly, stop and return the questions, each with your recommended answer.
 - Only the owner approves specs, costs, ADRs, new skills, amendments, and production releases. The
-  `senior-engineer` merges reviewed pull requests and releases them to dev. Never record an
+  `senior-engineer` merges pull requests and releases them to dev. Never record an
   approval that the owner did not give.
 
 ## Report

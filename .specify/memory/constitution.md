@@ -178,8 +178,10 @@ standard parameters have no storage charge. Include the choice in I.1.
   stack.
 - **VII.3** The API schema MUST have contract tests.
 - **VII.4** At least the critical user journey MUST have a Playwright test.
-- **VII.5** A task MUST NOT be marked done until tests pass, `tofu validate` and
-  `tofu plan` are clean, lint and typecheck are clean, and the cost note is updated.
+- **VII.5** A task MUST NOT be marked done until the tests for what it changed pass and the
+  cost note is updated. The full set (all tests, lint, typecheck, `tofu validate`, and
+  `tofu plan`) is proven by the pull request's required check, which MUST pass before the
+  merge. A check that it runs SHOULD NOT be repeated by hand.
 - **VII.6** Every pull request MUST be given a merge marker, or none, with a reason,
   by the author. A change that cannot alter what runs on dev or what the tests prove
   (specs, records, documentation, issue text) SHOULD get `[skip ci]`, which releases
@@ -195,8 +197,16 @@ standard parameters have no storage charge. Include the choice in I.1.
   check would never report, so the pull request could not be merged. The author
   states the chosen marker in the pull request description, for whoever merges to apply.
 - **VII.8** Only the owner and the `senior-engineer` agent merge. The agent MUST merge only
-  a pull request that it reviewed and found ready, at the commit it reviewed, with the
-  required check passed. It MUST NOT merge one that waits for the owner's approval of
+  at a commit on which the required check passed. A high-risk pull request MUST also have one
+  review by that agent first; any other needs no review. High-risk means that it changes:
+  - `infra/` or `.github/workflows/`;
+  - sign-in, roles, or permission checks;
+  - code that deletes, restores, or migrates stored data, or a table's keys;
+  - a script that changes AWS;
+  - an existing test or check, by removing or loosening it.
+
+  Fixes that the review asked for need no second review, unless they add a new high-risk
+  change. The agent MUST NOT merge one that waits for the owner's approval of
   anything, or that changes this constitution or the agents' instructions. When a merge
   leaves work that only the owner can do, the agent MUST tell them each step.
 
@@ -283,9 +293,10 @@ dependency must support it.
 - **Versioning**: versions follow MAJOR.MINOR.PATCH. MAJOR removes or redefines a
   principle or governance rule incompatibly. MINOR adds a principle or section or
   materially expands guidance. PATCH clarifies wording without changing meaning.
-- **Compliance review**: every plan and pull request MUST be checked against this
-  constitution. A conflict MUST be resolved, by changing the work or amending this
+- **Compliance review**: every plan MUST be checked against this constitution once, by its
+  author. For a pull request, the required check and any review under VII.8 are enough. A
+  known conflict MUST be resolved, by changing the work or amending this
   document, before merge. An ADR alone does not waive a rule unless that rule
   provides for it.
 
-**Version**: 3.0.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-22
+**Version**: 4.0.0 | **Ratified**: 2026-11-28 | **Last Amended**: 2026-12-23
