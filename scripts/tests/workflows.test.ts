@@ -1,7 +1,7 @@
 // Safety rules for the GitHub Actions workflows. The repository is public, so a mistake
 // here could hand AWS access to a stranger. These tests read the workflow files; they do
 // not prove how GitHub behaves.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -135,6 +135,57 @@ describe('all workflows', () => {
   });
 });
 
+// These logs are public, and OpenTofu's own output quotes IDs, names, addresses, and ARNs.
+describe('what the logs may show', () => {
+  // A command continued with "\\" is one command, so it is matched as one.
+  const joined = (run: string) => run.replace(/\\\r?\n\s*/g, ' ');
+  const runs = () => allSteps().flatMap(({ step }) => (step.run ? [joined(step.run)] : []));
+  const RAW = /\btofu\s+(-chdir=\S+\s+)?(init|plan|apply|refresh|import|state)\b/;
+  const ALLOWED =
+    /=\$\(tofu -chdir=\S+ output -raw \w+\)$|show -json release\.tfplan 2>\/dev\/null \| node scripts\/plan-guard\.ts$/;
+  const stateReads = (run: string) =>
+    run.split('\n').filter((line) => /\btofu\s.*\b(show|output)\b/.test(line));
+
+  it('sees a command that is continued on the next line', () => {
+    const show = joined('tofu -chdir=infra/envs/dev \\\n  show release.tfplan');
+    expect(stateReads(show)).toHaveLength(1);
+    expect(stateReads(show)[0]).not.toMatch(ALLOWED);
+    expect(joined('tofu \\\r\n  apply release.tfplan')).toMatch(RAW);
+  });
+
+  it('runs init, plan, and apply only through the script that cleans their output', () => {
+    for (const run of runs()) {
+      expect(run).not.toMatch(RAW);
+    }
+    expect(
+      runs()
+        .join('\n')
+        .match(/node scripts\/tofu-log\.ts /g)!.length,
+    ).toBeGreaterThan(5);
+  });
+
+  it('reads state only into a variable or the plan guard', () => {
+    for (const run of runs()) {
+      for (const line of stateReads(run)) expect(line).toMatch(ALLOWED);
+    }
+  });
+
+  it('keeps the failure of a command whose output is piped on', () => {
+    for (const run of runs().filter((r) => /tofu-log\.ts [^\n]*\|/.test(r))) {
+      expect(run).toContain('set -euo pipefail');
+    }
+  });
+
+  it('masks dev’s values after the apply, before anything else could quote them', () => {
+    const steps = load('release.yml').jobs.release!.steps!;
+    const at = (text: string) => steps.findIndex((s) => s.run?.includes(text) === true);
+    const mask = at('node scripts/mask-outputs.ts dev');
+    expect(mask).toBeGreaterThan(at('tofu-log.ts -chdir=infra/envs/dev apply'));
+    expect(mask).toBeLessThan(at('node scripts/publish-web.ts dev'));
+    expect(steps[mask]!.if).toBeUndefined();
+  });
+});
+
 describe('checks.yml', () => {
   it('can be called by other workflows, with no secrets and no AWS access', () => {
     const workflow = load('checks.yml');
@@ -253,8 +304,8 @@ describe('pr.yml', () => {
 
   it('previews dev without a lock, and bootstrap when it changed', () => {
     const run = script(workflow().jobs.preview!);
-    expect(run).toMatch(/tofu -chdir=infra\/envs\/dev plan [^\n]*-lock=false/);
-    expect(run).toMatch(/tofu -chdir=infra\/bootstrap plan [^\n]*-lock=false/);
+    expect(run).toMatch(/tofu-log\.ts -chdir=infra\/envs\/dev plan [^\n]*-lock=false/);
+    expect(run).toMatch(/tofu-log\.ts -chdir=infra\/bootstrap plan [^\n]*-lock=false/);
     expect(run).toContain('unchanged');
     expect(run).not.toMatch(/tofu[^\n]*\bapply\b/);
   });
@@ -276,7 +327,9 @@ describe('pr.yml', () => {
     expect(preview.if).toBeUndefined();
     expect(preview.run).toContain('cat > infra/envs/prod/backend_override.tf');
     expect(preview.run).toContain('backend "local" {}');
-    expect(preview.run).toMatch(/tofu -chdir=infra\/envs\/prod plan [^\n]*-var preview_only=true/);
+    expect(preview.run).toMatch(
+      /tofu-log\.ts -chdir=infra\/envs\/prod plan [^\n]*-var preview_only=true/,
+    );
     expect(preview.run).not.toMatch(/tofu[^\n]*\bapply\b/);
 
     // Given only the alert address: no state bucket, by any name, so it cannot reach the state.
@@ -393,7 +446,7 @@ describe('release.yml', () => {
     const run = script(workflow().jobs.release!);
     expect(run.indexOf('sha256sum --check')).toBeGreaterThan(-1);
     expect(run.indexOf('sha256sum --check')).toBeLessThan(run.indexOf('tar -xzf'));
-    expect(run).toMatch(/tofu -chdir=infra\/envs\/dev apply [^\n]*release\.tfplan/);
+    expect(run).toMatch(/tofu-log\.ts -chdir=infra\/envs\/dev apply [^\n]*release\.tfplan/);
     expect(run).not.toMatch(/tofu[^\n]*\bplan\b/);
   });
 
@@ -412,8 +465,26 @@ describe('release.yml', () => {
   it('pipes the plan to the guard without writing or printing it', () => {
     const run = guardStep().run!;
     expect(run).toContain('set -euo pipefail');
-    expect(run.trim()).toMatch(/show -json release\.tfplan \| node scripts\/plan-guard\.ts$/);
+    expect(run.trim()).toMatch(
+      /show -json release\.tfplan 2>\/dev\/null \| node scripts\/plan-guard\.ts$/,
+    );
     expect(script(workflow().jobs.plan!).match(/show -json/g)).toHaveLength(1);
+  });
+
+  // The step is run as written, with a "tofu" that fails and quotes a made-up value.
+  it('stops when the plan cannot be shown, without printing why tofu failed', () => {
+    const bash =
+      process.platform === 'win32'
+        ? join(process.env.ProgramFiles ?? 'C:/Program Files', 'Git', 'bin', 'bash.exe')
+        : 'bash';
+    const fake = 'tofu() { echo "made-up-web-bucket" >&2; return 1; }';
+    const result = spawnSync(bash, ['-c', `${fake}\n${guardStep().run!}`], {
+      cwd: repoRoot,
+      encoding: 'utf8',
+    });
+    expect(result.status).not.toBe(0);
+    expect(result.stderr).toContain('could not read the plan');
+    expect(result.stdout + result.stderr).not.toContain('made-up-web-bucket');
   });
 
   it('lets only the owner override the guard, and only on the first attempt', () => {

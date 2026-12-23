@@ -6,7 +6,8 @@
 #     (A fork can edit workflow files, so never trust a fork's passing check on its own.)
 #   - Code on a pull request from this repository runs with the read-only plan role. It
 #     could read OpenTofu state, including the alert email (ADR 0007).
-#   - These logs are public.
+#   - These logs are public. OpenTofu runs only through scripts/tofu-log.ts, which prints no
+#     value.
 name: pull request
 
 on:
@@ -89,8 +90,8 @@ jobs:
             backend "local" {}
           }
           EOF
-          tofu -chdir=infra/envs/prod init -input=false -no-color -lockfile=readonly
-          tofu -chdir=infra/envs/prod plan -input=false -no-color -var preview_only=true
+          node scripts/tofu-log.ts -chdir=infra/envs/prod init -input=false -no-color -lockfile=readonly
+          node scripts/tofu-log.ts -chdir=infra/envs/prod plan -input=false -no-color -var preview_only=true
 
       # "-lock=false": the role is read-only, so it cannot take the state lock.
       - name: Preview dev
@@ -99,8 +100,8 @@ jobs:
           TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
         run: |
           set -euo pipefail
-          tofu -chdir=infra/envs/dev init -input=false -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
-          tofu -chdir=infra/envs/dev plan -input=false -no-color -lock=false
+          node scripts/tofu-log.ts -chdir=infra/envs/dev init -input=false -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
+          node scripts/tofu-log.ts -chdir=infra/envs/dev plan -input=false -no-color -lock=false
 
       # One step that always runs, so that "nothing to preview" never looks like a skip.
       - name: Preview bootstrap
@@ -126,8 +127,8 @@ jobs:
             }
           }
           EOF
-          tofu -chdir=infra/bootstrap init -input=false -no-color -lockfile=readonly
-          tofu -chdir=infra/bootstrap plan -input=false -no-color -lock=false
+          node scripts/tofu-log.ts -chdir=infra/bootstrap init -input=false -no-color -lockfile=readonly
+          node scripts/tofu-log.ts -chdir=infra/bootstrap plan -input=false -no-color -lock=false
 
   # The single required check. GitHub treats a skipped required check as passing, so this
   # job always runs and fails unless every job it needs succeeded.
