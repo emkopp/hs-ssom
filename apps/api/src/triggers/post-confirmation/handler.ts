@@ -69,7 +69,10 @@ export function createPostConfirmationHandler(options: PostConfirmationOptions) 
         if (email && (await options.usePermit(email))) return;
       }
     } catch {
-      // Not knowing is a refusal. The error is not logged: it may hold the address.
+      // Not knowing is a refusal too, and a fault for the owner to look into. The error is not
+      // logged, not even its name: it may hold the address.
+      logger.error('signup.refused', { reason: 'check_failed' });
+      throw new Error(CLOSED);
     }
     logger.info('signup.refused', { reason: 'closed' });
     throw new Error(CLOSED);

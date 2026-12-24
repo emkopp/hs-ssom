@@ -20,12 +20,13 @@ const NOW = new Date('2027-01-15T12:00:00.000Z');
 
 type Item = Record<string, unknown>;
 
-/** A table that holds permits. "broken" makes every call fail, repeating what it was asked. */
+/** A table that holds permits. "broken" makes calls fail, repeating what was asked. */
 function fakeTable() {
   const items = new Map<string, Item>();
-  const state = { broken: false, reads: 0 };
+  const state = { broken: undefined as 'reading' | 'writing' | 'both' | undefined, reads: 0 };
   async function send(command: unknown): Promise<unknown> {
-    if (state.broken) {
+    const doing = command instanceof GetCommand ? 'reading' : 'writing';
+    if (state.broken === doing || state.broken === 'both') {
       throw new Error(
         `The table failed on ${JSON.stringify((command as GetCommand).input)} for ${EMAIL}`,
       );
@@ -114,15 +115,30 @@ async function refusal(run: Promise<unknown>) {
   return error as Error;
 }
 
-/** Refused with the fixed words and one line, neither of them about the person. */
-async function expectRefused(t: ReturnType<typeof world>, run: Promise<unknown>) {
+/** The level each reason is logged at (contracts/sign-up.md "The service"). */
+const LEVELS = { closed: 'info', check_failed: 'error' };
+
+/** Refused with the fixed words and one line, neither of them about the person or the fault. */
+async function expectRefused(
+  t: ReturnType<typeof world>,
+  run: Promise<unknown>,
+  reason: keyof typeof LEVELS = 'closed',
+) {
   const error = await refusal(run);
   expect(error.message).toBe(REFUSED);
   expect(error.cause).toBeUndefined();
   expect(t.lines).toHaveLength(1);
-  expect(JSON.parse(t.lines[0]!)).toMatchObject({ event: 'signup.refused', reason: 'closed' });
+  // Every field is named, so that nothing of the error, not even its name, can slip in.
+  expect(JSON.parse(t.lines[0]!)).toEqual({
+    time: expect.any(String),
+    level: LEVELS[reason],
+    function: 'post-confirmation',
+    correlationId: 'request-1',
+    event: 'signup.refused',
+    reason,
+  });
   const said = `${t.lines.join('')}${error.message}${error.stack ?? ''}`;
-  for (const value of PRIVATE) expect(said).not.toContain(value);
+  for (const value of [...PRIVATE, 'The table failed']) expect(said).not.toContain(value);
 }
 
 // A missing or unknown setting counts as closed (ADR 0029).
@@ -160,12 +176,15 @@ describe.each([
       await expectRefused(t, t.run(attempt()));
     });
 
-    it('is refused when the table fails', async () => {
-      const t = world(signUp);
-      await t.store.allowSignUp(EMAIL);
-      t.table.state.broken = true;
-      await expectRefused(t, t.run(attempt()));
-    });
+    it.each(['reading', 'writing'] as const)(
+      'is refused, as a failed check, when the table fails on %s the permit',
+      async (doing) => {
+        const t = world(signUp);
+        await t.store.allowSignUp(EMAIL);
+        t.table.state.broken = doing;
+        await expectRefused(t, t.run(attempt()), 'check_failed');
+      },
+    );
 
     // Amazon's address arrives as "custom:provider_email". "email" is not it.
     it.each<[string, Record<string, string>]>([
@@ -200,7 +219,7 @@ describe.each([
 
   it('refuses a password sign-up when the table fails', async () => {
     const t = world(signUp);
-    t.table.state.broken = true;
+    t.table.state.broken = 'both';
     await expectRefused(t, t.run(event('PreSignUp_SignUp')));
   });
 

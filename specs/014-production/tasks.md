@@ -438,7 +438,7 @@ change for its users.
 
 ### Closed sign-up, the second reason
 
-- [ ] T079 [P] [US1] `engineer` Tests first in `apps/api/tests/contract/post-confirmation.test.ts`, then
+- [X] T079 [P] [US1] `engineer` Tests first in `apps/api/tests/contract/post-confirmation.test.ts`, then
   `apps/api/src/triggers/post-confirmation/handler.ts`: when `usePermit` throws, the one line `signup.refused` has the reason
   `check_failed`, at the level `error`, as [contracts/sign-up.md](contracts/sign-up.md#the-service) says. It still refuses
   with the same text, and does not log the error. Every other refusal keeps `closed`, at `info`. No page and no alarm
