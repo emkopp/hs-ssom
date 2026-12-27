@@ -58,7 +58,7 @@ ended block B1, the proof of the bare name. What remains are owner steps, each n
 - [X] T003 **OWNER** Merge T002's pull request, with `[skip ci]` in the title. It includes the change of address. (This
   task also had the ALIAS proof, which is withdrawn.) **Check**: `main` has these documents, and nothing was released. Merged as 1b2dc91
 - T004 Withdrawn on 2026-12-22: it checked the ALIAS proof, which `app.hs-ssom.org` does not need
-- [ ] T005 [P] **OWNER** Finish the open dev checks of spec 013 (its T025 and T026), and note dev's cost for the month
+- [X] T005 [P] **OWNER** Finish the open dev checks of spec 013 (its T025 and T026), and note dev's cost for the month
   before credits in AWS Billing. An agent records both, in `specs/013-class-cleanup/verification.md` and
   `specs/014-production/verification.md` (new). Meets: spec Dependencies; FR-028. **Check**: spec 013's dev table is
   filled; the bill is compared with the plan's figure for dev

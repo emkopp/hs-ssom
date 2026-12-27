@@ -153,9 +153,9 @@ classes; the classes and the other level's courses are unchanged (spec.md, Story
   Confirm that no other function's policy lets it list files
 - [X] T024 Search changed files for private values, record the results and what still needs dev in
   `specs/013-class-cleanup/verification.md` (new), and set the status in spec.md
-- [ ] T025 **OWNER** Merge with **no** marker. Then, before approving the release, apply the bootstrap update
+- [X] T025 **OWNER** Merge with **no** marker. Then, before approving the release, apply the bootstrap update
   as [quickstart "Before the release"](quickstart.md#before-the-release-owner) says
-- [ ] T026 **OWNER** Approve the release and do
+- [X] T026 **OWNER** Approve the release and do
   [quickstart "On dev"](quickstart.md#on-dev-after-the-release-owner). The results go in the next pull
   request, whatever it is for
 

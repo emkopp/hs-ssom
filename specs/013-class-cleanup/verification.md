@@ -41,7 +41,9 @@ Changed beyond plan.md:
 - The number of people in a refusal is in its message, because every error reply has one fixed shape.
 - On a narrow screen, the buttons on this page go below the name, which was squeezed before.
 
-## On dev, after the release
+## On dev, after the release (T025, T026), recorded 2026-12-27
 
-Still to come (T025, T026): [quickstart "Before the release"](quickstart.md#before-the-release-owner) and
-[quickstart "On dev"](quickstart.md#on-dev-after-the-release-owner).
+| Check | Result |
+|-------|--------|
+| Bootstrap update: the permissions boundary has `ListCourseFiles`, `s3:ListBucket` limited to `files/*` | Applied (read from AWS, read only) |
+| [quickstart "On dev"](quickstart.md#on-dev-after-the-release-owner), rows 1 to 8 | The owner reports that all pass |
