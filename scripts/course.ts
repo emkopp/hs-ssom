@@ -28,6 +28,7 @@ import {
 import { CONTENT_TYPES, createS3FileStore, type FileForm } from '../apps/api/src/data/files.ts';
 import { createPeopleStore, type PeopleStore } from '../apps/api/src/data/people.ts';
 import { readCourse, type CourseFile, type ReadFile } from './course-file.ts';
+import { refuseProduction } from './owner.ts';
 
 export type Command =
   { target: 'check'; folder: string } | { target: 'dev'; folder: string; update: boolean };
@@ -56,6 +57,8 @@ const ACTOR = 'owner';
 
 export function parseCommand(args: string[]): Command {
   const [target, folder, option, ...extra] = args;
+  // A folder may be called "prod"; only the target word is refused.
+  refuseProduction(args.slice(0, 1), 'course');
   if (!folder || folder.startsWith('-') || extra.length > 0) throw new Error(USAGE);
   if (target === 'check' && option === undefined) return { target, folder };
   if (target === 'dev' && (option === undefined || option === '--update')) {

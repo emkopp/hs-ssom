@@ -26,6 +26,9 @@ someone whose account is approved, and "Owner" means the person who runs this pr
 
 ### User Story 1 - Join with Amazon (Priority: P1)
 
+On production, Amazon sign-in is registered separately, with its own secret, and nobody but the owner can join
+while sign-up is closed ([spec 014](../014-production/spec.md)).
+
 A new person chooses "Continue with Amazon", signs in at Amazon, and arrives at the site as an
 applicant, waiting for approval like anyone else.
 

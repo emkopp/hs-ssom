@@ -7,9 +7,11 @@
 //
 //   node scripts/tofu-log.ts -chdir=infra/envs/dev plan -input=false -out=release.tfplan
 //
-// It exits as tofu did. There is no switch that prints the raw output.
+// It exits as tofu did. There is no switch that prints the raw output. Production's release
+// gives "--full-output=FILE" before the command: all that tofu said goes to that file, which
+// the workflow saves in the private state bucket. The log is the same with and without it.
 import { spawn } from 'node:child_process';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { createInterface } from 'node:readline';
@@ -102,14 +104,34 @@ function progress(message: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
+/** A message as tofu would have shown it to a person, with what an error says about itself. */
+function fullText(line: string, message: Record<string, unknown> | undefined): string {
+  if (typeof message?.['@message'] !== 'string') return line;
+  const diagnostic = isObject(message.diagnostic) ? message.diagnostic : {};
+  const { address, detail } = diagnostic;
+  return [
+    message['@message'],
+    ...(typeof address === 'string' ? [`  resource: ${address}`] : []),
+    ...(typeof detail === 'string' && detail !== '' ? [detail] : []),
+  ].join('\n');
+}
+
 /** Runs one command, printing only safe lines. Returns its exit status. */
-async function runCleaned(command: string, args: string[], options: Options): Promise<number> {
+async function runCleaned(
+  command: string,
+  args: string[],
+  options: Options,
+  fullOutput?: string,
+): Promise<number> {
   const warnings = new Set<string>();
   const unread: string[] = [];
   let errors = 0;
+  if (fullOutput) writeFileSync(fullOutput, '');
 
   const status = await options.run(args, (line, stream) => {
     const message = stream === 'stdout' ? parse(line) : undefined;
+    // Written line by line, so that a run that is cut off leaves what it had.
+    if (fullOutput) appendFileSync(fullOutput, `${fullText(line, message)}\n`);
     if (!message) {
       unread.push(line);
       return;
@@ -193,11 +215,19 @@ export async function runTofu(args: string[], given: Options): Promise<number> {
   if (command === undefined || !COMMANDS.has(command)) {
     throw new Error('Usage: node scripts/tofu-log.ts [-chdir=DIR] init|plan|apply [options]');
   }
-  const chdir = args.slice(0, at);
+  const own = '--full-output=';
+  const before = args.slice(0, at);
+  const chdir = before.filter((arg) => !arg.startsWith(own));
+  const fullOutput = before.find((arg) => arg.startsWith(own))?.slice(own.length);
   const rest = args.slice(at + 1);
 
   if (command !== 'plan') {
-    const status = await runCleaned(command, [...chdir, command, '-json', ...rest], options);
+    const status = await runCleaned(
+      command,
+      [...chdir, command, '-json', ...rest],
+      options,
+      fullOutput,
+    );
     if (status === 0 && command === 'init') options.log('tofu init: ok');
     return status;
   }
@@ -212,6 +242,7 @@ export async function runTofu(args: string[], given: Options): Promise<number> {
       command,
       [...chdir, command, '-json', ...rest, ...out],
       options,
+      fullOutput,
     );
     return status === 0 ? await printSummary(chdir, planFile, options) : status;
   } finally {

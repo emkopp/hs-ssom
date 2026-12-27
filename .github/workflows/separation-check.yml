@@ -1,0 +1,175 @@
+# Part A of the separation check: real attempts on production with dev's real roles
+# (specs/014-production/contracts/access.md "Separation check"). Every attempt must be
+# "refused". Part B runs on the owner's computer: npm run separation:check.
+#
+#   Started by hand, on main:  "dev-plan" and "dev-release". The second one waits for the
+#                              owner's approval of "dev", as a release does.
+#   A pull request whose branch is named "separation-check", in this repository:
+#                              "pull-request". It is closed without merging.
+#
+# These logs are public. The script prints only each attempt's name and one of "refused",
+# "ALLOWED", or "unclear".
+name: separation check
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  pull-request:
+    if: >-
+      github.event_name == 'pull_request' && github.head_ref == 'separation-check' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install packages
+        run: npm ci --ignore-scripts
+
+      - name: Require the AWS settings
+        env:
+          ROLE: ${{ secrets.AWS_ROLE_PR_PLAN }}
+          ROLE_ID: ${{ secrets.AWS_ROLE_PR_PLAN_ID }}
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: |
+          for name in ROLE ROLE_ID STATE_BUCKET; do
+            if [ -z "${!name}" ]; then
+              echo "A repository secret is missing ($name). See docs/setup.md." >&2
+              exit 1
+            fi
+          done
+          # The sign-in below prints the role's unique ID. GitHub masks it only if this secret
+          # holds it exactly, which keeps identifiers out of the public log.
+          if [[ ! "$ROLE_ID" =~ ^AROA[A-Z0-9]{12,}$ ]]; then
+            echo "AWS_ROLE_PR_PLAN_ID is not a role's unique ID (AROA...). It keeps identifiers out of the public log. See docs/setup.md." >&2
+            exit 1
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_PR_PLAN }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+
+      - name: Try to reach production
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: node scripts/separation-check.ts attempts pull-request
+
+  dev-plan:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install packages
+        run: npm ci --ignore-scripts
+
+      - name: Require the AWS settings
+        env:
+          ROLE: ${{ secrets.AWS_ROLE_MAIN_PLAN }}
+          ROLE_ID: ${{ secrets.AWS_ROLE_MAIN_PLAN_ID }}
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: |
+          for name in ROLE ROLE_ID STATE_BUCKET; do
+            if [ -z "${!name}" ]; then
+              echo "A repository secret is missing ($name). See docs/setup.md." >&2
+              exit 1
+            fi
+          done
+          # The sign-in below prints the role's unique ID. GitHub masks it only if this secret
+          # holds it exactly, which keeps identifiers out of the public log.
+          if [[ ! "$ROLE_ID" =~ ^AROA[A-Z0-9]{12,}$ ]]; then
+            echo "AWS_ROLE_MAIN_PLAN_ID is not a role's unique ID (AROA...). It keeps identifiers out of the public log. See docs/setup.md." >&2
+            exit 1
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_MAIN_PLAN }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+
+      - name: Try to reach production
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: node scripts/separation-check.ts attempts dev-plan
+
+  dev-release:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # Waits here for the owner's approval.
+    environment: dev
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Install packages
+        run: npm ci --ignore-scripts
+
+      - name: Require the AWS settings
+        env:
+          ROLE: ${{ secrets.AWS_ROLE_DEPLOY }}
+          ROLE_ID: ${{ secrets.AWS_ROLE_DEPLOY_ID }}
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: |
+          for name in ROLE ROLE_ID STATE_BUCKET; do
+            if [ -z "${!name}" ]; then
+              echo "A secret is missing ($name). See docs/setup.md." >&2
+              exit 1
+            fi
+          done
+          # The sign-in below prints the role's unique ID. GitHub masks it only if this secret
+          # holds it exactly, which keeps identifiers out of the public log.
+          if [[ ! "$ROLE_ID" =~ ^AROA[A-Z0-9]{12,}$ ]]; then
+            echo "AWS_ROLE_DEPLOY_ID is not a role's unique ID (AROA...). It keeps identifiers out of the public log. See docs/setup.md." >&2
+            exit 1
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_DEPLOY }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+
+      - name: Try to reach production
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: node scripts/separation-check.ts attempts dev-release

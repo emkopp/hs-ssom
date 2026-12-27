@@ -71,6 +71,8 @@ The numbers match the blue markers in the diagram.
 - **Pull requests:** each one gets the checks and a read-only preview of infrastructure
   changes.
 - **Approved emails table:** still defined in DynamoDB, but no function has access to it.
-- **Prod:** defined with the same modules, but the release workflow does not deploy it.
+- **Production:** a second copy, defined with the same modules and without the analytics. It has its
+  own release workflow, which only the owner starts, for a version that dev has tested, and which
+  waits for the owner's approval ([guide](../production.md)). It is not set up yet.
 
 The reasons behind the design are in the [decision records](../adr/).

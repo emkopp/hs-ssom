@@ -316,6 +316,24 @@ jobs:
           export E2E_BASE_URL
           npm run test:e2e
 
+      # Keeps what the tests passed on, without the plan, so that production releases that
+      # same build (specs/014-production, contracts/release.md "What dev's release adds").
+      # It never runs in a fast release or after a failed test. S3 refuses to replace a file,
+      # and the role may only add one. Production's proof reads this name.
+      - name: Keep the tested bundle
+        id: keep
+        if: steps.e2e.outcome == 'success'
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: |
+          set -euo pipefail
+          tar -czf "$RUNNER_TEMP/tested.tar.gz" dist/lambda apps/web/dist
+          # S3's answer can name the encryption key, so it is not shown.
+          aws s3api put-object --bucket "$STATE_BUCKET" \
+            --key "builds/tested/$GITHUB_SHA/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.tar.gz" \
+            --body "$RUNNER_TEMP/tested.tar.gz" \
+            --if-none-match '*' --checksum-algorithm SHA256 > /dev/null
+
       # Shown on the run's summary page: which commit this was and how far it got.
       - name: Release status
         if: always()
@@ -324,6 +342,7 @@ jobs:
           PUBLISH: ${{ steps.publish.outcome }}
           SMOKE: ${{ steps.smoke.outcome }}
           E2E: ${{ steps.e2e.outcome }}
+          KEEP: ${{ steps.keep.outcome }}
           FAST: ${{ needs.mode.outputs.fast }}
         run: |
           {
@@ -338,4 +357,5 @@ jobs:
             echo "| Publish the web app | ${PUBLISH:-not run} |"
             echo "| Smoke test | ${SMOKE:-not run} |"
             echo "| End-to-end tests | ${E2E:-not run} |"
+            echo "| Keep the tested bundle | ${KEEP:-not run} |"
           } >> "$GITHUB_STEP_SUMMARY"

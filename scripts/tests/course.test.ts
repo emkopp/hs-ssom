@@ -182,3 +182,24 @@ describe('the command', () => {
     expect(deps.openStores).not.toHaveBeenCalled();
   });
 });
+
+// Classes are never loaded into production by this command (FR-032).
+describe('production', () => {
+  it.each([[['prod', 'folder']], [['prod', 'folder', '--update']], [['prod']]])(
+    'refuses %j before reading a file or opening anything',
+    async (args) => {
+      const deps: Deps = {
+        env: { AWS_PROFILE: 'a-profile' },
+        isTTY: true,
+        reader: vi.fn(),
+        openStores: vi.fn(),
+        ask: vi.fn(),
+        log: vi.fn(),
+      };
+      await expect(runCourse(args, deps)).rejects.toThrow(/This command never runs on prod$/);
+      for (const used of [deps.reader, deps.openStores, deps.ask, deps.log]) {
+        expect(used).not.toHaveBeenCalled();
+      }
+    },
+  );
+});

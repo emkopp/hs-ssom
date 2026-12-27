@@ -312,7 +312,7 @@ change for its users.
   Meets: FR-011 to FR-015. **Check**: runs for no IDs, only dev's, and both, and for every
   name; sizes and counts within AWS's limits; in a plan from nothing, the text of every policy and of both roles'
   trust is known; the validation output is not copied anywhere; the read-only plan of `infra/bootstrap` shows no change
-- [ ] T035 [US7] `engineer` Tests first in `scripts/tests/bootstrap.test.ts`, then the mode `prod` in `scripts/bootstrap.ts`, with
+- [X] T035 [US7] `engineer` Tests first in `scripts/tests/bootstrap.test.ts`, then the mode `prod` in `scripts/bootstrap.ts`, with
   the refusals of the shared mode, state at `bootstrap-prod/terraform.tfstate`, and the typed name `prod`. It reads both
   GitHub environments and stops unless their rules are there, asks about the bypass setting, finds both environments'
   IDs in `scripts/environment-ids.ts` (new, so that T048 can use it too), as
@@ -331,33 +331,33 @@ change for its users.
 
 ### Release
 
-- [ ] T037 [P] [US4] `engineer` Tests first in `scripts/tests/plan-guard.test.ts`, then production's rules in
+- [X] T037 [P] [US4] `engineer` Tests first in `scripts/tests/plan-guard.test.ts`, then production's rules in
   `scripts/plan-guard.ts`, as [contracts/release.md "plan"](contracts/release.md#plan) step 5 says: each protection
   switched off or shortened, a distribution deleted, replaced, or forgotten, a `preview_only` plan, and no override even when `ALLOW_DATA_REPLACEMENT` is set. Dev's rules
   and `rebuild.ts` do not change. Meets: FR-016, SC-005, quickstart proof 8. **Check**: a sample plan for each refusal,
   one that replaces each kind of stored data included
-- [ ] T038 [P] [US2] `engineer` Tests first in `scripts/tests/release-proof.test.ts` (new), then `scripts/release-proof.ts`: the rules
+- [X] T038 [P] [US2] `engineer` Tests first in `scripts/tests/release-proof.test.ts` (new), then `scripts/release-proof.ts`: the rules
   and messages of [contracts/release.md "check"](contracts/release.md#check-when-a-version-is-refused), from GitHub's
   answers for a full, fast, failed, partly repeated, missing, and unreadable run. It gives the run and attempt that name
   the bundle. Meets: FR-007, FR-008, SC-002. **Check**: tests; anything unclear refuses
-- [ ] T039 [P] [US2] `engineer` Tests first in `scripts/tests/release-plan.test.ts` (new), then `scripts/release-plan.ts`: the public
+- [X] T039 [P] [US2] `engineer` Tests first in `scripts/tests/release-plan.test.ts` (new), then `scripts/release-plan.ts`: the public
   summary (version, live version or "none", address and action of each change), the comparison of
   `compatibility.json.level` with `live.json` (data-model.md "Settings"), and `npm run release:plan -- prod <run>` for the
   owner, in `package.json`: `plan.txt` and `apply.txt`, each from the newest attempt that has it. Meets: FR-010, FR-022, FR-033. **Check**: a sample plan with an ID, address, bucket name, and
   account number prints none of them; a lower level is refused
-- [ ] T040 [P] [US6] `engineer` Tests first in `scripts/tests/live-check.test.ts` (new), then `scripts/live-check.ts`: every row of
+- [X] T040 [P] [US6] `engineer` Tests first in `scripts/tests/live-check.test.ts` (new), then `scripts/live-check.ts`: every row of
   [contracts/release.md "Checks of the live site"](contracts/release.md#checks-of-the-live-site), up to about 5 minutes
   of retries, never printing the assigned address. The rows about names may be "not yet" only while the stage is
   `attached` (decision 8). The sign-up attempt uses a made-up `.invalid` address. Meets: FR-002, FR-006, FR-025.
   **Check**: tests, one for each row failing
-- [ ] T041 [P] [US2] `engineer` `prod` in `scripts/publish-web.ts`, tests first in `scripts/tests/publish-web.test.ts`. Its output
+- [X] T041 [P] [US2] `engineer` `prod` in `scripts/publish-web.ts`, tests first in `scripts/tests/publish-web.test.ts`. Its output
   names no bucket or ID. Meets: FR-009, FR-033. **Check**: tests
-- [ ] T042 [US2] `engineer` Tests first in `scripts/tests/workflows.test.ts`, then a step in `.github/workflows/release.yml` after
+- [X] T042 [US2] `engineer` Tests first in `scripts/tests/workflows.test.ts`, then a step in `.github/workflows/release.yml` after
   "End-to-end tests": keep the tested bundle as
   [contracts/release.md](contracts/release.md#what-devs-release-adds) says, with `aws s3api put-object --if-none-match`.
   It never runs in a fast release or after a failed test, and holds no plan. Show it in "Release status". Rename no
   step: T038 reads the names. Meets: FR-008, FR-009. **Check**: tests, one that ties the step names to T038
-- [ ] T043 [US2] `engineer` Tests first in `scripts/tests/workflows.test.ts`, then `.github/workflows/release-prod.yml`: the three
+- [X] T043 [US2] `engineer` Tests first in `scripts/tests/workflows.test.ts`, then `.github/workflows/release-prod.yml`: the three
   jobs of [contracts/release.md](contracts/release.md#jobs), `actions: read` for `check` only, `queue: max`, the guard and
   proof from `main`, the code, publishing, and live checks from `version`, and values masked before use. Files go to
   `plans/prod/` and `builds/prod/*.tar.gz` only with `aws s3api put-object --if-none-match '*'`: AWS refuses `aws s3 cp`
@@ -370,22 +370,22 @@ change for its users.
 
 ### Owner commands
 
-- [ ] T044 [US7] `engineer` Tests first, then one place in `scripts/owner.ts` that reads the environment and asks for the typed
+- [X] T044 [US7] `engineer` Tests first, then one place in `scripts/owner.ts` that reads the environment and asks for the typed
   name; it refuses without a keyboard and in CI. `infra:destroy`, `infra:rebuild`, `test-users`, and `course` refuse
   `prod` with "This command never runs on prod", the first two before reading any state. Files: `scripts/{owner,destroy,rebuild,test-users,course}.ts`
   and their tests. Meets: FR-017, FR-018, FR-031, FR-032, I.5, SC-005. **Check**: tests for each command, and that nothing
   was run first
-- [ ] T045 [P] [US7] `engineer` `prod` in `scripts/status.ts` (writes `prod-status.local.md`, leaves the local web app's settings
+- [X] T045 [P] [US7] `engineer` `prod` in `scripts/status.ts` (writes `prod-status.local.md`, leaves the local web app's settings
   alone, latest release from `release-prod.yml`) and `scripts/amazon.ts` (names follow the environment; `credentials` asks
   for `prod`; dev's commands keep working). Tests first in `scripts/tests/{status,amazon}.test.ts`. Meets: FR-030, FR-031,
   FR-033. **Check**: tests; Git ignores the new file. **Needs**: T044
-- [ ] T046 [US7] `engineer` Tests first in `scripts/tests/people.test.ts`, then `prod` in `scripts/people.ts`: `show`, `make-admin`,
+- [X] T046 [US7] `engineer` Tests first in `scripts/tests/people.test.ts`, then `prod` in `scripts/people.ts`: `show`, `make-admin`,
   `import` (always **waiting**, no role), `create-owner`, and `allow-amazon`, as
   [contracts/commands.md](contracts/commands.md) says. `create-owner` marks the address as verified, or password reset
   would not work. Run again after a stop at each step, it does only what is missing; an account made again leaves the
   older record suspended without roles, and the administrators counted right. Meets: FR-029, FR-031, US7.3, spec edge
   cases. **Check**: tests; no address is written to a file. **Needs**: T017, T044
-- [ ] T047 [US5] `engineer` Tests first, then `scripts/restore.ts` and `npm run restore`, as [R12](research.md) and
+- [X] T047 [US5] `engineer` Tests first, then `scripts/restore.ts` and `npm run restore`, as [R12](research.md) and
   [contracts/commands.md "restore"](contracts/commands.md#restore) say. Unit tests in `scripts/tests/restore.test.ts`
   (new): times of 0 to 31 days, a time 29 days ago (US5.2), before the first release, and in the future; added, changed,
   and removed items; everything with `expiresAt` left alone; gained access, with "no" as default and "lesser" as the
@@ -397,7 +397,7 @@ change for its users.
   saved meanwhile reported and not overwritten, and `confirm`. Work on DynamoDB's raw item form, which needs no library.
   No `Scan`. Meets: FR-019 to FR-021, FR-023, SC-006, AP-3 to AP-5. **Check**: those tests; the restore record holds
   only times and counts
-- [ ] T048 [US3] `engineer` The separation check, as [contracts/access.md](contracts/access.md#separation-check) says. Tests
+- [X] T048 [US3] `engineer` The separation check, as [contracts/access.md](contracts/access.md#separation-check) says. Tests
   first, in `scripts/tests/separation-check.test.ts` (new) and `scripts/tests/workflows.test.ts`. Files:
   - `scripts/separation-check.ts`: part A for the workflow, part B as `npm run separation:check` (`package.json`). It
     calls AWS through the `aws` command, as `scripts/publish-web.ts` does, because no new library is allowed. It keeps
@@ -449,7 +449,7 @@ change for its users.
 
 ### Documents and finish
 
-- [ ] T049 [P] [US7] `engineer` Documents:
+- [X] T049 [P] [US7] `engineer` Documents:
   - `docs/production.md` (new): the owner's steps from [quickstart 2](quickstart.md#2-the-pull-requests-and-steps), each
     using only what earlier ones made; first `tofu init` of `infra/envs/prod`, which `status` and `amazon:addresses`
     need; the exact commands that set the secrets of `prod-plan` and `prod`, each role's
@@ -468,7 +468,7 @@ change for its users.
 
   Meets: FR-004, FR-015, FR-021, FR-024, FR-029, SC-009. **Check**: read against the quickstart step by step; links
   resolve; no private value
-- [ ] T050 `engineer` Finish PR 3: `npm run check`, the cost note, and a search for private values. Record in
+- [X] T050 `engineer` Finish PR 3: `npm run check`, the cost note, and a search for private values. Record in
   `specs/014-production/verification.md`. Meets: VII.5, VIII.3, FR-033. **Check**: clean, and no private value
 - [ ] T051 `minion` When the owner asks, open PR 3, with **no** marker and the reason: its full dev run keeps the first bundle.
   **Check**: `gate` passes, and its previews show that dev's plan changes nothing (the code of `post-confirmation` from T079 is already on dev, from PR 85),

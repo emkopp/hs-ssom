@@ -114,9 +114,12 @@ dev is destroyed. Check what is left (docs/operations.md, "Teardown"), and do no
 a release until you rebuild: npm run infra:rebuild -- dev`);
 }
 
+/** The command: the environment is refused before anything is run or read. */
+export async function runDestroy(args: string[], deps: Deps): Promise<void> {
+  parseTarget(args);
+  await destroy(deps);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await runAsOwner(async (deps) => {
-    parseTarget(process.argv.slice(2));
-    await destroy(deps);
-  });
+  await runAsOwner((deps) => runDestroy(process.argv.slice(2), deps));
 }

@@ -100,6 +100,25 @@ jobs:
           node scripts/tofu-log.ts -chdir=infra/envs/prod init -input=false -no-color -lockfile=readonly
           node scripts/tofu-log.ts -chdir=infra/envs/prod plan -input=false -no-color -var preview_only=true
 
+      # Production's own setup, which the owner applies (infra/bootstrap/prod), also from an
+      # empty state: no state bucket is given, and a stand-in is its name in the policies.
+      # The stand-in IDs are there so that the plan includes both fences.
+      - name: Preview production setup
+        env:
+          TF_VAR_github_subject_prefix: ${{ secrets.OIDC_SUBJECT_PREFIX }}
+          TF_VAR_state_bucket: hs-ssom-tfstate-0000000000
+          TF_VAR_dev_ids: '{"api":"preview","user_pool":"preview","distribution":"preview","access_control":"preview","header_policy":"preview"}'
+          TF_VAR_prod_ids: '{"api":"preview","user_pool":"preview","distribution":"preview","access_control":"preview","header_policy":"preview"}'
+        run: |
+          set -euo pipefail
+          cat > infra/bootstrap/prod/backend_override.tf <<EOF
+          terraform {
+            backend "local" {}
+          }
+          EOF
+          node scripts/tofu-log.ts -chdir=infra/bootstrap/prod init -input=false -no-color -lockfile=readonly
+          node scripts/tofu-log.ts -chdir=infra/bootstrap/prod plan -input=false -no-color
+
       # "-lock=false": the role is read-only, so it cannot take the state lock.
       - name: Preview dev
         env:

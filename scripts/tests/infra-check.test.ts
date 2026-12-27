@@ -6,8 +6,13 @@ const commandLines = steps.map((step) => [step.command, ...step.args].join(' '))
 const tofuSubcommand = (step: Step) => step.args.find((arg) => !arg.startsWith('-'));
 
 describe('checkSteps', () => {
-  it('covers bootstrap, dev, and prod', () => {
-    expect(roots).toEqual(['infra/bootstrap', 'infra/envs/dev', 'infra/envs/prod']);
+  it('covers both bootstrap roots, dev, and prod', () => {
+    expect(roots).toEqual([
+      'infra/bootstrap',
+      'infra/bootstrap/prod',
+      'infra/envs/dev',
+      'infra/envs/prod',
+    ]);
     for (const root of roots) {
       expect(commandLines).toContain(`tofu -chdir=${root} validate -no-color`);
     }

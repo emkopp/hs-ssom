@@ -166,6 +166,19 @@ export interface PeopleStore {
   usePermit(email: string): Promise<boolean>;
 }
 
+/** What only the owner's commands ask of the table (specs/014-production). */
+export interface OwnerPeopleStore extends PeopleStore {
+  /** Every record with the address. There is more than one after an account was made again. */
+  allByEmail(email: string): Promise<Person[]>;
+  /**
+   * For a record whose account is gone: suspends it and takes its roles and placements.
+   * Returns false when that is done already. It may take the last administrator.
+   */
+  retire(userId: string, actor: string): Promise<boolean>;
+  /** Whether there is a permit for the address that is unused and still in time. */
+  permitValid(email: string): Promise<boolean>;
+}
+
 export interface PeopleStoreOptions {
   client: DynamoDBDocumentClient;
   tableName: string;
@@ -276,7 +289,7 @@ function toPerson(item: Item): Person {
   };
 }
 
-export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
+export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore {
   const { client, tableName: TableName } = options;
   const now = options.now ?? (() => new Date());
 
@@ -334,12 +347,12 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
    * The write that adds or takes away one administrator. Refuses to take the last one. Its
    * condition makes two changes at once safe: only one finds the number it read.
    */
-  async function countAdministrators(change: 1 | -1) {
+  async function countAdministrators(change: 1 | -1, mayBeNone = false) {
     const { Item: counter } = await client.send(
       new GetCommand({ TableName, Key: ADMIN_COUNT, ConsistentRead: true }),
     );
     const total = Number(counter?.total ?? 0);
-    if (change < 0 && total <= 1) throw lastAdministrator();
+    if (change < 0 && total <= 1 && !mayBeNone) throw lastAdministrator();
     return {
       TableName,
       Item: { ...ADMIN_COUNT, total: total + change },
@@ -447,6 +460,25 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
     return Item ? String(Item.userId) : undefined;
   }
 
+  async function allByEmail(email: string): Promise<Person[]> {
+    const people: Person[] = [];
+    let from: Item | undefined;
+    do {
+      const page = await client.send(
+        new QueryCommand({
+          TableName,
+          IndexName: 'byEmail',
+          KeyConditionExpression: 'email = :email',
+          ExpressionAttributeValues: { ':email': normalizeEmail(email) },
+          ExclusiveStartKey: from,
+        }),
+      );
+      people.push(...(page.Items ?? []).map(toPerson));
+      from = page.LastEvaluatedKey;
+    } while (from);
+    return people;
+  }
+
   /** The item of a link request that is still in time. */
   async function readLink(token: string): Promise<Item | undefined> {
     const { Item } = await client.send(
@@ -472,6 +504,40 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
     entries,
     session,
     reservedBy,
+    allByEmail,
+
+    async retire(userId, actor) {
+      const item = await read(userId);
+      if (!item) throw noSuchPerson();
+      if (item.status === 'suspended' && (item.roles as Role[]).length === 0) return false;
+      const next: Item = {
+        ...item,
+        status: 'suspended',
+        roles: [],
+        placements: [],
+        version: Number(item.version) + 1,
+      };
+      delete next.queue;
+      const written = await transact([
+        unchanged(next, item.version),
+        changeRecord(item, next, actor, 'suspend'),
+        ...(isAdministrator(item) ? [await countAdministrators(-1, true)] : []),
+      ]);
+      if (!written) throw changedMeanwhile();
+      return true;
+    },
+
+    async permitValid(email) {
+      const { Item } = await client.send(
+        new GetCommand({ TableName, Key: permitKey(email), ConsistentRead: true }),
+      );
+      return (
+        Item !== undefined &&
+        Item.usedAt === undefined &&
+        // DynamoDB removes expired items late, so the time is compared here.
+        Number(Item.expiresAt) > now().getTime() / 1000
+      );
+    },
 
     async joinWithProvider({ userId, email, name }) {
       const existing = await read(userId);
@@ -872,16 +938,9 @@ export function createPeopleStore(options: PeopleStoreOptions): PeopleStore {
     },
 
     async findByEmail(email) {
-      const { Items = [] } = await client.send(
-        new QueryCommand({
-          TableName,
-          IndexName: 'byEmail',
-          KeyConditionExpression: 'email = :email',
-          ExpressionAttributeValues: { ':email': normalizeEmail(email) },
-          Limit: 1,
-        }),
-      );
-      return Items[0] ? toPerson(Items[0]) : undefined;
+      // An older record whose account is gone is suspended, so the other one is found.
+      const all = await allByEmail(email);
+      return all.find((person) => person.status !== 'suspended') ?? all[0];
     },
 
     async listByStatus(status) {

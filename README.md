@@ -13,7 +13,8 @@ service at very low cost. Its look is set by the [brand style](docs/design/READM
 > [domain work](specs/002-custom-domain/verification.md), and the
 > [branding](specs/003-site-branding/verification.md) are closed; each record says what
 > was not verified. Private notes are built but hidden
-> ([spec 011](specs/011-hide-notes/spec.md)). There is no production environment.
+> ([spec 011](specs/011-hide-notes/spec.md)). There is no production environment yet: it is built and
+> ready for the owner to set up ([production guide](docs/production.md), [spec 014](specs/014-production/spec.md)).
 
 ## Architecture
 
@@ -87,6 +88,7 @@ documents. Highlights:
 | [System design](docs/architecture/README.md) | Diagram of the AWS services and how they work together |
 | [Setup](docs/setup.md) | First-time GitHub and AWS setup (owner) |
 | [Operations](docs/operations.md) | Status, teardown, rebuild, addresses, diagnosis, cost |
+| [Production](docs/production.md) | Setting production up, releasing, going back, and restoring (owner) |
 | [Own domain](docs/operations.md#own-domain) | The domain's records, alerts, and the way back |
 | [Domain spec](specs/002-custom-domain/spec.md), [plan](specs/002-custom-domain/plan.md), and [record](specs/002-custom-domain/verification.md) | What the domain feature does, its design, cost, and checks |
 | [Roles and admin spec](specs/004-roles-and-admin/spec.md), [plan](specs/004-roles-and-admin/plan.md), and [record](specs/004-roles-and-admin/verification.md) | Sign-up, approval, roles, classes, and support |

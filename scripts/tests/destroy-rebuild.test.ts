@@ -513,3 +513,25 @@ describe("rebuild: dev's own domain name", () => {
     expect(t.logs.at(-1)).toMatch(/could not read.*record/is);
   });
 });
+
+// Production is never torn down or rebuilt by hand (FR-017, FR-018, SC-005).
+describe.each([
+  ['teardown', destroyModule, 'runDestroy', destroying],
+  ['rebuild', rebuildModule, 'runRebuild', rebuilding],
+] as const)('%s: production', (_name, module, entry, make) => {
+  it.each([[['prod']], [['prod', 'dev']], [['dev', 'prod']]])(
+    'refuses %j, and runs and asks nothing',
+    async (args) => {
+      const t = make();
+      const loaded = (await module()) as unknown as Record<
+        string,
+        (args: string[], deps: Deps) => Promise<void>
+      >;
+      await expect(loaded[entry]!(args, t.deps)).rejects.toThrow(
+        /This command never runs on prod$/,
+      );
+      expect(t.events).toEqual([]);
+      expect(t.questions).toEqual([]);
+    },
+  );
+});

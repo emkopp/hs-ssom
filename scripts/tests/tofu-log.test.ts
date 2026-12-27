@@ -1,7 +1,8 @@
 // The wrapper through which the workflows run OpenTofu: their logs are public. The messages
 // here copy the shape of OpenTofu's "-json" output, with made-up values only.
-import { existsSync, writeFileSync } from 'node:fs';
-import { dirname } from 'node:path';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { runTofu, type Runner } from '../tofu-log.ts';
 
@@ -315,5 +316,46 @@ describe('apply and init', () => {
     const tofu = fake();
     await expect(run(['output', '-json'], tofu)).rejects.toThrow();
     expect(tofu.calls).toEqual([]);
+  });
+});
+
+// Production's release keeps what applying said, in a file that only the private bucket gets
+// (specs/014-production, contracts/release.md "release").
+describe('the full output, for a private file', () => {
+  const apply = async (answer: Parameters<typeof fake>[0]) => {
+    const folder = mkdtempSync(join(tmpdir(), 'full-'));
+    try {
+      const file = join(folder, 'apply.txt');
+      const tofu = fake(answer);
+      const result = await run([`--full-output=${file}`, 'apply', 'release.tfplan'], tofu);
+      return { ...result, calls: tofu.calls, file: readFileSync(file, 'utf8') };
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
+  };
+
+  it('holds every message, what an error says, and lines that are not messages', async () => {
+    const result = await apply({
+      lines: [
+        hook('apply_start', 'update'),
+        diagnostic(`updating S3 Bucket (${bucket}): refused`, `denied for ${arn}`),
+      ],
+      errors: [`not a message ${email}`],
+      status: 1,
+    });
+
+    expect(result.status).toBe(1);
+    expect(result.file).toContain(`aws_x.a: apply_start [id=${id}]`);
+    expect(result.file).toContain(`error: updating S3 Bucket (${bucket}): refused`);
+    expect(result.file).toContain(`denied for ${arn}`);
+    expect(result.file).toContain('module.web.aws_s3_bucket.web');
+    expect(result.file).toContain(`not a message ${email}`);
+    // The log is as without the file, and tofu is not given the switch.
+    expectNothingPrivate(result.text);
+    expect(result.calls).toEqual([['apply', '-json', 'release.tfplan']]);
+  });
+
+  it('is made even when tofu says nothing', async () => {
+    expect((await apply({})).file).toBe('');
   });
 });

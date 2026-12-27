@@ -1,7 +1,7 @@
 // Before the release job publishes and tests dev, its log is told to hide dev's own values,
 // which error messages of the AWS CLI, curl, or the browser could quote.
 import { describe, expect, it } from 'vitest';
-import { maskCommands } from '../mask-outputs.ts';
+import { maskCommands, outputArgs } from '../mask-outputs.ts';
 
 const outputs = {
   region: { value: 'us-east-2' },
@@ -39,5 +39,18 @@ describe('masking the outputs', () => {
   it('fails when there is nothing to mask, so that nothing is printed unmasked', () => {
     expect(() => maskCommands({})).toThrow();
     expect(() => maskCommands({ region: { value: 'us-east-2' } })).toThrow();
+  });
+});
+
+describe('the environment to mask', () => {
+  it('reads the outputs of dev or of production', () => {
+    expect(outputArgs(['dev'])).toEqual(['-chdir=infra/envs/dev', 'output', '-json']);
+    expect(outputArgs(['prod'])).toEqual(['-chdir=infra/envs/prod', 'output', '-json']);
+  });
+
+  it('refuses anything else', () => {
+    for (const args of [[], ['test'], ['dev', 'prod'], ['../dev']]) {
+      expect(outputArgs(args)).toBeUndefined();
+    }
   });
 });

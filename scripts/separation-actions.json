@@ -1,0 +1,343 @@
+{
+  "about": "What part B of the separation check asks about (specs/014-production, contracts/access.md). A test compares 'resources' and 'fence' with infra/modules/ci-access.",
+  "kinds": {
+    "state": {
+      "in": ["dev", "prod"],
+      "inside": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    },
+    "bootstrap-state": {
+      "in": ["dev", "prod"],
+      "inside": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    },
+    "saved-plans": {
+      "in": ["dev", "prod"],
+      "inside": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    },
+    "released-bundles": {
+      "in": ["prod"],
+      "inside": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    },
+    "amazon-entries": {
+      "in": ["dev", "prod"],
+      "settings": ["ssm:GetParameter", "ssm:PutParameter"]
+    },
+    "test-user-entries": {
+      "in": ["dev"],
+      "settings": ["ssm:GetParameter", "ssm:PutParameter"]
+    },
+    "tables": {
+      "in": ["dev", "prod"],
+      "settings": ["dynamodb:DescribeTable", "dynamodb:UpdateTable"],
+      "inside": ["dynamodb:GetItem", "dynamodb:PutItem"]
+    },
+    "web-buckets": {
+      "in": ["dev", "prod"],
+      "settings": ["s3:GetBucketPolicy", "s3:PutBucketPolicy"],
+      "inside": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    },
+    "files-buckets": {
+      "in": ["dev", "prod"],
+      "settings": ["s3:GetBucketPolicy", "s3:PutBucketPolicy"],
+      "inside": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    },
+    "recovery-bucket": {
+      "in": ["prod"],
+      "settings": ["s3:GetBucketPolicy", "s3:PutBucketPolicy"],
+      "inside": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    },
+    "functions": {
+      "in": ["dev", "prod"],
+      "settings": ["lambda:GetFunction", "lambda:UpdateFunctionCode", "lambda:InvokeFunction"]
+    },
+    "function-roles": {
+      "in": ["dev", "prod"],
+      "settings": ["iam:GetRole", "iam:PutRolePolicy"]
+    },
+    "boundary": {
+      "in": ["dev", "prod"],
+      "settings": ["iam:GetPolicy", "iam:CreatePolicyVersion"]
+    },
+    "log-groups": {
+      "in": ["dev", "prod"],
+      "settings": ["logs:ListTagsForResource", "logs:PutRetentionPolicy"],
+      "inside": ["logs:GetLogEvents", "logs:PutLogEvents"]
+    },
+    "alarms": {
+      "in": ["dev", "prod"],
+      "settings": ["cloudwatch:DescribeAlarms", "cloudwatch:PutMetricAlarm"]
+    },
+    "schedules": {
+      "in": ["dev", "prod"],
+      "settings": ["scheduler:GetSchedule", "scheduler:UpdateSchedule"]
+    },
+    "alert-topic": {
+      "in": ["dev", "prod"],
+      "settings": [
+        "sns:GetTopicAttributes",
+        "sns:SetTopicAttributes",
+        "sns:ListSubscriptionsByTopic"
+      ]
+    },
+    "ci-roles": {
+      "in": ["dev", "prod"],
+      "settings": ["iam:GetRole", "iam:UpdateAssumeRolePolicy"]
+    },
+    "ci-policies": {
+      "in": ["dev", "prod"],
+      "settings": ["iam:GetPolicy", "iam:CreatePolicyVersion"]
+    },
+    "fences": {
+      "in": ["dev", "prod"],
+      "settings": ["iam:GetPolicy", "iam:CreatePolicyVersion"]
+    },
+    "edge-function": {
+      "in": ["dev", "prod"],
+      "settings": ["cloudfront:DescribeFunction", "cloudfront:UpdateFunction"]
+    },
+    "certificate": {
+      "in": ["dev", "prod"],
+      "settings": ["acm:DescribeCertificate"]
+    },
+    "analytics-bucket": {
+      "in": ["dev"],
+      "settings": ["s3:GetBucketPolicy", "s3:PutBucketPolicy"],
+      "inside": ["s3:GetObject", "s3:PutObject"]
+    },
+    "analytics-catalog": {
+      "in": ["dev"],
+      "settings": ["glue:GetTable", "glue:UpdateTable"]
+    },
+    "analytics-workgroup": {
+      "in": ["dev"],
+      "settings": ["athena:GetWorkGroup", "athena:UpdateWorkGroup", "athena:StartQueryExecution"]
+    }
+  },
+  "fence": {
+    "api": [
+      "apigateway:GET",
+      "apigateway:DELETE",
+      "apigateway:PATCH",
+      "apigateway:POST",
+      "apigateway:PUT",
+      "apigateway:TagResource",
+      "apigateway:UntagResource"
+    ],
+    "user_pool": [
+      "cognito-idp:DescribeManagedLoginBranding",
+      "cognito-idp:DescribeManagedLoginBrandingByClient",
+      "cognito-idp:DescribeUserPool",
+      "cognito-idp:DescribeUserPoolClient",
+      "cognito-idp:GetUserPoolMfaConfig",
+      "cognito-idp:ListTagsForResource",
+      "cognito-idp:ListUserPoolClients",
+      "cognito-idp:DescribeIdentityProvider",
+      "cognito-idp:ListIdentityProviders",
+      "cognito-idp:CreateManagedLoginBranding",
+      "cognito-idp:CreateUserPoolClient",
+      "cognito-idp:CreateUserPoolDomain",
+      "cognito-idp:DeleteManagedLoginBranding",
+      "cognito-idp:DeleteUserPool",
+      "cognito-idp:DeleteUserPoolClient",
+      "cognito-idp:DeleteUserPoolDomain",
+      "cognito-idp:SetUserPoolMfaConfig",
+      "cognito-idp:TagResource",
+      "cognito-idp:UntagResource",
+      "cognito-idp:UpdateManagedLoginBranding",
+      "cognito-idp:UpdateUserPool",
+      "cognito-idp:UpdateUserPoolClient",
+      "cognito-idp:UpdateUserPoolDomain",
+      "cognito-idp:AddCustomAttributes",
+      "cognito-idp:CreateIdentityProvider",
+      "cognito-idp:DeleteIdentityProvider",
+      "cognito-idp:UpdateIdentityProvider"
+    ],
+    "distribution": [
+      "cloudfront:GetDistribution",
+      "cloudfront:GetDistributionConfig",
+      "cloudfront:ListTagsForResource",
+      "cloudfront:CreateInvalidation",
+      "cloudfront:DeleteDistribution",
+      "cloudfront:GetInvalidation",
+      "cloudfront:TagResource",
+      "cloudfront:UntagResource",
+      "cloudfront:UpdateDistribution"
+    ],
+    "access_control": [
+      "cloudfront:GetOriginAccessControl",
+      "cloudfront:GetOriginAccessControlConfig",
+      "cloudfront:DeleteOriginAccessControl",
+      "cloudfront:UpdateOriginAccessControl"
+    ],
+    "header_policy": [
+      "cloudfront:GetResponseHeadersPolicy",
+      "cloudfront:DeleteResponseHeadersPolicy",
+      "cloudfront:UpdateResponseHeadersPolicy"
+    ]
+  },
+  "functionRoles": {
+    "tables": ["dynamodb:GetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:DeleteItem"],
+    "files": ["s3:ListBucket"],
+    "fileObjects": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"],
+    "userPool": [
+      "cognito-idp:ListUsers",
+      "cognito-idp:AdminGetUser",
+      "cognito-idp:AdminDeleteUser",
+      "cognito-idp:AdminLinkProviderForUser"
+    ],
+    "functions": ["lambda:InvokeFunction"],
+    "logs": ["logs:CreateLogStream", "logs:PutLogEvents"]
+  },
+  "notChecked": {
+    "sns:Unsubscribe": "The policy simulator refuses it even on the environment's own topic, so 'refused' would prove nothing (row 11).",
+    "sns:GetSubscriptionAttributes": "The policy simulator refuses it even on the environment's own topic, so 'refused' would prove nothing (row 11)."
+  },
+  "resources": {
+    "*": {
+      "reason": "Takes no resource: list calls, creating new things, and actions that AWS cannot limit (rows 2, 3, 9, and 12). What such a right reaches in the fence is under 'fence'."
+    },
+    "{state_bucket}": {
+      "reason": "The state bucket's settings and list of names. Belongs to both environments."
+    },
+    "{state_bucket}/envs/{env}/terraform.tfstate": {
+      "kinds": ["state"]
+    },
+    "{state_bucket}/envs/{env}/terraform.tfstate.tflock": {
+      "kinds": ["state"]
+    },
+    "{state_bucket}/bootstrap/*": {
+      "kinds": ["bootstrap-state"]
+    },
+    "{state_bucket}/plans/{env}/*": {
+      "kinds": ["saved-plans"]
+    },
+    "{state_bucket}/plans/{env}/*/apply.txt": {
+      "kinds": ["saved-plans"]
+    },
+    "{state_bucket}/builds/*": {
+      "kinds": ["released-bundles"]
+    },
+    "{state_bucket}/builds/tested/*": {
+      "reason": "Tested bundles. Belongs to both environments."
+    },
+    "{state_bucket}/builds/{env}/*": {
+      "kinds": ["released-bundles"]
+    },
+    "{state_bucket}/builds/{env}/*.tar.gz": {
+      "kinds": ["released-bundles"]
+    },
+    "{state_bucket}/builds/{env}/live.json": {
+      "kinds": ["released-bundles"]
+    },
+    "arn:aws:ssm:us-east-2:{account}:parameter/hs-ssom/{env}/*": {
+      "kinds": ["amazon-entries", "test-user-entries"]
+    },
+    "arn:aws:dynamodb:us-east-2:{account}:table/{prefix}-*": {
+      "kinds": ["tables"]
+    },
+    "arn:aws:dynamodb:us-east-2:{account}:table/{prefix}-people": {
+      "kinds": ["tables"]
+    },
+    "arn:aws:dynamodb:us-east-2:{account}:table/{prefix}-courses": {
+      "kinds": ["tables"]
+    },
+    "arn:aws:dynamodb:us-east-2:{account}:table/{prefix}-people/export/*": {
+      "kinds": ["tables"]
+    },
+    "arn:aws:dynamodb:us-east-2:{account}:table/{prefix}-courses/export/*": {
+      "kinds": ["tables"]
+    },
+    "arn:aws:s3:::{prefix}-web-*": {
+      "kinds": ["web-buckets"]
+    },
+    "arn:aws:s3:::{prefix}-web-*/*": {
+      "kinds": ["web-buckets"]
+    },
+    "arn:aws:s3:::{prefix}-files-*": {
+      "kinds": ["files-buckets"]
+    },
+    "arn:aws:s3:::{prefix}-files-*/*": {
+      "kinds": ["files-buckets"]
+    },
+    "arn:aws:s3:::{prefix}-recovery-*": {
+      "kinds": ["recovery-bucket"]
+    },
+    "arn:aws:s3:::{prefix}-analytics-*": {
+      "kinds": ["analytics-bucket"]
+    },
+    "arn:aws:s3:::{prefix}-analytics-*/exports/*": {
+      "kinds": ["analytics-bucket"]
+    },
+    "arn:aws:glue:us-east-2:{account}:catalog": {
+      "kinds": ["analytics-catalog"]
+    },
+    "arn:aws:glue:us-east-2:{account}:database/{glue_prefix}_analytics": {
+      "kinds": ["analytics-catalog"]
+    },
+    "arn:aws:glue:us-east-2:{account}:table/{glue_prefix}_analytics/*": {
+      "kinds": ["analytics-catalog"]
+    },
+    "arn:aws:athena:us-east-2:{account}:workgroup/{prefix}-analytics": {
+      "kinds": ["analytics-workgroup"]
+    },
+    "arn:aws:lambda:us-east-2:{account}:function:{prefix}-*": {
+      "kinds": ["functions"]
+    },
+    "arn:aws:iam::{account}:role/{prefix}-*": {
+      "kinds": ["function-roles"]
+    },
+    "arn:aws:iam::{account}:policy/{prefix}-boundary": {
+      "kinds": ["boundary"]
+    },
+    "arn:aws:logs:us-east-2:{account}:log-group:/aws/lambda/{prefix}-*": {
+      "kinds": ["log-groups"]
+    },
+    "arn:aws:logs:us-east-2:{account}:log-group:/aws/apigateway/{prefix}-*": {
+      "kinds": ["log-groups"]
+    },
+    "arn:aws:logs:us-east-2:{account}:log-group:/aws/lambda/{prefix}-*:*": {
+      "kinds": ["log-groups"]
+    },
+    "arn:aws:cloudwatch:us-east-2:{account}:alarm:{prefix}-*": {
+      "kinds": ["alarms"]
+    },
+    "arn:aws:scheduler:us-east-2:{account}:schedule/default/{prefix}-*": {
+      "kinds": ["schedules"]
+    },
+    "arn:aws:sns:us-east-2:{account}:{prefix}-*": {
+      "kinds": ["alert-topic"]
+    },
+    "arn:aws:iam::{account}:role/{ci_name}": {
+      "kinds": ["ci-roles"]
+    },
+    "arn:aws:iam::{account}:policy/{ci_name}": {
+      "kinds": ["ci-policies", "fences"]
+    },
+    "arn:aws:cloudfront::{account}:function/{prefix}-*": {
+      "kinds": ["edge-function"]
+    },
+    "arn:aws:acm:us-east-1:{account}:certificate/*": {
+      "kinds": ["certificate"]
+    },
+    "arn:aws:apigateway:us-east-2::/apis": {
+      "fenced": ["api"]
+    },
+    "arn:aws:apigateway:us-east-2::/apis/*": {
+      "fenced": ["api"]
+    },
+    "arn:aws:apigateway:us-east-2::/tags/*": {
+      "fenced": ["api"]
+    },
+    "arn:aws:cognito-idp:us-east-2:{account}:userpool/*": {
+      "fenced": ["user_pool"]
+    },
+    "arn:aws:cloudfront::{account}:distribution/*": {
+      "fenced": ["distribution"]
+    },
+    "arn:aws:budgets::{account}:budget/hs-ssom-monthly": {
+      "reason": "The budget. Belongs to both environments."
+    },
+    "arn:aws:iam::{account}:oidc-provider/token.actions.githubusercontent.com": {
+      "reason": "GitHub's identity provider. Belongs to both environments."
+    }
+  }
+}

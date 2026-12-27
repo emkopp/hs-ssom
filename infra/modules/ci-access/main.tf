@@ -96,6 +96,13 @@ locals {
   build_objects   = "${var.state_bucket_arn}/builds/*"
   tested_bundles  = "${var.state_bucket_arn}/builds/tested/*"
   release_bundles = "${var.state_bucket_arn}/builds/prod/*"
+  live_record     = "${var.state_bucket_arn}/builds/prod/live.json"
+
+  # What production keeps is added, never replaced (specs/014-production,
+  # contracts/access.md "Production's roles"). Only as "write if the name is free": without
+  # the If-None-Match header the upload is not allowed, and with it S3 refuses to replace an
+  # object. Nobody can then change a plan that the owner has read, or a released bundle.
+  add_only = { Null = { "s3:if-none-match" = "false" } }
 
   # Bootstrap state that no role of this environment may touch. Pull requests read
   # "bootstrap/*" for their preview, so dev's list leaves that one out.
@@ -646,10 +653,17 @@ locals {
   # ---------------------------------------------------------------------------------------
   prod_plan_write_statements = [
     {
-      Sid      = "SavePlans"
+      Sid      = "ReadSavedPlans"
       Effect   = "Allow"
-      Action   = ["s3:GetObject", "s3:PutObject"]
+      Action   = ["s3:GetObject"]
       Resource = local.saved_plan_arns
+    },
+    {
+      Sid       = "SavePlans"
+      Effect    = "Allow"
+      Action    = ["s3:PutObject"]
+      Resource  = local.saved_plan_arns
+      Condition = local.add_only
     },
     {
       Sid      = "${local.title}StateLock"
@@ -703,15 +717,21 @@ locals {
       Effect   = "Allow"
       Action   = ["s3:PutObject"]
       Resource = local.tested_bundles
-      # Only as "write if the name is free": without the If-None-Match header the upload
-      # is not allowed, and with it S3 refuses to replace an object. No right to delete.
-      Condition = { Null = { "s3:if-none-match" = "false" } }
+      # No right to delete.
+      Condition = local.add_only
     },
   ]
 
-  # Production's release fetches what dev tested and keeps what it released. Nothing under
-  # "builds/" can be deleted.
+  # Production's release keeps the output of its apply beside the plan, fetches what dev
+  # tested, and keeps what it released. Nothing under "plans/" or "builds/" can be deleted.
   deploy_bundle_statements = [
+    {
+      Sid       = "SaveApplyOutput"
+      Effect    = "Allow"
+      Action    = ["s3:PutObject"]
+      Resource  = "${local.saved_plan_arns}/apply.txt"
+      Condition = local.add_only
+    },
     {
       Sid      = "ReadTestedBundles"
       Effect   = "Allow"
@@ -719,10 +739,24 @@ locals {
       Resource = local.tested_bundles
     },
     {
-      Sid      = "KeepReleasedBundles"
+      Sid      = "ReadReleasedBundles"
       Effect   = "Allow"
-      Action   = ["s3:GetObject", "s3:PutObject"]
+      Action   = ["s3:GetObject"]
       Resource = local.release_bundles
+    },
+    {
+      Sid       = "KeepReleasedBundles"
+      Effect    = "Allow"
+      Action    = ["s3:PutObject"]
+      Resource  = "${local.release_bundles}.tar.gz"
+      Condition = local.add_only
+    },
+    {
+      # The record of what production runs now. Each release replaces it.
+      Sid      = "WriteLiveRecord"
+      Effect   = "Allow"
+      Action   = ["s3:PutObject"]
+      Resource = local.live_record
     },
   ]
 

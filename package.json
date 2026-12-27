@@ -30,6 +30,9 @@
     "infra:destroy": "node scripts/destroy.ts",
     "infra:rebuild": "node scripts/rebuild.ts",
     "people": "node scripts/people.ts",
+    "release:plan": "node scripts/release-plan.ts show",
+    "restore": "node scripts/restore.ts",
+    "separation:check": "node scripts/separation-check.ts",
     "status": "node scripts/status.ts",
     "test-users": "node scripts/test-users.ts"
   },

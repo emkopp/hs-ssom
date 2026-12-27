@@ -8,8 +8,13 @@ import { spawnSync } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
-export const roots = ['infra/bootstrap', 'infra/envs/dev', 'infra/envs/prod'];
-const rootsWithTests = ['infra/bootstrap', 'infra/envs/dev', 'infra/envs/prod'];
+export const roots = [
+  'infra/bootstrap',
+  'infra/bootstrap/prod',
+  'infra/envs/dev',
+  'infra/envs/prod',
+];
+const rootsWithTests = roots;
 
 export interface Step {
   name: string;

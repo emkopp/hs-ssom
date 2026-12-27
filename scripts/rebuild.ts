@@ -135,9 +135,12 @@ export async function rebuild(deps: Deps): Promise<void> {
   deps.log(nextSteps(readOwnDomain(deps)));
 }
 
+/** The command: the environment is refused before anything is run or read. */
+export async function runRebuild(args: string[], deps: Deps): Promise<void> {
+  parseTarget(args);
+  await rebuild(deps);
+}
+
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  await runAsOwner(async (deps) => {
-    parseTarget(process.argv.slice(2));
-    await rebuild(deps);
-  });
+  await runAsOwner((deps) => runRebuild(process.argv.slice(2), deps));
 }
