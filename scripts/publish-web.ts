@@ -1,11 +1,13 @@
-// Publishes the built web app after "tofu apply". Run: node scripts/publish-web.ts dev
-// The release workflow runs it, and so does the owner's rebuild. Agents must not: it
+// Publishes the built web app after "tofu apply". Run: node scripts/publish-web.ts dev|prod
+// The release workflows run it, and so does the owner's rebuild of dev. Agents must not: it
 // changes stored data in AWS (II.6).
 //
 // - Files are only added or replaced. Old hashed files stay, so open pages keep working.
 // - index.html goes last, after everything it refers to.
 // - config.json comes from OpenTofu outputs, once the sign-in outputs exist
 //   (specs/001-walking-skeleton/contracts/web-and-auth.md, "Runtime configuration").
+// - For production, nothing that names its bucket or distribution is printed, errors
+//   included, because the release logs are public (specs/014-production, FR-033).
 import { runtimeConfigSchema, type RuntimeConfig } from '@hs-ssom/shared';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
@@ -127,12 +129,53 @@ export function publishWeb(options: PublishOptions): void {
   if (status !== 0) throw new Error('Could not invalidate the CloudFront cache.');
 }
 
-/** Only dev is deployed in this feature. */
-export function parseEnvironment(args: string[]): 'dev' {
-  if (args.length !== 1 || args[0] !== 'dev') {
-    throw new Error('Usage: node scripts/publish-web.ts dev');
+export type Environment = 'dev' | 'prod';
+
+export function parseEnvironment(args: string[]): Environment {
+  const [name] = args;
+  if (args.length !== 1 || (name !== 'dev' && name !== 'prod')) {
+    throw new Error('Usage: node scripts/publish-web.ts dev|prod');
   }
-  return 'dev';
+  return name;
+}
+
+/** Runs the AWS CLI. With capture, neither output reaches the log by itself. */
+export type Spawn = (
+  args: string[],
+  capture: boolean,
+) => { status: number | null; stdout: string; stderr: string };
+
+/** The operation and error code of the AWS CLI's message, which hold no name or ID. */
+function describeAwsFailure(stderr: string): string {
+  const known =
+    /An error occurred \(([A-Za-z0-9.]{1,60})\) when calling the ([A-Za-z0-9]{1,60}) operation/.exec(
+      stderr,
+    );
+  return known
+    ? `AWS: ${known[2]}, error ${known[1]}`
+    : "AWS's message is withheld, because this log is public.";
+}
+
+export function awsRunner(
+  environment: Environment,
+  spawn: Spawn,
+  log: (line: string) => void,
+): PublishOptions['aws'] {
+  const capture = environment === 'prod';
+  return (args) => {
+    const result = spawn(args, capture);
+    if (capture && result.status !== 0) log(describeAwsFailure(result.stderr));
+    return result.status;
+  };
+}
+
+/** The parser's own message can quote the input. */
+function parseOutputs(json: string): Outputs {
+  try {
+    return JSON.parse(json) as Outputs;
+  } catch {
+    throw new Error('Could not read the OpenTofu outputs.');
+  }
 }
 
 function main(): void {
@@ -143,7 +186,7 @@ function main(): void {
   const tofu = spawnSync('tofu', [`-chdir=infra/envs/${environment}`, 'output', '-json'], {
     cwd: root,
     encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'inherit'],
+    stdio: ['ignore', 'pipe', environment === 'prod' ? 'ignore' : 'inherit'],
   });
   if (tofu.status !== 0) throw new Error('Could not read the OpenTofu outputs.');
 
@@ -156,13 +199,28 @@ function main(): void {
     publishWeb({
       distDir,
       files,
-      outputs: JSON.parse(tofu.stdout) as Outputs,
+      outputs: parseOutputs(tofu.stdout),
       writeConfig(text) {
         const path = join(temporary, CONFIG);
         writeFileSync(path, text);
         return path;
       },
-      aws: (args) => spawnSync('aws', args, { cwd: root, stdio: 'inherit' }).status,
+      aws: awsRunner(
+        environment,
+        (args, capture) => {
+          const result = spawnSync('aws', args, {
+            cwd: root,
+            encoding: 'utf8',
+            stdio: capture ? ['ignore', 'pipe', 'pipe'] : 'inherit',
+          });
+          return {
+            status: result.status,
+            stdout: result.stdout ?? '',
+            stderr: result.stderr ?? '',
+          };
+        },
+        (line) => console.log(line),
+      ),
       log: (line) => console.log(line),
     });
   } finally {

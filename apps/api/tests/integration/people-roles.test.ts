@@ -10,7 +10,7 @@ import {
   waitUntilTableExists,
   type CreateTableCommandInput,
 } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
 import type { Role } from '@hs-ssom/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
@@ -293,5 +293,73 @@ describe('support sessions', () => {
       store.startSession(start(supportId, { userId: randomUUID() })),
     ).rejects.toMatchObject({ status: 404 });
     expect(await store.session(supportId)).toBeUndefined();
+  });
+});
+
+// The owner's command on production (specs/014-production/contracts/commands.md).
+describe('an account that was made again', () => {
+  const shared = () => `again.${randomUUID()}@example.com`;
+  const admins = async () => {
+    const { Item } = await client.send(
+      new GetCommand({ TableName: TABLE, Key: { pk: 'COUNT#ADMIN', sk: 'COUNT' } }),
+    );
+    return Number(Item?.total ?? 0);
+  };
+
+  async function administrator(email: string): Promise<string> {
+    const userId = randomUUID();
+    await store.createIfAbsent({ userId, email, status: 'waiting' });
+    await store.makeAdministrator(userId, 'owner');
+    return userId;
+  }
+
+  it('leaves the older record suspended without roles, and counts right', async () => {
+    const email = shared();
+    const older = await administrator(email);
+    const before = await admins();
+
+    expect(await store.retire(older, 'owner')).toBe(true);
+    expect(await current(older)).toMatchObject({ status: 'suspended', roles: [], placements: [] });
+    expect(await admins()).toBe(before - 1);
+    expect((await store.changes(older))[0]).toMatchObject({ actor: 'owner', action: 'suspend' });
+
+    // Again, it does nothing.
+    expect(await store.retire(older, 'owner')).toBe(false);
+    expect(await admins()).toBe(before - 1);
+
+    // The new record is the one that is found, and becomes the administrator.
+    const newer = randomUUID();
+    await store.createIfAbsent({ userId: newer, email, status: 'waiting' });
+    expect((await store.allByEmail(email)).map((one) => one.userId).sort()).toEqual(
+      [older, newer].sort(),
+    );
+    for (let round = 0; round < 3; round += 1) {
+      expect((await store.findByEmail(email))?.userId).toBe(newer);
+    }
+    await store.makeAdministrator(newer, 'owner');
+    expect(await admins()).toBe(before);
+  });
+
+  it('still finds a suspended person who is the only one', async () => {
+    const email = shared();
+    const userId = await administrator(email);
+    await store.retire(userId, 'owner');
+    expect((await store.findByEmail(email))?.userId).toBe(userId);
+  });
+
+  it('says whether a permit is still valid, without using it', async () => {
+    const email = shared();
+    expect(await store.permitValid(email)).toBe(false);
+    await store.allowSignUp(email);
+    expect(await store.permitValid(email)).toBe(true);
+    expect(await store.permitValid(email)).toBe(true);
+    const later = createPeopleStore({
+      client,
+      tableName: TABLE,
+      now: () => new Date(clock + 16 * 60 * 1000),
+    });
+    expect(await later.permitValid(email)).toBe(false);
+    expect(await store.usePermit(email)).toBe(true);
+    expect(await store.permitValid(email)).toBe(false);
   });
 });

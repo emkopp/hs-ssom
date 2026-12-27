@@ -13,6 +13,7 @@ import { createInterface } from 'node:readline/promises';
 import { Writable } from 'node:stream';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { normalizeEmail } from '../apps/api/src/data/approved-emails.ts';
+import { refuseProduction } from './owner.ts';
 
 export const ADDRESS_FILE = 'test-users.local.json';
 
@@ -37,6 +38,7 @@ export interface Deps {
 }
 
 export function parseEnvironment(args: string[]): 'dev' {
+  refuseProduction(args, 'test-users');
   // Nothing else is accepted, so that a password is never typed on the command line.
   if (args.length !== 1 || args[0] !== 'dev') {
     throw new Error('Only dev is supported: npm run test-users -- dev');
@@ -138,6 +140,12 @@ Both users are stored. Each must also be signed up on the site with the same pas
 and approved as a guest (docs/setup.md "Test users").`);
 }
 
+/** The command: the environment is refused before anything is read or asked. */
+export async function runTestUsers(args: string[], deps: Deps): Promise<void> {
+  parseEnvironment(args);
+  await setTestUsers(deps);
+}
+
 export async function askHidden(question: string): Promise<string> {
   process.stdout.write(question);
   // The terminal's echo goes to a stream that discards it.
@@ -157,8 +165,7 @@ async function main(): Promise<void> {
   // The Region is dev's; the sign-in comes from the AWS profile.
   const client = new SSMClient({ region: 'us-east-2' });
   try {
-    parseEnvironment(process.argv.slice(2));
-    await setTestUsers({
+    await runTestUsers(process.argv.slice(2), {
       env: process.env,
       isTTY: Boolean(process.stdin.isTTY && process.stdout.isTTY),
       async ask(question) {

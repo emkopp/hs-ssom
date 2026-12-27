@@ -185,3 +185,28 @@ describe('storing the test users', () => {
     }
   });
 });
+
+// Production has no test users (FR-026, FR-032).
+describe('production', () => {
+  it('is refused before anything is read, asked, or stored', async () => {
+    const t = setup({ file: undefined });
+    const read: string[] = [];
+    t.deps.readFile = (path) => {
+      read.push(path);
+      return undefined;
+    };
+    t.deps.exists = async (name) => {
+      read.push(name);
+      return true;
+    };
+    const { runTestUsers } = (await load()) as unknown as {
+      runTestUsers(args: string[], deps: Deps): Promise<void>;
+    };
+    await expect(runTestUsers(['prod'], t.deps)).rejects.toThrow(
+      /This command never runs on prod$/,
+    );
+    expect(read).toEqual([]);
+    expect(t.asked).toEqual([]);
+    expect(t.stored.size).toBe(0);
+  });
+});

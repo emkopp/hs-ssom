@@ -1,7 +1,7 @@
 // The upload steps of web publishing, with stand-ins for the AWS CLI. What gets uploaded,
 // in what order, and with which caching is tested in delivery.test.ts.
 import { describe, expect, it } from 'vitest';
-import { parseEnvironment, publishWeb } from '../publish-web.ts';
+import { awsRunner, parseEnvironment, publishWeb, type Spawn } from '../publish-web.ts';
 
 const signIn = {
   user_pool_id: { value: 'example-pool' },
@@ -131,9 +131,92 @@ describe('publishWeb', () => {
 });
 
 describe('parseEnvironment', () => {
-  it('accepts dev', () => expect(parseEnvironment(['dev'])).toBe('dev'));
+  it.each(['dev', 'prod'])('accepts %s', (name) => expect(parseEnvironment([name])).toBe(name));
 
-  it.each([[[]], [['prod']], [['bootstrap']], [['../x']], [['dev', 'x']]])('refuses %j', (args) => {
-    expect(() => parseEnvironment(args)).toThrow(/dev/);
+  it.each([[[]], [['bootstrap']], [['../x']], [['dev', 'x']], [['prod', 'dev']]])(
+    'refuses %j',
+    (args) => {
+      expect(() => parseEnvironment(args)).toThrow(/publish-web\.ts dev\|prod/);
+    },
+  );
+});
+
+// The release logs are public, and the AWS CLI's error messages name the bucket and the
+// distribution (FR-033).
+describe('publishing production', () => {
+  const BUCKET = 'hs-ssom-prod-web-0123456789';
+  const DISTRIBUTION = 'E2EXAMPLE1234';
+  const outputs = {
+    ...base,
+    ...signIn,
+    sign_up: { value: 'closed' },
+    web_bucket: { value: BUCKET },
+    distribution_id: { value: DISTRIBUTION },
+  };
+
+  function publish(failing?: string, error = '') {
+    const lines: string[] = [];
+    const captured: boolean[] = [];
+    const spawn: Spawn = (args, capture) => {
+      captured.push(capture);
+      const failed = failing !== undefined && args.includes(failing);
+      return { status: failed ? 254 : 0, stdout: '', stderr: failed ? error : '' };
+    };
+    let thrown = '';
+    try {
+      publishWeb({
+        distDir: '/build',
+        files: ['index.html', 'assets/app-1.js'],
+        outputs,
+        writeConfig: () => '/tmp/config.json',
+        aws: awsRunner('prod', spawn, (line) => lines.push(line)),
+        log: (line) => lines.push(line),
+      });
+    } catch (caught) {
+      thrown = (caught as Error).message;
+    }
+    return { text: [...lines, thrown].join('\n'), captured, thrown };
+  }
+
+  it('names no bucket or distribution when all goes well', () => {
+    const { text, thrown } = publish();
+    expect(thrown).toBe('');
+    expect(text).toContain('uploaded index.html');
+    expect(text).not.toContain(BUCKET);
+    expect(text).not.toContain(DISTRIBUTION);
+  });
+
+  it.each([
+    ['cp', 'PutObject'],
+    ['create-invalidation', 'CreateInvalidation'],
+  ])("says what failed in %s, and keeps AWS's message to itself", (command, operation) => {
+    const error =
+      `upload failed: index.html to s3://${BUCKET}/index.html An error occurred (AccessDenied) ` +
+      `when calling the ${operation} operation: arn:aws:cloudfront::123456789012:distribution/${DISTRIBUTION}`;
+    const { text, captured, thrown } = publish(command, error);
+    expect(thrown).not.toBe('');
+    expect(text).toContain(`${operation}, error AccessDenied`);
+    for (const value of [BUCKET, DISTRIBUTION, '123456789012']) expect(text).not.toContain(value);
+    // Nothing goes straight to the log.
+    expect(captured.every(Boolean)).toBe(true);
+  });
+
+  it('withholds a message that it does not know', () => {
+    const { text } = publish('cp', `Could not connect to https://${BUCKET}.s3.amazonaws.com/`);
+    expect(text).toContain('withheld');
+    expect(text).not.toContain(BUCKET);
+  });
+
+  it("leaves dev's output as it was", () => {
+    const captured: boolean[] = [];
+    awsRunner(
+      'dev',
+      (_args, capture) => {
+        captured.push(capture);
+        return { status: 0, stdout: '', stderr: '' };
+      },
+      () => {},
+    )(['s3', 'cp']);
+    expect(captured).toEqual([false]);
   });
 });

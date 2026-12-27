@@ -5,6 +5,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { bootstrap, parseMode, protectedChanges, type Deps } from '../bootstrap.ts';
+import { idsOf, world, type World } from './fake-aws.ts';
+import { separationFake, type Fake } from './fake-separation.ts';
 
 const BUCKET = 'hs-ssom-tfstate-0123456789';
 const OVERRIDE = 'infra/bootstrap/backend_override.tf';
@@ -79,15 +81,20 @@ function setup(options: Options = {}) {
       files.delete(path);
     },
     log: () => {},
+    now: () => 0,
+    sleep: async () => {},
   };
   const ran = (name: string) => events.includes(name);
   return { deps, calls, events, files, written, ran };
 }
 
 describe('parseMode', () => {
-  it.each(['first-time', 'update', 'replace-certificate'] as const)('accepts %s', (mode) => {
-    expect(parseMode([mode])).toBe(mode);
-  });
+  it.each(['first-time', 'update', 'replace-certificate', 'prod'] as const)(
+    'accepts %s',
+    (mode) => {
+      expect(parseMode([mode])).toBe(mode);
+    },
+  );
 
   it.each([[[]], [['apply']], [['first-time', 'extra']]])('refuses %j', (args) => {
     expect(() => parseMode(args)).toThrow(/first-time|update/);
@@ -418,6 +425,380 @@ describe('protectedChanges', () => {
   it('refuses a plan it cannot read', () => {
     expect(() => protectedChanges('not json')).toThrow();
     expect(() => protectedChanges('{}')).toThrow();
+  });
+});
+
+// Production's own root (specs/014-production, T035). GitHub and AWS are stand-ins too.
+describe('production’s setup (prod mode)', () => {
+  const PROD_OVERRIDE = 'infra/bootstrap/prod/backend_override.tf';
+  const PROD_PLAN = 'infra/bootstrap/prod/bootstrap.tfplan';
+  const OWNER = 'example-owner';
+
+  const reviewers = (...logins: string[]) => ({
+    type: 'required_reviewers',
+    prevent_self_review: false,
+    reviewers: logins.map((login) => ({ type: 'User', reviewer: { login } })),
+  });
+  const environment = (...rules: object[]) => ({
+    protection_rules: [...rules, { type: 'branch_policy' }],
+    deployment_branch_policy: { protected_branches: false, custom_branch_policies: true },
+  });
+  const branches = (...names: string[]) => ({
+    total_count: names.length,
+    branch_policies: names.map((name) => ({ name, type: 'branch' })),
+  });
+  const github = (): Record<string, unknown> => ({
+    '': { owner: { login: OWNER } },
+    '/environments/prod-plan': environment(),
+    '/environments/prod-plan/deployment-branch-policies': branches('main'),
+    '/environments/prod': environment(reviewers(OWNER)),
+    '/environments/prod/deployment-branch-policies': branches('main'),
+  });
+
+  const resource = (
+    type: string,
+    name: string,
+    actions: string[],
+    more: { before?: object; after_unknown?: unknown } = {},
+  ) => ({
+    address: `${type}.${name}`,
+    type,
+    change: { actions, ...more },
+  });
+  const plan = (...changes: object[]) => JSON.stringify({ resource_changes: changes });
+  const firstPlan = plan(
+    resource('aws_iam_policy', 'boundary', ['create'], { after_unknown: { arn: true } }),
+    resource('aws_iam_role', 'ci["ci-prod-plan"]', ['create'], { after_unknown: { arn: true } }),
+    resource('aws_iam_role_policy_attachment', 'ci["x"]', ['create'], {
+      after_unknown: { policy_arn: true },
+    }),
+  );
+
+  interface ProdOptions extends Options {
+    github?: Record<string, unknown>;
+    aws?: World;
+    planJson?: string;
+    /** To change what the policy simulator answers, or what is there. */
+    simulator?: (fake: Fake) => void;
+  }
+
+  const prod = (options: ProdOptions = {}) => {
+    const answers = options.answers ?? ['bypass is off', 'prod'];
+    const t = setup({
+      ...options,
+      answers,
+      env: { TF_STATE_BUCKET: BUCKET, TF_VAR_alert_email: undefined, ...options.env },
+      results: {
+        'tofu show': { status: 0, stdout: options.planJson ?? firstPlan },
+        ...options.results,
+      },
+    });
+    const run = t.deps.run;
+    const gh = options.github ?? github();
+    const fake = separationFake(options.aws ?? world('dev'));
+    options.simulator?.(fake);
+    let time = 0;
+    t.deps.now = () => time;
+    t.deps.sleep = async (ms) => {
+      time += ms;
+    };
+    const logs: string[] = [];
+    t.deps.log = (line) => logs.push(line);
+    t.deps.run = (command, args, runOptions) => {
+      const result = run(command, args, runOptions);
+      if (command === 'aws') return fake.run(command, args);
+      if (command !== 'gh') return result;
+      const path = args[1]!.replace('repos/{owner}/{repo}', '');
+      return path in gh
+        ? { status: 0, stdout: JSON.stringify(gh[path]) }
+        : { status: 1, stdout: '' };
+    };
+    return { ...t, logs, fake };
+  };
+
+  const refused = async (options: ProdOptions, message: RegExp) => {
+    const t = prod(options);
+    await expect(bootstrap('prod', t.deps)).rejects.toThrow(message);
+    expect(t.ran('tofu apply')).toBe(false);
+    expect(t.files.has(PROD_PLAN)).toBe(false);
+    return t;
+  };
+  const planned = (t: { calls: string[] }) => t.calls.find((c) => c.includes(' plan '));
+  const vars = (t: { calls: string[] }, name: string) =>
+    planned(t)?.match(new RegExp(`-var=${name}=(\\{[^}]*\\}|\\S+)`))?.[1];
+
+  it('plans production’s root against its own state, and applies after "prod"', async () => {
+    const t = prod();
+    await bootstrap('prod', t.deps);
+    const tofu = t.calls.filter((c) => c.startsWith('tofu'));
+    expect(tofu.every((c) => c.startsWith('tofu -chdir=infra/bootstrap/prod '))).toBe(true);
+    expect(t.written.get(PROD_OVERRIDE)).toContain(`bucket       = "${BUCKET}"`);
+    expect(t.written.get(PROD_OVERRIDE)).toContain(
+      'key          = "bootstrap-prod/terraform.tfstate"',
+    );
+    expect(t.written.get(PROD_OVERRIDE)).toContain('use_lockfile = true');
+    expect(t.written.has(OVERRIDE)).toBe(false);
+    expect(t.calls.find((c) => c.includes(' apply '))).toMatch(/bootstrap\.tfplan$/);
+    expect(vars(t, 'state_bucket')).toBe(BUCKET);
+    expect(t.files.has(PROD_PLAN)).toBe(false);
+  });
+
+  it('applies nothing unless "prod" is typed', async () => {
+    await refused({ answers: ['bypass is off', 'apply'] }, /not confirmed/);
+  });
+
+  it('asks about the bypass setting before anything is planned', async () => {
+    const t = await refused({ answers: ['yes'] }, /bypass/);
+    expect(t.ran('tofu init')).toBe(false);
+  });
+
+  it.each([
+    ['CI', { CI: 'true' }, /CI/],
+    ['no profile', { AWS_PROFILE: undefined }, /AWS_PROFILE/],
+    ['no subject', { TF_VAR_github_subject_prefix: undefined }, /github_subject_prefix/],
+    ['IDs given by hand', { TF_VAR_dev_ids: '{}' }, /TF_VAR_dev_ids/],
+    ['another bucket', { TF_VAR_state_bucket: 'x' }, /TF_VAR_state_bucket/],
+    ['another repository', { GH_REPO: 'someone/else' }, /GH_REPO/],
+    ['no state bucket', { TF_STATE_BUCKET: undefined }, /TF_STATE_BUCKET/],
+  ])('refuses %s', async (_, env, message) => {
+    const t = await refused({ env }, message);
+    expect(t.ran('tofu init')).toBe(false);
+  });
+
+  it('refuses without a terminal', async () => {
+    await refused({ isTTY: false }, /terminal/);
+  });
+
+  it.each([
+    [' M infra/bootstrap/prod/ci.tf\n', /uncommitted/],
+    ['!! infra/bootstrap/prod/extra.auto.tfvars\n', /prod\/extra\.auto\.tfvars/],
+    ['!! infra/bootstrap/prod/local_override.tf\n', /prod\/local_override\.tf/],
+  ])('refuses the working tree "%s"', async (stdout, message) => {
+    await refused({ results: { 'git status': { status: 0, stdout } } }, message);
+  });
+
+  it('refuses a commit that is not on origin/main', async () => {
+    await refused({ results: { 'git merge-base': { status: 1 } } }, /origin\/main/);
+  });
+
+  const LEFT_BEHIND =
+    '!! infra/bootstrap/prod/.terraform/providers/x\n' +
+    '!! infra/bootstrap/prod/backend_override.tf\n';
+
+  // The git stand-in answers both "changes" and "ignored files"; "!!" lines are ignored ones.
+  const leftBehind = { 'git status': { status: 0, stdout: LEFT_BEHIND } };
+
+  it.each(['update', 'prod'] as const)(
+    '%s accepts the ignored files that prod mode leaves behind',
+    async (mode) => {
+      const t =
+        mode === 'prod' ? prod() : setup({ answers: ['apply'], env: { TF_STATE_BUCKET: BUCKET } });
+      const run = t.deps.run;
+      t.deps.run = (command, args, options) =>
+        args.includes('--ignored')
+          ? { status: 0, stdout: leftBehind['git status'].stdout }
+          : run(command, args, options);
+      await bootstrap(mode, t.deps);
+      expect(t.ran('tofu apply')).toBe(true);
+    },
+  );
+
+  describe('the GitHub environments', () => {
+    const withGithub = (path: string, value: unknown) => {
+      const answers = github();
+      if (value === undefined) delete answers[path];
+      else answers[path] = value;
+      return answers;
+    };
+    const stops = async (path: string, value: unknown, message: RegExp) => {
+      const t = await refused({ github: withGithub(path, value) }, message);
+      expect(t.ran('tofu init')).toBe(false);
+      expect(t.events).not.toContain('ask');
+    };
+
+    it('stops when prod has no reviewer', async () => {
+      await stops('/environments/prod', environment(), /prod.*reviewer/s);
+    });
+
+    it('stops when someone else could approve prod', async () => {
+      await stops('/environments/prod', environment(reviewers(OWNER, 'other')), /reviewer/);
+      await stops('/environments/prod', environment(reviewers('other')), /reviewer/);
+    });
+
+    it('stops when the owner could not approve their own release', async () => {
+      const rule = { ...reviewers(OWNER), prevent_self_review: true };
+      await stops('/environments/prod', environment(rule), /self-review/);
+    });
+
+    it.each(['prod-plan', 'prod'])('stops when %s does not exist', async (name) => {
+      await stops(`/environments/${name}`, undefined, new RegExp(`GitHub environment "${name}"`));
+    });
+
+    it.each(['prod-plan', 'prod'])('stops when %s accepts any branch', async (name) => {
+      const open = { protection_rules: [reviewers(OWNER)], deployment_branch_policy: null };
+      await stops(`/environments/${name}`, open, /main/);
+    });
+
+    it.each(['prod-plan', 'prod'])('stops when %s accepts more than main', async (name) => {
+      const path = `/environments/${name}/deployment-branch-policies`;
+      await stops(path, branches('main', 'dev'), /main/);
+      await stops(path, branches(), /main/);
+      await stops(path, branches('*'), /main/);
+      await stops(
+        path,
+        { total_count: 1, branch_policies: [{ name: 'main', type: 'tag' }] },
+        /main/,
+      );
+    });
+  });
+
+  describe('the IDs', () => {
+    it('gives dev’s IDs only, and says so, before production exists', async () => {
+      const t = prod();
+      await bootstrap('prod', t.deps);
+      expect(JSON.parse(vars(t, 'dev_ids')!)).toEqual(idsOf('dev'));
+      expect(planned(t)).not.toContain('prod_ids');
+      expect(t.logs.join('\n')).toMatch(/fence around dev/i);
+      expect(t.logs.join('\n')).toMatch(/no fence around production/i);
+    });
+
+    it('gives both, and says so, once production exists', async () => {
+      const t = prod({ aws: world('dev', 'prod') });
+      await bootstrap('prod', t.deps);
+      expect(JSON.parse(vars(t, 'dev_ids')!)).toEqual(idsOf('dev'));
+      expect(JSON.parse(vars(t, 'prod_ids')!)).toEqual(idsOf('prod'));
+      expect(t.logs.join('\n')).toMatch(/fence around production, on dev/i);
+      for (const id of [...Object.values(idsOf('dev')), ...Object.values(idsOf('prod'))]) {
+        expect(t.logs.join('\n')).not.toContain(id);
+      }
+    });
+
+    it('refuses before any plan when one of dev’s is missing', async () => {
+      const state = world('dev');
+      state.apis = [];
+      const t = await refused({ aws: state }, /dev/);
+      expect(t.ran('tofu plan')).toBe(false);
+    });
+  });
+
+  describe('what the plan may not do', () => {
+    it.each([
+      ['a role', resource('aws_iam_role', 'ci["ci-prod-deploy"]', ['delete'])],
+      ['a role, replaced', resource('aws_iam_role', 'ci["ci-prod-plan"]', ['delete', 'create'])],
+      ['the boundary', resource('aws_iam_policy', 'boundary', ['create', 'delete'])],
+      [
+        'an issued certificate',
+        resource('aws_acm_certificate', 'prod', ['create', 'delete'], {
+          before: { status: 'ISSUED' },
+        }),
+      ],
+    ])('delete or replace %s', async (_, change) => {
+      await refused({ planJson: plan(change) }, /delete or replace/);
+    });
+
+    it('allows a certificate that was never issued to be replaced', async () => {
+      const change = resource('aws_acm_certificate', 'prod', ['create', 'delete'], {
+        before: { status: 'FAILED' },
+      });
+      const t = prod({ planJson: plan(change) });
+      await bootstrap('prod', t.deps);
+      expect(t.ran('tofu apply')).toBe(true);
+    });
+
+    // Without its IDs a fence is not wanted, so a plan would quietly take it away.
+    it.each(['fence_around_prod', 'fence_around_dev'])('remove %s', async (name) => {
+      for (const change of [
+        resource('aws_iam_policy', `${name}[0]`, ['delete']),
+        resource('aws_iam_policy', `${name}[0]`, ['delete', 'create']),
+        resource('aws_iam_role_policy_attachment', `${name}["ci-deploy"]`, ['delete']),
+      ]) {
+        const t = await refused({ planJson: plan(change) }, /fence/);
+        expect(t.events.filter((e) => e === 'ask')).toHaveLength(1);
+      }
+    });
+
+    it('allows a fence to take new IDs', async () => {
+      const t = prod({
+        planJson: plan(resource('aws_iam_policy', 'fence_around_dev[0]', ['update'])),
+      });
+      await bootstrap('prod', t.deps);
+      expect(t.ran('tofu apply')).toBe(true);
+    });
+
+    it.each([
+      ['a policy’s text', 'aws_iam_policy', { policy: true }, ['create']],
+      ['a changed policy’s text', 'aws_iam_policy', { policy: true }, ['update']],
+      ['a role’s trust', 'aws_iam_role', { assume_role_policy: true }, ['create']],
+      ['everything about a policy', 'aws_iam_policy', true, ['create']],
+    ])('leave %s unknown', async (_, type, after_unknown, actions) => {
+      const change = resource(type, 'ci["x"]', actions, { after_unknown });
+      const t = await refused({ planJson: plan(change) }, /not known yet/);
+      expect(t.events.filter((e) => e === 'ask')).toHaveLength(1);
+    });
+
+    it('cannot be read', async () => {
+      await refused({ planJson: '{}' }, /read the plan/);
+    });
+  });
+
+  it('does nothing when there are no changes', async () => {
+    const t = prod({ results: { 'tofu plan': { status: 0 } } });
+    await bootstrap('prod', t.deps);
+    expect(t.ran('tofu apply')).toBe(false);
+  });
+
+  it.each(['tofu init', 'tofu plan', 'tofu show'])('stops when "%s" fails', async (name) => {
+    await refused({ results: { [name]: { status: 1 } } }, /failed/);
+  });
+
+  describe('ends with part B of the separation check', () => {
+    const both = () => world('dev', 'prod');
+    const allow = (fake: Fake) => {
+      fake.decide = () => 'allowed';
+    };
+
+    it.each([
+      ['after applying', {}],
+      ['when there was nothing to apply', { results: { 'tofu plan': { status: 0 } } }],
+    ])('%s', async (_, more) => {
+      const t = prod({ ...more, aws: both() });
+      await bootstrap('prod', t.deps);
+      expect(t.fake.simulations.length).toBeGreaterThan(0);
+      expect(t.logs.join('\n')).toMatch(/part B: passed/);
+    });
+
+    it('runs after the apply, not before', async () => {
+      const t = prod({ aws: both() });
+      const run = t.deps.run;
+      t.deps.run = (command, args, options) => {
+        if (args.includes('simulate-principal-policy')) expect(t.ran('tofu apply')).toBe(true);
+        return run(command, args, options);
+      };
+      await bootstrap('prod', t.deps);
+      expect(t.fake.simulations.length).toBeGreaterThan(0);
+    });
+
+    it('does not fail the command before production exists', async () => {
+      const t = prod();
+      await bootstrap('prod', t.deps);
+      expect(t.logs.join('\n')).toMatch(/production does not exist yet/i);
+      expect(t.logs.join('\n')).not.toMatch(/part B: passed/);
+    });
+
+    it.each([
+      ['after applying', {}],
+      ['with nothing to apply', { results: { 'tofu plan': { status: 0 } } }],
+    ])('fails the command for any other result, %s', async (_, more) => {
+      const t = prod({ ...more, aws: both(), simulator: allow });
+      await expect(bootstrap('prod', t.deps)).rejects.toThrow(/separation check/i);
+      expect(t.files.has(PROD_PLAN)).toBe(false);
+    });
+
+    it('does not run when applying failed', async () => {
+      const t = prod({ aws: both(), results: { 'tofu apply': { status: 1 } } });
+      await expect(bootstrap('prod', t.deps)).rejects.toThrow(/apply failed/);
+      expect(t.fake.simulations).toEqual([]);
+    });
   });
 });
 

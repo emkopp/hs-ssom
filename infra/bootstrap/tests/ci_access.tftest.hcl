@@ -993,7 +993,9 @@ run "prod_release_role_writes_its_state_and_bundles" {
       "s3:GetObject envs/prod/terraform.tfstate.tflock", "s3:PutObject envs/prod/terraform.tfstate.tflock",
       "s3:DeleteObject envs/prod/terraform.tfstate.tflock",
       "s3:GetObject plans/prod/*",
-      "s3:GetObject builds/prod/*", "s3:PutObject builds/prod/*",
+      "s3:PutObject plans/prod/*/apply.txt",
+      "s3:GetObject builds/prod/*", "s3:PutObject builds/prod/*.tar.gz",
+      "s3:PutObject builds/prod/live.json",
       "s3:GetObject builds/tested/*",
     ])
     error_message = "Production's release role has the wrong rights in the state bucket."
@@ -1344,5 +1346,336 @@ run "dev_has_no_recovery_bucket_rights" {
   assert {
     condition     = !strcontains(jsonencode([local.ci_policy_documents, local.boundary_statements]), "recovery")
     error_message = "Dev's rules must not change for production's recovery bucket."
+  }
+}
+
+# Contracts/access.md "Production's roles": what production keeps can only be added, never
+# replaced or deleted, except "live.json". The whole list of statements is written out, so
+# that nothing wider, and no right to delete, can be added beside them.
+run "prod_roles_may_only_add_plans_and_bundles" {
+  command = plan
+
+  module {
+    source = "../modules/ci-access"
+  }
+
+  variables {
+    environment      = "prod"
+    project          = "hs-ssom"
+    region           = "us-east-2"
+    account_id       = "000000000000"
+    state_bucket_arn = "arn:aws:s3:::hs-ssom-tfstate-0123456789"
+  }
+
+  assert {
+    condition = jsonencode({
+      for role in ["ci-prod-plan", "ci-prod-deploy"] : role => flatten([
+        for policy in local.ci_roles[role].policies : [
+          for s in local.ci_policies[policy] : s
+          if s.Effect == "Allow" && anytrue([
+            for r in flatten([s.Resource]) : strcontains(r, "/plans/") || strcontains(r, "/builds/")
+          ])
+        ]
+      ])
+      }) == jsonencode({
+      "ci-prod-deploy" = [
+        {
+          Sid      = "ReadSavedPlans"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject"]
+          Resource = "arn:aws:s3:::hs-ssom-tfstate-0123456789/plans/prod/*"
+        },
+        {
+          Sid       = "SaveApplyOutput"
+          Effect    = "Allow"
+          Action    = ["s3:PutObject"]
+          Resource  = "arn:aws:s3:::hs-ssom-tfstate-0123456789/plans/prod/*/apply.txt"
+          Condition = { Null = { "s3:if-none-match" = "false" } }
+        },
+        {
+          Sid      = "ReadTestedBundles"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject"]
+          Resource = "arn:aws:s3:::hs-ssom-tfstate-0123456789/builds/tested/*"
+        },
+        {
+          Sid      = "ReadReleasedBundles"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject"]
+          Resource = "arn:aws:s3:::hs-ssom-tfstate-0123456789/builds/prod/*"
+        },
+        {
+          Sid       = "KeepReleasedBundles"
+          Effect    = "Allow"
+          Action    = ["s3:PutObject"]
+          Resource  = "arn:aws:s3:::hs-ssom-tfstate-0123456789/builds/prod/*.tar.gz"
+          Condition = { Null = { "s3:if-none-match" = "false" } }
+        },
+        {
+          Sid      = "WriteLiveRecord"
+          Effect   = "Allow"
+          Action   = ["s3:PutObject"]
+          Resource = "arn:aws:s3:::hs-ssom-tfstate-0123456789/builds/prod/live.json"
+        },
+      ]
+      "ci-prod-plan" = [
+        {
+          Sid      = "ReadSavedPlans"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject"]
+          Resource = "arn:aws:s3:::hs-ssom-tfstate-0123456789/plans/prod/*"
+        },
+        {
+          Sid       = "SavePlans"
+          Effect    = "Allow"
+          Action    = ["s3:PutObject"]
+          Resource  = "arn:aws:s3:::hs-ssom-tfstate-0123456789/plans/prod/*"
+          Condition = { Null = { "s3:if-none-match" = "false" } }
+        },
+        {
+          Sid      = "ReadBundles"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject"]
+          Resource = "arn:aws:s3:::hs-ssom-tfstate-0123456789/builds/*"
+        },
+      ]
+    })
+    error_message = "Production's rights on saved plans and bundles are not the ones written out."
+  }
+}
+
+# The rights above are production's only: dev's on the same places stay as they were.
+run "dev_documents_do_not_change_for_productions_bucket_rights" {
+  command = plan
+
+  module {
+    source = "../modules/ci-access"
+  }
+
+  variables {
+    environment      = "dev"
+    project          = "hs-ssom"
+    region           = "us-east-2"
+    account_id       = "000000000000"
+    state_bucket_arn = "arn:aws:s3:::hs-ssom-tfstate-0123456789"
+  }
+
+  assert {
+    condition = jsonencode({
+      for role in ["ci-pr-plan", "ci-main-plan", "ci-deploy"] : role => flatten([
+        for policy in local.ci_roles[role].policies : [
+          for s in local.ci_policies[policy] : s
+          if s.Effect == "Allow" && anytrue([
+            for r in flatten([s.Resource]) : strcontains(r, "/plans/") || strcontains(r, "/builds/")
+          ])
+        ]
+      ])
+      }) == jsonencode({
+      "ci-deploy" = [
+        {
+          Sid      = "ReadSavedPlans"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject"]
+          Resource = "arn:aws:s3:::hs-ssom-tfstate-0123456789/plans/dev/*"
+        },
+        {
+          Sid       = "KeepTestedBundles"
+          Effect    = "Allow"
+          Action    = ["s3:PutObject"]
+          Resource  = "arn:aws:s3:::hs-ssom-tfstate-0123456789/builds/tested/*"
+          Condition = { Null = { "s3:if-none-match" = "false" } }
+        },
+      ]
+      "ci-main-plan" = [
+        {
+          Sid      = "SavePlansAndBundles"
+          Effect   = "Allow"
+          Action   = ["s3:GetObject", "s3:PutObject"]
+          Resource = "arn:aws:s3:::hs-ssom-tfstate-0123456789/plans/dev/*"
+        },
+      ]
+      "ci-pr-plan" = []
+    })
+    error_message = "Dev's rights on saved plans and bundles have changed."
+  }
+}
+
+run "separation_check_covers_every_right_of_dev" {
+  command = plan
+
+  module {
+    source = "../modules/ci-access"
+  }
+
+  variables {
+    environment      = "dev"
+    project          = "hs-ssom"
+    region           = "us-east-2"
+    account_id       = "000000000000"
+    state_bucket_arn = "arn:aws:s3:::hs-ssom-tfstate-0123456789"
+  }
+
+  # Each resource that an Allow names, written without this environment's names. A pattern
+  # between slashes is a regular expression, so the path's own slashes are captured.
+  assert {
+    condition = length(setsubtract(
+      toset([
+        for resource in flatten([
+          for s in concat(flatten(values(local.ci_policies)), local.boundary_statements) :
+          flatten([s.Resource]) if s.Effect == "Allow"
+        ]) :
+        replace(replace(replace(replace(replace(replace(
+          resource,
+          var.state_bucket_arn, "{state_bucket}"),
+          var.account_id, "{account}"),
+          "hs-ssom-${var.environment}", "{prefix}"),
+          "hs_ssom_${var.environment}", "{glue_prefix}"),
+          "/(/)${var.environment}(/)/", "$1{env}$2"),
+        "/(role|policy)/hs-ssom-ci-[a-z0-9-]+$/", "$1/{ci_name}")
+      ]),
+      toset(keys(jsondecode(file("../../scripts/separation-actions.json")).resources)),
+    )) == 0
+    error_message = "scripts/separation-actions.json lacks a resource that an Allow names: ${join(" ", setsubtract(
+      toset([
+        for resource in flatten([
+          for s in concat(flatten(values(local.ci_policies)), local.boundary_statements) :
+          flatten([s.Resource]) if s.Effect == "Allow"
+        ]) :
+        replace(replace(replace(replace(replace(replace(
+          resource,
+          var.state_bucket_arn, "{state_bucket}"),
+          var.account_id, "{account}"),
+          "hs-ssom-${var.environment}", "{prefix}"),
+          "hs_ssom_${var.environment}", "{glue_prefix}"),
+          "/(/)${var.environment}(/)/", "$1{env}$2"),
+        "/(role|policy)/hs-ssom-ci-[a-z0-9-]+$/", "$1/{ci_name}")
+      ]),
+      toset(keys(jsondecode(file("../../scripts/separation-actions.json")).resources)),
+    ))}"
+  }
+
+  # Every action that a CI role is allowed on the five things in the fence. A statement for
+  # "*" creates and lists as well, which no fence can limit (contracts/access.md).
+  assert {
+    condition = alltrue([
+      for thing, pattern in {
+        api          = { resource = "arn:aws:apigateway:us-east-2::/apis/*", action = "^apigateway:" }
+        user_pool    = { resource = "arn:aws:cognito-idp:us-east-2:000000000000:userpool/*", action = "^cognito-idp:" }
+        distribution = { resource = "arn:aws:cloudfront::000000000000:distribution/*", action = "^cloudfront:" }
+        } : length(setsubtract(
+          toset(flatten([
+            for s in flatten(values(local.ci_policies)) : [
+              for a in flatten([s.Action]) : a if can(regex(pattern.action, a))
+            ] if s.Effect == "Allow" && contains(flatten([s.Resource]), pattern.resource)
+          ])),
+          toset(jsondecode(file("../../scripts/separation-actions.json")).fence[thing]),
+      )) == 0
+    ])
+    error_message = "scripts/separation-actions.json lacks an action on a thing in the fence."
+  }
+
+  assert {
+    condition = alltrue([
+      for thing, name in { access_control = "OriginAccessControl", header_policy = "ResponseHeadersPolicy" } :
+      length(setsubtract(
+        toset([
+          for a in flatten([
+            for s in flatten(values(local.ci_policies)) : flatten([s.Action]) if s.Effect == "Allow"
+          ]) : a if strcontains(a, name) && !can(regex("^cloudfront:(Create|List)", a))
+        ]),
+        toset(jsondecode(file("../../scripts/separation-actions.json")).fence[thing]),
+      )) == 0
+    ])
+    error_message = "scripts/separation-actions.json lacks an action on a CloudFront policy."
+  }
+}
+
+run "separation_check_covers_every_right_of_prod" {
+  command = plan
+
+  module {
+    source = "../modules/ci-access"
+  }
+
+  variables {
+    environment      = "prod"
+    project          = "hs-ssom"
+    region           = "us-east-2"
+    account_id       = "000000000000"
+    state_bucket_arn = "arn:aws:s3:::hs-ssom-tfstate-0123456789"
+  }
+
+  # Each resource that an Allow names, written without this environment's names. A pattern
+  # between slashes is a regular expression, so the path's own slashes are captured.
+  assert {
+    condition = length(setsubtract(
+      toset([
+        for resource in flatten([
+          for s in concat(flatten(values(local.ci_policies)), local.boundary_statements) :
+          flatten([s.Resource]) if s.Effect == "Allow"
+        ]) :
+        replace(replace(replace(replace(replace(replace(
+          resource,
+          var.state_bucket_arn, "{state_bucket}"),
+          var.account_id, "{account}"),
+          "hs-ssom-${var.environment}", "{prefix}"),
+          "hs_ssom_${var.environment}", "{glue_prefix}"),
+          "/(/)${var.environment}(/)/", "$1{env}$2"),
+        "/(role|policy)/hs-ssom-ci-[a-z0-9-]+$/", "$1/{ci_name}")
+      ]),
+      toset(keys(jsondecode(file("../../scripts/separation-actions.json")).resources)),
+    )) == 0
+    error_message = "scripts/separation-actions.json lacks a resource that an Allow names: ${join(" ", setsubtract(
+      toset([
+        for resource in flatten([
+          for s in concat(flatten(values(local.ci_policies)), local.boundary_statements) :
+          flatten([s.Resource]) if s.Effect == "Allow"
+        ]) :
+        replace(replace(replace(replace(replace(replace(
+          resource,
+          var.state_bucket_arn, "{state_bucket}"),
+          var.account_id, "{account}"),
+          "hs-ssom-${var.environment}", "{prefix}"),
+          "hs_ssom_${var.environment}", "{glue_prefix}"),
+          "/(/)${var.environment}(/)/", "$1{env}$2"),
+        "/(role|policy)/hs-ssom-ci-[a-z0-9-]+$/", "$1/{ci_name}")
+      ]),
+      toset(keys(jsondecode(file("../../scripts/separation-actions.json")).resources)),
+    ))}"
+  }
+
+  # Every action that a CI role is allowed on the five things in the fence. A statement for
+  # "*" creates and lists as well, which no fence can limit (contracts/access.md).
+  assert {
+    condition = alltrue([
+      for thing, pattern in {
+        api          = { resource = "arn:aws:apigateway:us-east-2::/apis/*", action = "^apigateway:" }
+        user_pool    = { resource = "arn:aws:cognito-idp:us-east-2:000000000000:userpool/*", action = "^cognito-idp:" }
+        distribution = { resource = "arn:aws:cloudfront::000000000000:distribution/*", action = "^cloudfront:" }
+        } : length(setsubtract(
+          toset(flatten([
+            for s in flatten(values(local.ci_policies)) : [
+              for a in flatten([s.Action]) : a if can(regex(pattern.action, a))
+            ] if s.Effect == "Allow" && contains(flatten([s.Resource]), pattern.resource)
+          ])),
+          toset(jsondecode(file("../../scripts/separation-actions.json")).fence[thing]),
+      )) == 0
+    ])
+    error_message = "scripts/separation-actions.json lacks an action on a thing in the fence."
+  }
+
+  assert {
+    condition = alltrue([
+      for thing, name in { access_control = "OriginAccessControl", header_policy = "ResponseHeadersPolicy" } :
+      length(setsubtract(
+        toset([
+          for a in flatten([
+            for s in flatten(values(local.ci_policies)) : flatten([s.Action]) if s.Effect == "Allow"
+          ]) : a if strcontains(a, name) && !can(regex("^cloudfront:(Create|List)", a))
+        ]),
+        toset(jsondecode(file("../../scripts/separation-actions.json")).fence[thing]),
+      )) == 0
+    ])
+    error_message = "scripts/separation-actions.json lacks an action on a CloudFront policy."
   }
 }

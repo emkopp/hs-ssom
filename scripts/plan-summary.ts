@@ -129,15 +129,34 @@ function describe(entry: ReturnType<typeof parseChange>): string[] {
   return lines;
 }
 
-/** The lines to print. Throws when the input is not a plan it fully understands. */
-export function summarizePlan(plan: unknown): string[] {
+function parsePlan(plan: unknown) {
   // A new major version may mean something else by the same fields.
   if (!isObject(plan) || !/^1\.\d+$/.test(String(plan.format_version)) || plan.errored === true) {
     throw incomplete();
   }
   const resources = plan.resource_changes ?? (plan.planned_values ? [] : undefined);
   if (!Array.isArray(resources)) throw incomplete();
-  const changes = resources.map(parseChange);
+  return { plan, changes: resources.map(parseChange) };
+}
+
+/**
+ * One line for each resource the plan changes, with its action and address only: what the
+ * summary of a production release says. A move or an import changes nothing but is named.
+ */
+export function listPlanChanges(input: unknown): string[] {
+  return parsePlan(input).changes.flatMap(({ verb, address, previous, change }) => {
+    const moved = previous ? `${previous} -> ${address}` : address;
+    if (verb !== 'no-op') return [line(verb, moved)];
+    return [
+      ...(previous ? [line('move', moved)] : []),
+      ...(change.importing ? [line('import', address)] : []),
+    ];
+  });
+}
+
+/** The lines to print. Throws when the input is not a plan it fully understands. */
+export function summarizePlan(input: unknown): string[] {
+  const { plan, changes } = parsePlan(input);
   // Both are left out when there is nothing to say. Anything else in their place is not read
   // as "nothing".
   const { resource_drift: drifted = [], output_changes: outputChanges = {} } = plan;

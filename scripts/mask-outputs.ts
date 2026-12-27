@@ -1,6 +1,6 @@
-// Tells GitHub Actions to hide dev's own values for the rest of the job, before the steps
-// whose error messages could quote them (the AWS CLI, curl, the browser tests). The release
-// workflow runs it after the apply: node scripts/mask-outputs.ts dev
+// Tells GitHub Actions to hide an environment's own values for the rest of the job, before the
+// steps whose error messages could quote them (the AWS CLI, curl, the browser tests). The
+// release workflows run it after the apply: node scripts/mask-outputs.ts dev|prod
 //
 // A mask hides only what is printed after it, and only that exact text. It does not replace
 // tofu-log.ts, which prints no value in the first place.
@@ -28,14 +28,20 @@ export function maskCommands(outputs: Record<string, { value: unknown }>): strin
   return [...new Set(values)].map((value) => `::add-mask::${escape(value)}`);
 }
 
+/** What to ask tofu for, or undefined when the arguments name no environment. */
+export function outputArgs(args: string[]): string[] | undefined {
+  const [environment] = args;
+  if (args.length !== 1 || (environment !== 'dev' && environment !== 'prod')) return undefined;
+  return [`-chdir=infra/envs/${environment}`, 'output', '-json'];
+}
+
 function main(args: string[]): number {
-  if (args.length !== 1 || args[0] !== 'dev') {
-    console.error('Usage: node scripts/mask-outputs.ts dev');
+  const read = outputArgs(args);
+  if (!read) {
+    console.error('Usage: node scripts/mask-outputs.ts dev|prod');
     return 1;
   }
-  const tofu = spawnSync('tofu', ['-chdir=infra/envs/dev', 'output', '-json'], {
-    encoding: 'utf8',
-  });
+  const tofu = spawnSync('tofu', read, { encoding: 'utf8' });
   if (tofu.status !== 0) {
     const parts = awsErrorParts(tofu.stderr ?? '');
     console.error(['Could not read the OpenTofu outputs.', ...parts].join(' '));

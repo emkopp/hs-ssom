@@ -2,6 +2,10 @@
 // of course documents, because that loses accounts, notes, courses, or teachers' files. The owner can allow it for one release (docs/setup.md).
 //
 //   tofu -chdir=infra/envs/dev show -json release.tfplan | node scripts/plan-guard.ts
+//   tofu -chdir=infra/envs/prod show -json release.tfplan | node scripts/plan-guard.ts prod
+//
+// With "prod", production's rules apply as well (specs/014-production,
+// contracts/release.md "plan"), and no override turns any of them off.
 //
 // Plan JSON holds values in plain text and the release logs are public, so pipe it straight
 // in, and print only resource addresses and actions.
@@ -49,7 +53,148 @@ export function findProtectedChanges(plan: unknown): ProtectedChange[] {
   });
 }
 
-async function main(): Promise<number> {
+type Attributes = Record<string, unknown>;
+
+const DISTRIBUTION = 'aws_cloudfront_distribution';
+const FILE_VERSIONS = /(^|\.)aws_s3_bucket_versioning\.files(\[[^\]]*\])?$/;
+const FILE_LIFECYCLE = /(^|\.)aws_s3_bucket_lifecycle_configuration\.files(\[[^\]]*\])?$/;
+
+const attributes = (value: unknown): Attributes => (isObject(value) ? value : {});
+/** The first block of a nested block list, which plan JSON writes as an array. */
+const block = (value: unknown): Attributes => attributes(Array.isArray(value) ? value[0] : value);
+/** Whether "after_unknown" marks anything inside a value. */
+const unknown = (value: unknown): boolean =>
+  value === true ||
+  (typeof value === 'object' && value !== null && Object.values(value).some(unknown));
+
+/** How long an old file under "files/" is kept: the shortest rule that reaches it. */
+function fileVersionDays(configuration: Attributes): number {
+  const rules = Array.isArray(configuration.rule) ? configuration.rule.map(attributes) : [];
+  const days = rules.flatMap((rule) => {
+    if (rule.status !== 'Enabled') return [];
+    const prefix = block(rule.filter).prefix ?? rule.prefix ?? '';
+    // A rule reaches course files when its prefix is inside "files/" or around it.
+    if (!('files/'.startsWith(String(prefix)) || String(prefix).startsWith('files/'))) return [];
+    const expiry = block(rule.noncurrent_version_expiration).noncurrent_days;
+    return typeof expiry === 'number' ? [expiry] : [];
+  });
+  return Math.min(...days, Number.POSITIVE_INFINITY);
+}
+
+/** Why a change would switch off or shorten a protection, or undefined. */
+function weakened(type: string, address: string, change: Attributes): string | undefined {
+  const before = isObject(change.before) ? change.before : undefined;
+  const after = attributes(change.after);
+  const notKnown = attributes(change.after_unknown);
+  const actions = (change.actions as unknown[]).map(String);
+
+  if (type === 'aws_s3_bucket_versioning' && FILE_VERSIONS.test(address)) {
+    if (actions.some((action) => LOSING_ACTIONS.has(action))) return 'switches off file versions';
+    return block(after.versioning_configuration).status === 'Enabled'
+      ? undefined
+      : 'switches off file versions';
+  }
+  // A new resource has nothing to switch off or shorten.
+  if (!before || !isObject(change.after)) return undefined;
+
+  if (type === 'aws_cognito_user_pool' && before.deletion_protection === 'ACTIVE') {
+    if (after.deletion_protection !== 'ACTIVE') return 'switches off deletion protection';
+  }
+  if (type === 'aws_dynamodb_table') {
+    if (before.deletion_protection_enabled === true && after.deletion_protection_enabled !== true) {
+      return 'switches off deletion protection';
+    }
+    const was = block(before.point_in_time_recovery);
+    if (was.enabled === true) {
+      const now = block(after.point_in_time_recovery);
+      const hidden = block(notKnown.point_in_time_recovery);
+      if (
+        notKnown.point_in_time_recovery === true ||
+        unknown(hidden.enabled) ||
+        now.enabled !== true
+      ) {
+        return 'switches off continuous backup';
+      }
+      if (
+        unknown(hidden.recovery_period_in_days) ||
+        (typeof was.recovery_period_in_days === 'number' &&
+          !(Number(now.recovery_period_in_days) >= was.recovery_period_in_days))
+      ) {
+        return 'shortens the time of continuous backup';
+      }
+    }
+  }
+  if (type === 'aws_s3_bucket_lifecycle_configuration' && FILE_LIFECYCLE.test(address)) {
+    if (unknown(notKnown.rule) || fileVersionDays(after) < fileVersionDays(before)) {
+      return 'shortens the time old file versions are kept';
+    }
+  }
+  return undefined;
+}
+
+/**
+ * Why production's release must stop, one line for each reason, holding addresses, actions,
+ * and fixed words only. Throws when it cannot tell, as findProtectedChanges does.
+ */
+export function findProductionRefusals(plan: unknown): string[] {
+  const lost = findProtectedChanges(plan).map(
+    ({ address, actions }) => `${address} (${actions.join(', ')})`,
+  );
+  // findProtectedChanges has checked the shape of the plan and of every entry.
+  const { resource_changes: changes, variables } = plan as {
+    resource_changes: { address: string; type: string; change: Attributes }[];
+    variables?: unknown;
+  };
+
+  const settings = changes.flatMap(({ address, type, change }) => {
+    const actions = (change.actions as unknown[]).map(String);
+    if (type === DISTRIBUTION && actions.some((action) => LOSING_ACTIONS.has(action))) {
+      return [`${address} (${actions.join(', ')})`];
+    }
+    const why = weakened(type, address, change);
+    return why ? [`${address} ${why}`] : [];
+  });
+
+  // Production's root always has this variable, so a plan that does not say is refused too.
+  const preview = attributes(attributes(variables).preview_only).value;
+  return [
+    ...lost,
+    ...settings,
+    ...(preview === false || preview === 'false'
+      ? []
+      : ['the plan was made with preview_only, or does not say (preview_only)']),
+  ];
+}
+
+function mainProduction(plan: unknown): number {
+  const refusals = findProductionRefusals(plan);
+  if (refusals.length === 0) {
+    console.log('Plan guard: nothing that production protects is deleted, replaced, or weakened.');
+    return 0;
+  }
+  console.log('Plan guard: production refuses this plan:');
+  for (const refusal of refusals) console.log(`  ${refusal}`);
+  console.error('The release stops here. Production has no override.');
+  return 1;
+}
+
+async function main(args: string[]): Promise<number> {
+  if (args.length > 0 && !(args.length === 1 && args[0] === 'prod')) {
+    console.error('Usage: node scripts/plan-guard.ts [prod]');
+    return 1;
+  }
+  if (args[0] === 'prod') {
+    try {
+      return mainProduction(JSON.parse(await text(process.stdin)));
+    } catch {
+      // The parser's own message can quote the input.
+      console.error(
+        'Plan guard: could not read the plan, so the release stops. Start a new release.',
+      );
+      return 1;
+    }
+  }
+
   let changes: ProtectedChange[];
   try {
     changes = findProtectedChanges(JSON.parse(await text(process.stdin)));
@@ -82,5 +227,5 @@ async function main(): Promise<number> {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  process.exitCode = await main();
+  process.exitCode = await main(process.argv.slice(2));
 }

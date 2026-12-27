@@ -1,11 +1,12 @@
-// Writes what dev currently is to a file on this computer, which Git ignores:
+// Writes what an environment currently is to a file on this computer, which Git ignores:
 //
-//   npm run status -- dev
+//   npm run status -- dev     writes dev-status.local.md
+//   npm run status -- prod    writes prod-status.local.md
 //
 // It only reads: OpenTofu's outputs, this checkout's last commit, and, when the GitHub
-// command is available, the latest release. It also rewrites the settings file that local
-// development uses. Teardown and rebuild run it when they finish. A release runs in
-// GitHub, so run it yourself after one.
+// command is available, the latest release. For dev it also rewrites the settings file that
+// local development uses, which production never touches. Teardown and rebuild run it when
+// they finish. A release runs in GitHub, so run it yourself after one.
 //
 // It holds addresses and IDs, never passwords, tokens, account numbers, or email
 // addresses. Keep it out of the repository all the same: the repository is public.
@@ -13,9 +14,11 @@ import { spawnSync } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { toEnvironment, type Environment } from './owner.ts';
 import { buildRuntimeConfig, type Outputs } from './publish-web.ts';
 
-export const STATUS_FILE = 'dev-status.local.md';
+const statusFile = (environment: Environment) => `${environment}-status.local.md`;
+export const STATUS_FILE = statusFile('dev');
 export const WEB_CONFIG = 'apps/web/public/config.json';
 
 // Only these are written, so an output added later cannot put a secret in the file.
@@ -43,19 +46,22 @@ export interface Deps {
   log(line: string): void;
 }
 
-export function parseEnvironment(args: string[]): 'dev' {
-  if (args.length !== 1 || args[0] !== 'dev') {
-    throw new Error('Only dev is supported: npm run status -- dev');
-  }
-  return 'dev';
+export function parseEnvironment(args: string[]): Environment {
+  const environment = args.length === 1 ? toEnvironment(args[0]) : undefined;
+  if (!environment) throw new Error('Use npm run status -- dev, or npm run status -- prod.');
+  return environment;
 }
 
-function latestRelease(deps: Deps): string {
+/**
+ * Dev's release runs on the commit it releases. Production's is started by hand with the
+ * version as input, so the run's commit is only main's newest and is not shown.
+ */
+function latestRelease(deps: Deps, environment: Environment): string {
   const result = deps.run('gh', [
     'run',
     'list',
     '--workflow',
-    'release.yml',
+    environment === 'dev' ? 'release.yml' : 'release-prod.yml',
     '--limit',
     '1',
     '--json',
@@ -65,42 +71,45 @@ function latestRelease(deps: Deps): string {
     return 'Latest release: not read (is the GitHub command installed and signed in?)';
   const [run] = JSON.parse(result.stdout) as Record<string, string>[];
   if (!run) return 'Latest release: none';
-  return `Latest release: ${run.conclusion || run.status}, commit ${run.headSha?.slice(0, 7)}, ${run.updatedAt}`;
+  const commit = environment === 'dev' ? `commit ${run.headSha?.slice(0, 7)}, ` : '';
+  return `Latest release: ${run.conclusion || run.status}, ${commit}${run.updatedAt}`;
 }
 
-export function writeStatus(deps: Deps): void {
+export function writeStatus(deps: Deps, environment: Environment = 'dev'): void {
   if (deps.env.CI || deps.env.GITHUB_ACTIONS) {
     throw new Error('The status file is for your own computer, never CI.');
   }
   if (!deps.env.AWS_PROFILE) throw new Error('Set AWS_PROFILE for this run.');
 
-  const read = deps.run('tofu', ['-chdir=infra/envs/dev', 'output', '-json']);
+  const read = deps.run('tofu', [`-chdir=infra/envs/${environment}`, 'output', '-json']);
   if (read.status !== 0) {
     throw new Error(
-      'Could not read dev. Sign in with "aws login --profile hs-ssom". Nothing was changed.',
+      `Could not read ${environment}. Sign in with "aws login --profile hs-ssom". Nothing was changed.`,
     );
   }
   const outputs = JSON.parse(read.stdout) as Outputs;
   const commit = deps.run('git', ['log', '-1', '--format=%h %s']);
-  const config = outputs.site_url ? buildRuntimeConfig(outputs) : undefined;
+  // The local web app signs in to dev only.
+  const config =
+    environment === 'dev' && outputs.site_url ? buildRuntimeConfig(outputs) : undefined;
 
   const lines = [
-    '# dev status (private, local only)',
+    `# ${environment} status (private, local only)`,
     '',
-    'Written by `npm run status -- dev`. Git ignores this file. Do not edit it: the next',
+    `Written by \`npm run status -- ${environment}\`. Git ignores this file. Do not edit it: the next`,
     'run replaces it.',
     '',
     `- Written: ${deps.now().toISOString()}`,
     `- State: ${outputs.site_url ? 'Deployed' : 'Not deployed (torn down, or never built)'}`,
     `- This checkout: ${commit.status === 0 ? commit.stdout.trim() : 'not read'}`,
-    `- ${latestRelease(deps)}`,
+    `- ${latestRelease(deps, environment)}`,
   ];
 
   if (outputs.site_url) {
     lines.push('', '| Item | Value |', '|------|-------|');
     for (const [label, name] of SHOWN) {
       const value = outputs[name]?.value;
-      // An empty value means dev does not use that item.
+      // An empty value means the environment does not use that item.
       if (typeof value === 'string' && value !== '') lines.push(`| ${label} | \`${value}\` |`);
     }
   }
@@ -112,18 +121,19 @@ export function writeStatus(deps: Deps): void {
       `\`${WEB_CONFIG}\` was updated to match. \`npm run dev\` reads it, for sign-in in both`,
       'the web app and the local API.',
     );
-  } else {
+  } else if (environment === 'dev') {
     lines.push('', `Any \`${WEB_CONFIG}\` left from before points at resources that are gone.`);
   }
 
-  deps.writeFile(STATUS_FILE, `${lines.join('\n')}\n`);
-  deps.log(`wrote ${STATUS_FILE}${config ? ` and ${WEB_CONFIG}` : ''}`);
+  const file = statusFile(environment);
+  deps.writeFile(file, `${lines.join('\n')}\n`);
+  deps.log(`wrote ${file}${config ? ` and ${WEB_CONFIG}` : ''}`);
 }
 
 function main(): void {
-  parseEnvironment(process.argv.slice(2));
+  const environment = parseEnvironment(process.argv.slice(2));
   const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-  writeStatus({
+  const deps: Deps = {
     env: process.env,
     run(command, args) {
       const result = spawnSync(command, args, {
@@ -139,7 +149,8 @@ function main(): void {
     },
     now: () => new Date(),
     log: (line) => console.log(line),
-  });
+  };
+  writeStatus(deps, environment);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {

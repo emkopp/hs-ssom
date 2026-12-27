@@ -1,6 +1,8 @@
-// What the owner's dev teardown and rebuild share: the safety checks made before either
-// touches AWS, and the plan, confirm, apply sequence. Agents must not run either command
-// (constitution II.5, II.6).
+// What the owner's commands share. For all of them: which environment a command acts on, the
+// refusal of those that never run on prod, and the typed name that a change to production
+// needs (specs/014-production/contracts/commands.md). For dev's teardown and rebuild: the
+// safety checks made before either touches AWS, and the plan, confirm, apply sequence.
+// Agents must not run either command (constitution II.5, II.6).
 import { spawnSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -27,8 +29,56 @@ export const ENVIRONMENT_ROOT = 'infra/envs/dev';
 const BUCKET_NAME = /^hs-ssom-tfstate-[0-9a-f]{10}$/;
 const ALLOWED_VARIABLE = 'TF_VAR_alert_email';
 
+export type Environment = 'dev' | 'prod';
+
+/** The environment a word on the command line names, or nothing. */
+export function toEnvironment(word: string | undefined): Environment | undefined {
+  return word === 'dev' || word === 'prod' ? word : undefined;
+}
+
+/** The last words of every command that has no way to act on production. */
+export const NEVER_PROD = 'This command never runs on prod';
+
+/** For those commands: called before anything is read or asked. */
+export function refuseProduction(args: string[], command: string): void {
+  if (args.includes('prod')) {
+    throw new Error(`Usage, on dev only: npm run ${command} -- dev. ${NEVER_PROD}`);
+  }
+}
+
+/** What asking for production's name needs. */
+export interface Asking {
+  env: Record<string, string | undefined>;
+  isTTY: boolean;
+  ask(question: string): Promise<string>;
+  log(line: string): void;
+}
+
+/** A script must not be able to answer, and pipeline logs are public. */
+export function checkKeyboard({ env, isTTY }: Pick<Asking, 'env' | 'isTTY'>): void {
+  if (env.CI || env.GITHUB_ACTIONS) {
+    throw new Error('This is run by the owner only, never in CI.');
+  }
+  if (!isTTY) {
+    throw new Error('Run this yourself in an interactive terminal.');
+  }
+}
+
+/** Says what the command will do, then stops unless the owner types "prod". */
+export async function confirmProduction(deps: Asking, what: string): Promise<void> {
+  checkKeyboard(deps);
+  deps.log(what);
+  await confirm(
+    deps,
+    'This changes production.',
+    'prod',
+    'Stopped: production was not named. Nothing was changed.',
+  );
+}
+
 /** Only dev can be torn down or rebuilt by hand. */
 export function parseTarget(args: string[], command: string): 'dev' {
+  refuseProduction(args, command);
   if (args.length !== 1 || args[0] !== 'dev') {
     throw new Error(`Only dev is supported: npm run ${command} -- dev`);
   }
@@ -37,12 +87,7 @@ export function parseTarget(args: string[], command: string): 'dev' {
 
 export function checkEnvironment(deps: Deps): void {
   const { env } = deps;
-  if (env.CI || env.GITHUB_ACTIONS) {
-    throw new Error('This is run by the owner only, never in CI.');
-  }
-  if (!deps.isTTY) {
-    throw new Error('Run this yourself in an interactive terminal.');
-  }
+  checkKeyboard(deps);
   for (const name of ['AWS_PROFILE', 'TF_STATE_BUCKET', ALLOWED_VARIABLE]) {
     if (!env[name]) throw new Error(`Set ${name} for this run. Do not save it in a file.`);
   }
@@ -157,7 +202,7 @@ export function readOwnDomain(deps: Deps): OwnDomain {
 }
 
 export async function confirm(
-  deps: Deps,
+  deps: Pick<Deps, 'ask'>,
   question: string,
   expected: string,
   otherwise: string,

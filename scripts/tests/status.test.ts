@@ -15,8 +15,8 @@ interface Deps {
 interface StatusModule {
   STATUS_FILE: string;
   WEB_CONFIG: string;
-  parseEnvironment(args: string[]): 'dev';
-  writeStatus(deps: Deps): void;
+  parseEnvironment(args: string[]): 'dev' | 'prod';
+  writeStatus(deps: Deps, environment?: 'dev' | 'prod'): void;
 }
 
 // A variable keeps the typecheck passing until the module exists.
@@ -171,11 +171,66 @@ describe('the status file', () => {
     },
   );
 
-  it('works for dev only', async () => {
+  it('works for dev and prod, and nothing else', async () => {
     const { parseEnvironment } = await load();
     expect(parseEnvironment(['dev'])).toBe('dev');
-    for (const args of [[], ['prod'], ['dev', 'x']]) {
+    expect(parseEnvironment(['prod'])).toBe('prod');
+    for (const args of [[], ['local'], ['dev', 'x'], ['prod', 'x']]) {
       expect(() => parseEnvironment(args)).toThrow(/dev/);
     }
+  });
+});
+
+describe('the status of production', () => {
+  async function runProd(options: Parameters<typeof setup>[0] = {}) {
+    const module = await load();
+    const t = setup(options);
+    module.writeStatus(t.deps, 'prod');
+    return { ...t, status: t.written.get('prod-status.local.md') ?? '' };
+  }
+
+  it('goes to a file of its own, which Git ignores', async () => {
+    const t = await runProd();
+    expect([...t.written.keys()]).toEqual(['prod-status.local.md']);
+    const ignored = readFileSync(new URL('../../.gitignore', import.meta.url), 'utf8');
+    expect(ignored).toMatch(/^\*\.local\.md$/m);
+    expect(t.status).toContain('# prod status');
+    expect(t.status).toContain('npm run status -- prod');
+    for (const { value } of Object.values(outputs)) expect(t.status).toContain(value);
+  });
+
+  it("leaves the local web app's settings alone, and says nothing about them", async () => {
+    const t = await runProd();
+    expect(t.written.has('apps/web/public/config.json')).toBe(false);
+    expect(t.status).not.toContain('config.json');
+  });
+
+  it("reads production's outputs and its own releases", async () => {
+    const t = await runProd();
+    expect(t.commands).toContain('tofu -chdir=infra/envs/prod output -json');
+    const gh = t.commands.find((line) => line.startsWith('gh '));
+    expect(gh).toContain('--workflow release-prod.yml');
+    expect(t.commands.join('\n')).not.toContain('envs/dev');
+  });
+
+  // A manual run's commit is main's newest, not the version that was released.
+  it('does not name a commit as the released one', async () => {
+    const t = await runProd();
+    expect(t.status).toContain('Latest release: success');
+    expect(t.status).not.toContain('abcdef1');
+  });
+
+  it('keeps production out of what it prints', async () => {
+    const t = await runProd();
+    for (const { value } of Object.values(outputs)) {
+      expect(t.logs.join('\n')).not.toContain(value);
+    }
+  });
+
+  it('says so when it cannot be read', async () => {
+    const module = await load();
+    const t = setup({ results: { tofu: { status: 1 } } });
+    expect(() => module.writeStatus(t.deps, 'prod')).toThrow(/prod.*Nothing was changed/s);
+    expect(t.written.size).toBe(0);
   });
 });

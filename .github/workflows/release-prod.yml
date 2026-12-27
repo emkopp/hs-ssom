@@ -1,0 +1,417 @@
+# Releases production, only when the owner starts it, with the full ID of a commit of main
+# (specs/014-production, contracts/release.md):
+#   check (no AWS) -> plan (saved privately) -> your approval -> apply that exact plan.
+#
+# Two checkouts: "version" is the commit being released, which gives the infrastructure code,
+# the publishing script, and the live checks. "main" is the newest main, which gives the proof,
+# the guard, and what keeps values out of the log, so an old version cannot bring old rules.
+#
+# The approval comes from the "prod" GitHub environment, which must require a reviewer,
+# disallow administrator bypass, and accept only main. "prod-plan" accepts only main. The
+# AWS roles trust any job that names their environment, so those settings are the real gate.
+#
+# No input or setting relaxes a rule. These logs are public: a saved plan and the full output
+# of applying go only to the private state bucket (and expire after 7 days).
+name: release-prod
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Full commit ID (40 characters) on main
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One release at a time, the others waiting in turn. None is ever cancelled.
+concurrency:
+  group: release-prod
+  queue: max
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # "actions: read" is for asking GitHub what dev's release ran.
+    permissions:
+      actions: read
+      contents: read
+    outputs:
+      run: ${{ steps.proof.outputs.run }}
+      attempt: ${{ steps.proof.outputs.attempt }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Check that this version may be released
+        id: proof
+        env:
+          VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/release-proof.ts prove "$VERSION"
+
+  plan:
+    needs: check
+    # "Re-run failed jobs" does not run "check" again, so the owner is asked for here too.
+    if: >-
+      github.ref == 'refs/heads/main' && github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: prod-plan
+    permissions:
+      contents: read
+      id-token: write
+    outputs:
+      plan_key: ${{ steps.save.outputs.plan_key }}
+      plan_sha256: ${{ steps.save.outputs.plan_sha256 }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: main
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.version }}
+          path: version
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: main/.nvmrc
+          package-manager-cache: false
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.10
+          tofu_wrapper: false
+
+      - name: Require the AWS settings
+        env:
+          ROLE: ${{ secrets.AWS_ROLE_PROD_PLAN }}
+          ROLE_ID: ${{ secrets.AWS_ROLE_PROD_PLAN_ID }}
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          ALERT_EMAIL: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          for name in ROLE ROLE_ID STATE_BUCKET ALERT_EMAIL; do
+            if [ -z "${!name}" ]; then
+              echo "A secret is missing ($name). See docs/production.md." >&2
+              exit 1
+            fi
+          done
+          # The sign-in below prints the role's unique ID. GitHub masks it only if this secret
+          # holds it exactly, which keeps identifiers out of the public log.
+          if [[ ! "$ROLE_ID" =~ ^AROA[A-Z0-9]{12,}$ ]]; then
+            echo "AWS_ROLE_PROD_PLAN_ID is not a role's unique ID (AROA...). It keeps identifiers out of the public log. See docs/production.md." >&2
+            exit 1
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_PROD_PLAN }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+
+      # A version that production has run is released from what was kept then. Any other
+      # needs the bundle that dev tested. AWS's answers and errors are not shown: they can
+      # name the bucket or the encryption key.
+      - name: Fetch the bundle and check the version
+        id: fetch
+        working-directory: version
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          VERSION: ${{ inputs.version }}
+          RUN: ${{ needs.check.outputs.run }}
+          ATTEMPT: ${{ needs.check.outputs.attempt }}
+        run: |
+          set -euo pipefail
+          # Listing tells "not there" from "not readable".
+          exists() {
+            local count
+            if ! count=$(aws s3api list-objects-v2 --bucket "$STATE_BUCKET" --prefix "$1" \
+              --max-keys 1 --no-paginate --query KeyCount --output text 2>/dev/null); then
+              echo "::error::The state bucket could not be listed, so the release stops." >&2
+              return 1
+            fi
+            case "${count%$'\r'}" in
+              0) echo no ;;
+              1) echo yes ;;
+              *) echo "::error::The answer of the state bucket is unclear, so the release stops." >&2; return 1 ;;
+            esac
+          }
+          # Fetches one file and compares it with the checksum that S3 holds for it.
+          fetch() {
+            local sum
+            if ! sum=$(aws s3api get-object --bucket "$STATE_BUCKET" --key "$1" \
+              --checksum-mode ENABLED --query ChecksumSHA256 --output text "$2" 2>/dev/null); then
+              echo "::error::A file of the state bucket could not be read, so the release stops." >&2
+              return 1
+            fi
+            if [ "${sum%$'\r'}" != "$(openssl dgst -sha256 -binary "$2" | base64)" ]; then
+              echo "::error::A file does not match its checksum, so the release stops." >&2
+              return 1
+            fi
+          }
+          released=$(exists "builds/prod/$VERSION.tar.gz")
+          key=$(node ../main/scripts/release-proof.ts bundle "$VERSION" "$released" "$RUN" "$ATTEMPT")
+          fetch "$key" "$RUNNER_TEMP/bundle.tar.gz"
+          recorded=$(exists builds/prod/live.json)
+          live=none
+          if [ "$recorded" = yes ]; then
+            live="$RUNNER_TEMP/live.json"
+            fetch builds/prod/live.json "$live"
+          fi
+          node ../main/scripts/release-plan.ts level infra/envs/prod/compatibility.json "$live"
+          tar -xzf "$RUNNER_TEMP/bundle.tar.gz"
+          echo "live=$live" >> "$GITHUB_OUTPUT"
+
+      - name: Plan production
+        working-directory: version
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          TF_VAR_alert_email: ${{ secrets.ALERT_EMAIL }}
+        run: |
+          set -euo pipefail
+          node ../main/scripts/tofu-log.ts -chdir=infra/envs/prod init -input=false -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
+          node ../main/scripts/tofu-log.ts -chdir=infra/envs/prod plan -input=false -no-color -lock-timeout=2m -out=release.tfplan
+
+      # The plan's JSON holds sensitive values, so it goes straight into the guard of main.
+      # tofu's error messages can quote values too, so they are dropped.
+      - name: Protect production
+        working-directory: version
+        run: |
+          set -euo pipefail
+          tofu -chdir=infra/envs/prod show -json release.tfplan 2>/dev/null | node ../main/scripts/plan-guard.ts prod
+
+      # The plan, the build it refers to, and a copy that the owner can read. Each is only
+      # added, never replaced.
+      - name: Save the plan privately
+        id: save
+        working-directory: version
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: |
+          set -euo pipefail
+          tofu -chdir=infra/envs/prod show -no-color release.tfplan > "$RUNNER_TEMP/plan.txt" 2>/dev/null
+          tar -czf "$RUNNER_TEMP/release.tar.gz" infra/envs/prod/release.tfplan dist/lambda apps/web/dist
+          prefix="plans/prod/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT"
+          add() {
+            if ! aws s3api put-object --bucket "$STATE_BUCKET" --key "$prefix/$1" --body "$RUNNER_TEMP/$1" --if-none-match '*' --checksum-algorithm SHA256 > /dev/null 2>&1; then
+              echo "::error::$1 could not be saved, so the release stops." >&2
+              return 1
+            fi
+          }
+          add release.tar.gz
+          add plan.txt
+          sha256=$(sha256sum "$RUNNER_TEMP/release.tar.gz" | cut -d ' ' -f 1)
+          {
+            echo "plan_key=$prefix/release.tar.gz"
+            echo "plan_sha256=$sha256"
+          } >> "$GITHUB_OUTPUT"
+
+      # Addresses and actions only. It ends with the command that shows the full plan.
+      - name: Write the summary
+        working-directory: version
+        env:
+          VERSION: ${{ inputs.version }}
+          LIVE: ${{ steps.fetch.outputs.live }}
+        run: |
+          set -euo pipefail
+          tofu -chdir=infra/envs/prod show -json release.tfplan 2>/dev/null | node ../main/scripts/release-plan.ts summary "$VERSION" "$GITHUB_RUN_ID" "$LIVE" >> "$GITHUB_STEP_SUMMARY"
+
+  release:
+    needs: [check, plan]
+    if: >-
+      github.ref == 'refs/heads/main' && github.actor == github.repository_owner &&
+      github.triggering_actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # Waits here for your approval.
+    environment: prod
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: main
+          path: main
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.version }}
+          path: version
+          persist-credentials: false
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: version/.nvmrc
+          package-manager-cache: false
+
+      # The publishing script and the live checks need the shared schemas.
+      - name: Install packages
+        working-directory: version
+        run: npm ci --ignore-scripts
+
+      - uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
+        with:
+          tofu_version: 1.13.10
+          tofu_wrapper: false
+
+      - name: Require the AWS settings
+        env:
+          ROLE: ${{ secrets.AWS_ROLE_PROD_DEPLOY }}
+          ROLE_ID: ${{ secrets.AWS_ROLE_PROD_DEPLOY_ID }}
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: |
+          for name in ROLE ROLE_ID STATE_BUCKET; do
+            if [ -z "${!name}" ]; then
+              echo "A secret is missing ($name). See docs/production.md." >&2
+              exit 1
+            fi
+          done
+          # The sign-in below prints the role's unique ID. GitHub masks it only if this secret
+          # holds it exactly, which keeps identifiers out of the public log.
+          if [[ ! "$ROLE_ID" =~ ^AROA[A-Z0-9]{12,}$ ]]; then
+            echo "AWS_ROLE_PROD_DEPLOY_ID is not a role's unique ID (AROA...). It keeps identifiers out of the public log. See docs/production.md." >&2
+            exit 1
+          fi
+
+      - uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6.3.0
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_PROD_DEPLOY }}
+          aws-region: us-east-2
+          mask-aws-account-id: true
+
+      # The checksum comes from the plan job itself, not from the bucket.
+      - name: Fetch the saved plan
+        working-directory: version
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          PLAN_KEY: ${{ needs.plan.outputs.plan_key }}
+          PLAN_SHA256: ${{ needs.plan.outputs.plan_sha256 }}
+        run: |
+          set -euo pipefail
+          if ! aws s3api get-object --bucket "$STATE_BUCKET" --key "$PLAN_KEY" "$RUNNER_TEMP/release.tar.gz" > /dev/null 2>&1; then
+            echo "::error::The saved plan could not be read. Start a new release." >&2
+            exit 1
+          fi
+          echo "$PLAN_SHA256  $RUNNER_TEMP/release.tar.gz" | sha256sum --check
+          tar -xzf "$RUNNER_TEMP/release.tar.gz"
+
+      # Applying a saved plan fails if the state changed after it was made. The log gets
+      # addresses and actions; the full output goes to a file that the next step saves.
+      - name: Apply the saved plan
+        id: apply
+        working-directory: version
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: |
+          set -euo pipefail
+          node ../main/scripts/tofu-log.ts -chdir=infra/envs/prod init -input=false -no-color -lockfile=readonly -backend-config="bucket=$STATE_BUCKET"
+          if ! node ../main/scripts/tofu-log.ts --full-output="$RUNNER_TEMP/apply.txt" -chdir=infra/envs/prod apply -input=false -no-color -lock-timeout=2m release.tfplan 2>&1 | tee "$RUNNER_TEMP/apply.log"; then
+            if grep -q "Saved plan is stale" "$RUNNER_TEMP/apply.log"; then
+              echo "::error::Production changed. Start a new release."
+            fi
+            echo "To read the full output on your computer: npm run release:plan -- prod $GITHUB_RUN_ID"
+            exit 1
+          fi
+
+      # Also when applying failed. The name holds this job's own attempt, so it is free. A
+      # file that cannot be saved does not stop the release.
+      - name: Save the output of applying
+        id: output
+        if: always() && steps.apply.outcome != 'skipped'
+        working-directory: version
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+        run: |
+          if [ -f "$RUNNER_TEMP/apply.txt" ] && aws s3api put-object --bucket "$STATE_BUCKET" --key "plans/prod/$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT/apply.txt" --body "$RUNNER_TEMP/apply.txt" --if-none-match '*' --checksum-algorithm SHA256 > /dev/null 2>&1; then
+            echo "The output of applying is saved beside the plan."
+          else
+            echo "::warning::The output of applying could not be saved."
+            echo "The output of applying could not be saved." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      # Error messages of the steps below could quote production's bucket, IDs, or addresses.
+      - name: Hide production’s values in this log
+        working-directory: version
+        run: node ../main/scripts/mask-outputs.ts prod
+
+      - name: Publish the web app
+        id: publish
+        working-directory: version
+        run: node scripts/publish-web.ts prod
+
+      - name: Check the live site
+        id: live
+        working-directory: version
+        run: node scripts/live-check.ts prod
+
+      # What production ran is kept for good, so it can be put back. S3 answers 412 when the
+      # bundle of this version is there already, which is fine. The record says what runs now.
+      - name: Keep the released bundle
+        id: keep
+        working-directory: version
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          level=$(node -p 'require("./infra/envs/prod/compatibility.json").level')
+          level=${level%$'\r'}
+          if [[ ! "$level" =~ ^[1-9][0-9]*$ ]]; then
+            echo "::error::This version has no usable compatibility level." >&2
+            exit 1
+          fi
+          tar -czf "$RUNNER_TEMP/released.tar.gz" dist/lambda apps/web/dist
+          if ! answer=$(aws s3api put-object --bucket "$STATE_BUCKET" --key "builds/prod/$VERSION.tar.gz" --body "$RUNNER_TEMP/released.tar.gz" --if-none-match '*' --checksum-algorithm SHA256 2>&1); then
+            case "$answer" in
+              *"(PreconditionFailed)"*) echo "The bundle of this version is kept already." ;;
+              *) echo "::error::The released bundle could not be kept." >&2; exit 1 ;;
+            esac
+          fi
+          printf '{"commit":"%s","level":%s,"run":%s,"time":"%s"}\n' \
+            "$VERSION" "$level" "$GITHUB_RUN_ID" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$RUNNER_TEMP/live.json"
+          if ! aws s3api put-object --bucket "$STATE_BUCKET" --key builds/prod/live.json --body "$RUNNER_TEMP/live.json" --checksum-algorithm SHA256 > /dev/null 2>&1; then
+            echo "::error::The record of the live version could not be written." >&2
+            exit 1
+          fi
+
+      # Shown on the run's summary page: which version this was and how far it got.
+      - name: Release status
+        if: always()
+        env:
+          VERSION: ${{ inputs.version }}
+          APPLY: ${{ steps.apply.outcome }}
+          OUTPUT: ${{ steps.output.outcome }}
+          PUBLISH: ${{ steps.publish.outcome }}
+          LIVE: ${{ steps.live.outcome }}
+          KEEP: ${{ steps.keep.outcome }}
+        run: |
+          {
+            echo "## Release of production"
+            echo ""
+            echo "Version: $VERSION"
+            echo ""
+            echo "| Step | Result |"
+            echo "|------|--------|"
+            echo "| Apply the saved plan | ${APPLY:-not run} |"
+            echo "| Save the output of applying | ${OUTPUT:-not run} |"
+            echo "| Publish the web app | ${PUBLISH:-not run} |"
+            echo "| Check the live site | ${LIVE:-not run} |"
+            echo "| Keep the released bundle | ${KEEP:-not run} |"
+          } >> "$GITHUB_STEP_SUMMARY"

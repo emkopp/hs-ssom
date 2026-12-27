@@ -6,6 +6,7 @@ import { describe, expect, it } from 'vitest';
 interface Deps {
   env: Record<string, string | undefined>;
   isTTY: boolean;
+  ask(question: string): Promise<string>;
   askHidden(question: string): Promise<string>;
   run(command: string, args: string[]): { status: number | null; stdout: string };
   exists(name: string): Promise<boolean>;
@@ -15,8 +16,9 @@ interface Deps {
 
 interface AmazonModule {
   parseCommand(args: string[]): 'addresses' | 'credentials';
-  showAddresses(deps: Deps): void;
-  storeCredentials(deps: Deps): Promise<void>;
+  parseEnvironment(args: string[]): 'dev' | 'prod';
+  showAddresses(deps: Deps, environment?: 'dev' | 'prod'): void;
+  storeCredentials(deps: Deps, environment?: 'dev' | 'prod'): Promise<void>;
 }
 
 // A variable keeps the typecheck passing until the module exists.
@@ -38,6 +40,8 @@ interface Options {
   failPut?: boolean;
   outputs?: unknown;
   status?: number;
+  /** What is typed when asked for production's name. */
+  named?: string;
 }
 
 function setup(options: Options = {}) {
@@ -46,9 +50,15 @@ function setup(options: Options = {}) {
   const asked: string[] = [];
   const ran: string[] = [];
   const typed = [...(options.typed ?? [ID, SECRET])];
+  const questions: string[] = [];
+  const checked: string[] = [];
   const deps: Deps = {
     env: { AWS_PROFILE: 'example', ...options.env },
     isTTY: options.isTTY ?? true,
+    async ask(question) {
+      questions.push(question);
+      return options.named ?? 'prod';
+    },
     async askHidden(question) {
       asked.push(question);
       return typed.shift() ?? '';
@@ -58,7 +68,10 @@ function setup(options: Options = {}) {
       const outputs = options.outputs ?? { auth_domain: { value: AUTH } };
       return { status: options.status ?? 0, stdout: JSON.stringify(outputs) };
     },
-    exists: async (name) => !(options.missing ?? []).includes(name),
+    exists: async (name) => {
+      checked.push(name);
+      return !(options.missing ?? []).includes(name);
+    },
     async put(name, value) {
       if (options.failPut) {
         throw Object.assign(new Error(`rejected ${value}`), { name: 'AccessDeniedException' });
@@ -67,7 +80,7 @@ function setup(options: Options = {}) {
     },
     log: (line) => shown.push(line),
   };
-  return { deps, stored, shown, asked, ran };
+  return { deps, stored, shown, asked, ran, questions, checked };
 }
 
 describe('the command line', () => {
@@ -192,5 +205,74 @@ describe('amazon:addresses', () => {
     expect(() => showAddresses(deps)).toThrow(/never in CI/);
     expect(ran).toEqual([]);
     expect(shown).toEqual([]);
+  });
+});
+
+// Names follow the environment, and production's need its name typed (FR-031).
+describe('production', () => {
+  const PROD = ['/hs-ssom/prod/amazon/client-id', '/hs-ssom/prod/amazon/client-secret'];
+
+  it('is named after the command, and dev is meant when nothing is', async () => {
+    const { parseCommand, parseEnvironment } = await load();
+    for (const command of ['addresses', 'credentials'] as const) {
+      expect(parseEnvironment([command])).toBe('dev');
+      expect(parseEnvironment([command, 'dev'])).toBe('dev');
+      expect(parseEnvironment([command, 'prod'])).toBe('prod');
+      expect(parseCommand([command, 'prod'])).toBe(command);
+    }
+    for (const args of [
+      ['credentials', 'local'],
+      ['credentials', 'prod', SECRET],
+    ]) {
+      expect(() => parseCommand(args)).toThrow(/amazon:addresses/);
+      expect(() => parseCommand(args)).not.toThrow(new RegExp(SECRET));
+    }
+  });
+
+  it("prints production's addresses without asking anything", async () => {
+    const { showAddresses } = await load();
+    const { deps, shown, ran, questions } = setup({ isTTY: false });
+    showAddresses(deps, 'prod');
+    expect(ran).toEqual(['tofu -chdir=infra/envs/prod output -json']);
+    expect(shown.join('\n')).toContain(AUTH);
+    expect(questions).toEqual([]);
+  });
+
+  it('stores the values under production, after its name was typed', async () => {
+    const { storeCredentials } = await load();
+    const { deps, stored, shown, questions, checked } = setup();
+    await storeCredentials(deps, 'prod');
+    expect(checked).toEqual(PROD);
+    expect([...stored.keys()]).toEqual(PROD);
+    expect(questions).toHaveLength(1);
+    expect(questions[0]).toContain('"prod"');
+    expect(shown.join('\n')).toMatch(/Amazon ID and secret/);
+    expect(shown.join('\n')).not.toContain(SECRET);
+  });
+
+  it.each(['', 'yes', 'dev'])('stores and asks for nothing when "%s" is typed', async (named) => {
+    const { storeCredentials } = await load();
+    const { deps, stored, asked } = setup({ named });
+    await expect(storeCredentials(deps, 'prod')).rejects.toThrow(/Nothing was changed/);
+    expect(asked).toEqual([]);
+    expect(stored.size).toBe(0);
+  });
+
+  it.each([
+    ['in CI', { env: { CI: 'true' } }],
+    ['without a keyboard', { isTTY: false }],
+  ])('refuses %s, and asks nothing', async (_case, options) => {
+    const { storeCredentials } = await load();
+    const { deps, stored, questions } = setup(options);
+    await expect(storeCredentials(deps, 'prod')).rejects.toThrow();
+    expect(questions).toEqual([]);
+    expect(stored.size).toBe(0);
+  });
+
+  it('dev asks for no name', async () => {
+    const { storeCredentials } = await load();
+    const { deps, questions } = setup();
+    await storeCredentials(deps);
+    expect(questions).toEqual([]);
   });
 });

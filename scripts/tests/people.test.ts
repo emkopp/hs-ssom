@@ -1,8 +1,9 @@
 // The owner command for people (specs/004-roles-and-admin/research.md R3). Everything it
 // touches is faked: these tests reach neither AWS nor a database.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { Person } from '../../apps/api/src/data/people.ts';
-import { parseCommand, runPeople, type Deps } from '../people.ts';
+import { createOwnerAccounts, parseCommand, runPeople, type Deps } from '../people.ts';
 
 const person = (over: Partial<Person> = {}): Person => ({
   userId: 'user-1',
@@ -15,17 +16,39 @@ const person = (over: Partial<Person> = {}): Person => ({
   ...over,
 });
 
+type FoundAccount = NonNullable<
+  Awaited<ReturnType<Awaited<ReturnType<Deps['ownerAccounts']>>['find']>>
+>;
+const account = (over: Partial<FoundAccount> = {}): FoundAccount => ({
+  userId: 'user-1',
+  passwordWorks: true,
+  verified: true,
+  ...over,
+});
+
 function setup(over: Partial<Deps> = {}) {
   const store = {
     createIfAbsent: vi.fn(async ({ userId }: { userId: string }) => userId !== 'has-record'),
     findByEmail: vi.fn(async (): Promise<Person | undefined> => person()),
     makeAdministrator: vi.fn(async () => true),
     listByStatus: vi.fn<(status: string) => Promise<Person[]>>(async () => []),
+    allByEmail: vi.fn(async (): Promise<Person[]> => [person()]),
+    retire: vi.fn(async () => true),
+    allowSignUp: vi.fn(async () => undefined),
+    permitValid: vi.fn(async () => false),
   };
   const lines: string[] = [];
+  const accounts = {
+    find: vi.fn(async (): Promise<FoundAccount | undefined> => account()),
+    create: vi.fn(async () => ({ userId: 'user-1' })),
+    verify: vi.fn(async () => undefined),
+    exists: vi.fn<(userId: string) => Promise<boolean>>(async () => false),
+  };
   const deps: Deps = {
     env: { AWS_PROFILE: 'a-profile' },
     isTTY: true,
+    ask: vi.fn(async () => 'prod'),
+    ownerAccounts: vi.fn(async () => accounts),
     openStore: vi.fn(() => store),
     confirmedAccounts: vi.fn(async () => [
       { userId: 'has-record', email: 'a@example.com' },
@@ -34,7 +57,7 @@ function setup(over: Partial<Deps> = {}) {
     log: (line) => lines.push(line),
     ...over,
   };
-  return { deps, store, lines };
+  return { deps, store, accounts, lines };
 }
 
 describe('the command line', () => {
@@ -46,6 +69,17 @@ describe('the command line', () => {
     ],
     [['dev', 'show', 'a@b.co'], { target: 'dev', action: 'show', email: 'a@b.co' }],
     [['local', 'make-admin'], { target: 'local', action: 'make-admin' }],
+    [['prod', 'import'], { target: 'prod', action: 'import' }],
+    [['prod', 'show', 'a@b.co'], { target: 'prod', action: 'show', email: 'a@b.co' }],
+    [['prod', 'make-admin', 'a@b.co'], { target: 'prod', action: 'make-admin', email: 'a@b.co' }],
+    [
+      ['prod', 'create-owner', ' A@B.co '],
+      { target: 'prod', action: 'create-owner', email: 'a@b.co' },
+    ],
+    [
+      ['prod', 'allow-amazon', 'a@b.co'],
+      { target: 'prod', action: 'allow-amazon', email: 'a@b.co' },
+    ],
   ])('reads %j', (args, command) => {
     expect(parseCommand(args)).toEqual(command);
   });
@@ -53,7 +87,12 @@ describe('the command line', () => {
   it.each([
     [[]],
     [['dev']],
-    [['prod', 'import']],
+    [['prod', 'import', 'a@b.co']],
+    [['prod', 'create-owner']],
+    [['prod', 'allow-amazon']],
+    [['dev', 'create-owner', 'a@b.co']],
+    [['dev', 'allow-amazon', 'a@b.co']],
+    [['local', 'import']],
     [['dev', 'import', 'a@b.co']],
     [['dev', 'make-admin']],
     [['dev', 'make-admin', 'not-an-address']],
@@ -154,5 +193,289 @@ describe('local', () => {
   it('says what to do when nobody has signed in', async () => {
     const t = setup();
     await expect(runPeople(['local', 'make-admin'], t.deps)).rejects.toThrow(/sign in/i);
+  });
+});
+
+// Production (specs/014-production/contracts/commands.md). "a@b.co" is a made-up address.
+const ADDRESS = 'a@b.co';
+const CHANGES: [string, string[]][] = [
+  ['create-owner', ['prod', 'create-owner', ADDRESS]],
+  ['make-admin', ['prod', 'make-admin', ADDRESS]],
+  ['allow-amazon', ['prod', 'allow-amazon', ADDRESS]],
+  ['import', ['prod', 'import']],
+];
+type Setup = ReturnType<typeof setup>;
+const wrote = (t: Setup) =>
+  [
+    t.accounts.create,
+    t.accounts.verify,
+    t.store.createIfAbsent,
+    t.store.makeAdministrator,
+    t.store.retire,
+    t.store.allowSignUp,
+  ].some((one) => one.mock.calls.length > 0);
+
+describe.each(CHANGES)('prod %s changes production', (_name, args) => {
+  it('asks for "prod" once, after saying what it will do', async () => {
+    const t = setup();
+    const events: string[] = [];
+    t.deps.log = () => events.push('log');
+    t.deps.ask = vi.fn(async (question) => {
+      events.push('ask');
+      expect(question).toContain('"prod"');
+      return 'prod';
+    });
+    await runPeople(args, t.deps);
+    expect(t.deps.ask).toHaveBeenCalledTimes(1);
+    expect(events.indexOf('log')).toBeGreaterThanOrEqual(0);
+    expect(events.indexOf('log')).toBeLessThan(events.indexOf('ask'));
+  });
+
+  it.each(['', 'yes', 'dev'])('writes nothing when "%s" is typed', async (typed) => {
+    const t = setup({ ask: vi.fn(async () => typed) });
+    t.accounts.find.mockResolvedValue(args[1] === 'create-owner' ? undefined : account());
+    await expect(runPeople(args, t.deps)).rejects.toThrow(/Nothing was changed/);
+    expect(wrote(t)).toBe(false);
+  });
+
+  it.each<[string, Partial<Deps>]>([
+    ['in CI', { env: { AWS_PROFILE: 'p', CI: 'true' } }],
+    ['without a keyboard', { isTTY: false }],
+    ['without a profile', { env: {} }],
+  ])('reaches nothing %s', async (_case, over) => {
+    const t = setup(over);
+    await expect(runPeople(args, t.deps)).rejects.toThrow();
+    expect(t.deps.openStore).not.toHaveBeenCalled();
+    expect(t.deps.ownerAccounts).not.toHaveBeenCalled();
+    expect(t.deps.confirmedAccounts).not.toHaveBeenCalled();
+    expect(t.deps.ask).not.toHaveBeenCalled();
+  });
+});
+
+describe('prod import', () => {
+  it('adds accounts as waiting, with no role', async () => {
+    const t = setup();
+    await runPeople(['prod', 'import'], t.deps);
+    expect(t.deps.openStore).toHaveBeenCalledWith('prod');
+    expect(t.deps.confirmedAccounts).toHaveBeenCalledWith('prod');
+    expect(t.store.createIfAbsent).toHaveBeenCalledTimes(2);
+    for (const [added] of t.store.createIfAbsent.mock.calls) {
+      expect(added).toMatchObject({ status: 'waiting', roles: [] });
+    }
+  });
+});
+
+describe('prod show', () => {
+  it('shows the record and whether a permit is valid, and asks nothing', async () => {
+    const t = setup();
+    await runPeople(['prod', 'show', ADDRESS], t.deps);
+    expect(t.lines.join('\n')).toContain('approved');
+    expect(t.lines.join('\n')).toMatch(/permit: none/i);
+    t.store.permitValid.mockResolvedValue(true);
+    await runPeople(['prod', 'show', ADDRESS], t.deps);
+    expect(t.lines.join('\n')).toMatch(/permit: valid/i);
+    expect(t.deps.ask).not.toHaveBeenCalled();
+    expect(wrote(t)).toBe(false);
+  });
+
+  it('dev says nothing of permits', async () => {
+    const t = setup();
+    await runPeople(['dev', 'show', ADDRESS], t.deps);
+    expect(t.lines.join('\n')).not.toMatch(/permit/i);
+    expect(t.store.permitValid).not.toHaveBeenCalled();
+  });
+});
+
+describe('prod create-owner', () => {
+  /** A stand-in that remembers, so that a second run finds what the first one did. */
+  function world(older: Person[] = []) {
+    const t = setup();
+    const state = {
+      account: undefined as FoundAccount | undefined,
+      records: new Map(older.map((one) => [one.userId, one])),
+    };
+    const failAt = { step: '' };
+    const step = (name: string) => {
+      if (failAt.step !== name) return;
+      failAt.step = '';
+      throw new Error(`stopped at ${name}`);
+    };
+    t.accounts.find.mockImplementation(async () => state.account);
+    t.accounts.create.mockImplementation(async () => {
+      step('account');
+      state.account = account({ userId: 'new-account', passwordWorks: false });
+      return { userId: 'new-account' };
+    });
+    t.store.allByEmail.mockImplementation(async () => [...state.records.values()]);
+    t.store.retire.mockImplementation(async (...args: unknown[]) => {
+      step('retire');
+      const found = state.records.get(args[0] as string)!;
+      if (found.status === 'suspended' && found.roles.length === 0) return false;
+      state.records.set(found.userId, { ...found, status: 'suspended', roles: [] });
+      return true;
+    });
+    t.store.createIfAbsent.mockImplementation(async (added: { userId: string }) => {
+      step('record');
+      if (state.records.has(added.userId)) return false;
+      state.records.set(added.userId, person({ ...(added as Partial<Person>) }));
+      return true;
+    });
+    return { ...t, state, failAt };
+  }
+  const older = () => [
+    person({ userId: 'old-account', status: 'approved', roles: ['administrator'] }),
+  ];
+  const args = ['prod', 'create-owner', ADDRESS];
+
+  it('makes the account, then a waiting record with no role', async () => {
+    const t = world();
+    await runPeople(args, t.deps);
+    expect(t.accounts.create).toHaveBeenCalledExactlyOnceWith(ADDRESS);
+    expect(t.store.createIfAbsent).toHaveBeenCalledWith({
+      userId: 'new-account',
+      email: ADDRESS,
+      status: 'waiting',
+      roles: [],
+    });
+    expect(t.store.makeAdministrator).not.toHaveBeenCalled();
+  });
+
+  it('run again, changes nothing', async () => {
+    const t = world();
+    await runPeople(args, t.deps);
+    await runPeople(args, t.deps);
+    expect(t.accounts.create).toHaveBeenCalledTimes(1);
+    expect(t.accounts.verify).not.toHaveBeenCalled();
+    expect(t.state.records.size).toBe(1);
+  });
+
+  it.each(['account', 'retire', 'record'])(
+    'run again after a stop at "%s", does what is missing',
+    async (name) => {
+      const t = world(older());
+      t.failAt.step = name;
+      await expect(runPeople(args, t.deps)).rejects.toThrow(/stopped/);
+      await runPeople(args, t.deps);
+      expect(t.state.account?.userId).toBe('new-account');
+      expect(t.state.records.get('old-account')).toMatchObject({ status: 'suspended', roles: [] });
+      expect(t.state.records.get('new-account')).toMatchObject({ status: 'waiting', roles: [] });
+      expect(t.state.records.size).toBe(2);
+    },
+  );
+
+  it('leaves alone a record whose account is still there', async () => {
+    const t = world(older());
+    t.accounts.exists.mockResolvedValue(true);
+    await runPeople(args, t.deps);
+    expect(t.store.retire).not.toHaveBeenCalled();
+  });
+
+  it('marks the address of an account as verified when it is not', async () => {
+    const t = setup();
+    t.accounts.find.mockResolvedValue(account({ verified: false }));
+    await runPeople(args, t.deps);
+    expect(t.accounts.verify).toHaveBeenCalledExactlyOnceWith(ADDRESS);
+    expect(t.accounts.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('prod allow-amazon', () => {
+  const args = ['prod', 'allow-amazon', ADDRESS];
+
+  it('writes a permit for a person with a record and a working password', async () => {
+    const t = setup();
+    await runPeople(args, t.deps);
+    expect(t.store.allowSignUp).toHaveBeenCalledExactlyOnceWith(ADDRESS);
+    expect(t.lines.join('\n')).toMatch(/15 minutes/);
+  });
+
+  it.each<[string, FoundAccount | undefined, Person[]]>([
+    ['there is no account', undefined, [person()]],
+    ['the password is still the emailed one', account({ passwordWorks: false }), [person()]],
+    ['there is no record', account(), []],
+    ["the record is another account's", account({ userId: 'other' }), [person()]],
+  ])('refuses when %s, and asks nothing', async (_case, found, records) => {
+    const t = setup();
+    t.accounts.find.mockResolvedValue(found);
+    t.store.allByEmail.mockResolvedValue(records);
+    await expect(runPeople(args, t.deps)).rejects.toThrow(/Refused/);
+    expect(t.deps.ask).not.toHaveBeenCalled();
+    expect(t.store.allowSignUp).not.toHaveBeenCalled();
+  });
+});
+
+describe("Cognito's account for the owner", () => {
+  type Sent = { name: string; input: Record<string, unknown> };
+  function cognito(answers: Record<string, unknown>) {
+    const sent: Sent[] = [];
+    const client = {
+      async send(command: { constructor: { name: string }; input: object }) {
+        const name = command.constructor.name.replace(/Command$/, '');
+        sent.push({ name, input: command.input as Record<string, unknown> });
+        const answer = answers[name];
+        if (answer instanceof Error) throw answer;
+        return answer ?? {};
+      },
+    };
+    return { sent, accounts: createOwnerAccounts(client as never, 'pool') };
+  }
+  const attributes = [
+    { Name: 'sub', Value: 'the-sub' },
+    { Name: 'email_verified', Value: 'true' },
+  ];
+
+  it('is made with the address verified, and emails a temporary password', async () => {
+    const t = cognito({ AdminCreateUser: { User: { Attributes: attributes } } });
+    expect(await t.accounts.create(ADDRESS)).toEqual({ userId: 'the-sub' });
+    expect(t.sent).toEqual([
+      {
+        name: 'AdminCreateUser',
+        input: {
+          UserPoolId: 'pool',
+          Username: ADDRESS,
+          UserAttributes: [
+            { Name: 'email', Value: ADDRESS },
+            { Name: 'email_verified', Value: 'true' },
+          ],
+          DesiredDeliveryMediums: ['EMAIL'],
+        },
+      },
+    ]);
+  });
+
+  it.each([
+    ['CONFIRMED', true, true],
+    ['CONFIRMED', false, false],
+    ['FORCE_CHANGE_PASSWORD', true, false],
+    ['RESET_REQUIRED', true, false],
+  ])('with the status %s, enabled %s, has a working password: %s', async (status, on, works) => {
+    const t = cognito({
+      AdminGetUser: { UserStatus: status, Enabled: on, UserAttributes: attributes },
+    });
+    expect(await t.accounts.find(ADDRESS)).toEqual({
+      userId: 'the-sub',
+      passwordWorks: works,
+      verified: true,
+    });
+  });
+
+  it('is nothing when there is none', async () => {
+    const missing = Object.assign(new Error('x'), { name: 'UserNotFoundException' });
+    expect(await cognito({ AdminGetUser: missing }).accounts.find(ADDRESS)).toBeUndefined();
+  });
+
+  it('is looked up by its ID, to tell whether it is gone', async () => {
+    const gone = cognito({ ListUsers: { Users: [] } });
+    expect(await gone.accounts.exists('abc-1')).toBe(false);
+    expect(gone.sent[0]?.input).toMatchObject({ Filter: 'sub = "abc-1"' });
+    expect(await cognito({ ListUsers: { Users: [{}] } }).accounts.exists('abc-1')).toBe(true);
+  });
+});
+
+// Addresses are personal data: they are shown in the terminal and written to no file.
+describe('files', () => {
+  it('the command has no way to write one', () => {
+    const source = readFileSync(new URL('../people.ts', import.meta.url), 'utf8');
+    expect(source).not.toMatch(/node:fs|writeFile|appendFile|createWriteStream/);
   });
 });
