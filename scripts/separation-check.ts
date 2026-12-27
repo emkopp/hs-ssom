@@ -35,6 +35,9 @@ const FUNCTIONS = [
 ];
 const DEV_ONLY_FUNCTIONS = ['analytics'];
 const AMAZON_ENTRIES = ['client-id', 'client-secret'];
+// The simulator refuses a request that holds these together with API Gateway's verbs
+// (apigateway:GET and the rest): they "require different authorization information".
+const ASKED_APART = ['apigateway:TagResource', 'apigateway:UntagResource'];
 
 export const CI_POLICIES = {
   dev: [
@@ -1035,32 +1038,38 @@ async function check(deps: PartBDeps): Promise<Outcome> {
       }[];
     }
     const results: NonNullable<Answer['EvaluationResults']> = [];
-    let marker: string | undefined;
-    do {
-      const page = read<Answer>([
-        'iam',
-        'simulate-principal-policy',
-        '--policy-source-arn',
-        iamArn(account, 'role', role),
-        '--action-names',
-        ...actions,
-        '--resource-arns',
-        ...resources.map((resource) => resource.arn),
-        '--context-entries',
-        JSON.stringify(
-          Object.entries(context).map(([ContextKeyName, value]) => ({
-            ContextKeyName,
-            ContextKeyValues: [value],
-            ContextKeyType: 'string',
-          })),
-        ),
-        '--no-paginate',
-        ...(marker ? ['--marker', marker] : []),
-      ]);
-      if (!page) return [`unclear  ${role}: the simulator did not answer`];
-      results.push(...(page.EvaluationResults ?? []));
-      marker = page.IsTruncated ? page.Marker : undefined;
-    } while (marker);
+    const requests = [
+      actions.filter((action) => !ASKED_APART.includes(action)),
+      actions.filter((action) => ASKED_APART.includes(action)),
+    ].filter((names) => names.length > 0);
+    for (const names of requests) {
+      let marker: string | undefined;
+      do {
+        const page = read<Answer>([
+          'iam',
+          'simulate-principal-policy',
+          '--policy-source-arn',
+          iamArn(account, 'role', role),
+          '--action-names',
+          ...names,
+          '--resource-arns',
+          ...resources.map((resource) => resource.arn),
+          '--context-entries',
+          JSON.stringify(
+            Object.entries(context).map(([ContextKeyName, value]) => ({
+              ContextKeyName,
+              ContextKeyValues: [value],
+              ContextKeyType: 'string',
+            })),
+          ),
+          '--no-paginate',
+          ...(marker ? ['--marker', marker] : []),
+        ]);
+        if (!page) return [`unclear  ${role}: the simulator did not answer`];
+        results.push(...(page.EvaluationResults ?? []));
+        marker = page.IsTruncated ? page.Marker : undefined;
+      } while (marker);
+    }
 
     const found: string[] = [];
     for (const action of actions) {

@@ -64,6 +64,13 @@ export function separationFake(state: World = world('dev', 'prod')): Fake {
         case 'sts get-caller-identity':
           return reply({ Account: ACCOUNT });
         case 'iam simulate-principal-policy':
+          // As AWS does: it answers InvalidInput to API Gateway's verbs and tag actions together.
+          if (
+            /\bapigateway:(GET|DELETE|PATCH|POST|PUT)\b/.test(line) &&
+            /\bapigateway:(Tag|Untag)Resource\b/.test(line)
+          ) {
+            return { status: 254, stdout: '' };
+          }
           return reply(simulate(fake, args));
         case 's3api list-buckets':
           return reply({
