@@ -20,8 +20,11 @@ Nothing before building starts. The owner adds two records during setup, as for 
 | Validation record of the certificate | CNAME | The value that the production bootstrap prints | Step 7 | For good. The certificate renews only while it exists |
 | `app` | CNAME | The host part of the site's assigned address | Step 15 | As long as production exists |
 
-**Leave everything else as it is**: the records for `hs-ssom.org` and `www`, the "Coming Soon" page, the text record that
-says the domain sends no mail, and dev's two records. Do not switch DNSSEC off or on: until the change has spread, every
+Since 2026-12-27, `hs-ssom.org` and `www` permanently redirect to `https://app.hs-ssom.org`, by Squarespace's domain
+forwarding.
+
+**Leave everything else as it is**: that forwarding, the text record that says the domain sends no mail, and dev's two
+records. Do not switch DNSSEC off or on: until the change has spread, every
 name of the domain, dev included, can stop opening for some visitors.
 
 ## 2. The pull requests and steps
@@ -76,7 +79,7 @@ On production, by the owner after release 2, unless it says otherwise:
 | # | Do | Expect | Covers |
 |---|----|--------|--------|
 | 1 | Open each form of the address, with and without a path, in a private window, on a phone too | The main address, the right page, no warning | US1.1, US1.2, SC-001 |
-| 2 | Open dev, sign in there, and try that account on production. Open `hs-ssom.org` and `www.hs-ssom.org` | Dev as before. The account does not exist on production. Both names still show "Coming Soon" | US1.3, US3.4 |
+| 2 | Open dev, sign in there, and try that account on production. Open `hs-ssom.org` and `www.hs-ssom.org` | Dev as before. The account does not exist on production. Both names lead to `https://app.hs-ssom.org` | US1.3, US1.6, US3.4 |
 | 3 | As a stranger: look for sign-up; use the public sign-up call; choose Continue with a second Amazon account | "Not open yet", refused, refused. No account in Cognito, no name or address in the logs | US1.4, US1.5, SC-011 |
 | 4 | Look at AWS's event history for the time of step 3 | No name or address of the second account. **If there is one, stop and tell the agent** | FR-006 |
 | 5 | Step 3 again within 15 minutes after `allow-amazon` for the **owner's** address, before using it | Still refused | US7.3 |

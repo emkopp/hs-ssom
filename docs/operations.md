@@ -161,9 +161,10 @@ Squarespace and its records stay there: renew the registration there, and check 
 renews automatically, because a lapsed registration takes the address away. You edit the
 records by hand. **Add only dev's two records below and production's two**
 ([validation record](production.md#3-add-the-certificates-validation-record) and
-[`app` record](production.md#10-add-the-app-record)). Leave the
-records for `hs-ssom.org` and `www`, the "Coming Soon" page, and the text record that says the
-domain sends no mail, as they are. Do not switch DNSSEC off or on: until the change has spread,
+[`app` record](production.md#10-add-the-app-record)). Since
+2026-12-27, `hs-ssom.org` and `www` permanently redirect to `https://app.hs-ssom.org`, by
+Squarespace's domain forwarding. Leave that, and the text record that says the domain sends no
+mail, as they are. Do not switch DNSSEC off or on: until the change has spread,
 every name of the domain can stop opening for some visitors. Never copy a record's value or the
 assigned address into the repository.
 
