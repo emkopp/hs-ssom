@@ -78,7 +78,7 @@ Constraints for each level:
 
 # Project agents
 
-Five agents are defined in `.claude/agents/`. Each file sets the agent's model, effort, and
+Six agents are defined in `.claude/agents/`. Each file sets the agent's model, effort, and
 limits. Delegating to them is approved for work that fits a role; do a small job directly when
 handing it over would cost more than doing it.
 
@@ -89,6 +89,7 @@ handing it over would cost more than doing it.
 | `senior-engineer` | Opus 5.6, medium | Plans, task lists, code review, and merging and releasing to dev |
 | `engineer` | Sonnet 5.6, medium | Building a defined task or fix, with its tests |
 | `minion` | Haiku 5.5, medium | One small, exact job with a known command, script, or skill: reading files, checking status, opening a PR, deleting merged branches |
+| `security` | Opus 5.6, high | Reviewing the security posture and writing a dated report in `docs/reports/`; read-only otherwise |
 
 - The usual order is: `pm` writes the spec; `architect` makes the design, if one is needed;
   `senior-engineer` writes the plan and tasks; `engineer` and `minion` do the tasks; the pull
