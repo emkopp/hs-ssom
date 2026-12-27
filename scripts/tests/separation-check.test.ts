@@ -418,6 +418,36 @@ describe('part B: the policy simulator', () => {
     }
   });
 
+  // AWS refuses one request with both: they "require different authorization information".
+  it('asks about API Gateway’s tag actions apart from its verbs, about the same things', async () => {
+    const run = await runPartB();
+    expect(run.outcome).toBe('pass');
+    const tagging = ['apigateway:TagResource', 'apigateway:UntagResource'];
+    const verbs = actionsFile.fence.api!.filter((action) => !tagging.includes(action));
+    const about = (actions: string[]) =>
+      run.fake.simulations
+        .filter((s) => s.actions.some((action) => actions.includes(action)))
+        .map(({ role, actions: sent, resources, context }) => {
+          expect(sent).toEqual(actions);
+          return { role, resources, context };
+        });
+    expect(about(tagging)).toHaveLength(DEV_ROLES.length + PROD_ROLES.length);
+    expect(about(tagging)).toEqual(about(verbs));
+  });
+
+  it.each(['apigateway:GET', 'apigateway:UntagResource'])(
+    'still fails when %s alone is allowed',
+    async (allowed) => {
+      const fake = separationFake();
+      const decide = fake.decide;
+      fake.decide = (role, action, resource) =>
+        action === allowed ? 'allowed' : decide(role, action, resource);
+      const run = await runPartB(fake);
+      expect(run.outcome).toBe('fail');
+      expect(run.lines).toMatch(new RegExp(`ALLOWED  hs-ssom-ci-deploy  ${allowed}  api`));
+    },
+  );
+
   it('asks about every other kind of the other environment, for every role', async () => {
     const { fake } = await runPartB();
     for (const [roles, env] of [
