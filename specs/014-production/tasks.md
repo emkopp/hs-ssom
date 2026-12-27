@@ -507,10 +507,11 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
   three jobs. **One "ALLOWED" or "unclear" stops the work**: no owner account, no `app` record, no Amazon
 - [X] T057 [US7] **OWNER** `create-owner` with the address of your Amazon account, sign in with the emailed password, then
   `make-admin`. **Needs**: T056 passed. Meets: FR-029, US7.1, US7.3. **Check**: `/admin` opens at the assigned address
-- [ ] T058 [US1] **OWNER** Add the `app` record at Squarespace, a CNAME to the site's assigned address
+- [X] T058 [US1] **OWNER** Add the `app` record at Squarespace, a CNAME to the site's assigned address
   ([steps and way back](quickstart.md#adding-the-app-record-step-15)). **Needs**: T055, which makes that address, and T056
   passed. Meets: FR-001, FR-003, FR-004. **Check**: `https://app.hs-ssom.org` shows the site; every other record is
-  unchanged; dev works; `hs-ssom.org` and `www` still show "Coming Soon". **Undo**: delete the `app` record
+  unchanged; dev works; `hs-ssom.org` and `www` redirect to `https://app.hs-ssom.org` (changed on 2026-12-27 by the
+  owner; until then they were to keep showing "Coming Soon"). **Undo**: delete the `app` record
 - [ ] T059 [US7] **OWNER** `amazon:addresses -- prod`, register a **new** security profile at Amazon, with
   `https://app.hs-ssom.org/privacy` as its privacy page, then `amazon:credentials -- prod`. Meets: FR-030. **Check**: "Stored"
 
@@ -542,7 +543,7 @@ By the owner on production. An agent records each result in `specs/014-productio
 values. The numbers are those of [quickstart 3](quickstart.md#3-proof).
 
 - [ ] T064 [US1] **OWNER** Proof 1 and 2: every form of the address, on a computer and a phone; dev, and its account on
-  production; `hs-ssom.org` and `www`, still as before. Meets: SC-001, US1.1 to US1.3, US3.4. **Check**: as the table says
+  production; `hs-ssom.org` and `www`, which redirect. Meets: SC-001, US1.1 to US1.3, US1.6, US3.4. **Check**: as the table says
 - [ ] T065 [US1] **OWNER** Proof 3 and 4: sign-up as a stranger in each way, with a second Amazon account, then AWS's event history.
   Meets: FR-006, SC-011. **Check**: refused; no account; no name or address in logs or the history. **If there is one:
   stop, and an agent takes it to the architect**

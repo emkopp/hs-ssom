@@ -18,6 +18,10 @@ origins, the page checker, the live checks, and the privacy page at Amazon. All 
 **Alternatives considered**: the bare name `hs-ssom.org` with `www`, which was this plan's first design. The owner put
 it off.
 
+**Changed on 2026-12-27**: by the owner's decision, `hs-ssom.org` and `www` permanently redirect to
+`https://app.hs-ssom.org`, by Squarespace's domain forwarding. Nothing changes in the code or in AWS. The notes below are
+about serving the site at the bare name itself, and were written while it still showed "Coming Soon".
+
 **For the later change to the bare name** (out of scope here): Squarespace's article "DNS records for web hosting" gives
 a record of type ALIAS at `@` for it. It also says that DNSSEC (signed name records) must be switched off first, and
 that a CNAME cannot be used at `@`. The article does not say:

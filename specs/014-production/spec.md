@@ -35,6 +35,14 @@ kept below under Assumptions, Out of Scope, and Done When.
     only adds records for the new name, as for dev.
   - Moving to the bare name `hs-ssom.org` is a later change.
 
+### Session 2026-12-27
+
+- The owner decided that `hs-ssom.org` and `www.hs-ssom.org` no longer show "Coming Soon". Both permanently redirect to
+  `https://app.hs-ssom.org`, by Squarespace's own domain forwarding.
+  - This replaces the 2026-12-22 answer for those two names only. Story 1, the edge cases, FR-004, and Out of Scope now
+    follow it. Production is still served only at `app.hs-ssom.org`, and the DNSSEC setting still stays as it is.
+  - As set up that day, the forwarding does not keep the page asked for: every path leads to the home page.
+
 ## Why
 
 Only dev exists. It can be torn down with all its data, so nothing real can be kept there. The school needs a
@@ -65,11 +73,13 @@ without a page path. Try to sign up as a stranger, by password and with Amazon. 
 2. **Given** any visitor, **When** they open the `http://` form or the address the hosting provider assigned,
    **Then** they arrive at `https://app.hs-ssom.org`, on the page they asked for.
 3. **Given** production is live, **When** someone uses `dev.hs-ssom.org`, **Then** it works as before, with the
-   same accounts and data, and sign-up there stays open. `hs-ssom.org` and `www.hs-ssom.org` still show "Coming Soon".
+   same accounts and data, and sign-up there stays open.
 4. **Given** a stranger on production, **When** they look for a way to sign up, **Then** they read that sign-up is not
    open yet, and the site does not ask for their name or email address to join.
 5. **Given** a stranger who tries anyway, by password, with Amazon, or without using the pages, **When** the attempt
    reaches the site, **Then** it is refused, and no account, name, or email address is kept.
+6. **Given** any visitor, **When** they open `hs-ssom.org` or `www.hs-ssom.org`, **Then** they arrive at
+   `https://app.hs-ssom.org`. The page asked for need not be kept.
 
 ---
 
@@ -199,8 +209,8 @@ administrator.
 
 ### Edge Cases
 
-- **Someone types `hs-ssom.org` or `www`**: they still see "Coming Soon", which does not lead to production. This is
-  expected until the later change.
+- **Someone types `hs-ssom.org` or `www`**: they are sent to `https://app.hs-ssom.org`, perhaps to the home page instead
+  of the page they asked for.
 - **Names take time to spread**: just after its record is added, `app.hs-ssom.org` may not open for some visitors. The
   owner is told to expect it.
 - **A stranger chooses Continue with Amazon on the sign-in page**: they are told that sign-up is not open yet.
@@ -237,7 +247,8 @@ administrator.
 - **FR-003**: `dev.hs-ssom.org` MUST keep working unchanged, and security rules set for production's name MUST
   NOT be applied to other names under the domain.
 - **FR-004**: The domain and its records MUST stay at Squarespace, and its declaration that it sends no mail MUST
-  be kept. `hs-ssom.org`, `www.hs-ssom.org`, the "Coming Soon" page, and the DNSSEC setting MUST stay as they are: the
+  be kept. `hs-ssom.org` and `www.hs-ssom.org` MUST permanently redirect to `https://app.hs-ssom.org`, by Squarespace's
+  forwarding; the page asked for need not be kept. The DNSSEC setting MUST stay as it is. Apart from that forwarding, the
   owner only adds records for `app.hs-ssom.org`. The record that leads visitors to production MUST be added only once
   the site works, by written steps that include a way back.
 - **FR-005**: Production MUST offer the features listed under "Why", with notes hidden and sign-up closed
@@ -316,7 +327,7 @@ administrator.
 
 ### Out of Scope
 
-Production at the bare name `hs-ssom.org` or at `www`, which is a later change; opening sign-up on production; real
+Serving production at the bare name `hs-ssom.org` or at `www`, which only redirect (FR-004); opening sign-up on production; real
 students' details; privacy wording and self-service account deletion; a new email sender; the daily analytics copies
 (spec 009); copying data from dev; loading prepared classes into production; a staging environment.
 
