@@ -285,6 +285,8 @@ exit
 
 For bootstrap, [Later bootstrap changes](#later-bootstrap-changes) shows the whole plan.
 
+Production has its own bootstrap, secrets, and releases: see the [production guide](production.md).
+
 ## Test users
 
 After each release, a real browser signs in to dev as two test users. Set them up after the
@@ -368,7 +370,12 @@ npm run infra:bootstrap -- update
 Remove-Item Env:TF_VAR_alert_email, Env:TF_VAR_github_subject_prefix, Env:TF_STATE_BUCKET, Env:AWS_PROFILE
 ```
 
-6. If the change made one of the three CI roles anew (the plan replaced it, or destroyed and
+6. If the change altered what a CI role may do, or whom it trusts, run part B and then part A of
+   the [separation check](production.md#the-separation-check), once production has been set up. A
+   change to `infra/modules/ci-access` affects production's roles too: also run
+   [`npm run infra:bootstrap -- prod`](production.md#2-apply-productions-own-setup), and do both
+   parts after the last of the two applies.
+7. If the change made one of the three CI roles anew (the plan replaced it, or destroyed and
    created it), set its [unique ID secret](#4-add-github-secrets) again before any workflow
    runs.
 

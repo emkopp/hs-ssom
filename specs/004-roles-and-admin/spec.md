@@ -166,6 +166,8 @@ matches, confirm the limits below, return, and read the record of it.
 
 **Sign-up and approval**
 
+- Production keeps sign-up closed to everyone but the owner until a later spec opens it
+  ([spec 014](../014-production/spec.md)); "anyone" below is true on dev.
 - **FR-001**: Anyone MUST be able to sign up and prove control of their email address. The
   pre-approved address list MUST no longer decide who may sign up.
 - **FR-002**: A new account MUST start as waiting, with no member or admin access.

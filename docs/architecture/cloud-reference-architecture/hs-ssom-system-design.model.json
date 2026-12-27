@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "HS-SSOM system design",
   "subtitle": "How the school site runs on AWS (dev environment, Region us-east-2).",
-  "description": "A browser reaches CloudFront, which serves web files from S3 and passes API calls to API Gateway, five Lambda functions and DynamoDB. Cognito handles sign-in, with optional Login with Amazon. Course files go directly between the browser and S3. A scheduled function checks the site, CloudWatch alarms email the owner, and GitHub Actions releases changes with OpenTofu. A daily copy of the People and Courses data for analytics is shown on its own page.",
+  "description": "A browser reaches CloudFront, which serves web files from S3 and passes API calls to API Gateway, five Lambda functions and DynamoDB. Cognito handles sign-in, with optional Login with Amazon. Course files go directly between the browser and S3. A scheduled function checks the site, CloudWatch alarms email the owner, and GitHub Actions releases changes with OpenTofu. Production is a second copy from the same modules, with its own workflow that only the owner starts; it is not set up yet and is not drawn. A daily copy of the People and Courses data for analytics is shown on its own page.",
   "provider": "aws",
   "fileStem": "HS-SSOM_System_Design",
   "canvas": {
@@ -867,7 +867,7 @@
       },
       "deployment-stamp": {
         "status": "implied",
-        "check": "Run a read-only plan for prod before relying on it, because the release workflow deploys only dev.",
+        "check": "Production has its own release workflow, started by the owner, but it is not set up yet: check this again after its first release.",
         "sites": [
           {
             "mark": "APPLY",

@@ -1,6 +1,7 @@
 # Operations Guide (owner)
 
-Day-to-day commands for dev. First-time setup is in the [setup guide](setup.md). Only the
+Day-to-day commands for dev. First-time setup is in the [setup guide](setup.md), and
+production has [its own guide](production.md). Only the
 owner runs anything here that changes AWS. Never save account details, addresses, or
 passwords in the repository.
 
@@ -64,8 +65,8 @@ The last one always lists `primary`, Athena's built-in workgroup, and nothing el
 
 The first list can show deleted resources for a while.
 
-The certificate for dev's own name is kept, and lives in `us-east-1`. This should list
-`dev.hs-ssom.org` and nothing else:
+The certificates for the sites' own names are kept, and live in `us-east-1`. This should list
+`dev.hs-ssom.org`, `app.hs-ssom.org` once production's setup has run, and nothing else:
 
 ```powershell
 aws acm list-certificates --region us-east-1 --query 'CertificateSummaryList[].DomainName'
@@ -117,7 +118,11 @@ the site's address, but it does not open until step 2. Do these in order.
 4. Accounts and records are gone. Sign up again, then make yourself an
    [administrator](#people).
 5. [Set up the two test users](setup.md#test-users) again, steps 1–3.
-6. Run the end-to-end tests: **Actions → release → Run workflow** on `main`, leaving the box
+6. **If production exists**, run the production bootstrap
+   ([commands](production.md#2-apply-productions-own-setup)). Dev has new IDs, so this renews the
+   fence around dev, and then runs part B of the
+   [separation check](#separation-check). Do it before the next dev release.
+7. Run the end-to-end tests: **Actions → release → Run workflow** on `main`, leaving the box
    unticked, and approve it. Its smoke test fails if step 2 is not done.
 
 The `landing` alarm tests `dev.hs-ssom.org`, so expect its emails until step 3 succeeds. The
@@ -140,8 +145,12 @@ These belong to `infra/bootstrap` and have no teardown command.
 | GitHub sign-in provider, CI roles, permissions boundary | So CI works after a rebuild | USD 0 |
 | Certificate for `dev.hs-ssom.org`, in `us-east-1` ([own domain](#own-domain)) | So a rebuild need not request it again | USD 0 |
 | Its validation record, at Squarespace | The certificate renews only while it exists | No AWS charge |
+| All of production: its site, data, files, history, alarms, and `app` record | Teardown refuses production | About USD 0.65 with nobody using it ([estimate](../specs/014-production/plan.md#cost-impact)) |
+| Production's setup: boundary, two CI roles, the fences, the certificate for `app.hs-ssom.org` and its validation record | From `infra/bootstrap/prod` | USD 0 |
+| Kept bundles and production's state in the state bucket | So a version can be released again | Under USD 0.05 |
 
-Anything else left after teardown is a defect.
+Anything else left after teardown is a defect. Production is not an experiment: removing it needs
+your written decision (constitution I.5).
 
 ## Own domain
 
@@ -150,10 +159,13 @@ Dev's address is `https://dev.hs-ssom.org`
 visitors there, and sign-in works only at `dev.hs-ssom.org`. The domain is registered with
 Squarespace and its records stay there: renew the registration there, and check that it
 renews automatically, because a lapsed registration takes the address away. You edit the
-records by hand. **Add only the two records below.** Leave the
-records for `hs-ssom.org` and `www`, and the text record that says the domain sends no
-mail, as they are. Never copy a record's value or the assigned address into the
-repository.
+records by hand. **Add only dev's two records below and production's two**
+([validation record](production.md#3-add-the-certificates-validation-record) and
+[`app` record](production.md#10-add-the-app-record)). Leave the
+records for `hs-ssom.org` and `www`, the "Coming Soon" page, and the text record that says the
+domain sends no mail, as they are. Do not switch DNSSEC off or on: until the change has spread,
+every name of the domain can stop opening for some visitors. Never copy a record's value or the
+assigned address into the repository.
 
 | Record | Type | Points at | Keep it |
 |--------|------|-----------|---------|
@@ -252,9 +264,65 @@ Keep the certificate and its validation record unless the name is given up for g
 only at `none`, remove the certificate with a [bootstrap change](setup.md#later-bootstrap-changes),
 and after that its record.
 
+## If the distribution is gone
+
+The CI roles may read a distribution only by its tags, and a deleted one has none, so every plan
+fails after it was deleted by hand ([why](../specs/014-production/contracts/release.md#if-the-distribution-is-gone)).
+Only you repair it, for dev or production. Set `<env>` to `dev` or `prod`.
+
+1. Check that it is really gone. No entry may have the comment `hs-ssom-<env>`:
+
+   ```powershell
+   aws login --profile hs-ssom
+   $env:AWS_PROFILE = 'hs-ssom'
+   aws cloudfront list-distributions --query 'DistributionList.Items[].Comment'
+   ```
+
+2. Remove it from OpenTofu's state. Agents never do this.
+
+   ```powershell
+   $env:TF_STATE_BUCKET = Read-Host 'State bucket name'
+   tofu -chdir=infra/envs/<env> init -reconfigure -lockfile=readonly "-backend-config=bucket=$env:TF_STATE_BUCKET"
+   tofu -chdir=infra/envs/<env> state rm module.web.aws_cloudfront_distribution.web
+   Remove-Item Env:TF_STATE_BUCKET, Env:AWS_PROFILE
+   ```
+
+3. Start a new release, which makes a new distribution: for dev **Actions → release → Run
+   workflow** on `main`; for production [release](production.md#releasing) the live version.
+4. Point that environment's record at Squarespace (`dev` or `app`) at the new address, from
+   `npm run status -- <env>`.
+5. Run the [production bootstrap](production.md#2-apply-productions-own-setup), if production has
+   been set up. It renews the fence and runs part B.
+
+## Separation check
+
+It shows that dev and pull requests cannot reach production
+([how to run it](production.md#the-separation-check)).
+
+| After | Do |
+|-------|----|
+| Release 1 and the run that adds the fence around production | Part B (by itself), then part A |
+| Release 2 | Part B once more. The Amazon provider must now be "there" |
+| An applied change to the rights or the trust of any CI role, in either bootstrap root | Part B, then part A |
+| Dev was torn down and rebuilt | `npm run infra:bootstrap -- prod`, which renews the fence around dev and runs part B |
+| A production release that made or replaced one of the five things in the fence | The same command. No dev release until part B passes |
+
+Any "ALLOWED" or "unclear" fails the run. Before the `app` record is added, setup stops there.
+Later, nobody approves a dev release, and agents push to no pull request except the one with the
+fix, until it is applied and both parts pass. Nothing in GitHub enforces this. Production stays
+up.
+
+## Recovering production
+
+- **A bad version:** [return to the previous one](production.md#returning-to-the-previous-version).
+  Data stays.
+- **Lost or wrong data:** [restore](production.md#restoring-data) people, courses, and files to a
+  time in the last 30 days.
+
 ## People
 
-Anyone can sign up. A new account can use nothing until an administrator approves it at
+These commands are for dev; production's are in [its guide](production.md). On dev anyone can
+sign up. A new account can use nothing until an administrator approves it at
 `/admin`. Each account has a record with its status and roles, which Cognito creates when
 someone verifies their address. With `AWS_PROFILE` set:
 
@@ -287,9 +355,11 @@ It uses only the local database.
 Any administrator can add, rename, and retire them on **Classes and year levels**, and delete a retired
 one for good ([spec 013](../specs/013-class-cleanup/spec.md)).
 
-- **A delete cannot be undone.** It removes every week, text, syllabus, picture, and document of the
-  class at every year level, or of the year level in every class. The site keeps no copy. Only the
-  [daily copies](#analytics) still hold the texts, for up to 30 days, and never the files.
+- **A delete cannot be undone on the site.** It removes every week, text, syllabus, picture, and
+  document of the class at every year level, or of the year level in every class. The site keeps no
+  copy. On dev, only the [daily copies](#analytics) still hold the texts, for up to 30 days, and never
+  the files. On production you can [restore](production.md#restoring-data) texts and files for 30
+  days, which returns **everything** to that time, not one class.
 - **People come first.** One with anyone placed in it, of any status, is refused. Take them out on
   their own pages.
 - **"The delete is not finished."** The page was closed or something failed. Press **Finish

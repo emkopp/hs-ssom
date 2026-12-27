@@ -449,7 +449,7 @@ change for its users.
 
 ### Documents and finish
 
-- [ ] T049 [P] [US7] `engineer` Documents:
+- [X] T049 [P] [US7] `engineer` Documents:
   - `docs/production.md` (new): the owner's steps from [quickstart 2](quickstart.md#2-the-pull-requests-and-steps), each
     using only what earlier ones made; first `tofu init` of `infra/envs/prod`, which `status` and `amazon:addresses`
     need; the exact commands that set the secrets of `prod-plan` and `prod`, each role's
@@ -468,7 +468,7 @@ change for its users.
 
   Meets: FR-004, FR-015, FR-021, FR-024, FR-029, SC-009. **Check**: read against the quickstart step by step; links
   resolve; no private value
-- [ ] T050 `engineer` Finish PR 3: `npm run check`, the cost note, and a search for private values. Record in
+- [X] T050 `engineer` Finish PR 3: `npm run check`, the cost note, and a search for private values. Record in
   `specs/014-production/verification.md`. Meets: VII.5, VIII.3, FR-033. **Check**: clean, and no private value
 - [ ] T051 `minion` When the owner asks, open PR 3, with **no** marker and the reason: its full dev run keeps the first bundle.
   **Check**: `gate` passes, and its previews show that dev's plan changes nothing (the code of `post-confirmation` from T079 is already on dev, from PR 85),

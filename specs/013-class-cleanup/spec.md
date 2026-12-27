@@ -30,6 +30,9 @@ restores both on the page **Classes and year levels**. This spec adds deleting.
 
 ### User Story 1 - Delete a class for good (Priority: P1)
 
+On production, "nothing is left" is true only after the history expires: for 30 days the owner can restore
+everything to a time before the delete ([spec 014](../014-production/spec.md)).
+
 An administrator opens **Classes and year levels**, retires a test class that should never have existed,
 and then deletes it. The page shows exactly what will be lost and asks for a typed confirmation. The class and all its
 material are then gone.

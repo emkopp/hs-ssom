@@ -121,3 +121,28 @@ Read only. The simulator was given policy text with a made-up account and bucket
 
 **Not checked**: the plan role's changed statement, which has the same condition; and any of this with a real role, which
 production does not have yet.
+
+## Pull request 3 built, 2026-12-26 (T034 to T050)
+
+Checked on the owner's computer before the pull request is opened. Nothing was applied, released, or changed in AWS or
+GitHub by these two tasks.
+
+| Check | Result |
+|-------|--------|
+| `npm run check` | Pass |
+| [Production guide](../../docs/production.md) read against [quickstart 2](quickstart.md#2-the-pull-requests-and-steps), steps 4 and 6 to 19, and its commands against the scripts and workflows | Each step is there. No command in it was run |
+| Relative links and anchors in the changed documents | 132, none broken |
+| Architecture page | Rebuilt from its model file. `system-design.svg` has no model and was not changed |
+| Private values: the whole difference from `origin/main`, and the new guide | None found. Account numbers, ARNs, bucket and pool IDs, and addresses in tests are made up |
+
+**Cost** (VIII.3): merging adds nothing billable but dev's kept bundles in the state bucket, under USD 0.02 a month.
+The owner's production setup (roles, boundary, certificate) has no charge. Release 1 then adds about USD 0.65 a month
+idle, most of it five alarms. The figures in [plan.md](plan.md#cost-impact) still hold; they were not compared with a
+bill.
+
+**Not checked here.** The full test suites, browser tests, and the previews of both production roots are left to the
+pull request's `gate` (T051). No step of the production guide has been tried: the first real runs are T053 to T063.
+
+**Gaps found while writing the guide**, with no command for them: a temporary password from `create-owner` that
+expired after 7 days is not sent again; a certificate request for `app.hs-ssom.org` that timed out is not made again
+(`replace-certificate` is dev's only).

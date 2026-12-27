@@ -5,6 +5,9 @@ What only you can do to turn on **Continue with Amazon**
 [ADR 0021](adr/0021-sign-in-with-amazon.md)). Do these once, in order, **after the pull
 request that adds the privacy page is merged**.
 
+These steps are for dev. Production registers **its own** security profile and secret
+([production guide](production.md#11-set-up-sign-in-with-amazon)).
+
 The ID and secret Amazon gives you go only into step 4. Never put them in a file, a message,
 an issue, or a pull request.
 
