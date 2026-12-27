@@ -63,3 +63,6 @@ courses.local/
 Thumbs.db
 *.swp
 *.tmp
+
+# Security reports list open weaknesses, and the repository is public.
+docs/reports/*-security*.md
