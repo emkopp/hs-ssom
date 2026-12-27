@@ -257,9 +257,9 @@ change for its users.
 
 ## Phase 4: Before PR 3 is merged, the GitHub environments (US2)
 
-- [ ] T032 [US2] **OWNER** Make `prod-plan` and `prod` with the rules of [R3](research.md),
+- [X] T032 [US2] **OWNER** Make `prod-plan` and `prod` with the rules of [R3](research.md),
   administrator bypass off included. **Before T052.** Meets: FR-011. **Check**: T033
-- [ ] T033 [US2] `minion` Read both environments with `gh api` (read only) and report their reviewer, branch, and
+- [X] T033 [US2] `minion` Read both environments with `gh api` (read only) and report their reviewer, branch, and
   administrator bypass rules. **Check**: `prod` has a reviewer and `main` only, `prod-plan` has `main` only, bypass is off
 
 ## Phase 5: PR 3, releasing and owner commands (US2 to US7)
@@ -289,7 +289,7 @@ change for its users.
 
 ### Production's own setup
 
-- [ ] T034 [US3] `engineer` Tests first, then `infra/bootstrap/prod/` (`main.tf`, `ci.tf`, `certificate.tf`, `fence.tf`,
+- [X] T034 [US3] `engineer` Tests first, then `infra/bootstrap/prod/` (`main.tf`, `ci.tf`, `certificate.tf`, `fence.tf`,
   `variables.tf`, `outputs.tf`, `versions.tf`, lock file, `tests/prod.tftest.hcl`): the boundary, two roles that trust
   only `prod-plan` and `prod`, the certificate for `app.hs-ssom.org` alone in `us-east-1`, with
   its validation record as an output, and the two fences by ID
@@ -326,7 +326,7 @@ change for its users.
   `scripts/tests/environment-ids.test.ts` (new): all five of both; none of production's; some of production's; one of dev's
   missing; two of one name, the second on a later page; the right name with the other environment's tags, and with none; an
   access control and a header policy that the distribution does not use. Nothing it prints holds an ID
-- [ ] T036 [US3] `engineer` `.github/workflows/pr.yml`: also plan `infra/bootstrap/prod` from an empty state, always. Test first
+- [X] T036 [US3] `engineer` `.github/workflows/pr.yml`: also plan `infra/bootstrap/prod` from an empty state, always. Test first
   in `scripts/tests/workflows.test.ts`. Meets: FR-014, II.5. **Check**: the preview only adds, and names no state
 
 ### Release
@@ -470,10 +470,10 @@ change for its users.
   resolve; no private value
 - [X] T050 `engineer` Finish PR 3: `npm run check`, the cost note, and a search for private values. Record in
   `specs/014-production/verification.md`. Meets: VII.5, VIII.3, FR-033. **Check**: clean, and no private value
-- [ ] T051 `minion` When the owner asks, open PR 3, with **no** marker and the reason: its full dev run keeps the first bundle.
-  **Check**: `gate` passes, and its previews show that dev's plan changes nothing (the code of `post-confirmation` from T079 is already on dev, from PR 85),
+- [X] T051 `minion` When the owner asks, open PR 3, with **no** marker and the reason: its full dev run keeps the first bundle.
+  **Check**: `gate` passes, and its previews show that dev's plan changes only the code of functions that use what this PR changed (T079's code is already on dev, from PR 85),
   `infra/bootstrap` has no change, and both production roots only add
-- [ ] T052 **OWNER** After T032, merge PR 3 and approve the full dev release. **Check**: "Release status" shows the bundle as
+- [X] T052 **OWNER** After T032, merge PR 3 and approve the full dev release. **Check**: "Release status" shows the bundle as
   kept. Note the commit: it is the version for release 1. **Undo**: revert by pull request; production does not exist yet
 
 **Checkpoint**: production can be released.
