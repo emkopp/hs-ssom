@@ -519,14 +519,14 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
 
 **Needs**: T058 and T059.
 
-- [ ] T060 [US1] `engineer` In `infra/envs/prod/variables.tf`, change two defaults: `amazon` to `true` and `domain_stage` to
+- [X] T060 [US1] `engineer` In `infra/envs/prod/variables.tf`, change two defaults: `amazon` to `true` and `domain_stage` to
   `"main"`. That is how release 2 turns Amazon on and makes the name the main address: no workflow passes either value. In
   `compatibility.json`, `level` 2. Change the tests of T021 first. Leave the
   full checks to `gate`, and record what T053 to T059 showed in `specs/014-production/verification.md`.
   Meets: FR-001, FR-002, FR-025, FR-030. **Check**: `infra:check`; the pull request's preview resolves with Amazon on; dev has
   no change; no private value
-- [ ] T061 `minion` When the owner asks, open PR 4, with **no** marker and the reason: production accepts only a full run.
-  **Check**: `gate` passes
+- [X] T061 `minion` When the owner asks, open PR 4, with **no** marker and the reason: production accepts only a full run.
+  **Check**: `gate` passes. #96
 - [ ] T062 [US2] **OWNER** Merge PR 4, approve the full dev release, then do **release 2** of that version. Then run
   `npm run separation:check`, or ask an agent to. Meets: US2.1, US2.2, FR-025, SC-004. **Check**: all live checks pass at
   `https://app.hs-ssom.org`, with none "not yet"; part B passes, with the Amazon provider "there". If part B does not pass:

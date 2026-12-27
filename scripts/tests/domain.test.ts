@@ -58,10 +58,13 @@ describe('production', () => {
     expect(prod()).not.toContain('modules/analytics');
   });
 
-  it('uses its own name, at the stage "attached" until release 2', () => {
+  it('uses its own name as the main address, with Amazon on', () => {
     expect(prod()).toMatch(/domain_name\s*=\s*"app\.hs-ssom\.org"/);
     expect(read('infra/envs/prod/variables.tf')).toMatch(
-      /variable "domain_stage" \{[\s\S]*?default\s*=\s*"attached"/,
+      /variable "domain_stage" \{[\s\S]*?default\s*=\s*"main"/,
+    );
+    expect(read('infra/envs/prod/variables.tf')).toMatch(
+      /variable "amazon" \{[\s\S]*?default\s*=\s*true/,
     );
   });
 
@@ -72,8 +75,8 @@ describe('production', () => {
     expect(lookup).toMatch(/statuses\s*=\s*\["ISSUED"\]/);
   });
 
-  // data-model.md "Settings": a whole number that only goes up. 1 is the first release.
+  // data-model.md "Settings": a whole number that only goes up. 2 is the second release.
   it('says which versions can follow it', () => {
-    expect(JSON.parse(read('infra/envs/prod/compatibility.json'))).toEqual({ level: 1 });
+    expect(JSON.parse(read('infra/envs/prod/compatibility.json'))).toEqual({ level: 2 });
   });
 });

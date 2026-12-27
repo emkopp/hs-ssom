@@ -195,7 +195,8 @@ run "history_is_kept_for_31_days" {
   }
 }
 
-run "sign_up_is_closed_and_amazon_is_off" {
+# The defaults are what a release plans: no workflow passes "amazon" or "domain_stage".
+run "sign_up_is_closed_and_amazon_is_on" {
   command = plan
 
   assert {
@@ -209,28 +210,28 @@ run "sign_up_is_closed_and_amazon_is_off" {
 
   assert {
     condition = (
-      module.auth.settings.amazon_providers == 0 &&
-      module.auth.settings.amazon_entries_read == 0 &&
-      module.auth.settings.identity_providers == toset(["COGNITO"])
-    )
-    error_message = "Without Amazon there is no provider, and no entry is read."
-  }
-}
-
-run "amazon_can_be_turned_on" {
-  command = plan
-
-  variables {
-    amazon = true
-  }
-
-  assert {
-    condition = (
       module.auth.settings.amazon_providers == 1 &&
       module.auth.settings.amazon_entries_read == 2 &&
       module.auth.settings.identity_providers == toset(["COGNITO", "LoginWithAmazon"])
     )
     error_message = "With Amazon on, the provider is made from the stored entries."
+  }
+}
+
+run "amazon_can_be_turned_off" {
+  command = plan
+
+  variables {
+    amazon = false
+  }
+
+  assert {
+    condition = (
+      module.auth.settings.amazon_providers == 0 &&
+      module.auth.settings.amazon_entries_read == 0 &&
+      module.auth.settings.identity_providers == toset(["COGNITO"])
+    )
+    error_message = "Without Amazon there is no provider, and no entry is read."
   }
 }
 
@@ -241,7 +242,6 @@ run "a_preview_reads_nothing_that_does_not_exist_yet" {
 
   variables {
     preview_only = true
-    amazon       = true
   }
 
   assert {
@@ -278,8 +278,13 @@ run "five_alarms_on_six_metrics_and_no_test_users" {
   }
 }
 
+# The stage of the first release, and the way back from "main" (docs/production.md, step 10).
 run "while_attached_both_addresses_are_accepted" {
   command = plan
+
+  variables {
+    domain_stage = "attached"
+  }
 
   assert {
     condition     = module.web.settings.aliases == toset(["app.hs-ssom.org"])
@@ -309,10 +314,6 @@ run "while_attached_both_addresses_are_accepted" {
 run "as_the_main_name_only_it_signs_people_in" {
   command = plan
 
-  variables {
-    domain_stage = "main"
-  }
-
   assert {
     condition     = module.web.settings.aliases == toset(["app.hs-ssom.org"])
     error_message = "Only app.hs-ssom.org may be on the distribution."
@@ -322,7 +323,11 @@ run "as_the_main_name_only_it_signs_people_in" {
     condition = (
       output.site_url == "https://app.hs-ssom.org" &&
       module.auth.settings.callback_urls == toset(["https://app.hs-ssom.org/auth/callback"]) &&
-      module.auth.settings.logout_urls == toset(["https://app.hs-ssom.org/"])
+      module.auth.settings.logout_urls == toset(["https://app.hs-ssom.org/"]) &&
+      module.data.settings.cors_origins == toset([
+        "https://d0000000000000.cloudfront.net",
+        "https://app.hs-ssom.org",
+      ])
     )
     error_message = "As the main name, sign-in must be accepted only there."
   }
