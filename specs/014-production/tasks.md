@@ -482,30 +482,30 @@ change for its users.
 
 In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-steps), steps 6 to 16.
 
-- [ ] T053 [US7] **OWNER** `npm run infra:bootstrap -- prod`; add the validation record at Squarespace within 72 hours, for
+- [X] T053 [US7] **OWNER** `npm run infra:bootstrap -- prod`; add the validation record at Squarespace within 72 hours, for
   good; when the certificate shows `ISSUED`, add the secrets of both GitHub environments. Meets: FR-001, FR-011.
   These include each role's unique ID, set as [docs/setup.md](../../docs/setup.md#4-add-github-secrets) shows for dev's,
   with the commands for production's roles and environments in `docs/production.md` (T049).
   **Check**: only adds: one boundary, two roles with their policies, one certificate, the fence around dev. It ends with
   "production does not exist yet", which is expected here and is not a pass. The plan shows every
   policy in full. Read them against [what the owner sees](contracts/access.md#productions-roles)
-- [ ] T054 [US3] **OWNER** Accept what building added to
+- [X] T054 [US3] **OWNER** Accept what building added to
   [what cannot be ruled out](contracts/access.md#what-cannot-be-ruled-out) after 2026-12-22, when rows 1 to 12 were
   accepted. An agent compares the list with
   that day's and shows you each new row. Meets:
   FR-015. **Check**: the contract's date of acceptance covers every row
-- [ ] T055 [US2] **OWNER** **Release 1** of T052's version: read the summary and `release:plan`, then approve. Confirm the alert
+- [X] T055 [US2] **OWNER** **Release 1** of T052's version: read the summary and `release:plan`, then approve. Confirm the alert
   email from AWS. Run `infra:bootstrap -- prod` again, which adds the fence around production. **No dev release from the
   start of this task to its end.** Meets: FR-007 to FR-013, FR-027. **Check**: everything is added; the live checks pass at
   the assigned address, with those about `app.hs-ssom.org` "not yet"; the second bootstrap adds only the fence, and
   **part B passes** at its end, with the Amazon provider "not there yet", which is expected. If it does not, stop here
-- [ ] T056 [US3] **OWNER** Part A of the [separation check](contracts/access.md#part-a-real-attempts-with-devs-real-roles):
+- [X] T056 [US3] **OWNER** Part A of the [separation check](contracts/access.md#part-a-real-attempts-with-devs-real-roles):
   start `separation-check.yml` on `main`, and approve its `dev` job. When you ask, a `minion` opens a pull request from
   the newest `main` with one empty commit, on a branch named `separation-check`. It says there that it is never merged,
   and uses no marker: `[skip ci]` in the commit would skip the check. After the run it closes the pull request unmerged
   and deletes the branch. An agent records the results. Meets: SC-004. **Check**: every attempt is "refused" in all
   three jobs. **One "ALLOWED" or "unclear" stops the work**: no owner account, no `app` record, no Amazon
-- [ ] T057 [US7] **OWNER** `create-owner` with the address of your Amazon account, sign in with the emailed password, then
+- [X] T057 [US7] **OWNER** `create-owner` with the address of your Amazon account, sign in with the emailed password, then
   `make-admin`. **Needs**: T056 passed. Meets: FR-029, US7.1, US7.3. **Check**: `/admin` opens at the assigned address
 - [ ] T058 [US1] **OWNER** Add the `app` record at Squarespace, a CNAME to the site's assigned address
   ([steps and way back](quickstart.md#adding-the-app-record-step-15)). **Needs**: T055, which makes that address, and T056
