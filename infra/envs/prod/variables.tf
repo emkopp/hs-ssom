@@ -9,11 +9,11 @@ variable "alert_email" {
 variable "domain_stage" {
   description = <<-EOT
     How far the move to app.hs-ssom.org has gone: "attached", where the name also serves the
-    site and sign-in works at both, or "main", where the name is the site's address. Change it
-    one step at a time, through a pull request.
+    site and sign-in works at both, or "main", where the name is the site's address. "main"
+    since release 2. Change it only through a pull request.
   EOT
   type        = string
-  default     = "attached"
+  default     = "main"
 
   validation {
     condition     = contains(["attached", "main"], var.domain_stage)
@@ -22,9 +22,9 @@ variable "domain_stage" {
 }
 
 variable "amazon" {
-  description = "Offer \"Continue with Amazon\". Off until the owner has stored production's entries."
+  description = "Offer \"Continue with Amazon\". Needs the entries of \"npm run amazon:credentials -- prod\"."
   type        = bool
-  default     = false
+  default     = true
 }
 
 variable "preview_only" {

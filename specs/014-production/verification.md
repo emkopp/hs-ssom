@@ -170,3 +170,19 @@ The month was not over, billing data can lag by a day, and tax is not included.
 | T058 | The owner added the `app` record, and `https://app.hs-ssom.org` answers 200. After that, `hs-ssom.org` had no address record and `www` failed to connect, so neither showed "Coming Soon". The owner then decided that both redirect to `https://app.hs-ssom.org` instead ([spec](spec.md#session-2026-12-27)), and set up Squarespace's forwarding. Both names, over `http` and `https`, now answer 301 and end there |
 | T058, other records | `https://dev.hs-ssom.org` answers 200. The validation records of both certificates match what AWS expects. The text records still say that the domain sends no mail. DNSSEC is on; its setting before the change was not recorded, so "unchanged" is not verified |
 | T058, limits of the forwarding | Paths are not kept: `/privacy` on either name leads to the home page. The first redirect goes to `http://app.hs-ssom.org`, which then redirects to `https` |
+
+## Pull request 4 built, 2026-12-27 (T059, T060)
+
+| Task | Result |
+|------|--------|
+| T059 | The owner reports production's Amazon entries stored. No agent read them; release 2's plan is their first use |
+| T060 | `amazon` is `true`, `domain_stage` is `main`, and `compatibility.json` is at level 2. The changed tests failed against the old settings first. `npm run infra:check`, `npm run check`, and the script tests passed |
+
+What T053 to T058 showed is in the section above.
+
+**Cost** (VIII.3): no new billable resource. The provider is a setting of the user pool, and the name is already on the
+distribution. The figures in [plan.md](plan.md#cost-impact) still hold.
+
+**Not checked until release 2** (T062): that the plan and release roles can read the Amazon entries and make the
+provider, sign-in at `https://app.hs-ssom.org`, and the assigned address leading there. The pull request's preview uses
+stand-ins for Amazon's entries.
