@@ -471,7 +471,7 @@ change for its users.
 - [ ] T050 `engineer` Finish PR 3: `npm run check`, the cost note, and a search for private values. Record in
   `specs/014-production/verification.md`. Meets: VII.5, VIII.3, FR-033. **Check**: clean, and no private value
 - [ ] T051 `minion` When the owner asks, open PR 3, with **no** marker and the reason: its full dev run keeps the first bundle.
-  **Check**: `gate` passes, and its previews show that dev's plan changes nothing but the code of `post-confirmation` (T079),
+  **Check**: `gate` passes, and its previews show that dev's plan changes nothing (the code of `post-confirmation` from T079 is already on dev, from PR 85),
   `infra/bootstrap` has no change, and both production roots only add
 - [ ] T052 **OWNER** After T032, merge PR 3 and approve the full dev release. **Check**: "Release status" shows the bundle as
   kept. Note the commit: it is the version for release 1. **Undo**: revert by pull request; production does not exist yet
