@@ -156,3 +156,15 @@ expired after 7 days is not sent again; a certificate request for `app.hs-ssom.o
 | Against [plan.md](plan.md#cost-impact) | Lower than the plan's idle figure for dev (about USD 0.15), and far under the ceiling of USD 5 |
 
 The month was not over, billing data can lag by a day, and tax is not included.
+
+## Setting up, release 1, and the separation check, 2026-12-27 (T053 to T058)
+
+| Task | Result |
+|------|--------|
+| T053 | The owner ran the production bootstrap. The certificate is `ISSUED`, and both environments hold their secrets (names checked, values not readable) |
+| T054 | Nothing was added to "What cannot be ruled out" after rows 1 to 12, accepted on 2026-12-22 |
+| T055 | Release 1 of `72ef162` ([run](https://github.com/emkopp/hs-ssom/actions/runs/52142205349)): 137 added, 0 changed, 0 destroyed. Live checks passed at the assigned address, those about the name "not yet". The owner added the fence and confirmed the alert email |
+| Part B | First run failed: AWS refused a request that mixed API Gateway's tag actions with its others. Fixed in #92, then passed (267 questions) |
+| T056 | Part A: `dev-plan`, `dev-release` ([run](https://github.com/emkopp/hs-ssom/actions/runs/52156942403)) and `pull-request` ([run](https://github.com/emkopp/hs-ssom/actions/runs/52157708173)) each made 73 attempts, all refused |
+| T057 | The owner reports an owner account made and made administrator |
+| T058, **open** | The `app` record is added and `https://app.hs-ssom.org` answers. But `hs-ssom.org` has no address record, and `www` has the same target as `app` and fails to connect. Both must show "Coming Soon" again |
