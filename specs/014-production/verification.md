@@ -146,3 +146,13 @@ pull request's `gate` (T051). No step of the production guide has been tried: th
 **Gaps found while writing the guide**, with no command for them: a temporary password from `create-owner` that
 expired after 7 days is not sent again; a certificate request for `app.hs-ssom.org` that timed out is not made again
 (`replace-certificate` is dev's only).
+
+## Dev before production, 2026-12-27 (T005)
+
+| Check | Result |
+|-------|--------|
+| Spec 013's open dev checks (its T025 and T026) | Done, recorded in [its verification](../013-class-cleanup/verification.md) |
+| Dev's cost, 1 to 27 December, before credits | About USD 0.05, from Cost Explorer (read only). S3 about 0.03, the Cost Explorer lookups 0.02, all else under 0.01 |
+| Against [plan.md](plan.md#cost-impact) | Lower than the plan's idle figure for dev (about USD 0.15), and far under the ceiling of USD 5 |
+
+The month was not over, billing data can lag by a day, and tax is not included.
