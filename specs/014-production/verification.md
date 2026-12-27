@@ -178,6 +178,10 @@ The month was not over, billing data can lag by a day, and tax is not included.
 | T059 | The owner reports production's Amazon entries stored. No agent read them; release 2's plan is their first use |
 | T060 | `amazon` is `true`, `domain_stage` is `main`, and `compatibility.json` is at level 2. The changed tests failed against the old settings first. `npm run infra:check`, `npm run check`, and the script tests passed |
 
+| T061 | Pull request #96, opened with no marker. `gate` passed ([run](https://github.com/emkopp/hs-ssom/actions/runs/52179855422)) |
+| "Preview production" in the same run | 138 to add, 0 to change, 0 to destroy, from an empty local state: one more than pull request 2's 137, the Amazon provider |
+| Dev | No file of dev's root or of a shared module changed. No plan of dev was run |
+
 What T053 to T058 showed is in the section above.
 
 **Cost** (VIII.3): no new billable resource. The provider is a setting of the user pool, and the name is already on the
