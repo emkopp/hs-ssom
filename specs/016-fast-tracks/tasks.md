@@ -68,11 +68,11 @@ read, and search it. No one else is offered it.
   `verse.ts` (cuts a verse into bold, marked, and note parts), and `bible.ts` (labels, both address forms, and the stored
   choice, data-model.md AP-2). Meets: FR-010, FR-014. **Check**: new `apps/web/tests/didache-logic.test.ts`, with Tobit
   and Sirach, a chapter range, a reference with several verses, and storage that refuses or holds nonsense
-- [ ] T005 [US1] `engineer` Build the page, road, part buttons, chapter, Back and On, and **Read it all**, in
+- [x] T005 [US1] `engineer` Build the page, road, part buttons, chapter, Back and On, and **Read it all**, in
   `didache-page.tsx`, `road.tsx`, `chapter.tsx`, and `didache.css`, as contracts/pages.md "The Didache page" says. The
   stops are the points in data-model.md. Use the design tokens. Needs T002 to T004. Meets: FR-010, FR-022. **Check**: new
   `apps/web/tests/didache.test.tsx`: moves by click and key, focus, what is marked as present, and both views
-- [ ] T006 [US1] `engineer` Add search with results, the note box, the button beside "Riddle's title" for the 14 chapter
+- [x] T006 [US1] `engineer` Add search with results, the note box, the button beside "Riddle's title" for the 14 chapter
   notes, topic notes, both boxes, "About this text", "About the links", and the choice of Bible site. Files: `notes.tsx`,
   `topics.tsx`, and `search-box.tsx` in the same folder. Meets: FR-010, FR-013, FR-014. **Check**: `didache.test.tsx`: all
   151 notes open; Close and Escape return focus; chapter 6 says that it has no topic note; nothing found is said

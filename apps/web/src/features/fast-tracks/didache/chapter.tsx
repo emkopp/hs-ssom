@@ -1,0 +1,55 @@
+// A chapter and its verses, with the note numbers in their places.
+import { chapterRefs } from './bible.ts';
+import { RefList } from './bible-link.tsx';
+import { NoteButton, notesOnWholeChapter, type OpenNote } from './notes.tsx';
+import { CHAPTER_NAMES } from './study.ts';
+import { CHAPTERS } from './text.ts';
+import { cutVerse } from './verse.ts';
+
+interface VerseTextProps {
+  c: number;
+  v: number;
+  query: string;
+  /** Without it, the verse has no note numbers. */
+  onNote?: OpenNote;
+}
+
+export function VerseText({ c, v, query, onNote }: VerseTextProps) {
+  return cutVerse(c, v, { query, notes: onNote !== undefined }).map((part, index) => {
+    if (part.kind === 'note') {
+      return <NoteButton key={`n${part.note}`} c={c} note={part.note} onOpen={onNote!} />;
+    }
+    let content = part.hit ? <mark>{part.text}</mark> : <>{part.text}</>;
+    if (part.bold) content = <strong>{content}</strong>;
+    return <span key={index}>{content}</span>;
+  });
+}
+
+export function Chapter({ c, query, onNote }: { c: number; query: string; onNote: OpenNote }) {
+  const chapter = CHAPTERS[c - 1]!;
+  return (
+    <section className="chapter" id={`ch-${c}`} aria-labelledby={`ch-${c}-title`}>
+      <h2 className="ch" id={`ch-${c}-title`} tabIndex={-1}>
+        <span>Chapter {c}</span> {CHAPTER_NAMES[c - 1]}
+      </h2>
+      <p className="riddle">
+        Riddle’s title: {chapter.title}
+        {notesOnWholeChapter(c).map((note) => (
+          <NoteButton key={note} c={c} note={note} onOpen={onNote} />
+        ))}
+      </p>
+      {chapter.verses.map((verse) => (
+        <p key={verse.n} className="v" id={`v-${c}-${verse.n}`} tabIndex={-1}>
+          <span className="n">
+            {c}.{verse.n}
+          </span>{' '}
+          <VerseText c={c} v={verse.n} query={query} onNote={onNote} />
+        </p>
+      ))}
+      <div className="chrefs">
+        <h3>Scripture in this chapter</h3>
+        <RefList refs={chapterRefs(c)} />
+      </div>
+    </section>
+  );
+}
