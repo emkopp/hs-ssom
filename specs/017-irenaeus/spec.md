@@ -7,7 +7,7 @@
 **Status**: Approved for dev by the owner's written instruction of 2026-12-27, given with the request and before
 this spec was written: "push and approve this all the way to dev. i want to come back in 30 minutes and look at
 it". The owner has not yet read this spec. What it proposes is marked **proposed, used for dev, owner may change**.
-Dev only. Not planned or built yet
+Dev only. Built; not yet released
 
 **Input**: The owner's written request of 2026-12-27, "Add the Irenaeus fast track to the site": "add a second fast
 track, Irenaeus of Lyons's *Against Heresies*, planned as its own spec and released to dev". What the request fixes

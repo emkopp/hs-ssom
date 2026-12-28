@@ -1,0 +1,651 @@
+/* A separate file, because the Content Security Policy allows no styles inside the page. Every
+   class starts with "ir-": another fast track's styles stay loaded after it has been open. */
+
+.irenaeus {
+  --ir-sky: #ffb35c;
+  --ir-far: #f6a05a;
+  --ir-divider: #4b423c;
+  --ir-hit: #ffd9a8;
+}
+
+/* Room below the last lines, so that the note box does not cover them for good. */
+.irenaeus.ir-with-note {
+  padding-bottom: 45vh;
+}
+
+.irenaeus .ir-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.irenaeus ol,
+.irenaeus ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.irenaeus h3,
+.irenaeus h4 {
+  margin: 0 0 var(--space-related);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  line-height: var(--line-height-heading);
+}
+
+.irenaeus h3 {
+  font-size: var(--size-note);
+}
+
+.irenaeus h4 {
+  margin-bottom: 0.375rem;
+  font-size: var(--size-detail);
+}
+
+.ir-width {
+  width: 100%;
+  max-width: 77.5rem;
+  margin: 0 auto;
+  padding-inline: max(1rem, 4vw);
+}
+
+/* Start here */
+
+.ir-intro {
+  padding-block: var(--space-page) 2.25rem;
+}
+
+.ir-start {
+  margin-bottom: 0.25rem;
+  color: var(--color-deep-flame);
+  font-family: var(--font-heading);
+  font-size: var(--size-detail);
+  font-weight: 700;
+}
+
+.irenaeus .ir-intro h2 {
+  font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+  font-weight: 900;
+}
+
+.ir-lead {
+  max-width: 66ch;
+  margin-top: var(--space-related);
+  font-size: var(--size-note);
+}
+
+.irenaeus .ir-chain {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.75rem;
+  margin: var(--space-section) 0 var(--space-related);
+}
+
+.ir-chain li {
+  position: relative;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-card);
+  background: var(--color-peach);
+}
+
+.ir-chain b {
+  display: block;
+  color: var(--color-deep-flame);
+  font-family: var(--font-heading);
+  font-size: var(--size-note);
+  font-weight: 900;
+}
+
+.ir-chain li + li::before {
+  content: '→' / '';
+  position: absolute;
+  top: 50%;
+  left: -1.375rem;
+  translate: 0 -50%;
+  color: var(--color-deep-flame);
+  font-weight: 700;
+}
+
+.ir-columns,
+.ir-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  gap: var(--space-section) 3.5rem;
+  margin-top: var(--space-section);
+}
+
+.ir-columns {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.ir-times li {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  gap: var(--space-related);
+  padding: 0.5rem 0 0.5rem 0.875rem;
+  border-left: 4px solid var(--color-flame);
+}
+
+.ir-times b {
+  color: var(--color-deep-flame);
+  font-family: var(--font-heading);
+  font-size: var(--size-detail);
+}
+
+.ir-work {
+  margin-bottom: var(--space-related);
+}
+
+.irenaeus blockquote {
+  margin: 0 0 var(--space-related);
+}
+
+.ir-fine {
+  max-width: 90ch;
+  margin-bottom: var(--space-related);
+  color: var(--color-stone);
+  font-size: var(--size-detail);
+}
+
+/* The scene */
+
+.ir-scene {
+  position: relative;
+  overflow: hidden;
+  background: var(--ir-sky);
+}
+
+.ir-scene-title {
+  position: absolute;
+  top: clamp(1rem, 3.5vw, 2.5rem);
+  left: max(1rem, 4vw);
+  z-index: 1;
+  max-width: 32.5rem;
+  pointer-events: none;
+}
+
+.irenaeus .ir-scene-title h2 {
+  font-size: clamp(2.1rem, 5vw, 3.5rem);
+  font-weight: 900;
+  line-height: 1.05;
+}
+
+.ir-scene-title p {
+  max-width: 34ch;
+  margin-top: var(--space-related);
+  font-size: var(--size-note);
+}
+
+.ir-map svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  min-height: 18.75rem;
+  max-height: 78vh;
+  overflow: visible;
+}
+
+.ir-map .ir-sky-top {
+  stop-color: var(--ir-sky);
+}
+
+.ir-map .ir-sky-bottom {
+  stop-color: var(--color-peach);
+}
+
+.ir-map .ir-sun-glow {
+  fill: var(--color-white);
+  opacity: 0.35;
+}
+
+.ir-map .ir-sun {
+  fill: var(--color-white);
+}
+
+.ir-map .ir-far {
+  fill: var(--ir-far);
+}
+
+.ir-map .ir-near {
+  fill: var(--color-deep-flame);
+}
+
+.ir-map .ir-snow {
+  fill: var(--color-peach);
+}
+
+.ir-map .ir-ground {
+  fill: var(--color-deep-flame-dark);
+}
+
+.ir-map .ir-road {
+  fill: none;
+  stroke: var(--color-peach);
+  stroke-width: 26;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ir-map .ir-place {
+  cursor: pointer;
+}
+
+.ir-map .ir-stop circle {
+  fill: var(--color-white);
+  stroke: var(--color-deep-flame);
+  stroke-width: 4;
+}
+
+.ir-map .ir-place text {
+  font-family: var(--font-heading);
+  text-anchor: middle;
+}
+
+/* The sizes are in the drawing's own units. */
+.ir-map .ir-stop .ir-number {
+  fill: var(--color-deep-flame);
+  font-size: 17px;
+  font-weight: 800;
+}
+
+.ir-map .ir-place .ir-tag {
+  fill: var(--color-ink);
+  font-size: 15px;
+  font-weight: 700;
+  paint-order: stroke;
+  stroke: var(--color-peach);
+  stroke-width: 5px;
+  stroke-linejoin: round;
+}
+
+.ir-map .ir-stop:hover circle {
+  fill: var(--color-peach);
+}
+
+.ir-map .ir-stop[aria-current] circle {
+  fill: var(--color-deep-flame);
+  stroke: var(--color-white);
+}
+
+.ir-map .ir-stop[aria-current] .ir-number {
+  fill: var(--color-white);
+}
+
+.ir-map .ir-stop:focus-visible {
+  outline: none;
+}
+
+.ir-map .ir-stop:focus-visible circle {
+  stroke: var(--color-ink);
+  stroke-width: 7;
+}
+
+/* The five books */
+
+.ir-partbar {
+  display: flex;
+  flex-wrap: wrap;
+  background: var(--color-ink);
+}
+
+.irenaeus .ir-partbar button {
+  display: block;
+  flex: 1 1 12.5rem;
+  min-height: 4.25rem;
+  padding: var(--space-related);
+  border: 0;
+  border-left: 1px solid var(--ir-divider);
+  border-radius: 0;
+  background: var(--color-ink);
+  color: var(--color-white);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.irenaeus .ir-partbar button small {
+  display: block;
+  color: var(--color-flame-light);
+  font-family: var(--font-body);
+  font-size: var(--size-detail);
+  font-weight: 400;
+}
+
+.irenaeus .ir-partbar button[aria-pressed='true'] {
+  background: var(--color-deep-flame);
+}
+
+.irenaeus .ir-partbar button[aria-pressed='true'] small {
+  color: var(--color-white);
+}
+
+/* Search */
+
+.ir-reading {
+  padding-block: var(--space-page) 3.5rem;
+}
+
+.ir-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-related);
+  max-width: 43.75rem;
+}
+
+.ir-search label {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+
+.ir-search input {
+  display: block;
+  width: 100%;
+  min-height: var(--height-action);
+  margin-top: 0.25rem;
+  font-weight: 400;
+}
+
+.ir-count {
+  margin-top: var(--space-related);
+}
+
+.irenaeus .ir-found {
+  margin-bottom: var(--space-section);
+}
+
+.irenaeus .ir-found button {
+  display: block;
+  width: 100%;
+  padding: var(--space-related) 0;
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  border-radius: 0;
+  color: var(--color-ink);
+  font-weight: 400;
+  text-align: left;
+}
+
+.ir-found b {
+  margin-right: 0.5rem;
+  color: var(--color-deep-flame);
+}
+
+.ir-failed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-related);
+  margin: var(--space-related) 0;
+}
+
+.irenaeus .ir-shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: var(--space-section) 0;
+}
+
+.irenaeus .ir-shelf button[aria-pressed='true'] {
+  background: var(--color-deep-flame);
+  color: var(--color-white);
+}
+
+/* The chapter, with its topic beside it */
+
+.ir-two > * {
+  min-width: 0;
+}
+
+.ir-whole {
+  display: flex;
+  flex-direction: column;
+  gap: 3rem;
+}
+
+.ir-alone {
+  margin-top: var(--space-section);
+}
+
+.ir-alone > button {
+  margin-top: var(--space-section);
+}
+
+.irenaeus .ir-ch {
+  font-size: 1.3rem;
+  scroll-margin-top: var(--space-related);
+}
+
+.irenaeus .ir-ch span {
+  display: block;
+  margin-bottom: 0.125rem;
+  color: var(--color-deep-flame);
+  font-family: var(--font-body);
+  font-size: var(--size-note);
+  font-weight: 700;
+}
+
+.ir-heading-kind {
+  margin: 0.25rem 0 var(--space-section);
+  color: var(--color-stone);
+  font-size: var(--size-detail);
+}
+
+.ir-v {
+  max-width: 66ch;
+  margin-bottom: var(--space-related);
+  border-radius: var(--radius-control);
+  font-size: var(--size-note);
+  line-height: 1.6;
+  scroll-margin-block: 6rem;
+  /* Some passages have lines of their own. */
+  white-space: pre-line;
+}
+
+.ir-n {
+  margin-right: 0.25rem;
+  color: var(--color-deep-flame);
+  font-family: var(--font-heading);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.irenaeus mark {
+  border-radius: 3px;
+  background: var(--ir-hit);
+  color: var(--color-ink);
+}
+
+.irenaeus .ir-fn {
+  display: inline-block;
+  min-height: 0;
+  margin: -0.25rem -1px;
+  padding: 0.25rem;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  font-size: 0.8rem;
+  line-height: 1;
+  vertical-align: super;
+}
+
+.irenaeus .ir-fn:hover {
+  text-decoration: underline;
+}
+
+.irenaeus .ir-flash {
+  animation: ir-flash 2.2s;
+}
+
+@keyframes ir-flash {
+  0%,
+  60% {
+    background: var(--color-peach);
+    box-shadow: 0 0 0 0.5rem var(--color-peach);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .irenaeus .ir-flash {
+    animation: none;
+    outline: 3px solid var(--color-deep-flame);
+    outline-offset: 6px;
+  }
+}
+
+.ir-chrefs {
+  margin-top: var(--space-section);
+}
+
+.irenaeus .ir-refs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  margin-top: 0.375rem;
+  font-size: var(--size-detail);
+}
+
+.ir-refs a {
+  display: inline-block;
+  padding: 0.25rem 0;
+}
+
+.ir-walk {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--space-related);
+  margin-top: var(--space-section);
+}
+
+.ir-call {
+  margin: var(--space-related) 0;
+  padding: 1.125rem 1.25rem;
+  border-radius: var(--radius-card);
+}
+
+.ir-study {
+  background: var(--color-peach);
+}
+
+.irenaeus .ir-study h4 {
+  color: var(--color-deep-flame);
+}
+
+.ir-from {
+  color: var(--color-stone);
+  font-size: var(--size-detail);
+}
+
+.ir-differ {
+  border: 1px solid var(--color-line);
+}
+
+/* About */
+
+.ir-about {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: var(--space-section) 4rem;
+  margin-top: 3rem;
+  padding-top: var(--space-page);
+  border-top: 1px solid var(--color-line);
+  font-size: var(--size-detail);
+}
+
+.ir-about p {
+  max-width: 60ch;
+  margin-top: var(--space-related);
+}
+
+.ir-bible-site {
+  display: block;
+  margin-top: var(--space-section);
+}
+
+.ir-bible-site select {
+  min-height: var(--height-target);
+  max-width: 100%;
+  padding: 0 var(--space-related);
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font: inherit;
+  font-weight: 400;
+}
+
+/* A note */
+
+.ir-notebox {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 15;
+  max-width: 47.5rem;
+  max-height: 45vh;
+  margin: 0 auto;
+  overflow: auto;
+  padding: 1.125rem 1.375rem var(--space-related);
+  border: 2px solid var(--color-ink);
+  border-bottom: 0;
+  border-radius: var(--radius-card) var(--radius-card) 0 0;
+  background: var(--color-white);
+  color: var(--color-ink);
+}
+
+.irenaeus .ir-notebox h2 {
+  margin-bottom: 0.375rem;
+  font-size: var(--size-body);
+}
+
+/* Under 800 px at the usual text size. In "em", so larger text gets this layout too. */
+@media (max-width: 50em) {
+  .irenaeus .ir-chain {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ir-chain li + li::before {
+    content: '↓' / '';
+    top: -1.6rem;
+    left: 50%;
+    translate: -50% 0;
+  }
+
+  .ir-times li,
+  .ir-columns,
+  .ir-two {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ir-times li {
+    gap: 0;
+  }
+
+  .ir-scene-title {
+    position: relative;
+    top: 0;
+    left: 0;
+    padding: 1.25rem 1rem 0.5rem;
+  }
+
+  /* The picture scrolls sideways inside itself, not the page. */
+  .ir-map {
+    overflow-x: auto;
+  }
+
+  .ir-map svg {
+    width: 55rem;
+    max-height: none;
+    margin-top: -1.25rem;
+    overflow: hidden;
+  }
+
+  .irenaeus .ir-partbar button {
+    flex-basis: 50%;
+  }
+}
