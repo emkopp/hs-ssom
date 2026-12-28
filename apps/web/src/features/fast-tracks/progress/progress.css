@@ -1,0 +1,219 @@
+/* The look of reading progress in every fast track. A separate file, because the Content Security
+   Policy allows no styles inside the page. Every class starts with "ft-". */
+
+.ft-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The mark: a green circle with a white check and a white ring, so that the green always touches
+   white, on every background. */
+.ft-mark {
+  flex: none;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  background: var(--color-green);
+  box-shadow: 0 0 0 2px var(--color-white);
+  fill: none;
+  stroke: var(--color-white);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* It shows in a high contrast mode too. */
+  forced-color-adjust: none;
+}
+
+.ft-mark-entry {
+  position: absolute;
+  top: -0.4375rem;
+  right: -0.25rem;
+  width: 1.125rem;
+  height: 1.125rem;
+  pointer-events: none;
+}
+
+.ft-mark-part {
+  width: 1rem;
+  height: 1rem;
+}
+
+.ft-stop-marks {
+  pointer-events: none;
+  forced-color-adjust: none;
+}
+
+.ft-stop-marks circle {
+  fill: var(--color-green);
+  stroke: var(--color-white);
+  stroke-width: 3;
+}
+
+.ft-stop-marks path {
+  fill: none;
+  stroke: var(--color-white);
+  stroke-width: 3;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* The check control: a real checkbox and its words in one outlined shape. */
+.ft-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.125rem;
+  margin-top: var(--space-section);
+}
+
+.ft-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--height-action);
+  padding: 0.375rem 1.375rem 0.375rem 0.625rem;
+  border: 1px solid var(--color-field-line);
+  border-radius: 1.5rem;
+  cursor: pointer;
+}
+
+.ft-check:has(:checked) {
+  border-color: var(--color-green);
+}
+
+.ft-check:has(:focus-visible) {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+.ft-circle {
+  display: grid;
+  flex: none;
+}
+
+.ft-circle > * {
+  grid-area: 1 / 1;
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.ft-circle input {
+  appearance: none;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--color-stone);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+/* The outline is on the whole shape instead. */
+.ft-circle input:focus-visible {
+  outline: none;
+}
+
+.ft-circle input:checked {
+  border-color: var(--color-green);
+  background: var(--color-green);
+  forced-color-adjust: none;
+}
+
+.ft-circle svg {
+  visibility: hidden;
+  fill: none;
+  stroke: var(--color-white);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+  forced-color-adjust: none;
+}
+
+.ft-circle input:checked + svg {
+  visibility: visible;
+}
+
+.ft-row-count {
+  color: var(--color-stone);
+  font-size: var(--size-detail);
+}
+
+/* On a part's button, at the right of its second line. */
+.ft-part-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 0.5rem;
+}
+
+.ft-part-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  margin-left: auto;
+  color: var(--color-white);
+  font-family: var(--font-body);
+  font-size: var(--size-detail);
+  font-weight: 600;
+}
+
+/* The line under the picture, as wide as the page's text. */
+.ft-counts {
+  padding-block: 0.75rem;
+  background: var(--color-white);
+}
+
+.ft-counts-width {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 1.25rem;
+  width: 100%;
+  max-width: 68rem;
+  margin: 0 auto;
+  padding-inline: var(--space-page);
+}
+
+.ft-main {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-heading);
+  font-size: var(--size-body);
+  font-weight: 800;
+}
+
+.ft-more,
+.ft-kept {
+  color: var(--color-stone);
+  font-size: var(--size-detail);
+}
+
+.ft-kept {
+  flex-basis: 100%;
+}
+
+.ft-offer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.625rem 1.125rem;
+  margin-top: 1.25rem;
+}
+
+.ft-offer p {
+  color: var(--color-stone);
+}
+
+/* Under 800 px at the usual text size, as in the fast tracks. */
+@media (max-width: 50em) {
+  .ft-counts-width {
+    padding-inline: 1rem;
+  }
+}

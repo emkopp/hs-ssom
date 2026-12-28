@@ -5,7 +5,7 @@
 **Created**: 2026-12-28
 
 **Status**: Approved by the owner on 2026-12-28: "yes, approve spec 020 with all four recommendations". They had been asked to
-approve it with its [wording](#wording), and had seen the pictures. Dev and production. Not planned, not built.
+approve it with its [wording](#wording), and had seen the pictures. Dev and production. Planned in [plan.md](plan.md), not built.
 
 **Input**: The owner, 2026-12-28: "I like the UX suggestions, i want to add to it a state management tracked on the
 browser for the site.  Also, i would like to collect nice green check circles when a person confirms reading a section to
@@ -409,7 +409,7 @@ service later would have a cost, which that spec states.
   to change before that.
 - **[Spec 006](../006-amazon-sign-in/spec.md)**: the privacy page. **[Spec 004](../004-roles-and-admin/spec.md)**: support
   views.
-- The decision record on how the progress is structured, from the `architect`, before the plan.
+- **[ADR 0030](../../adr/0030-reading-progress-in-the-browser.md)**, accepted on 2026-12-28: how the progress is structured.
 
 ## Done When
 

@@ -3,15 +3,18 @@
 // them as a list. The style file alone chooses between the two,
 // as the fast track style asks.
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
+import { Mark, ReadWords } from '../progress/pieces.tsx';
 import { CHAPTER_NAMES, PARTS } from './study.ts';
 
 interface Props {
   /** The chapter being read. A new object each time the reader is taken to one. */
   place: { c: number };
+  /** Whether a chapter is marked as read. */
+  isRead: (chapter: number) => boolean;
   onChoose: (chapter: number) => void;
 }
 
-export function ChapterBar({ place, onChoose }: Props) {
+export function ChapterBar({ place, isRead, onChoose }: Props) {
   // The list belongs to the place it was opened at: a new one, even the same chapter again,
   // closes it.
   const [openAt, setOpenAt] = useState<Props['place'] | null>(null);
@@ -61,8 +64,12 @@ export function ChapterBar({ place, onChoose }: Props) {
         >
           <span>
             <span className="dd-box-place">Chapter {c}</span>{' '}
-            <span className="dd-box-sub">{CHAPTER_NAMES[c - 1]}</span>
+            <span className="dd-box-sub">
+              {CHAPTER_NAMES[c - 1]}
+              {isRead(c) && <ReadWords />}
+            </span>
           </span>
+          {isRead(c) && <Mark />}
           <span className="dd-box-mark" aria-hidden="true">
             {open ? '▴' : '▾'}
           </span>
@@ -77,8 +84,12 @@ export function ChapterBar({ place, onChoose }: Props) {
                 onClick={() => onChoose(n)}
               >
                 <span className="dd-entry-top">Chapter {n}</span>{' '}
-                <span className="dd-entry-sub">{CHAPTER_NAMES[n - 1]}</span>
+                <span className="dd-entry-sub">
+                  {CHAPTER_NAMES[n - 1]}
+                  {isRead(n) && <ReadWords />}
+                </span>
               </button>
+              {isRead(n) && <Mark className="ft-mark-entry" />}
             </li>
           ))}
         </ul>

@@ -49,6 +49,7 @@ describe('design tokens', () => {
     ['line', '#e6e1dc'],
     ['white', '#ffffff'],
     ['alert', '#b3261e'],
+    ['green', '#1e7b34'],
   ])('defines %s as in the brand style', (name, value) => {
     expect(color(name)).toBe(value);
   });
@@ -78,6 +79,11 @@ describe('design tokens', () => {
       /\.on-dark :focus-visible \{\s*outline-color: var\(--color-white\);/,
     );
     expect(contrast(color('white'), color(back))).toBeGreaterThanOrEqual(3);
+  });
+
+  // The check on the mark, and its ring against the green (spec 020 FR-021).
+  it('has a white check that stands out on the green', () => {
+    expect(contrast(color('white'), color('green'))).toBeGreaterThanOrEqual(3);
   });
 
   it('never uses Flame, the logo orange, as a text color', () => {

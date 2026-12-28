@@ -1,5 +1,6 @@
 // The illustrated road: sixteen numbered stops, one for each chapter, with chapter 5, the way
 // of death, on a dark side road. Every color is in the style file.
+import { StopMarks } from '../progress/pieces.tsx';
 import { CHAPTER_NAMES } from './study.ts';
 
 /** Where each stop stands, chapters 1 to 16, in the drawing's 1200 by 600 units. */
@@ -27,10 +28,12 @@ const DEAD_END = 5;
 interface Props {
   /** The stop being read, or none in "Read it all". */
   current: number | null;
+  /** Whether a chapter is marked as read. */
+  isRead: (chapter: number) => boolean;
   onChoose: (chapter: number) => void;
 }
 
-export function Road({ current, onChoose }: Props) {
+export function Road({ current, isRead, onChoose }: Props) {
   return (
     <div className="map">
       <svg
@@ -84,7 +87,7 @@ export function Road({ current, onChoose }: Props) {
               className={chapter === DEAD_END ? 'stop dead' : 'stop'}
               role="button"
               tabIndex={0}
-              aria-label={`Chapter ${chapter}: ${title}`}
+              aria-label={`Chapter ${chapter}: ${title}${isRead(chapter) ? ', read' : ''}`}
               aria-current={here ? 'step' : undefined}
               onClick={() => onChoose(chapter)}
               onKeyDown={(event) => {
@@ -101,6 +104,12 @@ export function Road({ current, onChoose }: Props) {
             </g>
           );
         })}
+        {/* After every stop, and not inside one: a stop's own rules would recolor its mark. */}
+        <StopMarks
+          at={STOPS.filter((_, index) => isRead(index + 1)).map(
+            ([x, y]) => [x + 18, y - 17] as const,
+          )}
+        />
       </svg>
     </div>
   );

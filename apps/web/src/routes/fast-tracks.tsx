@@ -4,6 +4,7 @@
 import type { Me } from '@hs-ssom/shared';
 import { FastTracksPage } from '../features/fast-tracks/fast-tracks-page.tsx';
 import { FAST_TRACKS } from '../features/fast-tracks/list.ts';
+import { ProgressProvider } from '../features/fast-tracks/progress/context.tsx';
 import { pageTitle } from '../ui/school.ts';
 import { NotFoundPage } from './not-found.tsx';
 import { OnDemand } from './on-demand.tsx';
@@ -45,15 +46,24 @@ export function FastTrackRoute({ navigate, trackId }: RouteProps & { trackId: st
       heading={<h1>{track.title}</h1>}
       bands
     >
-      {(_auth, account) =>
+      {(auth, account) =>
         mayView(account) ? (
-          // Fetches the fast track's own code and text, only once it is opened.
-          <OnDemand
-            queryKey={['fast-track-page', track.id]}
-            load={track.load}
-            heading={track.title}
-            className="page-column"
-          />
+          // Anew for another account, and when a support view starts or ends, so that neither
+          // ever shows the other's reading progress.
+          <ProgressProvider
+            key={`${auth.accountId()} ${account.session?.expiresAt ?? ''}`}
+            account={auth.accountId()}
+            track={track.id}
+            support={account.session !== undefined}
+          >
+            {/* Fetches the fast track's own code and text, only once it is opened. */}
+            <OnDemand
+              queryKey={['fast-track-page', track.id]}
+              load={track.load}
+              heading={track.title}
+              className="page-column"
+            />
+          </ProgressProvider>
         ) : (
           <div className="page-column">{refused(track.title)}</div>
         )

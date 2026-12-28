@@ -4,7 +4,10 @@
 import type { ComponentType } from 'react';
 
 export interface FastTrack {
-  /** The last part of its address: lowercase letters, digits, and hyphens. */
+  /**
+   * The last part of its address: lowercase letters, digits, and hyphens. Readers' progress is
+   * kept under it, so it never changes once released.
+   */
   id: string;
   title: string;
   /** One line, shown in the list and the banner. */

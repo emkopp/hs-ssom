@@ -7,7 +7,7 @@ import { PageFrame } from '../ui/page-frame.tsx';
 import { pageTitle, SCHOOL_NAME } from '../ui/school.ts';
 import './privacy.css';
 
-const UPDATED = '27 December 2026';
+const UPDATED = '28 December 2026';
 
 export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
   // Reads a sign-in kept in this tab, so that a support session's banner shows here too.
@@ -84,6 +84,13 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
             If you choose which Bible site to use, the choice is kept only on your device, even
             after you sign out. It is not sent to the school. Clearing this site's data in your
             browser removes it.
+          </li>
+          <li>
+            When you read a fast track, this site keeps on your device the last chapter you opened,
+            which chapters you marked as read or unmarked, and when. It is kept with your account's
+            ID, not your name, even after you sign out. It is not sent to the school. Someone else
+            who uses the same browser could find it with some technical skill. Clearing this site's
+            data in your browser removes it.
           </li>
         </ul>
 

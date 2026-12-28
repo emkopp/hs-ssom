@@ -18,6 +18,7 @@
   --color-line: #e6e1dc;
   --color-white: #ffffff;
   --color-alert: #b3261e;
+  --color-green: #1e7b34; /* "read" only */
 
   /* The second name is used until the brand font arrives. */
   --font-heading: 'Montserrat Variable', 'Segoe UI', sans-serif;

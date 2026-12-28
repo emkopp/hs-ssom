@@ -16,6 +16,16 @@ Design it first with the [fast track style](../../../../../docs/fast-tracks/styl
 Nothing else changes: no route, role, navigation, or infrastructure. The first entry is the newest, so it is the one
 the banner features, and **All fast tracks** appears on the banner once there are two.
 
+The `id` **never changes once released**: it is the address, and readers' progress is kept under it
+([ADR 0030](../../../../../docs/adr/0030-reading-progress-in-the-browser.md)).
+
+## Reading progress
+
+A new fast track gets its progress from `useProgress()` in [progress/context.tsx](progress/context.tsx), and draws it
+with [progress/pieces.tsx](progress/pieces.tsx). Name each section with a **lasting name** that depends on no title or
+place in a list, such as the one its address uses. A name is never changed or used for something else once released,
+and a test holds all of them written out.
+
 ## Its page
 
 - The page runs from edge to edge. Set its width in its own style file, and give it one `h1`.
