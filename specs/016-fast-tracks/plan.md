@@ -9,7 +9,7 @@ and the Didache rebuilt from the owner's mockup. **Architecture** draws the two 
 components. Two abilities decide who is shown what. There is no new route in the service, table, AWS resource, or
 library, and the Content Security Policy does not change.
 
-Delivered in two pull requests and one release to dev.
+Delivered in two pull requests, each with its own release to dev ([Delivery](#delivery)).
 
 ## Technical Context
 
@@ -55,10 +55,9 @@ Re-checked after design: same result.
 | 1 | `fasttracks.view`, the links, banner, list, Didache, privacy wording, and guide. Includes these documents | 1, 2, 4 | Permission checks |
 | 2 | `architecture.view`, Support for administrators, the Architecture page, corrected diagrams, and the change to which files count as documents | 3 | Permission checks; a workflow |
 
-**One release.** The owner asked for both parts to reach dev together. So PR 1 is merged with `[skip ci]`, which
-releases nothing, and PR 2 follows with **no marker**, so that the full release runs for both, with the end-to-end
-tests. VII.6 would normally give PR 1 a release of its own; holding it back is only to meet that request. Merge PR 1
-only when PR 2 is ready for its review, because any other release of `main` would carry PR 1 along.
+**Two releases.** This plan first made one release of both parts. On 2026-12-27 the owner asked for pull request 1
+to reach dev at once. So PR 1 is merged with **no marker**, and has its own full release, with the end-to-end tests,
+ahead of PR 2. PR 2 also takes no marker and has a full release of its own.
 
 Pull request 2 can be undone alone by reverting its commit. Undoing only pull request 1 afterwards may need a small fix by
 hand, because both change the list of abilities. The tests would show it.

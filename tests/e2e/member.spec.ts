@@ -28,6 +28,18 @@ test('a member signs in, reaches only what they may use, and signs out', async (
     await page.setViewportSize(usual);
   });
 
+  await test.step('Fast Tracks is first, and the Didache opens and moves one stop', async () => {
+    const links = page.getByRole('navigation', { name: 'Your pages' }).getByRole('link');
+    await expect(links.first()).toHaveText('Fast Tracks');
+    await links.first().click();
+    await page.getByRole('link', { name: 'The Didache' }).click();
+    const heading = (name: string) => page.getByRole('heading', { level: 2, name });
+    await expect(heading('Chapter 1 Two ways, and love first')).toBeVisible();
+    await page.getByRole('button', { name: 'Chapter 2: Do no harm' }).click();
+    await expect(heading('Chapter 2 Do no harm')).toBeFocused();
+    await page.goto('/account');
+  });
+
   await test.step('a refresh needs no new sign-in', async () => {
     await page.reload();
     await expect(approved).toBeVisible();

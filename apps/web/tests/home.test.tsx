@@ -7,6 +7,7 @@ import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createQueryClient } from '../src/app.tsx';
+import { FAST_TRACKS } from '../src/features/fast-tracks/list.ts';
 import { createAppRouter } from '../src/routes/router.tsx';
 import { config, json, me, signedIn } from './support.ts';
 
@@ -242,7 +243,9 @@ function expectNothingAboutSignUp() {
 // The words and the order are in specs/016-fast-tracks, spec.md "Wording" and
 // contracts/pages.md "Links".
 describe('the fast track on the home page', () => {
-  const banner = () => screen.queryByRole('region', { name: 'The Didache' });
+  // Read from the list, so that adding a fast track changes no test.
+  const newest = FAST_TRACKS[0]!;
+  const banner = () => screen.queryByRole('region', { name: newest.title });
   const withRole = (role: Role) =>
     me({ roles: [role], abilities: abilitiesOf({ status: 'approved', roles: [role] }) });
 
@@ -256,12 +259,16 @@ describe('the fast track on the home page', () => {
       await vi.waitFor(() => expect(linkNames(links)[0]).toBe('Fast Tracks'));
       const found = banner()!;
       expect(textOf(found.querySelector('.fast-banner-kind'))).toBe('Fast Track');
-      expect(within(found).getByRole('heading', { level: 2 }).textContent).toBe('The Didache');
-      expect(found.textContent).toContain(
-        'Walk through an early church manual in sixteen stops, with notes and Bible links.',
+      expect(within(found).getByRole('heading', { level: 2 }).textContent).toBe(newest.title);
+      expect(found.textContent).toContain(newest.description);
+      expect(linkNames(found)).toEqual(
+        FAST_TRACKS.length > 1
+          ? ['Open this fast track', 'All fast tracks']
+          : ['Open this fast track'],
       );
-      expect(linkNames(found)).toEqual(['Open this fast track']);
-      expect(within(found).getByRole('link').getAttribute('href')).toBe('/fast-tracks/didache');
+      expect(
+        within(found).getByRole('link', { name: 'Open this fast track' }).getAttribute('href'),
+      ).toBe(`/fast-tracks/${newest.id}`);
       expect(within(links).getByRole('link', { name: 'Fast Tracks' }).getAttribute('href')).toBe(
         '/fast-tracks',
       );

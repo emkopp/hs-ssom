@@ -34,7 +34,7 @@ same time as its neighbors.
 | Decision | Blocks | Until then |
 |----------|--------|------------|
 | The words "The page could not be loaded. Load it again." ([contract](contracts/pages.md#the-failure-message)). **Approved by the owner on 2026-12-27** | Nothing now | Settled, with these words (T015) |
-| One release for both parts, or one for each | Nothing | One, as in the plan. If the owner chooses two, T026 no longer waits for T025, and uses no marker |
+| One release for both parts, or one for each. **The owner chose one for each on 2026-12-27** | Nothing now | Settled: pull request 1 is released on its own, ahead of pull request 2 |
 
 ## Pull request 1: Fast Tracks (Stories 1, 2, and 4)
 
@@ -99,20 +99,20 @@ read, and search it. No one else is offered it.
 
 ### Phase 4: Story 4, add another fast track (P3)
 
-- [ ] T011 [US4] `engineer` Write `apps/web/src/features/fast-tracks/README.md`: how to add one, and that private content
+- [x] T011 [US4] `engineer` Write `apps/web/src/features/fast-tracks/README.md`: how to add one, and that private content
   needs a server check first. Then follow it with a small trial fast track and remove the trial. Meets: FR-024, SC-009.
   **Check**: the trial needed 1 new folder and 1 new entry, noted in `specs/016-fast-tracks/verification.md` (new)
 
 ### Phase 5: Finish pull request 1
 
-- [ ] T012 `engineer` Add to the member journey in `tests/e2e/member.spec.ts`: Fast Tracks is the first link, and the
+- [x] T012 `engineer` Add to the member journey in `tests/e2e/member.spec.ts`: Fast Tracks is the first link, and the
   Didache opens and moves one stop. It runs on dev in T030. Meets: SC-001. **Check**: lint and types pass
-- [ ] T013 `engineer` In `verification.md`, note the size of the new web files against plan.md "Cost impact", and that no
+- [x] T013 `engineer` In `verification.md`, note the size of the new web files against plan.md "Cost impact", and that no
   AWS resource, log, or alarm changed (plan.md "Observability"). Meets: VIII.3. **Check**: under 1 MB for each page, or
   report it
-- [ ] T014 `minion` When the owner asks: push `016-fast-tracks` and open pull request 1. The description proposes the skip
-  marker in words, with the reason from plan.md "Delivery", says that it is high-risk, and names T015. Never put the
-  marker in a commit message or the pull request's title (VII.7). **Check**: `gate` passes
+- [ ] T014 `minion` When the owner asks: push `016-fast-tracks` and open pull request 1. The description proposes **no**
+  marker, with the reason from plan.md "Delivery" (two releases, at the owner's request), says that it is high-risk, and
+  records T015. Never put a marker in a commit message or the pull request's title (VII.7). **Check**: `gate` passes
 - [x] T015 **OWNER** Approve or change the words "The page could not be loaded. Load it again." If they change, the
   `engineer` updates them in the code, the test, and the contract. Approved unchanged on 2026-12-27
 - [ ] T016 `senior-engineer` Review pull request 1 once (VII.8): who gets the ability, that the role check stands before
@@ -162,13 +162,17 @@ view the site as someone else. Build it on a branch `016-architecture`, made fro
   the real security headers
 - [ ] T025 `engineer` Add the size of the new files to `verification.md`, as in T013. Meets: VIII.3. **Check**: under 1 MB
 
-### Phase 7: Merge, release once, and accept
+### Phase 7: Merge, release, and accept
 
-- [ ] T026 `senior-engineer` Merge pull request 1 with `[skip ci]` in the squash title. Needs T015, T016, and T025, so that
-  both parts reach dev together. **Check**: merged at the commit on which `gate` passed; no release started
+Pull request 1 is released first, on its own (T026).
+
+- [ ] T026 `senior-engineer` Merge pull request 1 with no marker, and release it to dev with the `merge-and-release`
+  skill. Needs T015 and T016, and does not wait for pull request 2. If the day of release is not the "Last updated" date
+  (T010), correct that first. **Check**: merged at the commit on which `gate` passed; dev's plan only updates
+  functions in place; the smoke test and end-to-end tests pass; no alarm fired
 - [ ] T027 `minion` When the owner asks: move only the Story 3 commits of `016-architecture` onto the new `main`, push it, and open pull request 2. The
-  description proposes **no** marker, says that it is high-risk, and that its release carries both parts. If the day of
-  release differs, correct "Last updated" (T010) first. **Check**: `gate` passes; the pull request shows only Story 3
+  description proposes **no** marker and says that it is high-risk. **Check**: `gate` passes; the pull request shows only
+  Story 3
 - [ ] T028 `senior-engineer` Review pull request 2 once: the ability, Support for administrators, and the workflow change.
   **Check**: "Ready to merge", or the problems are fixed
 - [ ] T029 `senior-engineer` If `infra/` changed since T018, have the difference checked again. Then merge pull request 2

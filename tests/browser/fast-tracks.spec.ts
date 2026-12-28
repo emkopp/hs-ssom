@@ -4,7 +4,8 @@ import type { Page, Response } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from '../e2e/brand-checks.ts';
 import { expect, signInAs, test } from './site.ts';
 
-const banner = (page: Page) => page.getByRole('region', { name: 'The Didache' });
+/** The banner features the newest fast track, whichever that is. */
+const banner = (page: Page) => page.locator('.fast-banner');
 
 /** Watches the site's scripts, and says which of them hold the Didache's text. */
 function watchForTheText(page: Page) {
@@ -22,7 +23,7 @@ test('a guest finds the Didache from the home page', async ({ page }) => {
   const theText = watchForTheText(page);
   await signInAs(page, 'guest');
   await page.goto('/', { waitUntil: 'networkidle' });
-  await expect(banner(page)).toBeVisible();
+  await expect(banner(page).getByRole('link', { name: 'Open this fast track' })).toBeVisible();
   const quickLinks = page.getByRole('navigation', { name: 'Your pages' });
   await expect(quickLinks.getByRole('link').first()).toHaveText('Fast Tracks');
   expect(await seriousAccessibilityFaults(page)).toEqual([]);
@@ -38,7 +39,14 @@ test('a guest finds the Didache from the home page', async ({ page }) => {
   expect(before.holding).toHaveLength(0);
 
   await page.locator('.site-mark').click();
-  await banner(page).getByRole('link', { name: 'Open this fast track' }).click();
+  await expect(banner(page)).toBeVisible();
+  // While the Didache is the newest, the banner leads to it. After that, by way of the list.
+  if (await banner(page).getByRole('heading', { name: 'The Didache' }).isVisible()) {
+    await banner(page).getByRole('link', { name: 'Open this fast track' }).click();
+  } else {
+    await banner(page).getByRole('link', { name: 'All fast tracks' }).click();
+    await page.getByRole('link', { name: 'The Didache' }).click();
+  }
   await expect(page.getByRole('heading', { level: 1, name: 'There are two ways' })).toBeVisible();
   await expect.poll(async () => (await theText()).holding.length).toBeGreaterThan(0);
 });
@@ -65,7 +73,10 @@ test('an administrator’s home page and member pages fit a narrow screen', asyn
     '/admin/classes',
   ]) {
     await page.goto(path, { waitUntil: 'networkidle' });
-    await expect(page.getByRole('link', { name: 'Fast Tracks' }), path).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Fast Tracks', exact: true }).first(),
+      path,
+    ).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 }), path).toBeVisible();
     expect(await scrollsSideways(page), path).toBe(false);
   }
