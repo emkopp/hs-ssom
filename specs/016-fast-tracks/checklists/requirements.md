@@ -33,4 +33,6 @@
 
 - The requirements name no technology. The technical limits that the owner set are kept apart, in "The Owner's
   Instructions for the Plan", so that they are not lost.
-- No markers remain, but four questions wait for the owner. Each has an assumed or recommended answer in the spec.
+- The owner answered the four open questions on 2026-12-27: guests still arrive at their account page (FR-006), the
+  wording is approved, the 14 chapter notes get a button (FR-013), and the spec stays dev only.
+- Still with the owner: approval of the spec as a whole, and "Before the Next Production Release".

@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-27
 
-**Status**: Draft. Waiting for the owner's approval of this spec, of the [wording](#wording), and of the answers
-to the [open questions](#open-questions-for-the-owner)
+**Status**: The owner approved the [wording](#wording) and answered the four questions of this spec on
+2026-12-27 (Clarifications). The owner has not yet approved the spec as a whole. Dev only. Not planned or built
 
 **Input**: The owner's written request of 2026-12-26, "Add Fast Tracks and an Architecture page to the site":
 fast tracks are "a new section of short learning sites that are separate from courses. The first is the
@@ -26,8 +26,15 @@ Spec 015 is kept for opening the site to students ([spec 014](../014-production/
   3. a banner on the home page, above the quick links. It features only the newest fast track. Once there is
      more than one, it also has an **All fast tracks** link.
 
-**Assumed, not decided**: approved guests arrive at Fast Tracks after signing in (FR-006). The owner has been
-told and may change it.
+The owner then answered four questions about the draft of this spec:
+
+- Q: Should approved guests arrive at Fast Tracks after signing in, instead of at their account page? → A: No.
+  They keep arriving at their account page
+- Q: Is the wording approved, with the two new points on the privacy page? → A: Yes, as proposed
+- Q: Chapters 2 to 6 and 8 to 16 each have a note 1 on the chapter as a whole, which the mockup holds but has no
+  button for. Should each get a button beside "Riddle's title", where the source marks it? → A: Yes
+- Q: Should this spec include production? → A: No. It stays dev only ([Before the next production
+  release](#before-the-next-production-release))
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -56,8 +63,8 @@ stops, search, open notes, and follow a Bible link on a computer, on a phone, an
    page. **Go stop by stop** returns to the road's view.
 4. **Given** the search box, **When** they type words, **Then** every verse in the whole Didache that has all of
    them is listed, the matches are marked, and choosing a result leads to that verse.
-5. **Given** a numbered note in the text, **When** they open it, **Then** Riddle's note is shown. They can close
-   it with a button or Escape, and return to the place they were reading.
+5. **Given** a numbered note, in the text or beside "Riddle's title", **When** they open it, **Then** Riddle's
+   note is shown. They can close it with a button or Escape, and return to the place they were reading.
 6. **Given** a stop with topic notes, **When** they read it, **Then** its key phrases are bold, and its "From
    class study" quotations and "Read with care" boxes are beside the text.
 7. **Given** a Bible reference, **When** they choose it, **Then** the passage opens in a new tab at Bible
@@ -92,8 +99,8 @@ person.
 6. **Given** a person who is new, waiting, declined, or suspended, **When** they are signed in, **Then** they
    see no banner and no Fast Tracks link. Opening either address directly tells them that they do not have
    access.
-7. **Given** an approved guest, **When** they sign in, **Then** they arrive at the list of fast tracks. Everyone
-   else arrives where they do today. *(Assumed; see Clarifications.)*
+7. **Given** an approved guest, **When** they sign in, **Then** they arrive at their account page, as today,
+   where **Fast Tracks** is the first link in the header. Everyone else also arrives where they do today.
 8. **Given** a support person viewing the site as a guest, **When** they look around, **Then** they see the
    banner, links, and pages that a guest sees.
 
@@ -182,9 +189,8 @@ banner, and its own page all follow from it.
 
 **Ways in**
 
-- **FR-006**: An approved guest MUST arrive at the list of fast tracks after signing in. This also holds for an
-  old link to the hidden notes page, which leads where signing in does. Everyone else MUST arrive where they do
-  today. *(Assumed.)*
+- **FR-006**: Where people arrive after signing in MUST NOT change. Approved guests MUST still arrive at their
+  account page.
 - **FR-007**: **Fast Tracks** MUST be the first member link, in the header and in the home page's quick links.
 - **FR-008**: The home page MUST show the banner of Clarifications, above the quick links, to those who may see
   Fast Tracks and to no one else.
@@ -197,8 +203,8 @@ banner, and its own page all follow from it.
   MUST NOT be reworded. Anything that looks wrong is reported to the owner.
 - **FR-012**: The text MUST be complete: 16 chapters, 99 verses, 2,902 words, and 123 Bible references, with
   every key phrase in the verse it names. An automatic check MUST prove this for each change.
-- **FR-013**: Every one of Riddle's 151 numbered notes MUST be possible to open. *(See open question 3: the
-  mockup has no way to open 14 of them.)*
+- **FR-013**: Every one of Riddle's 151 numbered notes MUST be possible to open. The 14 on a chapter as a whole,
+  which the mockup cannot open, MUST each have a button beside "Riddle's title".
 - **FR-014**: The page MUST carry the mockup's "About this text" and "About the links" wording, the choice of
   Bible site, the credit to M. B. Riddle, and the statement that the Didache is not Scripture.
 - **FR-015**: The Didache's text MUST be fetched only when someone opens its page.
@@ -259,10 +265,11 @@ content would be protected, and would need a server check.
 
 ### Out of Scope
 
-Production (see open question 4); an editor for fast tracks, or keeping them in the database; recording what a
-person read or how far they got; a fast track for only some roles or classes; the mockup's lessons and its other
-four designs; searching the notes; downloading the diagrams; any new wording in the Didache or its notes;
-closing the banner for good.
+Production ([Before the next production release](#before-the-next-production-release)); changing where people
+arrive after signing in; an editor for fast tracks, or keeping them in the database; recording what a person
+read or how far they got; a fast track for only some roles or classes; the mockup's lessons and its other four
+designs; searching the notes; downloading the diagrams; any new wording in the Didache or its notes; closing the
+banner for good.
 
 ### Access Patterns
 
@@ -283,8 +290,9 @@ Nothing new is stored by the school, and no table or index changes.
 
 ## Wording
 
-**Status: proposed. The owner has not approved it.** Words inside the Didache fast track are the mockup's, which
-the owner chose, and are not repeated here, except where they need a place outside the mockup's page.
+**Status: approved by the owner on 2026-12-27, as proposed.** Words inside the Didache fast track are the
+mockup's, which the owner chose, and are not repeated here, except where they need a place outside the mockup's
+page.
 
 ### Links
 
@@ -407,17 +415,16 @@ own.
   note; and one that opens Architecture. Neither may cause a Content Security Policy error.
 - **Review**: this changes roles, so its pull request needs the high-risk review of constitution VII.8.
 
-## Open Questions for the Owner
+## Before the Next Production Release
 
-1. **Where do approved guests arrive?** Assumed: Fast Tracks, in place of the account page.
-2. **Is the [wording](#wording) approved?** That includes the change to the privacy page.
-3. **How should the 14 opening notes be reached?** Chapters 2 to 6 and 8 to 16 each have a note 1 on the chapter
-   as a whole. The mockup holds these notes but has no button for them. Recommended: put the button beside
-   "Riddle's title", where the 1886 text has it. FR-013 assumes this.
-4. **When does production get this?** This spec covers dev only, and constitution IX.6 keeps a feature out of
-   production unless its spec includes it. But a production release takes a whole version of the site, so the
-   first one made after this is merged would bring it along. Recommended: the owner adds production to this spec
-   before that release. Only the owner can sign in there until spec 015.
+This spec covers dev only, by the owner's decision of 2026-12-27. Two facts then conflict:
+
+- Constitution IX.6 lets a feature deploy to production only if its spec includes production. This one does not.
+- A production release takes a whole version of the site. Any version made after this is merged brings Fast
+  Tracks and Architecture along.
+
+- [ ] **The owner MUST settle this before next releasing production** a version that holds this work. Nothing in
+  this spec settles it, and it does not block dev.
 
 ## Open Items Before Students Use It
 
@@ -445,9 +452,8 @@ For the owner. They do not block dev.
 
 - **Spec 004**: roles, abilities, and support views. This spec adds two abilities and opens the Support page to
   administrators.
-- **Spec 006**: the privacy page's wording. **Spec 008**: the home page and header. **Spec 011**: where people
-  arrive.
-- **Spec 014**: production, and the number 015.
+- **Spec 006**: the privacy page's wording. **Spec 008**: the home page and header.
+- **Spec 014**: how production is released, and the number 015.
 
 ## Done When
 
