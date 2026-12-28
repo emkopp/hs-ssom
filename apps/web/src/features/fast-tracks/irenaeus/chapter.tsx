@@ -56,7 +56,7 @@ interface Props {
   onRetry: () => void;
   query: string;
   onNote: OpenNote;
-  /** What stands directly after the heading. */
+  /** What stands after the heading and its caption. */
   back?: ReactNode;
   /** What stands between the heading and the text, also while there is no text. */
   note?: ReactNode;
@@ -75,7 +75,6 @@ export function Chapter(props: Props) {
         </span>{' '}
         {chapter ? chapter.title : c === 0 && 'Preface'}
       </h2>
-      {back && <p>{back}</p>}
       {reports && (
         // Always there, so that a screen reader hears what appears in it.
         <p className="muted" role="status">
@@ -100,6 +99,7 @@ export function Chapter(props: Props) {
           ))}
         </p>
       )}
+      {back && <p className="ir-back">{back}</p>}
       {note}
       {book && chapter && (
         <>

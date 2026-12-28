@@ -60,8 +60,8 @@ another book, has no chapter to go back to: **Go chapter by chapter** opens its 
 
 ## "Back to the results"
 
-- Shown while the search has at least one result and a chapter is shown: directly after the chapter's heading, and between
-  Back and On. On a narrow screen it may take a line of its own there. Both do the same.
+- Shown while the search has at least one result and a chapter is shown: after the chapter's heading and its caption, and
+  between Back and On. On a narrow screen it may take a line of its own there. Both do the same.
 - Focus goes to the button of the result opened last, in the middle of the screen. If none was opened since the search
   words last changed, it is the first result.
 - The list is as it was left, with what **Show more** added.

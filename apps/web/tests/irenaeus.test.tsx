@@ -960,14 +960,14 @@ describe('"Back to the results"', () => {
     expect(links()).toHaveLength(0);
   });
 
-  it('stands after the heading and between Back and On', async () => {
+  it('stands after the heading and its caption, and between Back and On', async () => {
     open();
     await arrived('1-8-1');
     type('church');
     await says(`${search(BOOKS, 'church').length} passages found, showing 30`);
     const [top, bottom] = links();
-    expect(top!.closest('.ir-chapter')).toBeTruthy();
-    expect(headingAt(1, 8).nextElementSibling?.contains(top!)).toBe(true);
+    const caption = headingAt(1, 8).parentElement!.querySelector('.ir-heading-kind')!;
+    expect(caption.nextElementSibling?.contains(top!)).toBe(true);
     const walk = [...document.querySelector('.ir-walk')!.children];
     expect(walk.map((one) => one.textContent)).toEqual([
       'Back to chapter 7',
