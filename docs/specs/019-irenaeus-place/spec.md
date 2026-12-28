@@ -5,7 +5,8 @@
 **Created**: 2026-12-28
 
 **Status**: Approved by the owner on 2026-12-28: "approved, yes to both, have the senior-engineer plan it". They had been
-asked to approve this spec, its two questions, and its new wording. Dev only. Not yet built.
+asked to approve this spec, its two questions, and its new wording. Dev only at first; approved for production the same day
+([Before the next production release](#before-the-next-production-release)). Not yet built.
 
 **Input**: The owner, 2026-12-28, after a UX review of the Irenaeus page: "yes, start the fixes and have the PM write
 the spec". The spec covers four of the review's findings. The others are being fixed separately
@@ -239,7 +240,6 @@ Unchanged from [spec 017](../017-irenaeus/spec.md#access): approved people in al
 - An address for a passage or a search; the exact line where the reader was; continuing an earlier visit from the home
   page; marking what was read; a button that copies the link; the chapter's name in the browser tab.
 - The five fixes on `irenaeus-ux-fixes` ([Dependencies](#dependencies)).
-- Production ([Before the next production release](#before-the-next-production-release)).
 
 ### Access Patterns
 
@@ -282,11 +282,12 @@ fetch one book, at about 80 to 130 KB, as today. Expected added monthly cost: US
 
 ## Before the Next Production Release
 
-This spec covers dev only. A production release takes a whole version of the site, and so would bring this along, while
-constitution IX.6 allows that only if a spec includes production.
+This spec first covered dev only. Constitution IX.6 lets a feature deploy to production only if its spec includes
+production, and a production release takes a whole version of the site.
 
-- [ ] **The owner MUST settle this before next releasing production** a version that holds this work, together with the
-  same item in [spec 018](../018-irenaeus-chapters/spec.md#before-the-next-production-release).
+- [x] **Settled by the owner on 2026-12-28**, when they approved
+  [spec 020](../020-reading-progress/spec.md#questions-for-the-owner), whose third recommendation is production for both:
+  "yes, approve spec 020 with all four recommendations". This spec now includes production.
 
 ## Assumptions
 
