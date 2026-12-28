@@ -1,6 +1,6 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1442 1128" width="1442" height="1128" role="img">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1442 1234" width="1442" height="1234" role="img">
 <title>HS-SSOM system design</title>
-<desc>System design of the school site. A browser reaches CloudFront, which serves web files from S3 and passes API calls to API Gateway, four Lambda functions and DynamoDB. Cognito handles sign-in. Course files go directly between the browser and S3.</desc>
+<desc>System design of the school site. A browser reaches CloudFront, which serves web files from S3 and passes API calls to API Gateway, five Lambda functions and DynamoDB. Cognito handles sign-in. Course files go directly between the browser and S3.</desc>
 <style>
   svg { color: #161e2d; }
   text { font-family: "Open Sans", "Segoe UI", system-ui, Arial, sans-serif; fill: #161e2d; }
@@ -17,7 +17,7 @@
   .b { fill: #0073b0; }
   .bn { font-size: 14px; font-weight: 700; fill: #fff; }
 </style>
-<rect width="1442" height="1128" fill="#fff"/>
+<rect width="1442" height="1234" fill="#fff"/>
 <defs><marker id="head" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto"><path d="M1 1 8.5 5 1 9" class="mk"/></marker>
 <marker id="tail" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M1 1 8.5 5 1 9" class="mk"/></marker>
 <symbol id="i-cf" viewBox="0 0 80 80"><g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"><g fill="#8C4FFF"><rect x="0" y="0" width="80" height="80"></rect></g><path d="M55.122,52.123 C55.122,50.469 53.776,49.123 52.122,49.123 C50.468,49.123 49.122,50.469 49.122,52.123 C49.122,53.777 50.468,55.123 52.122,55.123 C53.776,55.123 55.122,53.777 55.122,52.123 L55.122,52.123 Z M57.122,52.123 C57.122,54.88 54.879,57.123 52.122,57.123 C49.365,57.123 47.122,54.88 47.122,52.123 C47.122,49.366 49.365,47.123 52.122,47.123 C54.879,47.123 57.122,49.366 57.122,52.123 L57.122,52.123 Z M30.392,37.692 C30.392,36.038 29.046,34.692 27.392,34.692 C25.737,34.692 24.392,36.038 24.392,37.692 C24.392,39.346 25.737,40.692 27.392,40.692 C29.046,40.692 30.392,39.346 30.392,37.692 L30.392,37.692 Z M32.392,37.692 C32.392,40.449 30.148,42.692 27.392,42.692 C24.635,42.692 22.392,40.449 22.392,37.692 C22.392,34.935 24.635,32.692 27.392,32.692 C30.148,32.692 32.392,34.935 32.392,37.692 L32.392,37.692 Z M39.73,22.007 C39.73,23.661 41.076,25.007 42.73,25.007 C44.385,25.007 45.73,23.661 45.73,22.007 C45.73,20.352 44.385,19.007 42.73,19.007 C41.076,19.007 39.73,20.352 39.73,22.007 L39.73,22.007 Z M37.73,22.007 C37.73,19.25 39.974,17.007 42.73,17.007 C45.487,17.007 47.73,19.25 47.73,22.007 C47.73,24.764 45.487,27.007 42.73,27.007 C39.974,27.007 37.73,24.764 37.73,22.007 L37.73,22.007 Z M66,40 C66,30.727 61.028,22.148 53.012,17.509 C51.575,17.799 50.185,18.196 48.451,18.823 L47.771,16.942 C48.676,16.616 49.486,16.352 50.266,16.126 C47.046,14.737 43.548,14 40,14 C38.311,14 36.649,14.175 35.025,14.492 C36.201,15.18 37.244,15.866 38.257,16.634 L37.048,18.227 C35.62,17.145 34.14,16.228 32.197,15.21 C22.378,18.298 15.306,26.958 14.183,37.128 C16.242,36.711 18.219,36.484 20.414,36.43 L20.463,38.429 C18.163,38.486 16.187,38.73 14.027,39.205 C14.018,39.47 14,39.738 14,40 C14,48.658 18.283,56.636 25.327,61.447 C24.074,57.716 23.45,54.19 23.45,50.746 C23.45,48.782 23.788,47.169 24.145,45.462 C24.228,45.067 24.312,44.665 24.394,44.248 L26.357,44.635 C26.273,45.059 26.187,45.47 26.103,45.873 C25.753,47.545 25.45,48.989 25.45,50.746 C25.45,54.654 26.308,58.695 28.054,63.083 C31.773,65.014 35.789,66 40,66 C42.756,66 45.446,65.56 48.012,64.714 C49.019,62.727 49.766,60.852 50.39,58.699 L52.311,59.256 C51.855,60.826 51.332,62.253 50.709,63.677 C52.323,62.951 53.85,62.053 55.283,61.005 C54.938,60.159 54.568,59.318 54.159,58.499 L55.948,57.604 C56.296,58.3 56.615,59.012 56.92,59.728 C62.705,54.775 66,47.66 66,40 L66,40 Z M68,40 C68,48.727 64.034,56.799 57.121,62.149 C55.409,63.479 53.552,64.583 51.589,65.472 C50.756,65.85 49.908,66.2 49.036,66.494 C46.156,67.493 43.113,68 40,68 C35.4,68 30.832,66.854 26.788,64.686 C17.667,59.806 12,50.347 12,40 C12,39.314 12.018,38.792 12.059,38.309 C12.74,26.625 20.756,16.512 32.001,13.166 C34.562,12.393 37.255,12 40,12 C44.808,12 49.539,13.238 53.684,15.579 C62.513,20.525 68,29.884 68,40 L68,40 Z M37.314,25.463 L36,23.956 C33.758,25.912 32.014,27.989 29.977,31.126 L31.655,32.215 C33.583,29.244 35.223,27.288 37.314,25.463 L37.314,25.463 Z M34.275,38.427 L33.625,40.318 C38.218,41.895 42.225,44.411 46.234,48.236 L47.615,46.789 C43.389,42.758 39.15,40.101 34.275,38.427 L34.275,38.427 Z M47.646,26.668 C51.398,32.39 53.511,38.671 53.925,45.338 L51.929,45.462 C51.536,39.146 49.533,33.192 45.975,27.765 L47.646,26.668 Z" fill="#FFFFFF"></path></g></symbol>
@@ -38,18 +38,18 @@
 <symbol id="i-user" viewBox="0 0 48 48"><g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"><path d="M6.025,44 C6.524,34.085 14.395,26.178 24,26.178 C27.248,26.178 30.43,27.092 33.205,28.822 C38.354,32.033 41.653,37.783 41.974,44 L6.025,44 Z M14.192,13.878 C14.192,8.432 18.592,4 24.001,4 C29.408,4 33.807,8.432 33.807,13.878 C33.807,19.325 29.408,23.757 24.001,23.757 C18.592,23.757 14.192,19.325 14.192,13.878 L14.192,13.878 Z M34.263,27.125 C32.53,26.044 30.65,25.26 28.698,24.771 C32.877,22.939 35.807,18.749 35.807,13.878 C35.807,7.329 30.51,2 24.001,2 C17.489,2 12.192,7.329 12.192,13.878 C12.192,18.755 15.13,22.95 19.317,24.778 C10.545,26.981 4,35.2 4,45 C4,45.552 4.447,46 5,46 L43,46 C43.552,46 44,45.552 44,45 C44,37.719 40.269,30.87 34.263,27.125 L34.263,27.125 Z" fill="currentColor"></path></g></symbol>
 <symbol id="i-git" viewBox="0 0 48 48"><g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"><path d="M36.002,44 C34.348,44 33.002,42.654 33.002,41 C33.002,39.346 34.348,38 36.002,38 C37.656,38 39.002,39.346 39.002,41 C39.002,42.654 37.656,44 36.002,44 M12,10 C10.346,10 9,8.654 9,7 C9,5.346 10.346,4 12,4 C13.654,4 15,5.346 15,7 C15,8.654 13.654,10 12,10 M36.002,21.001 C37.656,21.001 39.002,22.347 39.002,24.001 C39.002,25.655 37.656,27.001 36.002,27.001 C34.348,27.001 33.002,25.655 33.002,24.001 C33.002,22.347 34.348,21.001 36.002,21.001 M36.002,36 C33.587,36 31.567,37.721 31.103,40.001 L26.001,40.001 C25.338,40.001 25.001,39.685 25.001,39.062 L25.001,25.001 L31.103,25.001 C31.568,27.28 33.588,29.001 36.002,29.001 C38.759,29.001 41.002,26.758 41.002,24.001 C41.002,21.244 38.759,19.001 36.002,19.001 C33.588,19.001 31.568,20.722 31.103,23.001 L25.001,23.001 L25.001,8.938 C25.001,7.208 23.768,5.999 22.001,5.999 L16.899,5.999 C16.434,3.72 14.414,2 12,2 C9.243,2 7,4.243 7,7 C7,9.757 9.243,12 12,12 C14.415,12 16.435,10.279 16.899,7.999 L22.001,7.999 C22.674,7.999 23.001,8.306 23.001,8.938 L23.001,39.062 C23.001,40.792 24.234,42.001 26.001,42.001 L31.103,42.001 C31.568,44.28 33.588,46 36.002,46 C38.759,46 41.002,43.757 41.002,41 C41.002,38.243 38.759,36 36.002,36" fill="currentColor"></path></g></symbol>
 <symbol id="i-net" viewBox="0 0 48 48"><g stroke="none" stroke-width="1" fill="none" fill-rule="evenodd"><path d="M37.322,9.762 C35.937,10.442 34.302,11.002 32.486,11.419 C31.664,8.711 30.55,6.477 29.222,4.86 C32.32,5.813 35.091,7.518 37.322,9.762 L37.322,9.762 Z M34.033,22 C33.969,18.854 33.609,15.932 33,13.344 C35.153,12.843 37.088,12.154 38.693,11.305 C41.086,14.281 42.615,17.97 42.924,22 L34.033,22 Z M32.71,33.883 C33.491,30.974 33.958,27.619 34.033,24 L42.974,24 C42.859,28.507 41.226,32.644 38.543,35.894 C36.898,35.047 34.906,34.372 32.71,33.883 L32.71,33.883 Z M32.13,35.796 C33.997,36.201 35.685,36.753 37.117,37.432 C34.744,39.752 31.78,41.458 28.477,42.332 C29.937,40.817 31.185,38.573 32.13,35.796 L32.13,35.796 Z M16.034,35.949 C17.043,38.858 18.385,41.179 19.956,42.662 C16.39,42.003 13.171,40.371 10.565,38.053 C12.033,37.179 13.903,36.466 16.034,35.949 L16.034,35.949 Z M14.078,24 C14.154,27.688 14.639,31.101 15.446,34.047 C12.96,34.664 10.784,35.534 9.105,36.608 C6.051,33.257 4.149,28.851 4.025,24 L14.078,24 Z M15.151,13.164 C14.517,15.795 14.144,18.782 14.078,22 L4.076,22 C4.411,17.628 6.192,13.663 8.944,10.569 C10.578,11.65 12.706,12.531 15.151,13.164 L15.151,13.164 Z M15.673,11.248 C13.6,10.717 11.786,9.998 10.373,9.122 C12.822,6.884 15.833,5.26 19.178,4.499 C17.748,6.103 16.55,8.418 15.673,11.248 L15.673,11.248 Z M16.078,22 C16.143,18.838 16.506,16.016 17.089,13.604 C19.377,14.047 21.87,14.286 24.444,14.286 C26.733,14.286 28.966,14.095 31.051,13.739 C31.616,16.121 31.969,18.895 32.033,22 L16.078,22 Z M30.163,35.434 C28.599,39.881 26.284,42.5 24.055,42.5 C21.845,42.5 19.548,39.926 17.984,35.545 C19.998,35.193 22.181,35 24.444,35 C26.427,35 28.35,35.157 30.163,35.434 L30.163,35.434 Z M24.444,33 C21.98,33 19.593,33.222 17.387,33.629 C16.635,30.909 16.076,27.658 16,24 L32,24 C31.925,27.603 31.49,30.811 30.757,33.506 C28.755,33.181 26.627,33 24.444,33 L24.444,33 Z M24.482,4.05 C26.749,4.362 29.065,7.121 30.528,11.801 C28.612,12.115 26.559,12.286 24.444,12.286 C22.047,12.286 19.736,12.073 17.624,11.68 C19.146,6.899 21.559,4.147 23.887,4.02 C24.087,4.024 24.284,4.04 24.482,4.05 L24.482,4.05 Z M24.636,2.058 C24.443,2.036 24.252,2 24.055,2 C23.992,2 23.931,2.016 23.868,2.019 C23.744,2.017 23.624,2 23.5,2 C11.645,2 2,11.645 2,23.5 C2,35.355 11.645,45 23.5,45 C35.355,45 45,35.355 45,23.5 C45,12.028 35.961,2.654 24.636,2.058 L24.636,2.058 Z" fill="currentColor"></path></g></symbol></defs>
-<rect x="180" y="12" width="1250" height="1104" class="cloud"/><use href="#i-cloud" x="180" y="12" width="34" height="34"/>
+<rect x="180" y="12" width="1250" height="1210" class="cloud"/><use href="#i-cloud" x="180" y="12" width="34" height="34"/>
 <text x="224" y="35" text-anchor="start" class="ct">AWS Cloud</text>
-<rect x="424" y="40" width="988" height="1062" class="region"/><use href="#i-region" x="424" y="40" width="30" height="30"/>
+<rect x="424" y="40" width="988" height="1168" class="region"/><use href="#i-region" x="424" y="40" width="30" height="30"/>
 <text x="462" y="61" text-anchor="start" class="rt">Region: us-east-2 (Ohio)</text>
-<rect x="760" y="248" width="180" height="456" class="g"/>
+<rect x="760" y="248" width="180" height="562" class="g"/>
 <text x="850" y="269" text-anchor="middle" class="gt">API functions</text>
-<rect x="1074" y="248" width="192" height="456" class="g"/>
+<rect x="1074" y="248" width="192" height="562" class="g"/>
 <text x="1170" y="269" text-anchor="middle" class="gt">DynamoDB tables</text>
-<rect x="448" y="808" width="580" height="122" class="g"/>
-<text x="448" y="801" text-anchor="start" class="gt">Monitoring</text>
-<rect x="448" y="962" width="780" height="122" class="g"/>
-<text x="448" y="955" text-anchor="start" class="gt">Release</text>
+<rect x="448" y="914" width="580" height="122" class="g"/>
+<text x="448" y="907" text-anchor="start" class="gt">Monitoring</text>
+<rect x="448" y="1068" width="780" height="122" class="g"/>
+<text x="448" y="1061" text-anchor="start" class="gt">Release</text>
 <polyline points="122,470 266,470" class="a" marker-end="url(#head)"/>
 <polyline points="300,438 300,311 486,311" class="a" marker-end="url(#head)"/>
 <polyline points="332,470 486,470" class="a" marker-end="url(#head)"/>
@@ -61,29 +61,36 @@
 <polyline points="882,311 1136,311" class="a" marker-end="url(#head)" marker-start="url(#tail)"/>
 <polyline points="946,470 1136,470" class="a" marker-end="url(#head)" marker-start="url(#tail)"/>
 <polyline points="882,621 1136,621" class="a" marker-end="url(#head)" marker-start="url(#tail)"/>
-<polyline points="882,643 1040,643 1040,724 1170,724 1170,741" class="a" marker-end="url(#head)"/>
-<polyline points="88,544 88,775 1136,775" class="a" marker-end="url(#head)" marker-start="url(#tail)"/>
+<polyline points="882,643 1040,643 1040,724 1170,724 1170,847" class="a" marker-end="url(#head)"/>
+<polyline points="88,544 88,881 1136,881" class="a" marker-end="url(#head)" marker-start="url(#tail)"/>
 <polyline points="300,600 300,544" class="a" marker-end="url(#head)"/>
-<polyline points="928,852 844,852" class="a" marker-end="url(#head)"/>
-<polyline points="778,852 694,852" class="a" marker-end="url(#head)"/>
-<polyline points="628,852 544,852" class="a" marker-end="url(#head)"/>
-<polyline points="478,852 122,852" class="a" marker-end="url(#head)"/>
-<polyline points="88,918 88,972" class="a" marker-end="url(#head)"/>
-<polyline points="122,1006 266,1006" class="a" marker-end="url(#head)"/>
-<polyline points="332,1006 476,1006" class="a" marker-end="url(#head)"/>
-<polyline points="542,1006 664,1006" class="a" marker-end="url(#head)"/>
-<polyline points="1078,1006 886,1006" class="a" marker-end="url(#head)"/>
+<polyline points="928,958 844,958" class="a" marker-end="url(#head)"/>
+<polyline points="778,958 694,958" class="a" marker-end="url(#head)"/>
+<polyline points="628,958 544,958" class="a" marker-end="url(#head)"/>
+<polyline points="478,958 122,958" class="a" marker-end="url(#head)"/>
+<polyline points="88,1024 88,1078" class="a" marker-end="url(#head)"/>
+<polyline points="122,1112 266,1112" class="a" marker-end="url(#head)"/>
+<polyline points="332,1112 476,1112" class="a" marker-end="url(#head)"/>
+<polyline points="542,1112 664,1112" class="a" marker-end="url(#head)"/>
+<polyline points="1078,1112 886,1112" class="a" marker-end="url(#head)"/>
+<polyline points="878,735 1080,735 1080,643 1136,643" class="a" marker-end="url(#head)"/>
+<polyline points="878,757 1000,757 1000,862 1136,862" class="a" marker-end="url(#head)"/>
+<polyline points="760,300 720,300 720,134 552,134" class="a" marker-end="url(#head)"/>
+<use href="#i-fn" x="822" y="707" width="56" height="56"/>
+<text x="850" y="780" text-anchor="middle" class="n">Delete classes</text>
+<text x="850" y="797" text-anchor="middle" class="s">/api/admin: classes, years</text>
+<text x="712" y="200" text-anchor="end" class="s">connects sign-ins</text>
 <use href="#i-net" x="60" y="84" width="56" height="56"/>
 <text x="88" y="157" text-anchor="middle" class="n">Login with Amazon</text>
 <text x="88" y="174" text-anchor="middle" class="s">optional sign-in</text>
 <use href="#i-client" x="60" y="442" width="56" height="56"/>
 <text x="88" y="515" text-anchor="middle" class="n">Browser</text>
 <text x="88" y="532" text-anchor="middle" class="s">React web app</text>
-<use href="#i-user" x="60" y="824" width="56" height="56"/>
-<text x="88" y="897" text-anchor="middle" class="n">Owner</text>
-<use href="#i-git" x="60" y="978" width="56" height="56"/>
-<text x="88" y="1051" text-anchor="middle" class="n">GitHub Actions</text>
-<text x="88" y="1068" text-anchor="middle" class="s">OpenTofu</text>
+<use href="#i-user" x="60" y="930" width="56" height="56"/>
+<text x="88" y="1003" text-anchor="middle" class="n">Owner</text>
+<use href="#i-git" x="60" y="1084" width="56" height="56"/>
+<text x="88" y="1157" text-anchor="middle" class="n">GitHub Actions</text>
+<text x="88" y="1174" text-anchor="middle" class="s">OpenTofu</text>
 <use href="#i-cf" x="272" y="442" width="56" height="56"/>
 <text x="300" y="515" text-anchor="middle" class="n">CloudFront</text>
 <text x="300" y="532" text-anchor="middle" class="s">dev.hs-ssom.org</text>
@@ -123,37 +130,37 @@
 <use href="#i-ddb" x="1142" y="593" width="56" height="56"/>
 <text x="1170" y="666" text-anchor="middle" class="n">Courses</text>
 <text x="1170" y="683" text-anchor="middle" class="s">outlines, texts</text>
-<use href="#i-s3" x="1142" y="747" width="56" height="56"/>
-<text x="1170" y="820" text-anchor="middle" class="n">S3: course files</text>
-<text x="1170" y="837" text-anchor="middle" class="s">PDF and Word, private</text>
-<use href="#i-eb" x="932" y="824" width="56" height="56"/>
-<text x="960" y="897" text-anchor="middle" class="n">Scheduler</text>
-<text x="960" y="914" text-anchor="middle" class="s">every 5 minutes</text>
-<use href="#i-fn" x="782" y="824" width="56" height="56"/>
-<text x="810" y="897" text-anchor="middle" class="n">Page checker</text>
-<text x="810" y="914" text-anchor="middle" class="s">tries public pages</text>
-<use href="#i-cw" x="632" y="824" width="56" height="56"/>
-<text x="660" y="897" text-anchor="middle" class="n">CloudWatch</text>
-<text x="660" y="914" text-anchor="middle" class="s">logs, 9 alarms</text>
-<use href="#i-sns" x="482" y="824" width="56" height="56"/>
-<text x="510" y="897" text-anchor="middle" class="n">SNS</text>
-<text x="510" y="914" text-anchor="middle" class="s">alarm topic</text>
-<use href="#i-iam" x="272" y="978" width="56" height="56"/>
-<text x="300" y="1051" text-anchor="middle" class="n">IAM roles</text>
-<text x="300" y="1068" text-anchor="middle" class="s">short-lived access</text>
-<use href="#i-s3" x="482" y="978" width="56" height="56"/>
-<text x="510" y="1051" text-anchor="middle" class="n">S3: state</text>
-<text x="510" y="1068" text-anchor="middle" class="s">and saved plans</text>
-<rect x="670" y="976" width="210" height="60" rx="3" class="box"/>
-<text x="775" y="1002" text-anchor="middle" class="n">Apply to dev</text>
-<text x="775" y="1020" text-anchor="middle" class="s">then publish web files</text>
-<use href="#i-ssm" x="1082" y="978" width="56" height="56"/>
-<text x="1110" y="1051" text-anchor="middle" class="n">Parameter Store</text>
-<text x="1110" y="1068" text-anchor="middle" class="s">Amazon sign-in secret</text>
+<use href="#i-s3" x="1142" y="853" width="56" height="56"/>
+<text x="1170" y="926" text-anchor="middle" class="n">S3: course files</text>
+<text x="1170" y="943" text-anchor="middle" class="s">PDF, Word, pictures</text>
+<use href="#i-eb" x="932" y="930" width="56" height="56"/>
+<text x="960" y="1003" text-anchor="middle" class="n">Scheduler</text>
+<text x="960" y="1020" text-anchor="middle" class="s">every 5 minutes</text>
+<use href="#i-fn" x="782" y="930" width="56" height="56"/>
+<text x="810" y="1003" text-anchor="middle" class="n">Page checker</text>
+<text x="810" y="1020" text-anchor="middle" class="s">tries public pages</text>
+<use href="#i-cw" x="632" y="930" width="56" height="56"/>
+<text x="660" y="1003" text-anchor="middle" class="n">CloudWatch</text>
+<text x="660" y="1020" text-anchor="middle" class="s">logs, 10 alarms</text>
+<use href="#i-sns" x="482" y="930" width="56" height="56"/>
+<text x="510" y="1003" text-anchor="middle" class="n">SNS</text>
+<text x="510" y="1020" text-anchor="middle" class="s">alarm topic</text>
+<use href="#i-iam" x="272" y="1084" width="56" height="56"/>
+<text x="300" y="1157" text-anchor="middle" class="n">IAM roles</text>
+<text x="300" y="1174" text-anchor="middle" class="s">short-lived access</text>
+<use href="#i-s3" x="482" y="1084" width="56" height="56"/>
+<text x="510" y="1157" text-anchor="middle" class="n">S3: state</text>
+<text x="510" y="1174" text-anchor="middle" class="s">and saved plans</text>
+<rect x="670" y="1082" width="210" height="60" rx="3" class="box"/>
+<text x="775" y="1108" text-anchor="middle" class="n">Apply to dev</text>
+<text x="775" y="1126" text-anchor="middle" class="s">then publish web files</text>
+<use href="#i-ssm" x="1082" y="1084" width="56" height="56"/>
+<text x="1110" y="1157" text-anchor="middle" class="n">Parameter Store</text>
+<text x="1110" y="1174" text-anchor="middle" class="s">Amazon sign-in secret</text>
 <text x="365" y="303" text-anchor="middle" class="s">web pages</text>
-<text x="640" y="766" text-anchor="middle" class="s">uploads and downloads, with signed links that last 5 minutes</text>
-<text x="100" y="955" text-anchor="start" class="s">approves</text>
-<text x="980" y="996" text-anchor="middle" class="s">reads</text>
+<text x="640" y="872" text-anchor="middle" class="s">uploads and downloads, with signed links that last 5 minutes</text>
+<text x="100" y="1061" text-anchor="start" class="s">approves</text>
+<text x="980" y="1102" text-anchor="middle" class="s">reads</text>
 <g><rect x="209" y="457" width="26" height="26" rx="4" class="b"/><text x="222" y="475" text-anchor="middle" class="bn">1</text></g>
 <g><rect x="287" y="209" width="26" height="26" rx="4" class="b"/><text x="300" y="227" text-anchor="middle" class="bn">2</text></g>
 <g><rect x="287" y="99" width="26" height="26" rx="4" class="b"/><text x="300" y="117" text-anchor="middle" class="bn">3</text></g>
@@ -164,10 +171,10 @@
 <g><rect x="993" y="298" width="26" height="26" rx="4" class="b"/><text x="1006" y="316" text-anchor="middle" class="bn">8</text></g>
 <g><rect x="993" y="608" width="26" height="26" rx="4" class="b"/><text x="1006" y="626" text-anchor="middle" class="bn">8</text></g>
 <g><rect x="1027" y="687" width="26" height="26" rx="4" class="b"/><text x="1040" y="705" text-anchor="middle" class="bn">9</text></g>
-<g><rect x="287" y="762" width="26" height="26" rx="4" class="b"/><text x="300" y="780" text-anchor="middle" class="bn">10</text></g>
-<g><rect x="872" y="839" width="26" height="26" rx="4" class="b"/><text x="885" y="857" text-anchor="middle" class="bn">11</text></g>
-<g><rect x="287" y="839" width="26" height="26" rx="4" class="b"/><text x="300" y="857" text-anchor="middle" class="bn">12</text></g>
-<g><rect x="209" y="993" width="26" height="26" rx="4" class="b"/><text x="222" y="1011" text-anchor="middle" class="bn">13</text></g>
-<g><rect x="369" y="993" width="26" height="26" rx="4" class="b"/><text x="382" y="1011" text-anchor="middle" class="bn">14</text></g>
-<g><rect x="589" y="993" width="26" height="26" rx="4" class="b"/><text x="602" y="1011" text-anchor="middle" class="bn">15</text></g>
+<g><rect x="287" y="868" width="26" height="26" rx="4" class="b"/><text x="300" y="886" text-anchor="middle" class="bn">10</text></g>
+<g><rect x="872" y="945" width="26" height="26" rx="4" class="b"/><text x="885" y="963" text-anchor="middle" class="bn">11</text></g>
+<g><rect x="287" y="945" width="26" height="26" rx="4" class="b"/><text x="300" y="963" text-anchor="middle" class="bn">12</text></g>
+<g><rect x="209" y="1099" width="26" height="26" rx="4" class="b"/><text x="222" y="1117" text-anchor="middle" class="bn">13</text></g>
+<g><rect x="369" y="1099" width="26" height="26" rx="4" class="b"/><text x="382" y="1117" text-anchor="middle" class="bn">14</text></g>
+<g><rect x="589" y="1099" width="26" height="26" rx="4" class="b"/><text x="602" y="1117" text-anchor="middle" class="bn">15</text></g>
 </svg>

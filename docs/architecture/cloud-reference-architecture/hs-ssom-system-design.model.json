@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "title": "HS-SSOM system design",
   "subtitle": "How the school site runs on AWS (dev environment, Region us-east-2).",
-  "description": "A browser reaches CloudFront, which serves web files from S3 and passes API calls to API Gateway, five Lambda functions and DynamoDB. Cognito handles sign-in, with optional Login with Amazon. Course files go directly between the browser and S3. A scheduled function checks the site, CloudWatch alarms email the owner, and GitHub Actions releases changes with OpenTofu. Production is a second copy from the same modules, with its own workflow that only the owner starts; it is not set up yet and is not drawn. A daily copy of the People and Courses data for analytics is shown on its own page.",
+  "description": "A browser reaches CloudFront, which serves web files from S3 and passes API calls to API Gateway, five Lambda functions and DynamoDB. Cognito handles sign-in, with optional Login with Amazon. Course files go directly between the browser and S3. A scheduled function checks the site, CloudWatch alarms email the owner, and GitHub Actions releases changes with OpenTofu. Production is a second copy from the same modules, with its own workflow that only the owner starts; it is not drawn. A daily copy of the People and Courses data for analytics is shown on its own page.",
   "provider": "aws",
   "fileStem": "HS-SSOM_System_Design",
   "canvas": {
@@ -122,7 +122,8 @@
         "Owner"
       ],
       "sub": [
-        "Approves each release"
+        "Approves releases,",
+        "an agent may on dev"
       ],
       "short": "Owner",
       "roles": [
@@ -318,7 +319,7 @@
         "Amazon S3: course files"
       ],
       "sub": [
-        "PDF and Word, private"
+        "PDF, Word, pictures"
       ],
       "short": "S3 course files",
       "roles": [
@@ -613,6 +614,18 @@
       ]
     },
     {
+      "from": "PEOPLE:l:18",
+      "to": "COG:r:18",
+      "via": [
+        "x780"
+      ],
+      "label": "Connects sign-ins",
+      "at": [
+        1100,
+        724
+      ]
+    },
+    {
       "from": "SIGNUP:r",
       "to": "TPEOPLE:b",
       "label": "Records new people",
@@ -805,7 +818,7 @@
       },
       "bulkhead": {
         "status": "implied",
-        "check": "Confirm which functions have reserved concurrency, so one busy area cannot use up the capacity of the others.",
+        "check": "Each API function has its own reserved concurrency, so one busy area cannot use up the capacity of the others.",
         "sites": [
           {
             "mark": "NOTES",
@@ -867,7 +880,7 @@
       },
       "deployment-stamp": {
         "status": "implied",
-        "check": "Production has its own release workflow, started by the owner, but it is not set up yet: check this again after its first release.",
+        "check": "Production runs as a second copy, released only by the owner. It is not drawn here.",
         "sites": [
           {
             "mark": "APPLY",

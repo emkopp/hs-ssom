@@ -23,6 +23,7 @@ const TABLE: Record<Role, Ability[]> = {
     'courses.teach',
     'admin.view',
     'admin.change',
+    'architecture.view',
   ],
   support: [
     'notes.own',
@@ -31,6 +32,7 @@ const TABLE: Record<Role, Ability[]> = {
     'courses.view',
     'admin.view',
     'support.impersonate',
+    'architecture.view',
   ],
 };
 
@@ -68,6 +70,12 @@ describe.each([
       expect(abilitiesOf({ status, roles: [...ROLES] })).toEqual([]);
     },
   );
+
+  it('never lets an administrator view the site as someone else', () => {
+    const result = abilitiesOf({ status: 'approved', roles: ['administrator'] });
+    expect(result).toContain('architecture.view');
+    expect(result).not.toContain('support.impersonate');
+  });
 
   it('gives nothing without a record', () => {
     expect(abilitiesOf(undefined)).toEqual([]);

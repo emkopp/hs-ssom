@@ -53,6 +53,16 @@ test('a member signs in, reaches only what they may use, and signs out', async (
     await page.goto('/account');
   });
 
+  await test.step('Support and Architecture are offered nowhere, and refused', async () => {
+    await expect(page.getByRole('link', { name: 'Support' })).toHaveCount(0);
+    for (const path of ['/support', '/support/architecture']) {
+      await page.goto(path);
+      await expect(page.getByText('You do not have access to this page.'), path).toBeVisible();
+      await expect(page.getByRole('link', { name: 'Architecture' }), path).toHaveCount(0);
+    }
+    await page.goto('/account');
+  });
+
   await test.step('a refresh needs no new sign-in', async () => {
     await page.reload();
     await expect(approved).toBeVisible();
