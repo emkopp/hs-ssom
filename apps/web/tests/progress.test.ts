@@ -1,6 +1,6 @@
 // Reading progress (docs/adr/0030-reading-progress-in-the-browser.md): the kept form of version 1,
 // merging, and completion.
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   actTime,
   completedAt,
@@ -12,6 +12,7 @@ import {
   readReadText,
   type Entries,
 } from '../src/features/fast-tracks/progress/progress.ts';
+import { openProgress } from '../src/features/fast-tracks/progress/store.ts';
 
 // Written out as ADR 0030 has them. Every later version of the code must still read these.
 const KEPT_READ = '{"v":1,"read":true,"at":"2026-12-28T15:04:05.123Z"}';
@@ -160,5 +161,245 @@ describe('the words of a count', () => {
     expect(countWords(4, 9, 'stops')).toBe('4 of 9 stops read');
     expect(partWords(4, 26)).toBe('4 of 26 read');
     expect(partWords(26, 26)).toBe('All read');
+  });
+});
+
+// Memory for what a browser does not keep lasts as long as the page, so each test has an
+// account of its own.
+describe('keeping progress', () => {
+  let account = '';
+  let tests = 0;
+  const key = (rest: string, who = account) => `fast-tracks.progress.${who}.didache.${rest}`;
+  const open = (who = account, support = false) => openProgress(who, 'didache', support);
+  const read = (store: ReturnType<typeof open>) => [...store.snapshot().read].sort();
+  const kept = () =>
+    Object.fromEntries(
+      Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i)!).map((name) => [
+        name,
+        localStorage.getItem(name),
+      ]),
+    );
+  const stored = (name: string) => JSON.parse(localStorage.getItem(name)!) as unknown;
+  const full = () => {
+    throw new DOMException('full', 'QuotaExceededError');
+  };
+  const fill = () => vi.spyOn(Storage.prototype, 'setItem').mockImplementation(full);
+  const block = () =>
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+
+  beforeEach(() => {
+    account = `reader-${(tests += 1)}`;
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-12-28T15:00:00.000Z'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  it('marks, undoes, and marks again, and each is there when opened anew', () => {
+    open().mark('8', true);
+    expect(read(open())).toEqual(['8']);
+    open().mark('8', false);
+    expect(read(open())).toEqual([]);
+    // The undo stays, with its time.
+    expect(stored(key('read.8'))).toEqual({
+      v: 1,
+      read: false,
+      at: '2026-12-28T15:00:00.001Z',
+    });
+    open().mark('8', true);
+    expect(read(open())).toEqual(['8']);
+  });
+
+  it('keeps one entry for each section and one for the last chapter, under these keys', () => {
+    const store = open();
+    store.mark('8', true);
+    store.goneTo('9');
+    store.goneTo('10');
+    expect(Object.keys(kept()).sort()).toEqual([key('last'), key('read.8')]);
+    expect(stored(key('last'))).toMatchObject({ v: 1, section: '10' });
+    expect(open().snapshot()).toMatchObject({ last: '10', keeping: 'browser' });
+  });
+
+  it('tells who listens, and gives the same object until something changes', () => {
+    const store = open();
+    const listener = vi.fn();
+    const stop = store.subscribe(listener);
+    const before = store.snapshot();
+    expect(store.snapshot()).toBe(before);
+    store.mark('1', true);
+    expect(listener).toHaveBeenCalledTimes(1);
+    expect(store.snapshot()).not.toBe(before);
+    stop();
+    store.mark('2', true);
+    expect(listener).toHaveBeenCalledTimes(1);
+  });
+
+  it('times a new act after the one it replaces, with the clock set back', () => {
+    open().mark('1', true);
+    open().goneTo('1');
+    vi.setSystemTime(new Date('2026-12-27T00:00:00.000Z'));
+    open().mark('1', false);
+    open().goneTo('2');
+    expect(stored(key('read.1'))).toMatchObject({ at: '2026-12-28T15:00:00.001Z' });
+    expect(stored(key('last'))).toMatchObject({ section: '2', at: '2026-12-28T15:00:00.001Z' });
+  });
+
+  it('loses nothing between two tabs, and stores each act as chosen', () => {
+    const one = open();
+    const two = open();
+    one.mark('1', true);
+    two.mark('2', true);
+    expect(read(open())).toEqual(['1', '2']);
+    one.mark('1', false);
+    // The second tab still shows it as not read, and marks it: read, not turned back.
+    two.mark('1', true);
+    expect(read(open())).toEqual(['1', '2']);
+  });
+
+  it('keeps nothing in a blocked browser, until the page is loaded again', () => {
+    open().mark('1', true);
+    const before = kept();
+    const blocked = block();
+    const store = open();
+    expect(store.snapshot()).toMatchObject({ keeping: 'nowhere', last: null });
+    store.mark('2', true);
+    store.goneTo('2');
+    expect(read(store)).toEqual(['2']);
+    // Left for another page of the site and opened again, without a reload.
+    expect(read(open())).toEqual(['2']);
+    blocked.mockRestore();
+    expect(kept()).toEqual(before);
+    // The storage answers again, but the page was not loaded again.
+    expect(open().snapshot().keeping).toBe('nowhere');
+  });
+
+  it('shows what was kept when the storage is full on opening, and leaves it as it was', () => {
+    open().mark('1', true);
+    const before = kept();
+    fill();
+    const store = open();
+    expect(store.snapshot().keeping).toBe('nowhere');
+    expect(read(store)).toEqual(['1']);
+    store.mark('2', true);
+    store.mark('1', false);
+    expect(read(store)).toEqual(['2']);
+    expect(read(open())).toEqual(['2']);
+    expect(kept()).toEqual(before);
+  });
+
+  it('goes on from memory when a later write finds the storage full', () => {
+    const store = open();
+    store.mark('1', true);
+    const before = kept();
+    const filled = fill();
+    store.mark('2', true);
+    expect(store.snapshot().keeping).toBe('nowhere');
+    expect(read(store)).toEqual(['1', '2']);
+    filled.mockRestore();
+    // So does everything after it.
+    store.goneTo('3');
+    store.mark('3', true);
+    expect(kept()).toEqual(before);
+    expect(read(open())).toEqual(['1', '2', '3']);
+    expect(open().snapshot()).toMatchObject({ last: '3', keeping: 'nowhere' });
+  });
+
+  it('ignores a damaged entry, and replaces it only when that section is next marked', () => {
+    localStorage.setItem(key('read.1'), '{"v":1,"read":tr');
+    localStorage.setItem(key('read.2'), '{"v":1,"read":true,"at":"2026-12-28T15:00:00.000Z"}');
+    localStorage.setItem(key('last'), '"9"');
+    const store = open();
+    expect(store.snapshot()).toMatchObject({ keeping: 'browser', last: null });
+    expect(read(store)).toEqual(['2']);
+    store.mark('3', true);
+    expect(localStorage.getItem(key('read.1'))).toBe('{"v":1,"read":tr');
+    store.mark('1', true);
+    expect(read(open())).toEqual(['1', '2', '3']);
+  });
+
+  it('carries over what was kept by version 1', () => {
+    localStorage.setItem(key('read.8'), KEPT_READ);
+    localStorage.setItem(key('last'), KEPT_LAST);
+    expect(read(open())).toEqual(['8']);
+    expect(open().snapshot()).toMatchObject({ last: 'III.11', keeping: 'browser' });
+  });
+
+  it.each(['read.1', 'last', 'something.new'])(
+    'does not use, change, or remove anything with a newer entry at "%s"',
+    (name) => {
+      open().mark('2', true);
+      localStorage.setItem(key(name), '{"v":2}');
+      const before = kept();
+      const store = open();
+      expect(store.snapshot()).toMatchObject({ keeping: 'nowhere', last: null });
+      expect(read(store)).toEqual([]);
+      store.mark('1', true);
+      store.goneTo('1');
+      expect(read(store)).toEqual(['1']);
+      expect(read(open())).toEqual(['1']);
+      expect(kept()).toEqual(before);
+    },
+  );
+
+  it('looks for a newer entry again before each write', () => {
+    const store = open();
+    store.mark('1', true);
+    // Another tab, on a later version.
+    localStorage.setItem(key('read.9'), '{"v":2}');
+    const before = kept();
+    store.mark('1', false);
+    store.goneTo('4');
+    expect(store.snapshot()).toMatchObject({ keeping: 'nowhere', last: '4' });
+    expect(read(store)).toEqual([]);
+    expect(kept()).toEqual(before);
+  });
+
+  it('shows one account nothing of another, from storage', () => {
+    open().mark('1', true);
+    open().goneTo('1');
+    const other = open(`${account}-other`);
+    expect(other.snapshot()).toMatchObject({ last: null, keeping: 'browser' });
+    expect(read(other)).toEqual([]);
+  });
+
+  it('shows one account nothing of another, from memory', () => {
+    block();
+    open().mark('1', true);
+    open().goneTo('1');
+    const other = open(`${account}-other`);
+    expect(other.snapshot().last).toBeNull();
+    expect(read(other)).toEqual([]);
+  });
+
+  it('neither reads nor touches the storage in a support view', () => {
+    open().mark('1', true);
+    const access = vi.spyOn(window, 'localStorage', 'get');
+    const view = open(account, true);
+    expect(view.snapshot()).toMatchObject({ keeping: 'support', last: null });
+    expect(read(view)).toEqual([]);
+    view.mark('2', true);
+    view.goneTo('2');
+    expect(read(view)).toEqual(['2']);
+    expect(view.snapshot().keeping).toBe('support');
+    expect(access).not.toHaveBeenCalled();
+    // And nothing of the view is left for the next one.
+    expect(read(open(account, true))).toEqual([]);
+    access.mockRestore();
+    expect(read(open())).toEqual(['1']);
+  });
+
+  it('works from memory of its own without an account ID', () => {
+    const access = vi.spyOn(window, 'localStorage', 'get');
+    const store = openProgress(null, 'didache', false);
+    store.mark('1', true);
+    expect(store.snapshot().keeping).toBe('nowhere');
+    expect(read(openProgress(null, 'didache', false))).toEqual([]);
+    expect(access).not.toHaveBeenCalled();
   });
 });
