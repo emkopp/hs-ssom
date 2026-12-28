@@ -61,11 +61,33 @@ Each stop shows one passage and one topic:
 
 A work built on contrasts may use the **pair view** instead: two passages side by side, Ink for one and Peach for the other.
 
+## Reading progress
+
+Every fast track lets a reader check off what they have read. It is kept in their browser only
+([ADR 0030](../../adr/0030-reading-progress-in-the-browser.md)), and drawn by the shared pieces in
+[progress/](../../../apps/web/src/features/fast-tracks/progress/), so that it looks the same everywhere.
+
+- **The mark** is a green circle with a white check and a white ring. It shows that a chapter is read: at its heading
+  (with the word "Read"), on the top right corner of its chapter bar entry, in the phone's box, and on its stop in the
+  picture. Unread, everything looks as it would without progress. Read is also said in words to a screen reader.
+- **The check control** comes after each chapter's text, above Back and On: a large circle and "I have read chapter 8"
+  in one outlined shape, quieter than On, and at least 44px high. Choosing it again undoes it. It is the only way to mark
+  a chapter: scrolling, time, or moving on marks nothing.
+- **The counts**: one line below the picture, always there, with where the progress is kept under it; "4 of 26 read" on a
+  part's button once one of it is read, and the mark with "All read" when all are; and beside the control, except in
+  "Read it all", the count that it changes. A new count is spoken once. There is no celebration.
+- **The offer to continue** stands in Start here, below its first sentence: "Continue at chapter 9", with the chapter's
+  name and the main count beside it. The page never goes there by itself, and an address of a chapter always wins.
+- **"Your progress"** stands beside "About this text" and "About the links".
+- A section's name and a fast track's `id` **never change** once released: readers' progress is kept under them. A name
+  depends on no title or place in a list, and a test holds all of them written out.
+
 ## Colors and type
 
 | Name | Value | Use |
 |---|---|---|
 | Deep flame | `#B33A06` | Links, buttons, stop rings |
+| Green | `#1E7B34` | "Read" only, always with its white ring and check |
 | Flame | `#FF7F00` | Art and rules only, never text |
 | Flame light | `#FF9A3C` | Small text on Ink |
 | Ink | `#1F1A17` | Text, part bar, footer, night |
@@ -102,6 +124,9 @@ Montserrat for headings (900 for the title), Source Sans 3 for text, 17px or lar
 - [ ] Every chapter can be opened from the chapter bar, and has a short subtitle
 - [ ] The whole text can be read, and search reaches it
 - [ ] Notes and Bible links work, and both Bible sites open
+- [ ] Every chapter can be checked off and undone, and the marks and counts agree everywhere
+- [ ] The offer to continue leads to the last chapter, and each account sees only its own progress
+- [ ] The names of the sections are written out in a test, and neither they nor the fast track's `id` will change
 - [ ] Desktop and phone screenshots looked at: no overlapping labels, title readable
 - [ ] No errors under the website's content policy
 - [ ] Sources listed, open checks written under "Before publishing"

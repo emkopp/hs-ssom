@@ -87,6 +87,7 @@ If the designer's original vector file turns up, it should replace these.
 | Field line | `#8A817A` | Borders of text fields |
 | Line | `#E6E1DC` | Card and divider borders (decoration only) |
 | Alert | `#B3261E` | Errors, always with words |
+| Green | `#1E7B34` | "Read" only, in the fast tracks: always with its white ring and check |
 
 Text pairs meet WCAG AA, which the tests check: Deep flame, Ink, Stone, and Alert on White
 and Peach; White on Deep flame and Ink; Light flame on Ink. Flame on White does not.
