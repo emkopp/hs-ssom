@@ -6,6 +6,9 @@
 # still runs the format check, the build, and the infrastructure checks (constitution
 # II.5). Releases always run everything.
 #
+# The site's Architecture page is built from docs/architecture/, so those files do not count
+# as documents (specs/016-fast-tracks, research R3).
+#
 # Actions are pinned to commits (ADR 0009). Versions are listed in
 # specs/001-walking-skeleton/verification.md.
 name: checks
@@ -27,8 +30,8 @@ jobs:
           # Two commits, to compare a pull request with the branch it goes into.
           fetch-depth: 2
 
-      # Two files under specs/ are read by tests, so they do not count as documents:
-      # the API schema (not a .md file) and the record of action versions.
+      # Some files are read by tests, so they do not count as documents: the API schema (not
+      # a .md file), the record of action versions, and everything under docs/architecture/.
       - name: See whether only documents changed
         id: changes
         env:
@@ -44,6 +47,7 @@ jobs:
               while IFS= read -r file; do
                 case "$file" in
                   specs/001-walking-skeleton/verification.md) docs_only=false ;;
+                  docs/architecture/*) docs_only=false ;;
                   docs/* | specs/*.md | README.md) ;;
                   *) docs_only=false ;;
                 esac

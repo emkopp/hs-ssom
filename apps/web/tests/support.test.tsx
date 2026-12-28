@@ -1,6 +1,6 @@
 // Starting a support session, the banner, hidden notes, and Stop
 // (specs/004-roles-and-admin/contracts/pages-and-text.md).
-import type { Me, SupportSessionView } from '@hs-ssom/shared';
+import { abilitiesOf, type Me, type Role, type SupportSessionView } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -19,13 +19,20 @@ let session: SupportSessionView | undefined;
 let found: { roles: string[] };
 let calls: { method: string; path: string; body: unknown }[];
 
+/** The signed-in person's own role, and the role that a support view shows. */
+let role: Role;
+let viewed: Role;
+
+const withRole = (one: Role) =>
+  me({ roles: [one], abilities: abilitiesOf({ status: 'approved', roles: [one] }) });
+
 const account = (): Me =>
-  session
-    ? me({ name: 'Pat', roles: ['guest'], abilities: ['notes.own'], session })
-    : me({ roles: ['support'], abilities: ['notes.own', 'admin.view', 'support.impersonate'] });
+  session ? { ...withRole(viewed), name: 'Pat', session } : withRole(role);
 
 beforeEach(() => {
   session = undefined;
+  role = 'support';
+  viewed = 'guest';
   found = { roles: ['guest'] };
   calls = [];
   signedIn();
@@ -116,6 +123,53 @@ describe('/support', () => {
     session = asPat;
     open('/support');
     expect(await screen.findByText('You do not have access to this page.')).toBeDefined();
+  });
+});
+
+describe('what Support offers', () => {
+  const tools = () => [
+    screen.queryByRole('heading', { name: 'View as a role' }),
+    screen.queryByRole('heading', { name: 'View as a person' }),
+  ];
+  const architecture = () => screen.queryByRole('link', { name: 'Architecture' });
+  const headerLink = () => screen.queryByRole('link', { name: 'Support' });
+  const DESCRIPTION = 'See how this site is built, in diagrams you can explore.';
+  const loaded = () => screen.findByRole('link', { name: 'Fast Tracks' });
+
+  it('is both view tools and Architecture, for a support person', async () => {
+    open('/support');
+    expect(await screen.findByRole('link', { name: 'Architecture' })).toBeDefined();
+    expect(tools().every(Boolean)).toBe(true);
+    expect(headerLink()).not.toBeNull();
+    expect(screen.getByText(DESCRIPTION)).toBeDefined();
+    expect(architecture()?.getAttribute('href')).toBe('/support/architecture');
+  });
+
+  it('is Architecture alone, for an administrator', async () => {
+    role = 'administrator';
+    open('/support');
+    expect(await screen.findByRole('link', { name: 'Architecture' })).toBeDefined();
+    expect(headerLink()).not.toBeNull();
+    expect(screen.getByText(DESCRIPTION)).toBeDefined();
+    expect(tools()).toEqual([null, null]);
+  });
+
+  it('is Architecture alone, in a support view of the administrator role', async () => {
+    session = { userId: null, name: null, role: 'administrator', expiresAt: until };
+    viewed = 'administrator';
+    open('/support');
+    expect(await screen.findByRole('link', { name: 'Architecture' })).toBeDefined();
+    expect(tools()).toEqual([null, null]);
+  });
+
+  it.each<Role>(['guest', 'student', 'teacher'])('is nothing, for a %s', async (one) => {
+    role = one;
+    open('/support');
+    await loaded();
+    expect(await screen.findByText('You do not have access to this page.')).toBeDefined();
+    expect(headerLink()).toBeNull();
+    expect(architecture()).toBeNull();
+    expect(tools()).toEqual([null, null]);
   });
 });
 

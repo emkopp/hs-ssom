@@ -12,7 +12,10 @@ export function MemberLinks({ abilities }: { abilities: readonly Ability[] }) {
       {abilities.includes('courses.teach') && <Link to="/teach">Teach</Link>}
       <Link to="/account">Account</Link>
       {abilities.includes('admin.view') && <Link to="/admin">Admin</Link>}
-      {abilities.includes('support.impersonate') && <Link to="/support">Support</Link>}
+      {/* Offered to anyone who can use at least one thing there. */}
+      {(abilities.includes('support.impersonate') || abilities.includes('architecture.view')) && (
+        <Link to="/support">Support</Link>
+      )}
     </>
   );
 }

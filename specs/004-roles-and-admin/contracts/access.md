@@ -13,6 +13,7 @@ abilities, and only while `status` is `approved`.
 | `admin.view` | No | No | No | Yes | Yes |
 | `admin.change` | No | No | No | Yes | No |
 | `support.impersonate` | No | No | No | No | Yes |
+| `architecture.view` (**) | No | No | No | Yes | Yes |
 
 (*) No one has it while notes are hidden ([spec 011](../../011-hide-notes/spec.md)).
 

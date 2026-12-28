@@ -110,12 +110,12 @@ read, and search it. No one else is offered it.
 - [x] T013 `engineer` In `verification.md`, note the size of the new web files against plan.md "Cost impact", and that no
   AWS resource, log, or alarm changed (plan.md "Observability"). Meets: VIII.3. **Check**: under 1 MB for each page, or
   report it
-- [ ] T014 `minion` When the owner asks: push `016-fast-tracks` and open pull request 1. The description proposes **no**
+- [x] T014 `minion` When the owner asks: push `016-fast-tracks` and open pull request 1. The description proposes **no**
   marker, with the reason from plan.md "Delivery" (two releases, at the owner's request), says that it is high-risk, and
   records T015. Never put a marker in a commit message or the pull request's title (VII.7). **Check**: `gate` passes
 - [x] T015 **OWNER** Approve or change the words "The page could not be loaded. Load it again." If they change, the
   `engineer` updates them in the code, the test, and the contract. Approved unchanged on 2026-12-27
-- [ ] T016 `senior-engineer` Review pull request 1 once (VII.8): who gets the ability, that the role check stands before
+- [x] T016 `senior-engineer` Review pull request 1 once (VII.8): who gets the ability, that the role check stands before
   each page, and that nothing private came along. **Check**: "Ready to merge", or the problems are fixed
 
 ## Pull request 2: Architecture (Story 3)
@@ -127,46 +127,46 @@ view the site as someone else. Build it on a branch `016-architecture`, made fro
 
 **Independent test**: open Support as each role. Trace a connection, open the patterns, and switch views.
 
-- [ ] T017 [US3] `engineer` Add `architecture.view` for administrator and support in `packages/shared/src/access.ts`, its
+- [x] T017 [US3] `engineer` Add `architecture.view` for administrator and support in `packages/shared/src/access.ts`, its
   row in `specs/004-roles-and-admin/contracts/access.md`, and the tests that T001 names. Show Support for either ability
   in `apps/web/src/ui/member-links.tsx` and `apps/web/src/routes/support.tsx`, and the view tools only for
   `support.impersonate` in `apps/web/src/features/support/support-page.tsx`. Meets: FR-003 to FR-005, FR-025. **Check**:
   `access.test.ts`, `support-session.test.ts`, and `apps/web/tests/support.test.tsx`: each role; an administrator, and a
   support view of that role, see no view tool; the service still refuses an administrator a support session
-- [ ] T018 [P] [US3] `engineer` Check both models, the guide, and `system-design.svg`, all under `docs/architecture/`,
+- [x] T018 [P] [US3] `engineer` Check both models, the guide, and `system-design.svg`, all under `docs/architecture/`,
   against `infra/`, starting from research R4. Correct them, and date the guide. Then rebuild the two document pages with
   the `cloud-reference-architecture` skill; never edit those by hand. Meets: FR-019, FR-020. **Check**: each part and
   number compared, with differences listed in `verification.md`; the skill's own check is clean; a search finds no account
   number, resource identifier, or email address. If something cannot be settled from `infra/`, stop and report
-- [ ] T019 [US3] `engineer` Add `docs/architecture/cloud-reference-architecture/patterns.json` (data-model.md
+- [x] T019 [US3] `engineer` Add `docs/architecture/cloud-reference-architecture/patterns.json` (data-model.md
   "Diagrams") and, in `apps/web/src/features/architecture/`, `sources.ts` (reads the files, research R3) and `patterns.ts`
   (the grade rule). Needs T018. Meets: FR-016, FR-018. **Check**: new `apps/web/tests/architecture-source.test.ts`: both
   document pages hold the same model and patterns as the site makes
-- [ ] T020 [P] [US3] `engineer` Add `steps.ts` in the same folder, which reads the steps and the date from the guide. Say in
+- [x] T020 [P] [US3] `engineer` Add `steps.ts` in the same folder, which reads the steps and the date from the guide. Say in
   `docs/architecture/README.md` that the site shows them, that their form matters, and that a change there reaches the
   site and gets no skip marker. Needs T018. Meets: FR-017, FR-019. **Check**: new
   `apps/web/tests/architecture-steps.test.ts`: every step in order, three groups, and a date
-- [ ] T021 [P] [US3] `engineer` In `.github/workflows/checks.yml`, stop counting `docs/architecture/` as documents only.
+- [x] T021 [P] [US3] `engineer` In `.github/workflows/checks.yml`, stop counting `docs/architecture/` as documents only.
   Meets: FR-018. **Check**: a new case in `scripts/tests/workflows.test.ts`; the present cases stay as they are
-- [ ] T022 [US3] `engineer` Write `layout.ts` (a plain function with a given text measure, research R1) and `diagram.tsx`,
+- [x] T022 [US3] `engineer` Write `layout.ts` (a plain function with a given text measure, research R1) and `diagram.tsx`,
   with tracing by mouse, touch, and keyboard, and colors only in `architecture.css`. Needs T019. Meets: FR-016, FR-021,
   FR-022. **Check**: new `apps/web/tests/architecture.test.tsx`: every part and connection of both models is drawn; each
   part's name says what it connects to; choosing, choosing again, and Escape
-- [ ] T023 [US3] `engineer` Write `architecture-page.tsx` and `patterns-panel.tsx` (contracts/pages.md "The Architecture
+- [x] T023 [US3] `engineer` Write `architecture-page.tsx` and `patterns-panel.tsx` (contracts/pages.md "The Architecture
   page"), the route `/support/architecture`, and the link on Support. Needs T017, T020, and T022. Meets: FR-003, FR-016,
   FR-017, FR-019, SC-004. **Check**: `architecture.test.tsx`: both views, their patterns and text, the date, and a direct
   visit as each role, a waiting person, and a visitor
-- [ ] T024 [US3] `engineer` Add `tests/browser/architecture.spec.ts` (from Support as an administrator and as support:
+- [x] T024 [US3] `engineer` Add `tests/browser/architecture.spec.ts` (from Support as an administrator and as support:
   trace, a pattern's places, switch, 320 px with an administrator's full header, accessibility), and to `tests/e2e/member.spec.ts` that a member is refused
   `/support` and `/support/architecture`. Meets: FR-021, FR-022, SC-005 to SC-007. **Check**: the browser test passes under
   the real security headers
-- [ ] T025 `engineer` Add the size of the new files to `verification.md`, as in T013. Meets: VIII.3. **Check**: under 1 MB
+- [x] T025 `engineer` Add the size of the new files to `verification.md`, as in T013. Meets: VIII.3. **Check**: under 1 MB
 
 ### Phase 7: Merge, release, and accept
 
 Pull request 1 is released first, on its own (T026).
 
-- [ ] T026 `senior-engineer` Merge pull request 1 with no marker, and release it to dev with the `merge-and-release`
+- [x] T026 `senior-engineer` Merge pull request 1 with no marker, and release it to dev with the `merge-and-release`
   skill. Needs T015 and T016, and does not wait for pull request 2. If the day of release is not the "Last updated" date
   (T010), correct that first. **Check**: merged at the commit on which `gate` passed; dev's plan only updates
   functions in place; the smoke test and end-to-end tests pass; no alarm fired
