@@ -33,7 +33,7 @@ same time as its neighbors.
 
 | Decision | Blocks | Until then |
 |----------|--------|------------|
-| The words "The page could not be loaded. Load it again." ([contract](contracts/pages.md#message-not-in-the-approved-wording)) | T015, so the merge of pull request 1 (T026) | Build with these words |
+| The words "The page could not be loaded. Load it again." ([contract](contracts/pages.md#the-failure-message)). **Approved by the owner on 2026-12-27** | Nothing now | Settled, with these words (T015) |
 | One release for both parts, or one for each | Nothing | One, as in the plan. If the owner chooses two, T026 no longer waits for T025, and uses no marker |
 
 ## Pull request 1: Fast Tracks (Stories 1, 2, and 4)
@@ -113,8 +113,8 @@ read, and search it. No one else is offered it.
 - [ ] T014 `minion` When the owner asks: push `016-fast-tracks` and open pull request 1. The description proposes the skip
   marker in words, with the reason from plan.md "Delivery", says that it is high-risk, and names T015. Never put the
   marker in a commit message or the pull request's title (VII.7). **Check**: `gate` passes
-- [ ] T015 **OWNER** Approve or change the words "The page could not be loaded. Load it again." If they change, the
-  `engineer` updates them in the code, the test, and the contract
+- [x] T015 **OWNER** Approve or change the words "The page could not be loaded. Load it again." If they change, the
+  `engineer` updates them in the code, the test, and the contract. Approved unchanged on 2026-12-27
 - [ ] T016 `senior-engineer` Review pull request 1 once (VII.8): who gets the ability, that the role check stands before
   each page, and that nothing private came along. **Check**: "Ready to merge", or the problems are fixed
 

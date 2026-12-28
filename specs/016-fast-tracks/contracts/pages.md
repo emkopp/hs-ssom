@@ -67,7 +67,9 @@ In order: heading, the approved text with the date, the switch, the diagram, the
 | Design patterns panel | A button opens and closes it. Patterns are grouped by status, with a switch between AWS and Azure lists. Choosing one shows its places in the diagram, numbered as in the panel |
 | Switch | Changes the diagram, the patterns, and the text, and clears any choice |
 
-## Message not in the approved wording
+## The failure message
+
+Approved by the owner on 2026-12-27. It is not among the words in the spec.
 
 If the code of a page cannot be fetched: "The page could not be loaded. Load it again." It follows the form of the
 site's other messages.
