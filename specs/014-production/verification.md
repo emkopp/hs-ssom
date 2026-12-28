@@ -190,3 +190,14 @@ distribution. The figures in [plan.md](plan.md#cost-impact) still hold.
 **Not checked until release 2** (T062): that the plan and release roles can read the Amazon entries and make the
 provider, sign-in at `https://app.hs-ssom.org`, and the assigned address leading there. The pull request's preview uses
 stand-ins for Amazon's entries.
+
+## Release 2 and Sign in with Amazon, 2026-12-27 (T059 to T063)
+
+| Task | Result |
+|------|--------|
+| T059 | The owner made production's own security profile and stored its ID and secret. A first try had stored nothing: release 2's first plan stopped at "not stored yet", with nothing changed |
+| T060, T061 | #96, merged with no marker; its full dev release passed |
+| T062 | Release 2 of `c24317c` ([run](https://github.com/emkopp/hs-ssom/actions/runs/52193122397)): 1 added, 3 changed, 0 destroyed. All live checks passed at `app.hs-ssom.org`, none "not yet". Part B passed (267 questions), with the Amazon provider "there" |
+| T063 | The owner reports their Amazon account connected, Amazon sign-in working, and the task done. Amazon first refused a return address that the profile did not list; the owner then had sign-in working |
+
+T066 (a second Amazon account during the permit) is not recorded, and stays open.
