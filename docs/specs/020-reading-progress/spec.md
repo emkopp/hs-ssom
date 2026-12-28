@@ -5,7 +5,7 @@
 **Created**: 2026-12-28
 
 **Status**: Approved by the owner on 2026-12-28: "yes, approve spec 020 with all four recommendations". They had been asked to
-approve it with its [wording](#wording), and had seen the pictures. Dev and production. Planned in [plan.md](plan.md), not built.
+approve it with its [wording](#wording), and had seen the pictures. Dev and production. Planned in [plan.md](plan.md) and built; not yet accepted.
 
 **Input**: The owner, 2026-12-28: "I like the UX suggestions, i want to add to it a state management tracked on the
 browser for the site.  Also, i would like to collect nice green check circles when a person confirms reading a section to
