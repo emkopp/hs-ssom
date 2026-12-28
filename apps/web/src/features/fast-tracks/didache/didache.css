@@ -32,6 +32,105 @@
   white-space: nowrap;
 }
 
+/* Start here. Its own classes start with "dd-". */
+
+.dd-intro h2 {
+  font-size: clamp(1.8rem, 3.6vw, 2.6rem);
+  font-weight: 900;
+}
+
+.dd-start {
+  margin-bottom: 0.25rem;
+  color: var(--color-deep-flame);
+  font-family: var(--font-heading);
+  font-size: var(--size-detail);
+  font-weight: 700;
+}
+
+.dd-lead {
+  max-width: 66ch;
+  margin-top: var(--space-related);
+  font-size: var(--size-note);
+}
+
+.didache .dd-chain,
+.didache .dd-times {
+  padding: 0;
+  list-style: none;
+}
+
+.didache .dd-chain {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.75rem;
+  margin: var(--space-section) 0 var(--space-related);
+}
+
+.dd-chain li {
+  position: relative;
+  padding: 0.875rem 1rem;
+  border-radius: var(--radius-card);
+  background: var(--color-peach);
+}
+
+.dd-chain b {
+  display: block;
+  color: var(--color-deep-flame);
+  font-family: var(--font-heading);
+  font-size: var(--size-note);
+  font-weight: 900;
+}
+
+.dd-chain li + li::before {
+  content: '→' / '';
+  position: absolute;
+  top: 50%;
+  left: -1.375rem;
+  translate: 0 -50%;
+  color: var(--color-deep-flame);
+  font-weight: 700;
+}
+
+.dd-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-section) 3.5rem;
+  margin: var(--space-section) 0;
+}
+
+.didache .dd-times {
+  margin: 0;
+}
+
+.dd-times li {
+  display: grid;
+  grid-template-columns: 8.5em minmax(0, 1fr);
+  gap: var(--space-related);
+  padding: 0.5rem 0 0.5rem 0.875rem;
+  border-left: 4px solid var(--color-flame);
+}
+
+.dd-times b {
+  color: var(--color-deep-flame);
+  font-family: var(--font-heading);
+  font-size: var(--size-detail);
+}
+
+.dd-part {
+  margin-bottom: var(--space-related);
+}
+
+.dd-intro blockquote {
+  margin: 0 0 var(--space-related);
+}
+
+.dd-fine {
+  max-width: 90ch;
+  margin-bottom: var(--space-related);
+  color: var(--color-stone);
+  font-size: var(--size-detail);
+}
+
 /* The road */
 
 .scene {
@@ -48,7 +147,8 @@
   max-width: 35rem;
 }
 
-.scene-title h1 {
+.didache .scene-title h2 {
+  font-weight: 900;
   font-size: clamp(2rem, 5vw, 3.5rem);
   line-height: 1.05;
 }
@@ -536,6 +636,18 @@
 
 /* Under 800 px at the usual text size. In "em", so larger text gets this layout too. */
 @media (max-width: 50em) {
+  .didache .dd-chain,
+  .dd-columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .dd-chain li + li::before {
+    content: '↓' / '';
+    top: -1.5rem;
+    left: 50%;
+    translate: -50% 0;
+  }
+
   .scene-title {
     position: relative;
     top: 0;

@@ -170,14 +170,14 @@ Pull request 1 is released first, on its own (T026).
   skill. Needs T015 and T016, and does not wait for pull request 2. If the day of release is not the "Last updated" date
   (T010), correct that first. **Check**: merged at the commit on which `gate` passed; dev's plan only updates
   functions in place; the smoke test and end-to-end tests pass; no alarm fired
-- [ ] T027 `minion` When the owner asks: move only the Story 3 commits of `016-architecture` onto the new `main`, push it, and open pull request 2. The
+- [x] T027 `minion` When the owner asks: move only the Story 3 commits of `016-architecture` onto the new `main`, push it, and open pull request 2. The
   description proposes **no** marker and says that it is high-risk. **Check**: `gate` passes; the pull request shows only
   Story 3
-- [ ] T028 `senior-engineer` Review pull request 2 once: the ability, Support for administrators, and the workflow change.
+- [x] T028 `senior-engineer` Review pull request 2 once: the ability, Support for administrators, and the workflow change.
   **Check**: "Ready to merge", or the problems are fixed
-- [ ] T029 `senior-engineer` If `infra/` changed since T018, have the difference checked again. Then merge pull request 2
+- [x] T029 `senior-engineer` If `infra/` changed since T018, have the difference checked again. Then merge pull request 2
   with no marker. Meets: FR-019. **Check**: merged at the commit on which `gate` passed
-- [ ] T030 `senior-engineer` Release to dev with the `merge-and-release` skill. Meets: SC-001, SC-006. **Check**: dev's plan
+- [x] T030 `senior-engineer` Release to dev with the `merge-and-release` skill. Meets: SC-001, SC-006. **Check**: dev's plan
   only updates functions in place; the smoke test and end-to-end tests pass; no alarm fired
 - [ ] T031 **OWNER** Do quickstart.md "On dev", steps 1 to 7. Meets: SC-001, SC-004, SC-005. **Check**: each step as it says,
   or the difference reported

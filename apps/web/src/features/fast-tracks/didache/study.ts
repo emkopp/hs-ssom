@@ -393,3 +393,50 @@ export const TOPICS: readonly Topic[] = [
       'The first sign, an “out-spreading in heaven” (16.6), is a rare word. Riddle lists three readings: heaven opening, a cross spread in the sky, or the saints rising to meet the Lord. He finds “opening” the easiest.',
   },
 ];
+
+/** "Start here": who wrote it and when. Every date is sourced, and estimates say "about". */
+export const INTRO = {
+  title: 'What is the Didache, and when?',
+  lead: 'The Didache, or “Teaching,” is a short church manual from the late 1st or early 2nd century. Nobody knows who wrote it. It shows how one early community taught new believers, baptized, prayed, and shared the Lord’s meal.',
+  chain: [
+    ['Jesus', 'crucified and raised, about AD 30–33'],
+    ['The apostles', 'preach, and teach the new churches'],
+    ['An unknown writer', 'gathers the teaching, about 100'],
+    ['New believers', 'learn the two ways, then are baptized (7.1)'],
+  ],
+  times: [
+    ['About 30–33', 'Jesus is crucified and raised.'],
+    ['About 30–100', 'The apostles preach, and the New Testament is written.'],
+    [
+      'About 100',
+      'The Didache takes shape, some 70 years after the resurrection. Most scholars say the 1st century; some say as late as 150.',
+    ],
+    ['Early 300s', 'Eusebius lists it among books that are not accepted as Scripture.'],
+    ['367', 'Athanasius leaves it out of the canon, but names it as reading for newcomers.'],
+    ['1056', 'A scribe copies the Greek manuscript that preserves the whole text.'],
+    ['1873', 'Philotheos Bryennios finds that manuscript in Constantinople.'],
+    ['1883', 'He publishes it, and the world can read it again.'],
+  ],
+  contents: [
+    ['The two ways', 'Chapters 1 to 6. The way of life and the way of death.'],
+    ['Worship', 'Chapters 7 to 10. Baptism, fasting, prayer, and the thanksgiving meal.'],
+    [
+      'Church life',
+      'Chapters 11 to 15. Testing teachers and prophets, the Lord’s day, and choosing leaders.',
+    ],
+    ['The last days', 'Chapter 16. Watch, and be ready for the Lord’s coming.'],
+  ],
+  quotes: [
+    {
+      text: 'and the so-called Teachings of the Apostles',
+      from: 'Eusebius, Church History III.25.4 (early 4th century), among the rejected writings',
+    },
+    {
+      text: 'and that which is called the Teaching of the Apostles, and the Shepherd.',
+      from: 'Athanasius, Festal Letter 39.7 (367), on books outside the canon that are still read',
+    },
+  ],
+  care: 'The dates marked “about” are estimates. The name speaks of the apostles, but we do not know that any apostle wrote it. Where it was written is uncertain; many suggest Syria. It is an early Christian writing, not Scripture.',
+  sources:
+    'Sources: Didache 1–16; Eusebius, Church History III.25.4; Athanasius, Festal Letter 39; Wikipedia, “Didache”, for the date, place, manuscript (1056), discovery (1873), and publication (1883).',
+} as const;

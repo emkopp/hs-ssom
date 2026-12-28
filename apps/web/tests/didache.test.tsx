@@ -39,7 +39,9 @@ const type = (query: string) =>
 describe('the road and the chapters', () => {
   it('starts at the first stop, with sixteen numbered stops and four parts', () => {
     render(<DidachePage />);
-    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('There are two ways');
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe(
+      'The Didache: The Teaching of the Twelve Apostles',
+    );
     expect(document.querySelectorAll('.stop')).toHaveLength(16);
     expect(stop(5).getAttribute('class')).toContain('dead');
     expect(chaptersShown()).toBe(1);
@@ -49,6 +51,17 @@ describe('the road and the chapters', () => {
     expect(screen.queryByRole('button', { name: /^Back to/ })).toBeNull();
     // Nothing takes the focus on arrival.
     expect(document.activeElement).toBe(document.body);
+  });
+
+  it('says first what the Didache is, and goes from there to the road', () => {
+    render(<DidachePage />);
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'What is the Didache, and when?' }),
+    ).toBeTruthy();
+    press('Begin the walk');
+    expect(document.activeElement).toBe(
+      screen.getByRole('heading', { level: 2, name: 'There are two ways' }),
+    );
   });
 
   it('moves to a stop on a click, marks where it is, and focuses its heading', () => {
