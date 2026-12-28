@@ -24,7 +24,7 @@ description: "Task list for keeping the reader's place in the Irenaeus fast trac
 
 ## Phase 1: Setup
 
-- [ ] T001 `engineer` **Blocked until `irenaeus-ux-fixes` is merged to `main`.** Rebase `019-irenaeus-place` on
+- [x] T001 `engineer` **Blocked until `irenaeus-ux-fixes` is merged to `main`.** Rebase `019-irenaeus-place` on
   `origin/main`, and go through plan.md "Re-check after the rebase" against the merged code. If something there would
   change a decision, stop and report it. **Check**: the branch holds only `docs/specs/019-irenaeus-place/` beyond `main`, and
   the present Irenaeus tests pass on it before any change
@@ -33,13 +33,13 @@ description: "Task list for keeping the reader's place in the Irenaeus fast trac
 
 **Independent test**: open five chapters in the five ways, load again, and go Back and Forward five times.
 
-- [ ] T002 [US1] `engineer` Write `F/address.ts` (D1, D2; plan.md "Data model", `Shown`). Put the router around the page in
+- [x] T002 [US1] `engineer` Write `F/address.ts` (D1, D2; plan.md "Data model", `Shown`). Put the router around the page in
   the setup of `apps/web/tests/irenaeus.test.tsx` and `irenaeus-layout.test.tsx`: `RouterContextProvider` with
   `createAppRouter(createMemoryHistory(…))`, which draws at once. Needs T001. Meets: FR-001, FR-004, FR-005. **Check**:
   `irenaeus-logic.test.ts`: 178 different addresses, each read back; `#III.11`, `#I.preface`, `#V.36`, and `#IV` written
   out; every example in the contract that names nothing. The count of source files in `irenaeus-text.test.ts` goes up by
   one, and the present page tests pass with only their setup changed
-- [ ] T003 [US1] `engineer` In `F/irenaeus-page.tsx`, open from the address, add steps, and follow Back and Forward: D3 to
+- [x] T003 [US1] `engineer` In `F/irenaeus-page.tsx`, open from the address, add steps, and follow Back and Forward: D3 to
   D7, contract "Opening" and "Steps". Needs T002. Meets: FR-001 to FR-006. **Check**: `irenaeus.test.tsx`:
   - each of the 173 chapter addresses opens with its heading focused, and asks for its own book only
   - book button, entry, stop, Back, On, and result each add one step; everything in the contract's last row, and choosing
@@ -54,7 +54,7 @@ Before Story 2, because it completes the address.
 
 **Independent test**: from a chapter of each book, **Read it all**, change books, load again, and leave it.
 
-- [ ] T004 [US3] `engineer` In `F/irenaeus-page.tsx`, let **Read it all** open the book being read, let the dark buttons
+- [x] T004 [US3] `engineer` In `F/irenaeus-page.tsx`, let **Read it all** open the book being read, let the dark buttons
   choose and mark the book, and give it its address and steps: D8, contract "Read it all". Remove the round row, and its
   rules from `F/irenaeus.css`. Replace the tests that press the round buttons or expect no marked book. Needs T003. Meets:
   FR-001, FR-002, FR-008. **Check**: `irenaeus.test.tsx`: Story 3, scenarios 1 to 5, from all five books; the five
@@ -64,7 +64,7 @@ Before Story 2, because it completes the address.
 
 **Independent test**: all nine stops, by the link and the picture alone.
 
-- [ ] T005 [US2] `engineer` Add the link below Back and On in `F/irenaeus-page.tsx`, the ids in `F/peaks.tsx`, and the quiet
+- [x] T005 [US2] `engineer` Add the link below Back and On in `F/irenaeus-page.tsx`, the ids in `F/peaks.tsx`, and the quiet
   look in `F/irenaeus.css`: D10, contract "The link to the picture" and "Both links". Needs T004. Meets: FR-002, FR-007,
   FR-010. **Check**: `irenaeus.test.tsx`: the right words at each of the nine stops; no link at I.9, at the six chapters
   that have a topic only, or in **Read it all**; the marked stop gets the focus; no step
@@ -73,7 +73,7 @@ Before Story 2, because it completes the address.
 
 **Independent test**: search, **Show more**, open a late result, and return from the heading and from the end.
 
-- [ ] T006 [US4] `engineer` Move the search up to `F/irenaeus-page.tsx`, pass the results to `F/search-box.tsx`, remember
+- [x] T006 [US4] `engineer` Move the search up to `F/irenaeus-page.tsx`, pass the results to `F/search-box.tsx`, remember
   the one opened last, and show the link in both places, with a slot after the heading in `F/chapter.tsx`: D9, D10,
   contract "Back to the results". Needs T005. Meets: FR-002, FR-009, FR-010. **Check**: `irenaeus.test.tsx`: Story 4,
   scenarios 1 to 3, with a result past the 30th; after On to other chapters it still leads to the result opened last; the
@@ -81,7 +81,7 @@ Before Story 2, because it completes the address.
 
 ## Phase 6: Browser proof and finish
 
-- [ ] T007 `engineer` Extend `tests/browser/irenaeus.spec.ts`, and replace the steps there that press the round buttons.
+- [x] T007 `engineer` Extend `tests/browser/irenaeus.spec.ts`, and replace the steps there that press the round buttons.
   Needs T006. Meets: FR-001, FR-002, FR-006, FR-007, FR-009, FR-010, SC-002 to SC-007. **Check**: it passes, with:
   - from the plain address, a chapter in each of the five ways; loading again at each; Back and Forward five times; one
     more Back leaves the page. `history.length` grows by one each time. This also proves the `flush` of D5
@@ -93,7 +93,7 @@ Before Story 2, because it completes the address.
     away by hand; and "Back to the results" shows a result past the 30th
   - by keyboard only, both links; at 320 px, no sideways scrolling with a search and both links showing; accessibility
     with both links showing, and in **Read it all**
-- [ ] T008 `engineer` Add the line of contract "The line in the fast track style" to
+- [x] T008 `engineer` Add the line of contract "The line in the fast track style" to
   `docs/fast-tracks/style/2026-fast-track-style.md`. In `docs/specs/019-irenaeus-place/verification.md` (new), record the size of
   the page's script and style before and after, on disk and compressed, the replaced tests, and that no AWS resource, log,
   or alarm changed. Needs T007. Meets: FR-004, FR-011, FR-012, VIII.3. **Check**: the page's own files grew by under 3 KB

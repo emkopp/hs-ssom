@@ -10,6 +10,7 @@ import {
   readBibleSite,
   saveBibleSite,
 } from '../src/features/fast-tracks/irenaeus/bible.ts';
+import { addressOf, ADDRESSES, readAddress } from '../src/features/fast-tracks/irenaeus/address.ts';
 import { bookQuery, fetchBook } from '../src/features/fast-tracks/irenaeus/books.ts';
 import { boldRanges, citation, cut } from '../src/features/fast-tracks/irenaeus/passage.ts';
 import {
@@ -231,4 +232,33 @@ describe('the places', () => {
   ])('start the row for I.%i at entry %i', (c, start) => {
     expect(rowStart(at(1, c))).toBe(start);
   });
+});
+
+describe('the address of a chapter or a book (contracts/page.md of spec 019)', () => {
+  it('has 178 different names, each read back to what it names', () => {
+    expect(ADDRESSES).toHaveLength(178);
+    expect(new Set(ADDRESSES).size).toBe(178);
+    const shown = ADDRESSES.map((name) => readAddress(`#${name}`)!);
+    expect(shown.map(addressOf)).toEqual(ADDRESSES);
+    expect(shown.filter((one) => one.c !== null)).toHaveLength(173);
+    expect(shown.filter((one) => one.c === null).map((one) => one.b)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  // Written out, so that a later change cannot break shared links unseen.
+  it.each([
+    ['#III.11', { b: 3, c: 11 }],
+    ['#I.preface', { b: 1, c: 0 }],
+    ['#V.36', { b: 5, c: 36 }],
+    ['#IV', { b: 4, c: null }],
+  ])('reads %s', (hash, shown) => {
+    expect(readAddress(hash)).toEqual(shown);
+    expect(`#${addressOf(shown)}`).toBe(hash);
+  });
+
+  it.each(['', '#', '#II.99', '#VI.1', '#iii.11', '#III.0', '#III.011', '#III.11 ', '#III.11.1'])(
+    'finds nothing in %j',
+    (hash) => {
+      expect(readAddress(hash)).toBeUndefined();
+    },
+  );
 });

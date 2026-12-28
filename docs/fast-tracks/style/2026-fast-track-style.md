@@ -92,6 +92,8 @@ Montserrat for headings (900 for the title), Source Sans 3 for text, 17px or lar
 - The text is kept in the repository, with tests that fail if a quotation or key phrase does not match.
 - A long work loads its parts only when needed on the website.
 - No sideways scrolling of the page at 320px. The picture may scroll inside itself.
+- **The page address names the chapter being read**, after the `#`, so that loading the page again, the browser's Back
+  and Forward, and a copied link all lead to it. It holds nothing else: no search words, and nothing about the reader.
 - Folder: `apps/web/src/features/fast-tracks/<name>/`, with its own style file, and one entry in [list.ts](../../../apps/web/src/features/fast-tracks/list.ts).
 
 ## Before it is called done

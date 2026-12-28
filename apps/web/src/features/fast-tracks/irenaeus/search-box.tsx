@@ -1,10 +1,10 @@
 // The search over all five books, with its results. The books are fetched at the first search,
 // and no result is shown until all five are here.
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Parts } from './chapter.tsx';
 import type { Book } from './books.ts';
 import { boldRanges, citation, cut } from './passage.ts';
-import { ranges, search, terms, type Found } from './search.ts';
+import { ranges, terms, type Found } from './search.ts';
 
 /** How many results show at a time, and how long after the last key the search is made. */
 const PAGE = 30;
@@ -16,6 +16,10 @@ interface Props {
   onQuery: (query: string) => void;
   /** All five, or none until each has arrived. */
   books: readonly Book[] | undefined;
+  /** What was found in them for the words searched for. */
+  found: readonly Found[];
+  /** The id of a result's button, so that the page can come back to it. */
+  resultId: (found: Found) => string;
   failed: boolean;
   onRetry: () => void;
   /** One whole book is shown. */
@@ -45,7 +49,7 @@ function Result({ book, found, query }: { book: Book; found: Found; query: strin
 }
 
 export function SearchBox(props: Props) {
-  const { query, onQuery, books, failed, onRetry, all, onMode, onResult } = props;
+  const { query, onQuery, books, found, resultId, failed, onRetry, all, onMode, onResult } = props;
   const [typed, setTyped] = useState(query);
   const [limit, setLimit] = useState(PAGE);
 
@@ -59,7 +63,6 @@ export function SearchBox(props: Props) {
   }, [typed, query, onQuery]);
 
   const asked = terms(query).length > 0;
-  const found = useMemo(() => (books ? search(books, query) : []), [books, query]);
 
   const status = () => {
     if (!asked) return null;
@@ -106,7 +109,7 @@ export function SearchBox(props: Props) {
           <ul className="ir-found">
             {found.slice(0, limit).map((one) => (
               <li key={citation(one.b, one.c, one.passage.n)}>
-                <button type="button" onClick={() => onResult(one)}>
+                <button type="button" id={resultId(one)} onClick={() => onResult(one)}>
                   <Result book={books[one.b - 1]!} found={one} query={query} />
                 </button>
               </li>
