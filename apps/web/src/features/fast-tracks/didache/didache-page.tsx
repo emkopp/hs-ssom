@@ -1,9 +1,10 @@
-// The Didache fast track: a road of sixteen stops, the text with Riddle's notes, search, and
-// topic notes. Its words are those of the owner's chosen design; the text is not reworded.
+// The Didache fast track: a road of sixteen stops, a chapter bar, the text with Riddle's notes,
+// search, and topic notes. Its words are those of the owner's chosen design; the text is not reworded.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { About } from './about.tsx';
 import { readBibleSite, saveBibleSite, type BibleSite } from './bible.ts';
 import { BibleSiteContext } from './bible-link.tsx';
+import { ChapterBar } from './chapter-bar.tsx';
 import { Chapter } from './chapter.tsx';
 import { Intro } from './intro.tsx';
 import { NoteBox, type NotePlace, type OpenNote } from './notes.tsx';
@@ -20,8 +21,22 @@ interface Move {
   v?: number;
 }
 
+/** Shows the chapter bar at the top and the heading below it, or the heading alone if the bar
+ *  would push its first line off the screen. */
+function showChapter(heading: HTMLElement) {
+  const bar = document.getElementById('dd-chapters');
+  // Not there in the test's browser.
+  bar?.scrollIntoView?.({ block: 'start' });
+  const line = (heading.firstElementChild ?? heading).getBoundingClientRect();
+  if (!bar || line.top < 0 || line.bottom > window.innerHeight) {
+    heading.scrollIntoView?.({ block: 'start' });
+  }
+}
+
 export default function DidachePage() {
-  const [current, setCurrent] = useState(1);
+  /** The chapter being read: a new object each time, which closes the chapter bar's list. */
+  const [place, setPlace] = useState({ c: 1 });
+  const current = place.c;
   const [all, setAll] = useState(false);
   const [query, setQuery] = useState('');
   const [move, setMove] = useState<Move | null>(null);
@@ -30,7 +45,7 @@ export default function DidachePage() {
   const opener = useRef<HTMLElement | null>(null);
 
   const go = (c: number, v?: number) => {
-    setCurrent(c);
+    setPlace({ c });
     setAll(false);
     setMove(v === undefined ? { c } : { c, v });
   };
@@ -42,9 +57,12 @@ export default function DidachePage() {
     const target = document.getElementById(v === undefined ? `ch-${c}-title` : `v-${c}-${v}`);
     if (!target) return;
     target.focus({ preventScroll: true });
+    if (v === undefined) {
+      showChapter(target);
+      return;
+    }
     // Not there in the test's browser.
-    target.scrollIntoView?.({ block: v === undefined ? 'start' : 'center' });
-    if (v === undefined) return;
+    target.scrollIntoView?.({ block: 'center' });
     target.classList.remove('flash');
     // Reading the size makes the browser start the animation again.
     void target.offsetWidth;
@@ -112,6 +130,8 @@ export default function DidachePage() {
             </button>
           ))}
         </nav>
+
+        {!all && <ChapterBar place={place} onChoose={go} />}
 
         <div className="didache-width">
           <SearchBox

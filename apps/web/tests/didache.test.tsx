@@ -3,7 +3,7 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import DidachePage from '../src/features/fast-tracks/didache/didache-page.tsx';
-import { CHAPTER_NAMES } from '../src/features/fast-tracks/didache/study.ts';
+import { CHAPTER_NAMES, PARTS } from '../src/features/fast-tracks/didache/study.ts';
 import { CHAPTERS } from '../src/features/fast-tracks/didache/text.ts';
 
 afterEach(() => {
@@ -132,6 +132,100 @@ describe('the road and the chapters', () => {
     press('Read it all');
     fireEvent.click(part(/^How to live/));
     expect(chaptersShown()).toBe(1);
+  });
+});
+
+describe('the chapter bar', () => {
+  const bar = () => screen.getByRole('navigation', { name: /^Chapters in/ });
+  const entries = () => [...bar().querySelectorAll<HTMLButtonElement>('.dd-entry')];
+  const entry = (c: number) =>
+    entries().find((one) => one.textContent === `Chapter ${c} ${CHAPTER_NAMES[c - 1]}`)!;
+  const box = () => bar().querySelector<HTMLButtonElement>('.dd-box')!;
+  const presentEntries = () => [...bar().querySelectorAll('.dd-entry[aria-current="true"]')];
+  const isOpen = () => box().getAttribute('aria-expanded') === 'true';
+
+  it('lists the chosen part’s chapters with their names, below the parts', () => {
+    render(<DidachePage />);
+    for (const { name, from, to } of PARTS) {
+      fireEvent.click(part(new RegExp(`^${name}`)));
+      expect(within(bar()).getByText(`Chapters in “${name}”`)).toBeTruthy();
+      expect(entries().map((one) => one.textContent)).toEqual(
+        CHAPTER_NAMES.slice(from - 1, to).map((words, i) => `Chapter ${from + i} ${words}`),
+      );
+      expect(presentEntries()).toEqual([entry(from)]);
+    }
+    const parts = screen.getByRole('navigation', { name: 'Parts of the Didache' });
+    expect(parts.nextElementSibling).toBe(bar());
+    // Every chapter is a stop with the same number, so nothing says "Stop"; and no part is too
+    // long for the row, so there are no arrows and no "All chapters" button.
+    expect(bar().textContent).not.toContain('Stop');
+    expect(within(bar()).queryByRole('button', { name: /^(Earlier|Later|All) / })).toBeNull();
+    expect(bar().querySelector('h1, h2, h3')).toBeNull();
+  });
+
+  it('opens a chapter, and follows the road, Back, On, and a search result', () => {
+    render(<DidachePage />);
+    fireEvent.click(entry(4));
+    expect(document.activeElement).toBe(chapterHeading(4));
+    expect(presentEntries()).toEqual([entry(4)]);
+    expect(presentStops()).toEqual([stop(4).getAttribute('aria-label')]);
+    press(`On to 5: ${CHAPTER_NAMES[4]}`);
+    expect(presentEntries()).toEqual([entry(5)]);
+    press('Back to 4');
+    expect(presentEntries()).toEqual([entry(4)]);
+    fireEvent.click(stop(13));
+    expect(presentEntries()).toEqual([entry(13)]);
+    type('trumpet');
+    fireEvent.click(document.querySelector('.found button')!);
+    expect(presentEntries()).toEqual([entry(16)]);
+  });
+
+  it('is not there in "Read it all"', () => {
+    render(<DidachePage />);
+    press('Read it all');
+    expect(screen.queryByRole('navigation', { name: /^Chapters in/ })).toBeNull();
+    press('Go stop by stop');
+    expect(presentEntries()).toEqual([entry(1)]);
+  });
+
+  // The test's window is 64em wide, so the style file hides the box here, and a hidden button
+  // takes no focus: for it, the browser test proves where the focus ends.
+  it('has a box with the present chapter, which opens the list at it', () => {
+    render(<DidachePage />);
+    fireEvent.click(stop(9));
+    expect(box().firstElementChild?.textContent).toBe(`Chapter 9 ${CHAPTER_NAMES[8]}`);
+    expect(isOpen()).toBe(false);
+    const returned = vi.spyOn(box(), 'focus');
+    fireEvent.click(box());
+    expect(isOpen()).toBe(true);
+    expect(document.activeElement).toBe(entry(9));
+    fireEvent.click(box());
+    expect(isOpen()).toBe(false);
+    expect(returned).toHaveBeenCalledTimes(1);
+  });
+
+  it('closes the list when a chapter is chosen, the present one too', () => {
+    render(<DidachePage />);
+    for (const c of [1, 3]) {
+      fireEvent.click(box());
+      fireEvent.click(entry(c));
+      expect(isOpen()).toBe(false);
+      expect(document.activeElement).toBe(chapterHeading(c));
+    }
+  });
+
+  it('closes the list on Escape without closing a note', () => {
+    render(<DidachePage />);
+    press('Note 2');
+    const returned = vi.spyOn(box(), 'focus');
+    fireEvent.click(box());
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(isOpen()).toBe(false);
+    expect(returned).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    // With the list closed, Escape is the note's again.
+    fireEvent.keyDown(document.activeElement!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 });
 
