@@ -1,5 +1,5 @@
 // The PDF reader, with a stand-in for the PDF library (which needs a real browser to draw).
-// Whether it draws under the site's security rules is checked on dev (specs/005, U2).
+// Whether it draws under the site's security rules is checked on dev (docs/specs/005, U2).
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import PdfViewer from '../src/features/courses/pdf-viewer.tsx';

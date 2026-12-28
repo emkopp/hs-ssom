@@ -1,4 +1,4 @@
-# The recovery bucket (specs/014-production/data-model.md "Kept history", ADR 0028), made only
+# The recovery bucket (docs/specs/014-production/data-model.md "Kept history", ADR 0028), made only
 # where file history is kept. It holds the exports of a restore and the restore records. Only
 # the owner reads, writes, or deletes what is in it: no function and no CI role may.
 

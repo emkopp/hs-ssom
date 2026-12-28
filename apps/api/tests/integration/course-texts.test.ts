@@ -1,4 +1,4 @@
-// Written texts against DynamoDB Local (specs/005-course-management/data-model.md).
+// Written texts against DynamoDB Local (docs/specs/005-course-management/data-model.md).
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { randomUUID } from 'node:crypto';

@@ -1,4 +1,4 @@
-# The production environment (specs/014-production), using the same modules as dev (IX.6). It
+# The production environment (docs/specs/014-production), using the same modules as dev (IX.6). It
 # wires shared modules together and holds only production's settings. Every pull request plans
 # it from an empty state, with preview_only, which reads nothing of production's (research R5).
 # Production has no analytics module.
@@ -27,7 +27,7 @@ locals {
   )
 
   # Whether people may make their own accounts, "open" or "closed"
-  # (specs/014-production/contracts/sign-up.md).
+  # (docs/specs/014-production/contracts/sign-up.md).
   sign_up = "closed"
 }
 

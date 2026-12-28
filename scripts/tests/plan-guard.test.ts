@@ -161,7 +161,7 @@ describe('running the guard in the release', () => {
   });
 });
 
-// Production's rules (specs/014-production, contracts/release.md "plan" step 5). They add to
+// Production's rules (docs/specs/014-production, contracts/release.md "plan" step 5). They add to
 // dev's, and no override turns any of them off.
 type Values = Record<string, unknown> | null;
 

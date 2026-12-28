@@ -1,5 +1,5 @@
 // What must be true before a version may be released to production
-// (specs/014-production, contracts/release.md "check"). The production release runs it from
+// (docs/specs/014-production, contracts/release.md "check"). The production release runs it from
 // the newest main:
 //
 //   node scripts/release-proof.ts prove <commit>

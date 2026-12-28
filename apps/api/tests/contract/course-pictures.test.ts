@@ -1,4 +1,4 @@
-// Contract tests for pictures (specs/010-teach-and-weeks/contracts/api.md): asking to send one,
+// Contract tests for pictures (docs/specs/010-teach-and-weeks/contracts/api.md): asking to send one,
 // the links that show them, who gets those, and every refusal. Every kind of person against the
 // route is in course-access-matrix.test.ts.
 import {

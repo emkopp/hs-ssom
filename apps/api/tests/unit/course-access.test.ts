@@ -1,4 +1,4 @@
-// Who may read or edit a course (specs/005-course-management/contracts/access.md). Every
+// Who may read or edit a course (docs/specs/005-course-management/contracts/access.md). Every
 // role and status is covered, placed there and not.
 import { abilitiesOf, courseAccess, ROLES, STATUSES, type Role } from '@hs-ssom/shared';
 import { describe, expect, it } from 'vitest';

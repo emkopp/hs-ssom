@@ -1,4 +1,4 @@
-// The analytics job (specs/009-daily-analytics-exports, contracts/analytics.md). Nothing
+// The analytics job (docs/specs/009-daily-analytics-exports, contracts/analytics.md). Nothing
 // here reaches AWS: the job's rules run against stand-ins for DynamoDB and the catalog, and
 // the adapters against a stand-in SDK client.
 import {

@@ -1,5 +1,5 @@
 // The approval queue and decisions against DynamoDB Local
-// (specs/004-roles-and-admin/data-model.md, research.md R6).
+// (docs/specs/004-roles-and-admin/data-model.md, research.md R6).
 //
 // The table is shared by every test, so each test looks only at its own people.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';

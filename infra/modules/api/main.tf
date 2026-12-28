@@ -143,7 +143,7 @@ module "courses" {
   permissions_boundary_arn = var.permissions_boundary_arn
 }
 
-# Deletes a retired class or year level with all its courses (specs/013-class-cleanup). It is
+# Deletes a retired class or year level with all its courses (docs/specs/013-class-cleanup). It is
 # the only function that may list files, so no other can find or remove a whole class.
 module "class_delete" {
   source = "../function"

@@ -605,7 +605,7 @@ run "ci_manages_the_sign_in_provider" {
   }
 }
 
-# specs/014-production, research R6: dev's release keeps each tested bundle for 180 days.
+# docs/specs/014-production, research R6: dev's release keeps each tested bundle for 180 days.
 # Released bundles under builds/prod/ never expire.
 run "tested_bundles_expire_and_released_ones_do_not" {
   command = plan

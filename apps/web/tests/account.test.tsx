@@ -1,5 +1,5 @@
 // The account page, and who may see the notes and admin pages
-// (specs/004-roles-and-admin/contracts/pages-and-text.md).
+// (docs/specs/004-roles-and-admin/contracts/pages-and-text.md).
 import type { Me } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';

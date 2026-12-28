@@ -212,7 +212,7 @@ test('a week can be moved, closed, and deleted with the keyboard', async ({ page
   await expect(page.getByRole('status')).toHaveText('Week 1 is closed.');
 });
 
-// How often (specs/012-week-cadence).
+// How often (docs/specs/012-week-cadence).
 test('a teacher adds weeks for a class that meets every 2 weeks', async ({ page }) => {
   await signInAs(page, 'teacher');
   await page.goto(`/teach/${CLASS}/${YEAR}/weeks/${WEEK_ONE}`);

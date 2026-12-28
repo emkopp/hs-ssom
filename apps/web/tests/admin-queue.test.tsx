@@ -1,4 +1,4 @@
-// The approval queue (specs/004-roles-and-admin/contracts/pages-and-text.md).
+// The approval queue (docs/specs/004-roles-and-admin/contracts/pages-and-text.md).
 import type { Ability, Queue } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';

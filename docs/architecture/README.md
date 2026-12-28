@@ -74,7 +74,7 @@ The numbers match the blue markers in the diagram.
 - **Tracing:** every function also sends traces to AWS X-Ray.
 - **Analytics copies:** each day a scheduled function has DynamoDB export the People and
   Courses tables to a private bucket, which the owner queries with Athena
-  ([spec 009](../../specs/009-daily-analytics-exports/spec.md)). The site never reads them.
+  ([spec 009](../specs/009-daily-analytics-exports/spec.md)). The site never reads them.
   The interactive version's "ETL and analytics" view draws them.
 - **Pull requests:** each one gets the checks and a read-only preview of infrastructure
   changes.

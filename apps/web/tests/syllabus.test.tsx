@@ -1,5 +1,5 @@
 // The syllabus: writing it, opening it, and reading it, with the schedule made from the weeks
-// (specs/010-teach-and-weeks/contracts/pages.md, User Story 4).
+// (docs/specs/010-teach-and-weeks/contracts/pages.md, User Story 4).
 import {
   EMPTY_TEXT,
   saveCourseSchema,

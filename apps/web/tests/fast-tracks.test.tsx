@@ -1,4 +1,4 @@
-// The fast tracks and who may see them (specs/016-fast-tracks FR-001, FR-002, FR-009, FR-015,
+// The fast tracks and who may see them (docs/specs/016-fast-tracks FR-001, FR-002, FR-009, FR-015,
 // FR-020; contracts/pages.md "Addresses").
 import { abilitiesOf, ROLES, type Me, type Role } from '@hs-ssom/shared';
 import { QueryClient } from '@tanstack/react-query';

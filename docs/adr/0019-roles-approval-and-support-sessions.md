@@ -2,7 +2,7 @@
 
 - **Status**: Accepted (approved by the owner on 2026-12-08)
 - **Date**: 2026-12-08
-- **Detail**: [research](../../specs/004-roles-and-admin/research.md)
+- **Detail**: [research](../specs/004-roles-and-admin/research.md)
 
 ## Context
 

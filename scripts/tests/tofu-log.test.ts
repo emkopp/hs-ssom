@@ -320,7 +320,7 @@ describe('apply and init', () => {
 });
 
 // Production's release keeps what applying said, in a file that only the private bucket gets
-// (specs/014-production, contracts/release.md "release").
+// (docs/specs/014-production, contracts/release.md "release").
 describe('the full output, for a private file', () => {
   const apply = async (answer: Parameters<typeof fake>[0]) => {
     const folder = mkdtempSync(join(tmpdir(), 'full-'));

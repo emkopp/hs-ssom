@@ -1,4 +1,4 @@
-# The module of the CI roles' rules, as dev and as production (specs/014-production,
+# The module of the CI roles' rules, as dev and as production (docs/specs/014-production,
 # contracts/access.md). It has its own file because ci.tftest.hcl overrides a resource of
 # the bootstrap root, which a run of the module alone does not have. The module has no
 # resources, so nothing is mocked and nothing contacts AWS.

@@ -2,7 +2,7 @@
 
 - **Status**: Accepted (approved by the owner on 2026-11-28)
 - **Date**: 2026-11-28
-- **Detail**: research R8 and R9; [plan, Observability](../../specs/001-walking-skeleton/plan.md#observability)
+- **Detail**: research R8 and R9; [plan, Observability](../specs/001-walking-skeleton/plan.md#observability)
 
 ## Context
 

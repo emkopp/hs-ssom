@@ -1,5 +1,5 @@
 // The steps and the date that the site reads from the architecture guide
-// (specs/016-fast-tracks FR-017, FR-019).
+// (docs/specs/016-fast-tracks FR-017, FR-019).
 import { describe, expect, it } from 'vitest';
 import guide from '../../../docs/architecture/README.md?raw';
 import { readGuide } from '../src/features/architecture/steps.ts';

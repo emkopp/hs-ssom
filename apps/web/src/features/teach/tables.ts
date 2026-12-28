@@ -1,5 +1,5 @@
 // Tables between their stored form, the editor, and what is pasted
-// (specs/010-teach-and-weeks/research.md R7). In the editor a table is a grid of plain words,
+// (docs/specs/010-teach-and-weeks/research.md R7). In the editor a table is a grid of plain words,
 // with a field for each cell. One that holds more than that, saved by an earlier editor, is
 // kept exactly as it is stored.
 import type { TextNode } from '@hs-ssom/shared';

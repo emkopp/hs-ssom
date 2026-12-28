@@ -1,5 +1,5 @@
 // The "analytics-copy" alarm reads AnalyticsCopyFailure with the Environment dimension only
-// (specs/009-daily-analytics-exports/data-model.md "Job metric").
+// (docs/specs/009-daily-analytics-exports/data-model.md "Job metric").
 import { describe, expect, it } from 'vitest';
 import { createMetrics } from '../../src/lib/metrics.ts';
 

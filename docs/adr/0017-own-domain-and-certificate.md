@@ -6,7 +6,7 @@
 ## Context
 
 Dev is to be reached at `dev.hs-ssom.org`
-([spec](../../specs/002-custom-domain/spec.md)). That needs a certificate, which proves the
+([spec](../specs/002-custom-domain/spec.md)). That needs a certificate, which proves the
 site's identity for HTTPS. CloudFront accepts an AWS Certificate Manager (ACM) certificate
 only from `us-east-1`. The project's AWS guidance places Regional resources in `us-east-2`
 and names only firewall and log resources as `us-east-1` exceptions. ACM is also new to the

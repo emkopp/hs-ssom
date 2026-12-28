@@ -1,5 +1,5 @@
 // Where people arrive, and that nothing offers notes while they are hidden
-// (specs/011-hide-notes/contracts/pages-and-access.md). Arriving from the sign-in pages is in
+// (docs/specs/011-hide-notes/contracts/pages-and-access.md). Arriving from the sign-in pages is in
 // auth.test.tsx.
 import { abilitiesOf, ROLES, type Me, type Role } from '@hs-ssom/shared';
 import { QueryClient } from '@tanstack/react-query';

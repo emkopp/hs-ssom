@@ -1,4 +1,4 @@
-// Who may do what (specs/004-roles-and-admin/contracts/access.md). The API decides with
+// Who may do what (docs/specs/004-roles-and-admin/contracts/access.md). The API decides with
 // this, and the web app uses it only to choose what to show. What a role allows changes
 // only through a release (FR-010).
 import { NOTES_SHOWN } from './notes-shown.ts';
@@ -65,7 +65,7 @@ export type CourseAccess = 'edit' | 'read' | null;
 
 /**
  * What a person may do with the course of one class and year
- * (specs/005-course-management/contracts/access.md). With several roles, the most wins.
+ * (docs/specs/005-course-management/contracts/access.md). With several roles, the most wins.
  */
 export function courseAccess(
   person:

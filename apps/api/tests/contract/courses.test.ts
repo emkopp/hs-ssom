@@ -1,5 +1,5 @@
 // Contract tests for the course list, outline, and weeks
-// (specs/005-course-management/contracts/api.md, specs/010-teach-and-weeks/contracts/api.md),
+// (docs/specs/005-course-management/contracts/api.md, docs/specs/010-teach-and-weeks/contracts/api.md),
 // with every refusal.
 import {
   OUTLINE_BODY_MAX_BYTES,
@@ -428,7 +428,7 @@ describe('PUT a course', () => {
   });
 });
 
-// How often a class meets (specs/012-week-cadence/contracts/api.md).
+// How often a class meets (docs/specs/012-week-cadence/contracts/api.md).
 describe("a class's frequency", () => {
   it('is in a teaching view, and not in what readers are given', async () => {
     const teaching = await setup(person(['teacher'])).app.request(`${PATH}?teaching=true`);

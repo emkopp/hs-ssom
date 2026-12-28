@@ -1,6 +1,6 @@
 // Every kind of person against every course route, made straight to the service with no
 // screen, and each result compared with the access table (spec 005 SC-003,
-// specs/005-course-management/contracts/access.md), for open and unopened weeks, with and
+// docs/specs/005-course-management/contracts/access.md), for open and unopened weeks, with and
 // without "teaching" (spec 010 SC-004, FR-019). Refusal is checked first, so a route that
 // forgot its check would show here as a success for someone who may not.
 import { ROLES, STATUSES, courseAccess, type Role, type Section } from '@hs-ssom/shared';

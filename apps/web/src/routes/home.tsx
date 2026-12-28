@@ -1,9 +1,9 @@
 // The public home page. It needs no sign-in: it reads the sign-in already kept in this tab,
 // to decide what to offer. Only when there is one does it ask the API who that is.
 //
-// Its layout and new words are in specs/008-bright-flame-branding/contracts/pages-and-text.md.
+// Its layout and new words are in docs/specs/008-bright-flame-branding/contracts/pages-and-text.md.
 // The three cards' words are from specs 003, 004, 006, and 011. What differs while sign-up is
-// closed is in specs/014-production/contracts/sign-up.md "The pages". All were approved by the
+// closed is in docs/specs/014-production/contracts/sign-up.md "The pages". All were approved by the
 // owner: change them there first.
 import type { Auth } from '../auth/auth.ts';
 import { useAuth, useSignUp } from '../auth/use-auth.ts';

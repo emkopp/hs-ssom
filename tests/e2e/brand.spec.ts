@@ -1,5 +1,5 @@
-// The brand on a deployed site, signed out (specs/003-site-branding/spec.md SC-002 to
-// SC-005, kept by specs/008-bright-flame-branding): accessibility, narrow screens, page
+// The brand on a deployed site, signed out (docs/specs/003-site-branding/spec.md SC-002 to
+// SC-005, kept by docs/specs/008-bright-flame-branding): accessibility, narrow screens, page
 // weight, and nothing loaded from elsewhere.
 import { expect, test, type Page } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from './brand-checks.ts';

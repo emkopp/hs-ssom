@@ -3,7 +3,7 @@
 - **Status**: Accepted (approved by the owner on 2026-12-22). It limits
   [ADR 0019](0019-roles-approval-and-support-sessions.md) and [ADR 0021](0021-sign-in-with-amazon.md) on production
 - **Date**: 2026-12-22
-- **Detail**: [sign-up contract](../../specs/014-production/contracts/sign-up.md), research R10 and R11
+- **Detail**: [sign-up contract](../specs/014-production/contracts/sign-up.md), research R10 and R11
 
 ## Context
 

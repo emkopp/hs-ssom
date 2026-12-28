@@ -3,7 +3,7 @@
 - **Status**: Accepted (approved by the owner on 2026-11-28)
 - **Date**: 2026-11-28
 - **Detail**: research R3 and R7;
-  [sign-in contract](../../specs/001-walking-skeleton/contracts/web-and-auth.md)
+  [sign-in contract](../specs/001-walking-skeleton/contracts/web-and-auth.md)
 
 ## Context
 

@@ -4,7 +4,7 @@
 // /account first.
 //
 // The words for a failure while sign-up is closed are in
-// specs/014-production/contracts/sign-up.md "The pages". Nothing from the address is shown.
+// docs/specs/014-production/contracts/sign-up.md "The pages". Nothing from the address is shown.
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';

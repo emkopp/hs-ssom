@@ -2,7 +2,7 @@
 
 - **Status**: Proposed. The owner approves it by merging the pull request that adds it.
 - **Date**: 2026-12-09
-- **Detail**: [spec 006 research](../../specs/006-amazon-sign-in/research.md), R1 to R7
+- **Detail**: [spec 006 research](../specs/006-amazon-sign-in/research.md), R1 to R7
 
 ## Context
 

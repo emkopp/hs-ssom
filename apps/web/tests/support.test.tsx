@@ -1,5 +1,5 @@
 // Starting a support session, the banner, hidden notes, and Stop
-// (specs/004-roles-and-admin/contracts/pages-and-text.md).
+// (docs/specs/004-roles-and-admin/contracts/pages-and-text.md).
 import { abilitiesOf, type Me, type Role, type SupportSessionView } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';

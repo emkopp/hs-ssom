@@ -1,4 +1,4 @@
-// The site while sign-up is closed, as production is (specs/014-production): the home page and
+// The site while sign-up is closed, as production is (docs/specs/014-production): the home page and
 // a refused return from Amazon, on a narrow screen and with the accessibility check. The
 // words are fixed by contracts/sign-up.md "The pages".
 import type { Page } from '@playwright/test';

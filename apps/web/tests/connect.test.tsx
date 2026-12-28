@@ -1,5 +1,5 @@
 // The connect page, for an Amazon sign-in with no account yet
-// (specs/006-amazon-sign-in/contracts/pages-and-text.md).
+// (docs/specs/006-amazon-sign-in/contracts/pages-and-text.md).
 import type { Me, Signin } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
@@ -191,7 +191,7 @@ describe.each([
   });
 });
 
-// specs/014-production/contracts/sign-up.md "The pages".
+// docs/specs/014-production/contracts/sign-up.md "The pages".
 describe('while sign-up is closed', () => {
   beforeEach(() => {
     const answer = vi.mocked(fetch).getMockImplementation()!;

@@ -1,6 +1,6 @@
 // OWNER ONLY for dev and prod: reads and changes people's records with your AWS sign-in
 // (constitution II.6). Agents must not run this. See docs/operations.md "People" and
-// specs/014-production/contracts/commands.md.
+// docs/specs/014-production/contracts/commands.md.
 //
 //   npm run people -- dev import                every confirmed account gets a record
 //   npm run people -- dev make-admin <address>

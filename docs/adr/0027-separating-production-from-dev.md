@@ -3,7 +3,7 @@
 - **Status**: Accepted (approved by the owner on 2026-12-22). It changes the accepted limits of
   [ADR 0011](0011-infrastructure-foundations.md)
 - **Date**: 2026-12-22
-- **Detail**: [access contract](../../specs/014-production/contracts/access.md), research R2, R4, and R5
+- **Detail**: [access contract](../specs/014-production/contracts/access.md), research R2, R4, and R5
 
 ## Context
 

@@ -1,5 +1,5 @@
 // The look of Cognito's sign-in pages, which OpenTofu sends as settings and image files
-// (specs/008-bright-flame-branding research R7). The pages cannot read the web app's style
+// (docs/specs/008-bright-flame-branding research R7). The pages cannot read the web app's style
 // files, so the colors are stated twice; this keeps them in step.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

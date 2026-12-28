@@ -1,4 +1,4 @@
-// Tables in a real browser (specs/010-teach-and-weeks/research.md R7): nothing that people do
+// Tables in a real browser (docs/specs/010-teach-and-weeks/research.md R7): nothing that people do
 // around or in a table may scramble its words.
 import type { Locator, Page } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from '../e2e/brand-checks.ts';

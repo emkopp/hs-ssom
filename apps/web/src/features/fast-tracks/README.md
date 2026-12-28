@@ -29,4 +29,4 @@ the banner features, and **All fast tracks** appears on the banner once there ar
 A fast track ships with the site. The role check only chooses what the site shows: **someone with technical skill
 can read the content without an account**, and the repository is public. Put nothing private here. A fast track with
 private content needs its content behind the service, with the role checked there, before it is built
-([why](../../../../../specs/016-fast-tracks/spec.md#access-stated-honestly)).
+([why](../../../../../docs/specs/016-fast-tracks/spec.md#access-stated-honestly)).

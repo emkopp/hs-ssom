@@ -1,4 +1,4 @@
-// Contract tests for written texts (specs/005-course-management/contracts/api.md), with every
+// Contract tests for written texts (docs/specs/005-course-management/contracts/api.md), with every
 // refusal.
 import { textSchema, type Role } from '@hs-ssom/shared';
 import { describe, expect, it, vi } from 'vitest';

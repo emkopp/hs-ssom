@@ -317,7 +317,7 @@ jobs:
           npm run test:e2e
 
       # Keeps what the tests passed on, without the plan, so that production releases that
-      # same build (specs/014-production, contracts/release.md "What dev's release adds").
+      # same build (docs/specs/014-production, contracts/release.md "What dev's release adds").
       # It never runs in a fast release or after a failed test. S3 refuses to replace a file,
       # and the role may only add one. Production's proof reads this name.
       - name: Keep the tested bundle

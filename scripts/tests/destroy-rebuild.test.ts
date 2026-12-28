@@ -457,7 +457,7 @@ describe('rebuild', () => {
   });
 });
 
-// specs/002-custom-domain, FR-012: the "dev" record is at the domain company and is changed
+// docs/specs/002-custom-domain, FR-012: the "dev" record is at the domain company and is changed
 // by hand, so the commands say when.
 describe("teardown: dev's own domain name", () => {
   const destroy = async (deps: Deps) => (await destroyModule()).destroy(deps);

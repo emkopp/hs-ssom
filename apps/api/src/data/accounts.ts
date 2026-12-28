@@ -1,5 +1,5 @@
 // What the service asks of Cognito about accounts, for signing in with another provider
-// (specs/006-amazon-sign-in/research.md). Tests use a stand-in for the interface.
+// (docs/specs/006-amazon-sign-in/research.md). Tests use a stand-in for the interface.
 //
 // A "federated" account is one Cognito makes for someone who signed in at a provider.
 // "Linking" attaches that provider identity to a password account, so that both ways in

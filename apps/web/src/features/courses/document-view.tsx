@@ -1,5 +1,5 @@
 // One document: a PDF is shown in the page and can be downloaded, a Word document can only
-// be downloaded (specs/005-course-management/contracts/pages-and-text.md).
+// be downloaded (docs/specs/005-course-management/contracts/pages-and-text.md).
 import type { Item } from '@hs-ssom/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { lazy, Suspense, useState } from 'react';

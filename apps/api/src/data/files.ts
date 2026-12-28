@@ -1,5 +1,5 @@
-// Course documents and pictures in a private bucket (specs/005-course-management/data-model.md,
-// specs/010-teach-and-weeks/data-model.md, ADR 0020).
+// Course documents and pictures in a private bucket (docs/specs/005-course-management/data-model.md,
+// docs/specs/010-teach-and-weeks/data-model.md, ADR 0020).
 //
 // Files never pass through the API: the browser sends and fetches them with signed links
 // that are made only after the caller's access has been checked. Keys hold IDs only.
@@ -49,7 +49,7 @@ export interface FileStore {
   remove(key: string): Promise<void>;
   /**
    * Every file whose key begins with `prefix`. Only the function that deletes classes has the
-   * right to list (specs/013-class-cleanup/research.md, R2).
+   * right to list (docs/specs/013-class-cleanup/research.md, R2).
    */
   list(prefix: string): Promise<{ key: string; size: number }[]>;
   /** A link that shows the file in a page, or saves it under `name`. */

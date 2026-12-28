@@ -1,5 +1,5 @@
 # Releases production, only when the owner starts it, with the full ID of a commit of main
-# (specs/014-production, contracts/release.md):
+# (docs/specs/014-production, contracts/release.md):
 #   check (no AWS) -> plan (saved privately) -> your approval -> apply that exact plan.
 #
 # Two checkouts: "version" is the commit being released, which gives the infrastructure code,

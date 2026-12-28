@@ -1,4 +1,4 @@
-// Which state an Amazon sign-in is in (specs/006-amazon-sign-in/data-model.md), how a
+// Which state an Amazon sign-in is in (docs/specs/006-amazon-sign-in/data-model.md), how a
 // provider sign-in is recognised, and what the service asks of Cognito.
 import type { CognitoIdentityProviderClient } from '@aws-sdk/client-cognito-identity-provider';
 import { describe, expect, it } from 'vitest';

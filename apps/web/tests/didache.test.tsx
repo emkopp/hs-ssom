@@ -1,4 +1,4 @@
-// The Didache page (specs/016-fast-tracks FR-010, FR-013, FR-014; contracts/pages.md "The
+// The Didache page (docs/specs/016-fast-tracks FR-010, FR-013, FR-014; contracts/pages.md "The
 // Didache page"). The browser tests cover the pointer, the keyboard, and narrow screens.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';

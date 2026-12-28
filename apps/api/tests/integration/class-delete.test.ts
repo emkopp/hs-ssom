@@ -1,5 +1,5 @@
 // Deleting a class or year level, against DynamoDB Local and files in memory
-// (specs/013-class-cleanup/research.md, R4). The clock is made up: waiting moves it on.
+// (docs/specs/013-class-cleanup/research.md, R4). The clock is made up: waiting moves it on.
 //
 // The tables are shared by every test, so each test looks only at its own entries.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';

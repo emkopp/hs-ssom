@@ -1,5 +1,5 @@
 // Shapes of the notes API, used by both the API and the web app (constitution IX.2). They
-// match specs/001-walking-skeleton/contracts/api.openapi.yaml, and the rules follow
+// match docs/specs/001-walking-skeleton/contracts/api.openapi.yaml, and the rules follow
 // data-model.md.
 import { z } from 'zod';
 

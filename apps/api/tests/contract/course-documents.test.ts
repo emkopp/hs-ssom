@@ -1,4 +1,4 @@
-// Contract tests for documents (specs/005-course-management/contracts/api.md), with every
+// Contract tests for documents (docs/specs/005-course-management/contracts/api.md), with every
 // refusal.
 import {
   createdDocumentSchema,

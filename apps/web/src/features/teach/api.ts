@@ -1,5 +1,5 @@
-// Changing courses (specs/005-course-management/contracts/api.md and
-// specs/010-teach-and-weeks/contracts/api.md). Reading them is in features/courses.
+// Changing courses (docs/specs/005-course-management/contracts/api.md and
+// docs/specs/010-teach-and-weeks/contracts/api.md). Reading them is in features/courses.
 import {
   courseSchema,
   createdDocumentSchema,

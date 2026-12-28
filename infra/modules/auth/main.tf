@@ -1,4 +1,4 @@
-# Sign-in with Amazon Cognito (specs/001-walking-skeleton/contracts/web-and-auth.md).
+# Sign-in with Amazon Cognito (docs/specs/001-walking-skeleton/contracts/web-and-auth.md).
 #
 # A "user pool" is Cognito's directory of users. Its "managed login" pages handle sign-up,
 # sign-in, and password reset, so this project builds none of them. A "trigger" is a function

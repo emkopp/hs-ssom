@@ -1,4 +1,4 @@
-// The routes about the caller's own account (specs/004-roles-and-admin/contracts/api.md).
+// The routes about the caller's own account (docs/specs/004-roles-and-admin/contracts/api.md).
 // Everyone signed in may use them, whatever their status. Those about signing in with a
 // provider are in signin.ts.
 import {

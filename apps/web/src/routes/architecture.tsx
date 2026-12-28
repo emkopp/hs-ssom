@@ -1,5 +1,5 @@
 // /support/architecture: how the site is built. For those who may view it. Its content ships
-// with the site, so this check only chooses what to show (specs/016-fast-tracks/spec.md
+// with the site, so this check only chooses what to show (docs/specs/016-fast-tracks/spec.md
 // "Access, stated honestly").
 import { pageTitle } from '../ui/school.ts';
 import { OnDemand } from './on-demand.tsx';

@@ -4,7 +4,7 @@
 //   tofu -chdir=infra/envs/dev show -json release.tfplan | node scripts/plan-guard.ts
 //   tofu -chdir=infra/envs/prod show -json release.tfplan | node scripts/plan-guard.ts prod
 //
-// With "prod", production's rules apply as well (specs/014-production,
+// With "prod", production's rules apply as well (docs/specs/014-production,
 // contracts/release.md "plan"), and no override turns any of them off.
 //
 // Plan JSON holds values in plain text and the release logs are public, so pipe it straight

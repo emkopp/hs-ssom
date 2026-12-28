@@ -1,4 +1,4 @@
-// Contract tests for GET /api/me (specs/004-roles-and-admin/contracts/api.md).
+// Contract tests for GET /api/me (docs/specs/004-roles-and-admin/contracts/api.md).
 import { meSchema } from '@hs-ssom/shared';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Person } from '../../src/data/people.ts';

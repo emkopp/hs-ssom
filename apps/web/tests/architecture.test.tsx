@@ -1,4 +1,4 @@
-// The Architecture page (specs/016-fast-tracks Story 3, contracts/pages.md "The Architecture
+// The Architecture page (docs/specs/016-fast-tracks Story 3, contracts/pages.md "The Architecture
 // page").
 import { abilitiesOf, type Me, type Role } from '@hs-ssom/shared';
 import { QueryClient } from '@tanstack/react-query';

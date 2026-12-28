@@ -1,5 +1,5 @@
 // Documents in courses: what a teacher may add and what the service and the browser say to
-// each other about it (specs/005-course-management/contracts/api.md, research R3 and R4).
+// each other about it (docs/specs/005-course-management/contracts/api.md, research R3 and R4).
 import { z } from 'zod';
 import { FILE_TYPES, titleSchema } from './courses.ts';
 

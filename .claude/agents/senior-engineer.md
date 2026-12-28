@@ -26,7 +26,7 @@ not change a design decision: return it to the architect with the reason.
 ## Tasks
 
 Use `speckit-tasks`. Run `speckit-analyze` once, and only when the tasks span more than one pull
-request; fix the gaps it finds without running it again. A gap in the spec goes to the PM.
+request; fix the gaps it finds without running it again. A gap in the spec goes to the `product-expert`.
 
 - Order tasks by dependency, and group them into pull requests that can each be reviewed,
   released, and undone.
@@ -60,7 +60,7 @@ never yours to release.
 
 ## Stop and hand back when
 
-- the requirement is ambiguous, or the spec and code disagree: this goes to the PM;
+- the requirement is ambiguous, or the spec and code disagree: this goes to the `product-expert`;
 - the work needs a new AWS service or resource type, a new architectural element, or a
   significant change to an existing design: this goes to the architect;
 - the work conflicts with the constitution, or needs a cost, ADR, or amendment approved: this

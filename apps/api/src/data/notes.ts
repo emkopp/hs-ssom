@@ -1,4 +1,4 @@
-// Note storage in DynamoDB (specs/001-walking-skeleton/data-model.md "Table notes").
+// Note storage in DynamoDB (docs/specs/001-walking-skeleton/data-model.md "Table notes").
 //
 // One table holds two kinds of item for each user: notes ("NOTE#<noteId>") and idempotency
 // records ("IDEM#<key>"). An idempotency record remembers that a request was already

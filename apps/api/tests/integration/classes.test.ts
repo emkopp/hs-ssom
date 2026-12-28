@@ -1,5 +1,5 @@
 // Class and year lists, placements, and filtering by them, against DynamoDB Local
-// (specs/004-roles-and-admin/data-model.md).
+// (docs/specs/004-roles-and-admin/data-model.md).
 //
 // The table is shared by every test, so each test looks only at its own entries.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';

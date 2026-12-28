@@ -1,4 +1,4 @@
-// People storage against DynamoDB Local (specs/004-roles-and-admin/data-model.md). Start it
+// People storage against DynamoDB Local (docs/specs/004-roles-and-admin/data-model.md). Start it
 // first with "docker compose up -d", then run "npm run test:integration".
 //
 // The table is shared by every test, so each test uses its own people.
@@ -288,7 +288,7 @@ describe('link requests', () => {
 });
 
 // One new account with one address may be made while sign-up is closed
-// (specs/014-production/data-model.md "New item in the people table: permit").
+// (docs/specs/014-production/data-model.md "New item in the people table: permit").
 describe('a permit to sign up', () => {
   const address = () => newPerson().email;
   const permit = (email: string) => item(`PERMIT#${sha256(email)}`, 'PERMIT');

@@ -75,7 +75,7 @@ describe('all workflows', () => {
 
   it('use only the action commits recorded in the verification record', () => {
     const record = readFileSync(
-      join(repoRoot, 'specs/001-walking-skeleton/verification.md'),
+      join(repoRoot, 'docs/specs/001-walking-skeleton/verification.md'),
       'utf8',
     );
     for (const { step } of allSteps()) {
@@ -357,7 +357,7 @@ describe('checks.yml', () => {
     };
 
     it('is recognised', () => {
-      const documents = ['README.md', 'docs/a/diagram.svg', 'specs/009-x/tasks.md'];
+      const documents = ['README.md', 'docs/a/diagram.svg', 'docs/specs/009-x/tasks.md'];
       expect(decide('pull_request', documents)).toBe('docs_only=true');
     });
 
@@ -366,9 +366,9 @@ describe('checks.yml', () => {
       ['a workflow', '.github/workflows/pr.yml'],
       [
         'the API schema the contract tests read',
-        'specs/001-walking-skeleton/contracts/api.openapi.yaml',
+        'docs/specs/001-walking-skeleton/contracts/api.openapi.yaml',
       ],
-      ['the record the workflow tests read', 'specs/001-walking-skeleton/verification.md'],
+      ['the record the workflow tests read', 'docs/specs/001-walking-skeleton/verification.md'],
       [
         'a diagram that the site shows',
         'docs/architecture/cloud-reference-architecture/a.model.json',
@@ -438,7 +438,7 @@ describe('pr.yml', () => {
     );
   });
 
-  // specs/014-production research R5: a plan from an empty state, which reads nothing of
+  // docs/specs/014-production research R5: a plan from an empty state, which reads nothing of
   // production's.
   it('previews production from an empty state, never from its real state', () => {
     const job = workflow().jobs.preview!;
@@ -684,7 +684,7 @@ describe('release.yml', () => {
     expect(script(workflow().jobs.plan!)).toMatch(/aws s3 cp [^\n]*s3:\/\/\$STATE_BUCKET\//);
   });
 
-  // specs/014-production, contracts/release.md "What dev's release adds".
+  // docs/specs/014-production, contracts/release.md "What dev's release adds".
   describe('the tested bundle', () => {
     const bash =
       process.platform === 'win32'
@@ -874,7 +874,7 @@ describe('release.yml', () => {
   });
 });
 
-// specs/014-production, contracts/release.md. The steps that decide what is written are run as
+// docs/specs/014-production, contracts/release.md. The steps that decide what is written are run as
 // written, with made-up values and stand-ins for "aws", "tofu", and "node".
 describe('release-prod.yml', () => {
   const workflow = () => load('release-prod.yml');
@@ -1445,7 +1445,7 @@ describe('release-prod.yml', () => {
   });
 });
 
-// Real attempts on production with dev's roles (specs/014-production, contracts/access.md
+// Real attempts on production with dev's roles (docs/specs/014-production, contracts/access.md
 // "Part A").
 describe('separation-check.yml', () => {
   const workflow = () => load('separation-check.yml');

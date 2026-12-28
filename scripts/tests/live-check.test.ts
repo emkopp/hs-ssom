@@ -1,5 +1,5 @@
 // The checks of production's site after a release, without signing in
-// (specs/014-production, contracts/release.md "Checks of the live site"). The site and
+// (docs/specs/014-production, contracts/release.md "Checks of the live site"). The site and
 // Cognito are stand-ins.
 import { describe, expect, it } from 'vitest';
 import { checkLiveSite, type Fetch } from '../live-check.ts';

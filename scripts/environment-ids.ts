@@ -1,5 +1,5 @@
 // Finds the five things of each environment that a fence names: the API, user pool,
-// distribution, access control, and header policy (specs/014-production,
+// distribution, access control, and header policy (docs/specs/014-production,
 // contracts/access.md "How the IDs are found"). The production bootstrap uses it, and so
 // will part B of the separation check.
 //

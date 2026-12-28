@@ -1,4 +1,4 @@
-// Browser tests that need no AWS (specs/010-teach-and-weeks/research.md R13): the built site,
+// Browser tests that need no AWS (docs/specs/010-teach-and-weeks/research.md R13): the built site,
 // with the real security headers, and course answers from made-up data. Run "npm run build"
 // and then "npm run test:browser". The tests against a deployed site are in tests/e2e.
 import { defineConfig, devices } from '@playwright/test';

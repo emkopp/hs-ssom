@@ -1,4 +1,4 @@
-// The Didache's text and study layer are whole and unchanged (specs/016-fast-tracks FR-011,
+// The Didache's text and study layer are whole and unchanged (docs/specs/016-fast-tracks FR-011,
 // FR-012, FR-020, SC-003; data-model.md "The Didache"). A checksum fails on any reworded
 // character: when the owner corrects a place against the printed volume, change it on purpose.
 import { describe, expect, it } from 'vitest';

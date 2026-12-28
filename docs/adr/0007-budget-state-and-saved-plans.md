@@ -3,7 +3,7 @@
 - **Status**: Accepted (approved by the owner on 2026-11-28)
 - **Date**: 2026-11-28
 - **Detail**: research R10 and R11;
-  [operations contract](../../specs/001-walking-skeleton/contracts/operations.md)
+  [operations contract](../specs/001-walking-skeleton/contracts/operations.md)
 
 ## Context
 
@@ -13,7 +13,7 @@ a human must approve what is applied.
 ## Decision
 
 - A monthly USD 1 budget that excludes credits and refunds, with actual and forecast alerts.
-  (Since [spec 014](../../specs/014-production/plan.md) the amount is USD 5, for both
+  (Since [spec 014](../specs/014-production/plan.md) the amount is USD 5, for both
   environments.)
 - One bootstrap root in which everything depends on the budget. It starts with local state,
   then moves state to S3. S3 native locking, with no lock table.

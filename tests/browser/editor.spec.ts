@@ -1,4 +1,4 @@
-// The editor in a real browser (specs/010-teach-and-weeks, User Story 3): every control by
+// The editor in a real browser (docs/specs/010-teach-and-weeks, User Story 3): every control by
 // mouse and by keyboard, pasting, and the warning before writing is lost.
 import type { Page } from '@playwright/test';
 import { CLASS, WEEK_ONE, YEAR } from './data.ts';

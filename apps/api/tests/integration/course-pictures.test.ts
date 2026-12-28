@@ -1,5 +1,5 @@
 // Pictures against DynamoDB Local and an in-memory file store
-// (specs/010-teach-and-weeks/data-model.md "Bucket files", research.md R9). The real bucket is
+// (docs/specs/010-teach-and-weeks/data-model.md "Bucket files", research.md R9). The real bucket is
 // checked on dev.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';

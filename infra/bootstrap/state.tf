@@ -118,7 +118,7 @@ resource "aws_s3_bucket_lifecycle_configuration" "state" {
     }
   }
 
-  # Bundles that dev tested and production has not released (specs/014-production, R6).
+  # Bundles that dev tested and production has not released (docs/specs/014-production, R6).
   # Nothing expires "builds/prod/".
   rule {
     id     = "expire-tested-bundles"

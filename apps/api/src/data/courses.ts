@@ -1,5 +1,5 @@
-// Courses in DynamoDB (specs/005-course-management/data-model.md and
-// specs/010-teach-and-weeks/data-model.md).
+// Courses in DynamoDB (docs/specs/005-course-management/data-model.md and
+// docs/specs/010-teach-and-weeks/data-model.md).
 //
 // A course's whole outline is one item with a version number, so every change to it is one
 // write that succeeds only if nothing changed it since it was read.

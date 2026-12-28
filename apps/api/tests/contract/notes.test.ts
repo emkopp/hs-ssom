@@ -1,5 +1,5 @@
 // Contract tests: the notes API and the shared schemas agree with
-// specs/001-walking-skeleton/contracts/api.openapi.yaml. Delete arrives with User Story 3.
+// docs/specs/001-walking-skeleton/contracts/api.openapi.yaml. Delete arrives with User Story 3.
 import {
   createNoteSchema,
   CURSOR_MAX_LENGTH,
@@ -34,7 +34,10 @@ interface Operation {
 
 const contract = parse(
   readFileSync(
-    new URL('../../../../specs/001-walking-skeleton/contracts/api.openapi.yaml', import.meta.url),
+    new URL(
+      '../../../../docs/specs/001-walking-skeleton/contracts/api.openapi.yaml',
+      import.meta.url,
+    ),
     'utf8',
   ),
 ) as {

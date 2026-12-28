@@ -1,4 +1,4 @@
-// Proves that dev and production cannot reach each other (specs/014-production,
+// Proves that dev and production cannot reach each other (docs/specs/014-production,
 // contracts/access.md "Separation check"). It has two parts:
 //
 //   node scripts/separation-check.ts attempts <job>   part A: real attempts on production with

@@ -5,9 +5,9 @@
 // - Files are only added or replaced. Old hashed files stay, so open pages keep working.
 // - index.html goes last, after everything it refers to.
 // - config.json comes from OpenTofu outputs, once the sign-in outputs exist
-//   (specs/001-walking-skeleton/contracts/web-and-auth.md, "Runtime configuration").
+//   (docs/specs/001-walking-skeleton/contracts/web-and-auth.md, "Runtime configuration").
 // - For production, nothing that names its bucket or distribution is printed, errors
-//   included, because the release logs are public (specs/014-production, FR-033).
+//   included, because the release logs are public (docs/specs/014-production, FR-033).
 import { runtimeConfigSchema, type RuntimeConfig } from '@hs-ssom/shared';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';

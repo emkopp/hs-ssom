@@ -1,4 +1,4 @@
-// Signing in with a provider such as Amazon (specs/006-amazon-sign-in/contracts/api.md).
+// Signing in with a provider such as Amazon (docs/specs/006-amazon-sign-in/contracts/api.md).
 //
 // The provider's email address is not proven (research R1), so such a sign-in has nothing
 // until the person proves the address: with an emailed code when they are new, or with

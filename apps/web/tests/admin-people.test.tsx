@@ -1,4 +1,4 @@
-// The member list and one person's page (specs/004-roles-and-admin/contracts/pages-and-text.md).
+// The member list and one person's page (docs/specs/004-roles-and-admin/contracts/pages-and-text.md).
 import type { Ability, PersonDetail } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';

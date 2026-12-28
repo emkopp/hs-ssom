@@ -1,6 +1,6 @@
 // The school home page. Its layout and words are in
-// specs/008-bright-flame-branding/contracts/pages-and-text.md, and what differs while sign-up
-// is closed in specs/014-production/contracts/sign-up.md "The pages". The owner approved
+// docs/specs/008-bright-flame-branding/contracts/pages-and-text.md, and what differs while sign-up
+// is closed in docs/specs/014-production/contracts/sign-up.md "The pages". The owner approved
 // both: a change here needs a change there first.
 import { abilitiesOf, ROLES, type Role } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
@@ -240,7 +240,7 @@ function expectNothingAboutSignUp() {
   expect(access.nextElementSibling).toBeNull();
 }
 
-// The words and the order are in specs/016-fast-tracks, spec.md "Wording" and
+// The words and the order are in docs/specs/016-fast-tracks, spec.md "Wording" and
 // contracts/pages.md "Links".
 describe('the fast track on the home page', () => {
   // Read from the list, so that adding a fast track changes no test.

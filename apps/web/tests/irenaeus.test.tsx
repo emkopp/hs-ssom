@@ -1,4 +1,4 @@
-// The Irenaeus page (specs/017-irenaeus/contracts/page.md). The browser tests cover the
+// The Irenaeus page (docs/specs/017-irenaeus/contracts/page.md). The browser tests cover the
 // pointer, the real security headers, and narrow screens.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';

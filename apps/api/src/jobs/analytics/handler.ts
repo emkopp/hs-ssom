@@ -1,4 +1,4 @@
-// The analytics job (specs/009-daily-analytics-exports, contracts/analytics.md).
+// The analytics job (docs/specs/009-daily-analytics-exports, contracts/analytics.md).
 //
 // Two schedules run it each day:
 //   {"step": "start"}   08:00 UTC  asks DynamoDB to export the people and courses tables

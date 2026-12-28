@@ -1,5 +1,5 @@
 // A table in the editor: one block that stands between lines, with a real field in each cell
-// (specs/010-teach-and-weeks/research.md R7). Quill sees one thing that is there or not, so
+// (docs/specs/010-teach-and-weeks/research.md R7). Quill sees one thing that is there or not, so
 // nothing typed, deleted, or pasted around it can scramble its words, and what happens in a
 // cell stays there.
 import type { BlockEmbed as BlockEmbedType } from 'quill/blots/block.js';

@@ -38,7 +38,7 @@ export default tseslint.config(
     languageOptions: { globals: globals.browser },
   },
   {
-    // Reading pages never load what changes a course (specs/010-teach-and-weeks, FR-002).
+    // Reading pages never load what changes a course (docs/specs/010-teach-and-weeks, FR-002).
     files: ['apps/web/src/features/courses/**/*.{ts,tsx}'],
     rules: {
       'no-restricted-imports': [

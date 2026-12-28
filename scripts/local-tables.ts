@@ -1,4 +1,4 @@
-// Creates the tables in DynamoDB Local. Keys match specs/001-walking-skeleton/data-model.md.
+// Creates the tables in DynamoDB Local. Keys match docs/specs/001-walking-skeleton/data-model.md.
 // Run: node scripts/local-tables.ts   (after: docker compose up -d)
 //
 // This script must never create anything in AWS (constitution II.6), so it only accepts an
@@ -46,7 +46,7 @@ export const localTables: CreateTableCommandInput[] = [
     KeySchema: [{ AttributeName: 'email', KeyType: 'HASH' }],
     BillingMode: 'PAY_PER_REQUEST',
   },
-  // specs/004-roles-and-admin/data-model.md
+  // docs/specs/004-roles-and-admin/data-model.md
   {
     TableName: 'hs-ssom-local-people',
     AttributeDefinitions: ['pk', 'sk', 'queue', 'queuedAt', 'status', 'nameKey', 'email'].map(
@@ -64,7 +64,7 @@ export const localTables: CreateTableCommandInput[] = [
     ],
     BillingMode: 'PAY_PER_REQUEST',
   },
-  // specs/005-course-management/data-model.md
+  // docs/specs/005-course-management/data-model.md
   {
     TableName: 'hs-ssom-local-courses',
     AttributeDefinitions: [

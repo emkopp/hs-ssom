@@ -1,4 +1,4 @@
-// Contract tests for support sessions (specs/004-roles-and-admin/contracts/api.md).
+// Contract tests for support sessions (docs/specs/004-roles-and-admin/contracts/api.md).
 import { meSchema, supportSessionSchema, type Role } from '@hs-ssom/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { PeopleStore, Person, SupportSession } from '../../src/data/people.ts';

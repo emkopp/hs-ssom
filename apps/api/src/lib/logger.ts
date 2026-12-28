@@ -17,13 +17,13 @@ export interface LogFields {
   outcome?: string;
   /** Why something was refused, as a fixed word. */
   reason?: string;
-  /** The analytics job's step, table, and day (specs/009-daily-analytics-exports). */
+  /** The analytics job's step, table, and day (docs/specs/009-daily-analytics-exports). */
   step?: string;
   table?: string;
   day?: string;
   exportStatus?: string;
   count?: number;
-  /** The ID of a class or year level, never its name (specs/013-class-cleanup). */
+  /** The ID of a class or year level, never its name (docs/specs/013-class-cleanup). */
   entryId?: string;
   /** Only the error's name and stack frames are written, never its message. */
   error?: unknown;

@@ -1,5 +1,5 @@
 // The frame every page shares: header, main area, and footer
-// (specs/008-bright-flame-branding/contracts/pages-and-text.md). Each page names itself and
+// (docs/specs/008-bright-flame-branding/contracts/pages-and-text.md). Each page names itself and
 // may put actions in the header, so the header does not need to know about sign-in.
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';

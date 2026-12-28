@@ -1,4 +1,4 @@
-// The journey of a signed-in member on a deployed site (specs/011-hide-notes, R4): sign in,
+// The journey of a signed-in member on a deployed site (docs/specs/011-hide-notes, R4): sign in,
 // stay signed in after a refresh, be refused what a guest or student may not use, and sign out.
 // It saves nothing. The test users are approved guests or students: guests arrive at their
 // account page, and students at Courses.

@@ -1,5 +1,5 @@
 // The frame every page shares: header, one main area, footer, and the browser tab's title
-// (specs/008-bright-flame-branding/contracts/pages-and-text.md).
+// (docs/specs/008-bright-flame-branding/contracts/pages-and-text.md).
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

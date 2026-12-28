@@ -1,9 +1,9 @@
-# Alarms that email the owner (specs/001-walking-skeleton/plan.md "Observability").
+# Alarms that email the owner (docs/specs/001-walking-skeleton/plan.md "Observability").
 #
 # CloudWatch's free allowance is 10 "alarm metrics" in the whole account: an alarm that
 # calculates with two metrics counts as two. Dev uses all 10 here, and the analytics alarm
 # (modules/analytics) is the eleventh. Production has 6 more, without the alarms for notes and
-# for sign-up records (specs/014-production research R14). Those above 10 are charged.
+# for sign-up records (docs/specs/014-production research R14). Those above 10 are charged.
 #
 # A "period" is the time one data point covers. Unless noted, no data means no problem:
 # these metrics exist only when something happens.

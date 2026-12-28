@@ -1,4 +1,4 @@
-// Production's release plan (specs/014-production, contracts/release.md "plan" and "What may
+// Production's release plan (docs/specs/014-production, contracts/release.md "plan" and "What may
 // be printed"). The release runs the first two from the newest main:
 //
 //   node scripts/release-plan.ts level <compatibility.json> <live.json|none>

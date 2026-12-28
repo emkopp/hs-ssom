@@ -8,13 +8,13 @@ service at very low cost. Its look is set by the [brand style](docs/design/READM
 > and open their courses. Administrators manage people, classes, and years; support can look
 > as a role or a person. In Teach, teachers prepare a syllabus and each week of a class (written
 > text with tables, pictures, and YouTube videos, and PDF and Word documents) and open each when it
-> is ready; the students placed there read what is open ([spec 010](specs/010-teach-and-weeks/spec.md)). The
-> [first feature](specs/001-walking-skeleton/verification.md), the
-> [domain work](specs/002-custom-domain/verification.md), and the
-> [branding](specs/003-site-branding/verification.md) are closed; each record says what
+> is ready; the students placed there read what is open ([spec 010](docs/specs/010-teach-and-weeks/spec.md)). The
+> [first feature](docs/specs/001-walking-skeleton/verification.md), the
+> [domain work](docs/specs/002-custom-domain/verification.md), and the
+> [branding](docs/specs/003-site-branding/verification.md) are closed; each record says what
 > was not verified. Private notes are built but hidden
-> ([spec 011](specs/011-hide-notes/spec.md)). There is no production environment yet: it is built and
-> ready for the owner to set up ([production guide](docs/production.md), [spec 014](specs/014-production/spec.md)).
+> ([spec 011](docs/specs/011-hide-notes/spec.md)). There is no production environment yet: it is built and
+> ready for the owner to set up ([production guide](docs/production.md), [spec 014](docs/specs/014-production/spec.md)).
 
 ## Architecture
 
@@ -47,7 +47,7 @@ teacher, administrator, or support. Roles decide what a person may do; the servi
 this on every request, so hiding a button protects nothing. Administrators manage people,
 classes, and year levels and can suspend or restore a person. Support can look at the site as
 a role or as a person for 30 minutes, with nothing changeable; every such session and every
-access change is recorded. The [access table](specs/004-roles-and-admin/contracts/access.md)
+access change is recorded. The [access table](docs/specs/004-roles-and-admin/contracts/access.md)
 is the exact list.
 
 ## Working locally
@@ -90,14 +90,15 @@ documents. Highlights:
 | [Operations](docs/operations.md) | Status, teardown, rebuild, addresses, diagnosis, cost |
 | [Production](docs/production.md) | Setting production up, releasing, going back, and restoring (owner) |
 | [Own domain](docs/operations.md#own-domain) | The domain's records, alerts, and the way back |
-| [Domain spec](specs/002-custom-domain/spec.md), [plan](specs/002-custom-domain/plan.md), and [record](specs/002-custom-domain/verification.md) | What the domain feature does, its design, cost, and checks |
-| [Roles and admin spec](specs/004-roles-and-admin/spec.md), [plan](specs/004-roles-and-admin/plan.md), and [record](specs/004-roles-and-admin/verification.md) | Sign-up, approval, roles, classes, and support |
-| [Course spec](specs/005-course-management/spec.md), [plan](specs/005-course-management/plan.md), and [record](specs/005-course-management/verification.md) | Courses, written text, documents, and who may see them |
-| [Teach and weeks spec](specs/010-teach-and-weeks/spec.md), [plan](specs/010-teach-and-weeks/plan.md), and [record](specs/010-teach-and-weeks/verification.md) | Preparing classes week by week, and what students see |
-| [Amazon sign-in spec](specs/006-amazon-sign-in/spec.md), [plan](specs/006-amazon-sign-in/plan.md), [record](specs/006-amazon-sign-in/verification.md), and [owner's steps](docs/amazon-sign-in.md) | Continue with Amazon, and connecting it to an existing account |
-| [Spec](specs/001-walking-skeleton/spec.md) and [plan](specs/001-walking-skeleton/plan.md) | What the first feature does, its design and cost |
-| [Contracts](specs/001-walking-skeleton/contracts/) | API, sign-in, and commands |
-| [Verification record](specs/001-walking-skeleton/verification.md) | What has been checked, and what has not |
+| [Domain spec](docs/specs/002-custom-domain/spec.md), [plan](docs/specs/002-custom-domain/plan.md), and [record](docs/specs/002-custom-domain/verification.md) | What the domain feature does, its design, cost, and checks |
+| [Roles and admin spec](docs/specs/004-roles-and-admin/spec.md), [plan](docs/specs/004-roles-and-admin/plan.md), and [record](docs/specs/004-roles-and-admin/verification.md) | Sign-up, approval, roles, classes, and support |
+| [Course spec](docs/specs/005-course-management/spec.md), [plan](docs/specs/005-course-management/plan.md), and [record](docs/specs/005-course-management/verification.md) | Courses, written text, documents, and who may see them |
+| [Teach and weeks spec](docs/specs/010-teach-and-weeks/spec.md), [plan](docs/specs/010-teach-and-weeks/plan.md), and [record](docs/specs/010-teach-and-weeks/verification.md) | Preparing classes week by week, and what students see |
+| [Amazon sign-in spec](docs/specs/006-amazon-sign-in/spec.md), [plan](docs/specs/006-amazon-sign-in/plan.md), [record](docs/specs/006-amazon-sign-in/verification.md), and [owner's steps](docs/amazon-sign-in.md) | Continue with Amazon, and connecting it to an existing account |
+| [Spec](docs/specs/001-walking-skeleton/spec.md) and [plan](docs/specs/001-walking-skeleton/plan.md) | What the first feature does, its design and cost |
+| [Contracts](docs/specs/001-walking-skeleton/contracts/) | API, sign-in, and commands |
+| [Future ideas](docs/future-ideas.md) | Ideas to consider later. None is approved or planned |
+| [Verification record](docs/specs/001-walking-skeleton/verification.md) | What has been checked, and what has not |
 | [Decision records](docs/adr/) | Notable decisions |
 
 The project is spec-driven, using [Spec Kit](https://github.com/github/spec-kit):

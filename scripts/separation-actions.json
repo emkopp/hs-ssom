@@ -1,5 +1,5 @@
 {
-  "about": "What part B of the separation check asks about (specs/014-production, contracts/access.md). A test compares 'resources' and 'fence' with infra/modules/ci-access.",
+  "about": "What part B of the separation check asks about (docs/specs/014-production, contracts/access.md). A test compares 'resources' and 'fence' with infra/modules/ci-access.",
   "kinds": {
     "state": {
       "in": ["dev", "prod"],

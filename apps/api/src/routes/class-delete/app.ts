@@ -1,4 +1,4 @@
-// Deleting a class or year level for good (specs/013-class-cleanup/contracts/api.md). It has a
+// Deleting a class or year level for good (docs/specs/013-class-cleanup/contracts/api.md). It has a
 // function of its own, because no other may both change classes and delete their files.
 import {
   deleteEntryQuerySchema,

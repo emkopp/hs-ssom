@@ -1,5 +1,5 @@
 // Where signing in leads, and the page that takes an old link to the notes there while notes
-// are hidden (specs/011-hide-notes/contracts/pages-and-access.md "Arriving").
+// are hidden (docs/specs/011-hide-notes/contracts/pages-and-access.md "Arriving").
 import type { Me } from '@hs-ssom/shared';
 import { Navigate } from '@tanstack/react-router';
 import { pageTitle } from '../ui/school.ts';

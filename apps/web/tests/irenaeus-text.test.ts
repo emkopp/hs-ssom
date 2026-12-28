@@ -1,7 +1,7 @@
 // The text of the Irenaeus fast track arrived whole and unchanged
-// (specs/017-irenaeus FR-005 to FR-007, FR-015; data-model.md "Checks").
+// (docs/specs/017-irenaeus FR-005 to FR-007, FR-015; data-model.md "Checks").
 import { describe, expect, it } from 'vitest';
-import subtitlesDocument from '../../../specs/018-irenaeus-chapters/subtitles.md?raw';
+import subtitlesDocument from '../../../docs/specs/018-irenaeus-chapters/subtitles.md?raw';
 import {
   ASIDES,
   STOPS,

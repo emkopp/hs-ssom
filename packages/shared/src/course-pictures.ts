@@ -1,4 +1,4 @@
-// Pictures in course texts (specs/010-teach-and-weeks/research.md R8 and R9, and
+// Pictures in course texts (docs/specs/010-teach-and-weeks/research.md R8 and R9, and
 // data-model.md "Bucket files").
 //
 // Every picture is stored as a JPEG with no optional parts, because those can hold where and

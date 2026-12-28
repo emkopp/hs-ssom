@@ -1,5 +1,5 @@
 // Contract tests for the member list, one person, and changes to roles and status
-// (specs/004-roles-and-admin/contracts/api.md), with every refusal.
+// (docs/specs/004-roles-and-admin/contracts/api.md), with every refusal.
 import {
   decisionResultSchema,
   errorBodySchema,

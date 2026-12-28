@@ -1,5 +1,5 @@
 // What a support session does to the caller's access
-// (specs/004-roles-and-admin/contracts/access.md, rules 2 and 3).
+// (docs/specs/004-roles-and-admin/contracts/access.md, rules 2 and 3).
 import { abilitiesOf, type Role, type Status } from '@hs-ssom/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { PeopleStore, Person, SupportSession } from '../../src/data/people.ts';

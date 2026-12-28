@@ -1,6 +1,6 @@
 // Turning a stored text into what the editor holds, and back
-// (specs/007-courses-cleanup/data-model.md "Conversion between stored text and the editor" and
-// specs/010-teach-and-weeks/data-model.md "Between the stored body and the editor").
+// (docs/specs/007-courses-cleanup/data-model.md "Conversion between stored text and the editor" and
+// docs/specs/010-teach-and-weeks/data-model.md "Between the stored body and the editor").
 //
 // The editor, Quill, holds a flat list: runs of characters, where each "\n" ends a line and
 // says what kind of line it was, and blocks that stand between lines. A stored text is a tree.

@@ -1,5 +1,5 @@
 // The five books: their shapes, their addresses, and how each is loaded. Each is a file of its
-// own, fetched only when it is needed (specs/017-irenaeus/plan.md D1 to D3).
+// own, fetched only when it is needed (docs/specs/017-irenaeus/plan.md D1 to D3).
 import address1 from './books/book-1.json?url';
 import address2 from './books/book-2.json?url';
 import address3 from './books/book-3.json?url';

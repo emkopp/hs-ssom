@@ -1,5 +1,5 @@
 // The lists of classes and year levels. Entries are renamed or retired. A retired one with no
-// people can also be deleted for good (specs/013-class-cleanup).
+// people can also be deleted for good (docs/specs/013-class-cleanup).
 import type { ListEntry, ListKind } from '@hs-ssom/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';

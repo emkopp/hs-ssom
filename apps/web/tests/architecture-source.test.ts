@@ -1,5 +1,5 @@
 // The site and the repository's documents show the same diagrams and patterns
-// (specs/016-fast-tracks FR-018, research R3), and nothing private is in them (FR-020).
+// (docs/specs/016-fast-tracks FR-018, research R3), and nothing private is in them (FR-020).
 import { describe, expect, it } from 'vitest';
 import { DIAGRAMS } from '../src/features/architecture/sources.ts';
 

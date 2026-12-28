@@ -1,5 +1,5 @@
 // Documents against DynamoDB Local and an in-memory file store
-// (specs/005-course-management/data-model.md). The real bucket is checked on dev.
+// (docs/specs/005-course-management/data-model.md). The real bucket is checked on dev.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand } from '@aws-sdk/lib-dynamodb';
 import { MAX_SECTION_ITEMS } from '@hs-ssom/shared';

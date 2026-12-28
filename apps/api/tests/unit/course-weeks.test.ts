@@ -1,5 +1,5 @@
 // The rules of weeks, which the service and the pages share
-// (specs/010-teach-and-weeks/data-model.md "Outline", "Section", and "This week").
+// (docs/specs/010-teach-and-weeks/data-model.md "Outline", "Section", and "This week").
 import {
   EVERY,
   everySchema,
@@ -190,7 +190,7 @@ describe('weeks that are added', () => {
   });
 });
 
-// How often a class meets (specs/012-week-cadence/data-model.md "Frequency and dates").
+// How often a class meets (docs/specs/012-week-cadence/data-model.md "Frequency and dates").
 describe('weeks added at a frequency', () => {
   const many = Array.from({ length: 20 }, (_, n) => id(200 + n));
   const datesOf = (from: string, count: number, every: Every) =>

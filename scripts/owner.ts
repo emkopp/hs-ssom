@@ -1,6 +1,6 @@
 // What the owner's commands share. For all of them: which environment a command acts on, the
 // refusal of those that never run on prod, and the typed name that a change to production
-// needs (specs/014-production/contracts/commands.md). For dev's teardown and rebuild: the
+// needs (docs/specs/014-production/contracts/commands.md). For dev's teardown and rebuild: the
 // safety checks made before either touches AWS, and the plan, confirm, apply sequence.
 // Agents must not run either command (constitution II.5, II.6).
 import { spawnSync } from 'node:child_process';

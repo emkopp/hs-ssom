@@ -1,5 +1,5 @@
 // Contract tests for the function Cognito calls, with sign-up open and closed
-// (specs/014-production/contracts/sign-up.md "The service"). The real people store runs over
+// (docs/specs/014-production/contracts/sign-up.md "The service"). The real people store runs over
 // a stand-in table that knows only the permit; the integration tests prove the store itself
 // against DynamoDB Local.
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';

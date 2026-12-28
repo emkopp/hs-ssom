@@ -384,7 +384,7 @@ describe('an expired sign-in (401)', () => {
   });
 });
 
-// How the page looks and reads in the school's style (specs/003-site-branding,
+// How the page looks and reads in the school's style (docs/specs/003-site-branding,
 // contracts/brand.md and the "Screens" table of the brand style).
 describe('the notes page in the brand style', () => {
   const mainActions = () =>

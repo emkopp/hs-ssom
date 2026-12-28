@@ -1,4 +1,4 @@
-// Contract tests for signing in with Amazon (specs/006-amazon-sign-in/contracts/api.md),
+// Contract tests for signing in with Amazon (docs/specs/006-amazon-sign-in/contracts/api.md),
 // including the takeover attempts in plan.md "Test strategy". Cognito is a stand-in.
 import { linkTokenSchema, meSchema, signinSchema } from '@hs-ssom/shared';
 import { describe, expect, it } from 'vitest';

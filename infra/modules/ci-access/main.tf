@@ -1,4 +1,4 @@
-# The rules for one environment's CI roles (specs/014-production, research R2 and R4). This
+# The rules for one environment's CI roles (docs/specs/014-production, research R2 and R4). This
 # module makes text only, no resources: infra/bootstrap turns it into dev's roles and
 # policies, so their addresses in the state are its own.
 #
@@ -33,14 +33,14 @@ locals {
   ci_role_arns    = "arn:aws:iam::${var.account_id}:role/${var.project}-ci-*"
   ci_policy_arns  = "arn:aws:iam::${var.account_id}:policy/${var.project}-ci-*"
   web_bucket_arns = "arn:aws:s3:::${local.env_prefix}-web-*"
-  # Course documents (specs/005-course-management, ADR 0020).
+  # Course documents (docs/specs/005-course-management, ADR 0020).
   files_bucket_arns = "arn:aws:s3:::${local.env_prefix}-files-*"
   # Production's restore exports and records (ADR 0028). Dev has no such bucket. Must match
   # the name in modules/data.
   recovery_bucket_arns = [for arn in ["arn:aws:s3:::${local.env_prefix}-recovery-*"] : arn if local.prod]
   table_arns           = "arn:aws:dynamodb:${local.arn_region}:table/${local.env_prefix}-*"
 
-  # Daily analytics copies (specs/009-daily-analytics-exports, ADR 0023). Only these two
+  # Daily analytics copies (docs/specs/009-daily-analytics-exports, ADR 0023). Only these two
   # tables are copied. Must match the names in modules/data and modules/analytics.
   exported_table_arns   = [for t in ["people", "courses"] : "arn:aws:dynamodb:${local.arn_region}:table/${local.env_prefix}-${t}"]
   analytics_bucket_arns = "arn:aws:s3:::${local.env_prefix}-analytics-*"
@@ -98,7 +98,7 @@ locals {
   release_bundles = "${var.state_bucket_arn}/builds/prod/*"
   live_record     = "${var.state_bucket_arn}/builds/prod/live.json"
 
-  # What production keeps is added, never replaced (specs/014-production,
+  # What production keeps is added, never replaced (docs/specs/014-production,
   # contracts/access.md "Production's roles"). Only as "write if the name is free": without
   # the If-None-Match header the upload is not allowed, and with it S3 refuses to replace an
   # object. Nobody can then change a plan that the owner has read, or a released bundle.
@@ -222,7 +222,7 @@ locals {
 
   boundary_file_list_statements = [
     {
-      # For the function that deletes classes (specs/013-class-cleanup).
+      # For the function that deletes classes (docs/specs/013-class-cleanup).
       Sid       = "ListCourseFiles"
       Effect    = "Allow"
       Action    = ["s3:ListBucket"]

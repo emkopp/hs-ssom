@@ -1,5 +1,5 @@
 // Pictures and videos in the editor: each is one block between lines, drawn as readers see it
-// (specs/010-teach-and-weeks/data-model.md "Between the stored body and the editor").
+// (docs/specs/010-teach-and-weeks/data-model.md "Between the stored body and the editor").
 import {
   videoPage,
   type PictureAttrs,

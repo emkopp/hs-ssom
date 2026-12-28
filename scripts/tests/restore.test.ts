@@ -1,4 +1,4 @@
-// "npm run restore" (specs/014-production, research R12, contracts/commands.md "restore").
+// "npm run restore" (docs/specs/014-production, research R12, contracts/commands.md "restore").
 // Everything is faked (fake-recovery.ts): nothing here reaches AWS. All people are made up.
 import { describe, expect, it } from 'vitest';
 import { parseCommand, runRestore, type Deps } from '../restore.ts';

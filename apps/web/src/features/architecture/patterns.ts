@@ -1,4 +1,4 @@
-// The grade of each pattern (specs/016-fast-tracks/data-model.md "Diagrams", research R2): the
+// The grade of each pattern (docs/specs/016-fast-tracks/data-model.md "Diagrams", research R2): the
 // model's own, or else the best grade among its equivalents, with their places. The tool that
 // builds the document pages follows the same rule, and a test compares the two.
 import type { Assessment, GradedList, Model, PatternList, Status } from './types.ts';

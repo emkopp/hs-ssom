@@ -1,5 +1,5 @@
 // The one place the owner's commands read which environment they act on, and ask for
-// production's name before they change it (specs/014-production, contracts/commands.md).
+// production's name before they change it (docs/specs/014-production, contracts/commands.md).
 // Nothing real is run.
 import { describe, expect, it } from 'vitest';
 import {
