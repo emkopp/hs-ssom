@@ -106,10 +106,10 @@ description: "Task list for reading progress in the fast tracks"
   there and in `docs/design/README.md` "Color": `#1E7B34`, for "read" only, always with its white ring and check. Correct
   "Text pairs" there only if it is no longer true. Needs T007. Meets: FR-025. **Check**: both name the same value as
   `tokens.css`, and the style says that a section's name and a fast track's `id` never change
-- [ ] T011 `minion` **Waits for the owner's word to push.** Push the branch and open the pull request. The description gives the
+- [X] T011 `minion` **Waits for the owner's word to push.** Push the branch and open the pull request. The description gives the
   marker of plan.md "Delivery" in words, its reason, and that it is high-risk because it changes the sign-in code. Put the skip
   marker nowhere. Needs T009, T010. **Check**: `gate` passes
-- [ ] T012 `senior-engineer` Review once, only `auth.ts`, `store.ts`, `context.tsx`, `fast-tracks.tsx`, and changed tests
+- [X] T012 `senior-engineer` Review once, only `auth.ts`, `store.ts`, `context.tsx`, `fast-tracks.tsx`, and changed tests
   (VII.8). Then merge and release to dev with the `merge-and-release` skill. The date on the privacy page must be the day of the
   release. Needs T011. **Check**: the plan shows no unexpected change, and the smoke test passes
 
@@ -119,7 +119,7 @@ description: "Task list for reading progress in the fast tracks"
 
 **Independent test**: read all but one section of Book III and all but one stop, check off the last ones, leave, and return.
 
-- [ ] T013 [US1] [US2] `engineer` Start a branch from `main`, and go through the other rows of plan.md "Re-check after 019". If
+- [X] T013 [US1] [US2] `engineer` Start a branch from `main`, and go through the other rows of plan.md "Re-check after 019". If
   something would change a decision, stop and report it. In `F/irenaeus/`, add what T006 added to the Didache, with both
   counts, and `addressOf` for the names (D8, D12). Needs T012. Meets: FR-001 to FR-007, FR-013, FR-019, FR-020, SC-001, SC-002.
   **Check**: `progress.test.ts`: the 173 names written out as text, so 189 in all. `irenaeus.test.tsx`:
@@ -129,11 +129,11 @@ description: "Task list for reading progress in the fast tracks"
   - Story 2, scenarios 1 to 4, word for word; the last stop completes, and undoing one ends that
   - no control while a book loads or after it failed, but the marks and counts show
   - no check adds a step or changes the address; **Read it all** in all five books marks nothing
-- [ ] T014 [US3] [US4] `engineer` In `F/irenaeus/`, add what T007 added to the Didache. Needs T013. Meets: FR-008 to FR-010,
+- [X] T014 [US3] [US4] `engineer` In `F/irenaeus/`, add what T007 added to the Didache. Needs T013. Meets: FR-008 to FR-010,
   FR-012, FR-017. **Check**: `irenaeus.test.tsx`: each row of the contract's table; Story 3, scenarios 2 to 4; the offer for a
   preface, and after a subtitle that ends in a question mark; it adds one step, and is gone at the address of a chapter
   or book; an address wins over what was remembered; with blocked storage a chapter of each book opens
-- [ ] T015 `engineer` Extend `tests/browser/irenaeus.spec.ts` with the cases of T009 that differ here: a reload with marks in
+- [X] T015 `engineer` Extend `tests/browser/irenaeus.spec.ts` with the cases of T009 that differ here: a reload with marks in
   the row, the grid, and the phone's list; continue by the offer; the bar and the heading on the screen for the read
   chapters I.7 and IV.7, at 1240 by 860 and 390 by 800 px; 320 px with a stop's entry read and both links of spec 019 showing;
   accessibility with marks, and in **Read it all**; no request that holds progress. Add the sizes to `verification.md`. Needs

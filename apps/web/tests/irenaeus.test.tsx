@@ -6,7 +6,9 @@ import { createMemoryHistory, RouterContextProvider } from '@tanstack/react-rout
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IrenaeusPage from '../src/features/fast-tracks/irenaeus/irenaeus-page.tsx';
+import { ROMAN } from '../src/features/fast-tracks/irenaeus/passage.ts';
 import { search } from '../src/features/fast-tracks/irenaeus/search.ts';
+import { ProgressProvider } from '../src/features/fast-tracks/progress/context.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
 import { STOPS, topicOf } from '../src/features/fast-tracks/irenaeus/study.ts';
 import { SUBTITLES } from '../src/features/fast-tracks/irenaeus/subtitles.ts';
@@ -14,6 +16,9 @@ import { BOOKS, RAW_BOOKS } from './irenaeus-books.ts';
 
 /** The books asked for, in order. */
 let asked: number[] = [];
+/** Who reads, as the route would know it from the sign-in. */
+let account = 'reader-1';
+let supportView = false;
 /** What a book answers: by default at once, with the book. */
 let answer: (book: number) => Promise<Response>;
 const bookResponse = (book: number) => new Response(RAW_BOOKS[book - 1]!);
@@ -32,6 +37,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  account = 'reader-1';
+  supportView = false;
+  vi.restoreAllMocks();
   cleanup();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -58,7 +66,9 @@ const open = (hash = '') => {
     <QueryClientProvider client={new QueryClient()}>
       {/* Draws at once, with no route to load first. */}
       <RouterContextProvider router={createAppRouter(visit)}>
-        <IrenaeusPage />
+        <ProgressProvider account={account} track="irenaeus" support={supportView}>
+          <IrenaeusPage />
+        </ProgressProvider>
       </RouterContextProvider>
     </QueryClientProvider>,
   );
@@ -1013,5 +1023,443 @@ describe('"Back to the results"', () => {
     await says(`${search(BOOKS, 'church').length} passages found, showing 30`);
     fireEvent.click(links()[0]!);
     expect(focused()).toBe(results()[0]);
+  });
+});
+
+/* Reading progress (docs/specs/020-reading-progress) */
+
+const KEYS = 'fast-tracks.progress.reader-1.irenaeus.';
+const HOW_TO_BEGIN = 'Check off each chapter when you have read it.';
+const IN_BROWSER = 'Your progress is kept only in this browser. The school does not see it.';
+const NOWHERE =
+  'This browser is not keeping your progress. Your checks will be gone when you close this ' +
+  'page or load it again.';
+const IN_SUPPORT = 'You are viewing the site as someone else. Checks you make here are not kept.';
+const AT = '2026-12-28T15:00:00.000Z';
+/** The sections of the nine stops, in their order. */
+const AT_STOPS = STOPS.map(({ at: [b, c] }) => `${ROMAN[b]}.${c}`);
+
+/** Checks kept from an earlier visit. */
+const keep = (...sections: string[]) =>
+  sections.forEach((section) =>
+    localStorage.setItem(`${KEYS}read.${section}`, `{"v":1,"read":true,"at":"${AT}"}`),
+  );
+const keepLast = (section: string) =>
+  localStorage.setItem(`${KEYS}last`, JSON.stringify({ v: 1, section, at: AT }));
+const kept = (rest: string) =>
+  JSON.parse(localStorage.getItem(KEYS + rest) ?? 'null') as {
+    read?: boolean;
+    section?: string;
+  } | null;
+/** The first `n` sections of a book, the preface first. */
+const firstOf = (b: number, n: number) =>
+  Array.from({ length: n }, (_, c) => `${ROMAN[b]}.${c || 'preface'}`);
+
+/** The check controls, without the slow search of the whole page by role. */
+const controls = () => [...document.querySelectorAll<HTMLInputElement>('.ft-check input')];
+const control = () => controls()[0]!;
+const controlName = () => control().closest('label')!.textContent;
+const check = () => fireEvent.click(control());
+const mainCount = () => document.querySelector('.ft-main')!.textContent;
+const moreCount = () => document.querySelector('.ft-counts .ft-more')!.textContent;
+const beside = () => document.querySelector('.ft-row-count')?.textContent;
+const spoken = () => document.querySelector('[aria-live="polite"]')!.textContent;
+const marks = (where: string) => document.querySelectorAll(where).length;
+const partCounts = () =>
+  [...document.querySelectorAll('.ir-partbar button')].map(
+    (button) => button.querySelector('.ft-part-count')?.textContent ?? '',
+  );
+const offer = () => screen.queryByRole('button', { name: /^Continue at/ });
+const box = () => document.querySelector('.ir-box')!;
+const headingWords = () =>
+  document.querySelector('.ir-chapter .ir-ch')!.textContent.replace(/\s+/g, ' ');
+const stopName = (n: number) => `Stop ${n}: ${topicOf(STOPS[n - 1]!.topic).name}`;
+const readStop = (n: number) => screen.getByRole('button', { name: `${stopName(n)}, read` });
+
+describe('checking off a chapter', () => {
+  it('can be done and undone for each of the 173, from its own control', async () => {
+    open('#I.preface');
+    const names: string[] = [];
+    for (const book of BOOKS) {
+      await arrived(`${book.n}-0-1`);
+      for (const { n } of book.chapters) {
+        expect(controls()).toHaveLength(1);
+        expect(controlName()).toBe(n ? `I have read chapter ${n}` : 'I have read the preface');
+        const section = `${ROMAN[book.n]}.${n || 'preface'}`;
+        check();
+        expect(control().checked).toBe(true);
+        expect(kept(`read.${section}`)?.read).toBe(true);
+        expect(headingWords()).toContain(' Read ');
+        check();
+        expect(control().checked).toBe(false);
+        expect(kept(`read.${section}`)?.read).toBe(false);
+        names.push(section);
+        const on = document.querySelector<HTMLButtonElement>('.ir-walk .button-primary');
+        if (on) fireEvent.click(on);
+      }
+    }
+    expect(new Set(names).size).toBe(173);
+    expect(mainCount()).toBe('0 of 9 stops read');
+    expect(marks('.irenaeus .ft-mark, .ft-stop-marks circle')).toBe(0);
+  }, 120_000);
+
+  it('shows each of the nine stops in the picture, and every other place agrees', async () => {
+    open();
+    for (const [index, { at }] of STOPS.entries()) {
+      const [b, c] = at;
+      fireEvent.click(document.querySelectorAll('.ir-stop')[index]!);
+      await arrived(`${b}-${c}-1`);
+      check();
+      expect(readStop(index + 1)).toBeTruthy();
+      expect(marks('.ft-stop-marks circle')).toBe(index + 1);
+      expect(headingWords()).toContain(`chapter ${c} Read `);
+      expect(entry(new RegExp(`^Chapter ${c} .*, read$`)).parentElement!.className).toBe('ir-read');
+      expect(box().textContent).toContain(', read');
+      expect(box().querySelector('.ft-mark')).toBeTruthy();
+      expect(partCounts()[b - 1]).toMatch(new RegExp(`of ${SUBTITLES[b - 1]!.length} read$`));
+      const stops = index === 8 ? 'All 9 stops read' : `${index + 1} of 9 stops read`;
+      expect(mainCount()).toBe(stops);
+      expect(beside()).toBe(stops);
+      expect(spoken()).toBe(stops);
+      expect(moreCount()).toBe(`${index + 1} of 173 chapters and prefaces read`);
+    }
+    expect(marks('.ft-main .ft-mark')).toBe(1);
+    // One undo ends it, everywhere.
+    check();
+    expect(mainCount()).toBe('8 of 9 stops read');
+    expect(marks('.ft-main .ft-mark')).toBe(0);
+    expect(marks('.ft-stop-marks circle')).toBe(8);
+    expect(screen.getByRole('button', { name: stopName(9) })).toBeTruthy();
+    expect(headingWords()).not.toContain(' Read ');
+    expect(box().textContent).not.toContain(', read');
+    expect(box().querySelector('.ft-mark')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+  }, 30_000);
+
+  it('changes no stop at a chapter without one, and counts its book beside', async () => {
+    open('#III.11');
+    await arrived('3-11-8');
+    expect(beside()).toBe('0 of 26 read in Book III');
+    check();
+    expect(beside()).toBe('1 of 26 read in Book III');
+    expect(spoken()).toBe('1 of 26 read in Book III');
+    expect(mainCount()).toBe('0 of 9 stops read');
+    expect(moreCount()).toBe('1 of 173 chapters and prefaces read');
+    expect(marks('.ft-stop-marks circle')).toBe(0);
+    expect(partCounts()).toEqual(['', '', '1 of 26 read', '', '']);
+    press(/^On to /);
+    expect(spoken()).toBe('');
+  });
+
+  it('counts a book, the stops, and the whole, word for word', async () => {
+    // Four stops and 38 sections, four of them in Book III.
+    keep(...AT_STOPS.slice(0, 4), ...firstOf(2, 30), 'III.2', 'III.3', 'III.4', 'I.1', 'I.2');
+    open('#III.1');
+    expect(mainCount()).toBe('4 of 9 stops read');
+    expect(moreCount()).toBe('38 of 173 chapters and prefaces read');
+    expect(screen.queryByText(HOW_TO_BEGIN)).toBeNull();
+    expect(partCounts()).toEqual(['4 of 32 read', '30 of 36 read', '4 of 26 read', '', '']);
+    await arrived('3-1-1');
+    cleanup();
+    keep(...firstOf(3, 26));
+    open('#III.11');
+    await arrived('3-11-8');
+    expect(partCounts()[2]).toBe('All read');
+    expect(marks('.ir-partbar .ft-mark')).toBe(1);
+    expect(beside()).toBe('26 of 26 read in Book III');
+  });
+
+  it('completes at the last stop, with no celebration, and at the last chapter', async () => {
+    keep(...AT_STOPS.slice(0, 8), ...BOOKS.flatMap((book) => firstOf(book.n, 1)));
+    open('#V.36');
+    await arrived('5-36-1');
+    expect(mainCount()).toBe('8 of 9 stops read');
+    check();
+    expect(mainCount()).toBe('All 9 stops read');
+    expect(marks('.ft-main .ft-mark')).toBe(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    check();
+    expect(mainCount()).toBe('8 of 9 stops read');
+    cleanup();
+    keep(...BOOKS.flatMap((book) => firstOf(book.n, book.chapters.length)));
+    open();
+    expect(moreCount()).toBe('All 173 chapters and prefaces read');
+  });
+
+  it('starts with how to begin beside the count', () => {
+    open();
+    expect(mainCount()).toBe('0 of 9 stops read');
+    expect(screen.getByText(HOW_TO_BEGIN)).toBeTruthy();
+    expect(partCounts()).toEqual(['', '', '', '', '']);
+    const counts = document.querySelector('.ft-counts')!;
+    expect(counts.previousElementSibling).toBe(document.querySelector('.ir-scene'));
+    expect(counts.nextElementSibling?.nextElementSibling).toBe(
+      screen.getByRole('navigation', { name: 'Parts' }),
+    );
+  });
+
+  it('has a control for each chapter in "Read it all", with no count beside', async () => {
+    open();
+    press('Read it all');
+    await arrived('1-31-1');
+    expect(controls()).toHaveLength(32);
+    fireEvent.click(controls()[8]!);
+    expect(beside()).toBeUndefined();
+    expect(spoken()).toBe('1 of 9 stops read');
+    fireEvent.click(controls()[9]!);
+    expect(spoken()).toBe('2 of 32 read in Book I');
+    expect(marks('[aria-live]')).toBe(1);
+    pressBook(2);
+    expect(spoken()).toBe('');
+  });
+
+  it('offers no control while a book loads or after it failed, but shows the marks', async () => {
+    keep('III.1');
+    const release = held(3);
+    open('#III.1');
+    expect(controls()).toHaveLength(0);
+    expect(headingWords()).toContain(' Read ');
+    expect(mainCount()).toBe('1 of 9 stops read');
+    expect(partCounts()[2]).toBe('1 of 26 read');
+    release();
+    await arrived('3-1-1');
+    expect(control().checked).toBe(true);
+    cleanup();
+    answer = () => Promise.resolve(new Response('', { status: 500 }));
+    open('#III.1');
+    await screen.findByRole('alert');
+    expect(controls()).toHaveLength(0);
+    expect(headingWords()).toContain(' Read ');
+    expect(mainCount()).toBe('1 of 9 stops read');
+  });
+
+  it('adds no step, changes no address, and keeps the focus where it is', async () => {
+    open('#III.11');
+    await arrived('3-11-8');
+    control().focus();
+    const before = [steps(), hash()];
+    check();
+    expect(focused()).toBe(control());
+    check();
+    check();
+    expect([steps(), hash()]).toEqual(before);
+    expect(chapterHeading(/^Book III, chapter 11 Read /)).toBeTruthy();
+  });
+
+  it('marks nothing by reading all five books', async () => {
+    open();
+    press('Read it all');
+    for (const book of BOOKS) {
+      pressBook(book.n);
+      await arrived(`${book.n}-${book.chapters.at(-1)!.n}-1`);
+      expect(controls()).toHaveLength(book.chapters.length);
+      expect(controls().filter((one) => one.checked)).toEqual([]);
+    }
+    expect(mainCount()).toBe('0 of 9 stops read');
+    expect(Object.keys(localStorage).filter((key) => key.includes('.read.'))).toEqual([]);
+  }, 60_000);
+});
+
+describe('the last chapter and the offer to continue', () => {
+  it.each([
+    ['a chapter bar entry', () => press(/^Chapter 9 /), 'I.9'],
+    ['a stop', () => fireEvent.click(stop(5)), 'III.18'],
+    ['a book button', () => pressBook(4), 'IV.15'],
+    ['On', () => press('On to chapter 9'), 'I.9'],
+    ['Back', () => press('Back to chapter 7'), 'I.7'],
+    [
+      'a search result',
+      async () => {
+        type('Polycarp');
+        await says(`${search(BOOKS, 'Polycarp').length} passages found`);
+        fireEvent.click(document.querySelector('.ir-found button')!);
+      },
+      'I.preface',
+    ],
+  ])('is set by %s', async (name, choose, section) => {
+    open();
+    await choose();
+    if (name === 'a search result') expect(kept('last')?.section).toBe(hash().slice(1));
+    else expect(kept('last')?.section).toBe(section);
+  });
+
+  it.each([
+    ['#III.11', 'III.11'],
+    ['#V.preface', 'V.preface'],
+  ])('is set by opening %s', (address, section) => {
+    open(address);
+    expect(kept('last')?.section).toBe(section);
+  });
+
+  it('is set by Back and Forward to a chapter', () => {
+    open('#III.11');
+    press('On to chapter 12');
+    back();
+    expect(kept('last')?.section).toBe('III.11');
+    forward();
+    expect(kept('last')?.section).toBe('III.12');
+  });
+
+  it('is not set by arriving, "Read it all", a whole book, or a check', async () => {
+    open();
+    await arrived('1-8-1');
+    check();
+    press('Read it all');
+    pressBook(2);
+    press('Go chapter by chapter');
+    press('Begin the walk');
+    expect(kept('last')).toBeNull();
+    cleanup();
+    open('#IV');
+    await arrived('4-41-1');
+    fireEvent.click(controls()[3]!);
+    expect(kept('last')).toBeNull();
+    cleanup();
+    open('#II.99');
+    expect(kept('last')).toBeNull();
+  });
+
+  it('offers the last chapter at the plain address, and going there is like choosing it', () => {
+    keep('III.1');
+    keepLast('III.11');
+    open();
+    const found = offer()!;
+    expect(found.textContent).toBe('Continue at Book III, chapter 11');
+    expect(found.className).toBe('button-primary');
+    expect(found.parentElement!.querySelector('p')!.textContent).toBe(
+      'John, and why four Gospels. 1 of 9 stops read.',
+    );
+    // Under "Start here", directly after its first paragraph.
+    expect(document.querySelector('.ir-lead')!.nextElementSibling).toBe(found.parentElement);
+    // The page opens as today: it does not go there by itself.
+    expect(chapterHeading(/^Book I, chapter 8/)).toBeTruthy();
+    expect(focused()).toBe(document.body);
+    expect(hash()).toBe('');
+    const before = steps();
+    fireEvent.click(found);
+    expect(focused()).toBe(chapterHeading(/^Book III, chapter 11/));
+    expect(hash()).toBe('#III.11');
+    expect(steps()).toBe(before + 1);
+    expect(kept('last')?.section).toBe('III.11');
+    expect(offer()).toBeNull();
+    back();
+    expect(hash()).toBe('#I.8');
+    expect(offer()).toBeNull();
+  });
+
+  it('offers the chapter already shown below too, with no step', () => {
+    keepLast('I.8');
+    open();
+    const before = steps();
+    fireEvent.click(offer()!);
+    expect(focused()).toBe(chapterHeading(/^Book I, chapter 8/));
+    expect(steps()).toBe(before);
+    expect(offer()).toBeNull();
+  });
+
+  it('names a preface, and adds no full stop after a question', () => {
+    keepLast('III.preface');
+    open();
+    expect(offer()!.textContent).toBe('Continue at the Book III preface');
+    expect(offer()!.nextElementSibling!.textContent).toBe(
+      'Now the proof from Scripture. 0 of 9 stops read.',
+    );
+    cleanup();
+    keepLast('V.17');
+    open();
+    expect(offer()!.nextElementSibling!.textContent).toBe(
+      'Who can forgive sins? 0 of 9 stops read.',
+    );
+  });
+
+  it('is gone at the address of a chapter or book, which decides what opens', () => {
+    keepLast('III.11');
+    open('#II.3');
+    expect(chapterHeading(/^Book II, chapter 3/)).toBeTruthy();
+    expect(offer()).toBeNull();
+    cleanup();
+    keepLast('III.11');
+    open('#IV');
+    expect(offer()).toBeNull();
+  });
+
+  it('is made at an address that names nothing, which gives way to the plain one', () => {
+    keepLast('III.11');
+    open('#VI.1');
+    press('Begin the walk');
+    expect(offer()).toBeTruthy();
+  });
+
+  it.each(['III', 'III.99', 'VI.1', '9', 'III.011'])(
+    'is not made for "%s", which is no chapter',
+    (section) => {
+      keepLast(section);
+      open();
+      expect(offer()).toBeNull();
+    },
+  );
+
+  it('is not made on a first visit', () => {
+    open();
+    expect(offer()).toBeNull();
+  });
+});
+
+describe('where the progress is kept', () => {
+  it('is said under the count, before the first check', () => {
+    open();
+    expect(screen.getByText(IN_BROWSER)).toBeTruthy();
+    expect(screen.queryByText(NOWHERE)).toBeNull();
+  });
+
+  it('is said when the browser keeps nothing, and a chapter of each book opens', async () => {
+    account = 'blocked-reader';
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    open();
+    expect(screen.getByText(NOWHERE)).toBeTruthy();
+    for (const book of BOOKS) {
+      pressBook(book.n);
+      await vi.waitFor(() => expect(controls()).toHaveLength(1), LOADED);
+      check();
+    }
+    expect(moreCount()).toBe('5 of 173 chapters and prefaces read');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('is said in a support view, which shows nothing that is kept', () => {
+    keep('III.1');
+    keepLast('III.11');
+    supportView = true;
+    open();
+    expect(screen.getByText(IN_SUPPORT)).toBeTruthy();
+    expect(mainCount()).toBe('0 of 9 stops read');
+    expect(partCounts().filter(Boolean)).toEqual([]);
+    expect(offer()).toBeNull();
+  });
+
+  it('is explained at the end of the page, beside the other two parts', () => {
+    open();
+    const about = screen.getByRole('heading', { level: 2, name: 'Your progress' }).parentElement!;
+    expect(about.parentElement!.className).toBe('ir-about');
+    expect(about.parentElement!.children).toHaveLength(3);
+  });
+
+  it('stores nothing but the progress and the choice of Bible site', async () => {
+    open('#III.11');
+    await arrived('3-11-8');
+    check();
+    type('church');
+    press('Read it all');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Open Bible links in' }), {
+      target: { value: 'youversion' },
+    });
+    expect(Object.keys(localStorage).sort()).toEqual([
+      'fast-tracks.irenaeus.bible-site',
+      `${KEYS}last`,
+      `${KEYS}read.III.11`,
+    ]);
   });
 });

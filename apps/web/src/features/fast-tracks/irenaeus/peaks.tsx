@@ -1,16 +1,20 @@
 // The illustrated scene: five mountains, one for each book, with nine numbered stops. Every
 // color is in the style file.
 import { useEffect, useRef } from 'react';
+import { StopMarks } from '../progress/pieces.tsx';
 import { LESS_MOTION, matches } from './media.ts';
+import type { Place } from './places.ts';
 import { STOPS, topicOf } from './study.ts';
 
 interface Props {
   /** The stop being read, counted from 0, or none in "Read it all". */
   current: number | null;
+  /** Whether a chapter is marked as read. */
+  isRead: (place: Place) => boolean;
   onChoose: (stop: number) => void;
 }
 
-export function Peaks({ current, onChoose }: Props) {
+export function Peaks({ current, isRead, onChoose }: Props) {
   const map = useRef<HTMLDivElement>(null);
 
   // On a narrow screen the picture scrolls inside itself. A new stop is brought into its
@@ -28,6 +32,8 @@ export function Peaks({ current, onChoose }: Props) {
       behavior: matches(LESS_MOTION) ? 'auto' : 'smooth',
     });
   }, [current]);
+
+  const read = STOPS.map(({ at: [b, c] }) => isRead({ b, c }));
 
   return (
     <div className="ir-map" ref={map}>
@@ -68,7 +74,7 @@ export function Peaks({ current, onChoose }: Props) {
                 className="ir-stop"
                 role="button"
                 tabIndex={0}
-                aria-label={`Stop ${index + 1}: ${name}`}
+                aria-label={`Stop ${index + 1}: ${name}${read[index] ? ', read' : ''}`}
                 aria-current={here ? 'step' : undefined}
                 onClick={() => onChoose(index)}
                 onKeyDown={(event) => {
@@ -96,6 +102,13 @@ export function Peaks({ current, onChoose }: Props) {
             </g>
           );
         })}
+        {/* After every stop, and not inside one: a stop's own rules would recolor its mark. */}
+        <StopMarks
+          at={STOPS.filter((_, index) => read[index]).map(
+            // On the side of the stop away from its label.
+            ({ x, y, above }) => [x + 18, above ? y + 17 : y - 17] as const,
+          )}
+        />
       </svg>
     </div>
   );

@@ -2,6 +2,7 @@
 // subtitle, as a row of six, a phone's box, or the whole list. The style file alone chooses
 // between the row and the box (docs/specs/018-irenaeus-chapters/plan.md D5).
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
+import { Mark, ReadWords } from '../progress/pieces.tsx';
 import { ROMAN } from './passage.ts';
 import { entriesIn, placeName, ROW, rowStart, stopAt, type Place } from './places.ts';
 import { SUBTITLES } from './subtitles.ts';
@@ -9,10 +10,12 @@ import { SUBTITLES } from './subtitles.ts';
 interface Props {
   /** The chapter being read. */
   place: Place;
+  /** Whether a chapter is marked as read. */
+  isRead: (place: Place) => boolean;
   onChoose: (place: Place) => void;
 }
 
-export function ChapterBar({ place, onChoose }: Props) {
+export function ChapterBar({ place, isRead, onChoose }: Props) {
   const fresh = () => ({ of: place, start: rowStart(place), open: false });
   const [view, setView] = useState(fresh);
   // The row and the list belong to the place they were made for: a new one, even the same
@@ -57,8 +60,9 @@ export function ChapterBar({ place, onChoose }: Props) {
 
   const entry = (n: number) => {
     const stop = stopAt({ b, c: n });
+    const read = isRead({ b, c: n });
     return (
-      <li key={n}>
+      <li key={n} className={read ? 'ir-read' : undefined}>
         <button
           type="button"
           className="ir-entry"
@@ -69,8 +73,12 @@ export function ChapterBar({ place, onChoose }: Props) {
             <span>{n ? `Chapter ${n}` : 'Preface'}</span>{' '}
             {stop >= 0 && <span>Stop {stop + 1}</span>}
           </span>{' '}
-          <span className="ir-entry-sub">{SUBTITLES[b - 1]![n]}</span>
+          <span className="ir-entry-sub">
+            {SUBTITLES[b - 1]![n]}
+            {read && <ReadWords />}
+          </span>
         </button>
+        {read && <Mark className="ft-mark-entry" />}
       </li>
     );
   };
@@ -105,8 +113,12 @@ export function ChapterBar({ place, onChoose }: Props) {
         <button type="button" className="ir-box" aria-expanded={open} onClick={toggle}>
           <span>
             <span className="ir-box-place">{placeName(place)}</span>{' '}
-            <span className="ir-box-sub">{SUBTITLES[b - 1]![c]}</span>
+            <span className="ir-box-sub">
+              {SUBTITLES[b - 1]![c]}
+              {isRead(place) && <ReadWords />}
+            </span>
           </span>
+          {isRead(place) && <Mark />}
           <span className="ir-box-mark" aria-hidden="true">
             {open ? '▴' : '▾'}
           </span>

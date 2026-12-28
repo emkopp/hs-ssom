@@ -914,3 +914,259 @@ test('at 320 px nothing scrolls sideways with a search and both links showing', 
   expect(await scrollsSideways(page)).toBe(false);
   expect(await seriousAccessibilityFaults(page)).toEqual([]);
 });
+
+/* Reading progress (docs/specs/020-reading-progress) */
+
+const control = (page: Page, name: string) =>
+  page.getByRole('checkbox', { name: `I have read ${name}`, exact: true });
+/** The whole outlined shape, which is what a finger or mouse chooses. */
+const shape = (page: Page) => page.locator('.ir-chapter .ft-check');
+const mainCount = (page: Page) => page.locator('.ft-main');
+const offer = (page: Page) => page.getByRole('button', { name: /^Continue at/ });
+
+/** The first line of a heading: "Book I, chapter 7" and, once read, "Read". */
+const headingLine = (page: Page, name: RegExp) => heading(page, name).locator('span').first();
+
+async function openAs(page: Page, person: 'guest' | 'student', hash = '') {
+  await signInAs(page, person);
+  await page.goto(PATH + hash);
+  await expect(mainCount(page)).toBeVisible();
+}
+
+async function checkOff(page: Page) {
+  await shape(page).click();
+  await expect(shape(page).getByRole('checkbox')).toBeChecked();
+}
+
+/** Keeps sections read, and the last chapter, as an earlier visit of the guest would. */
+const keepRead = (page: Page, sections: string[], last: string) =>
+  page.addInitScript(`
+    const at = '2026-12-28T15:00:00.000Z';
+    const keys = 'fast-tracks.progress.guest.irenaeus.';
+    for (const section of ${JSON.stringify(sections)}) {
+      localStorage.setItem(keys + 'read.' + section, JSON.stringify({ v: 1, read: true, at }));
+    }
+    localStorage.setItem(keys + 'last',
+      JSON.stringify({ v: 1, section: ${JSON.stringify(last)}, at }));
+  `);
+
+/** The preface and the first chapters of a book. */
+const firstSections = (book: number, n: number) =>
+  Array.from({ length: n }, (_, c) => `${ROMAN[book - 1]}.${c || 'preface'}`);
+
+/** Marks on the entries that the full list would cut. */
+const cutMarks = (page: Page) =>
+  page.evaluate<number>(`(() => {
+    const list = document.querySelector('.ir-all').getBoundingClientRect();
+    return [...document.querySelectorAll('.ir-all .ft-mark')].filter((mark) => {
+      const at = mark.getBoundingClientRect();
+      // With its white ring, 2 px around it. Those scrolled past the lower edge do not count.
+      return at.top - 2 < list.top || at.right + 2 > list.right || at.left < list.left;
+    }).length;
+  })()`);
+
+/** Marks that lie on the words of an entry. */
+const coveredWords = (page: Page) =>
+  page.evaluate<string[]>(`[...document.querySelectorAll('li.ir-read')].flatMap((entry) => {
+    const mark = entry.querySelector('.ft-mark').getBoundingClientRect();
+    return [...entry.querySelectorAll('.ir-entry-top > span, .ir-entry-sub')].filter((words) => {
+      const range = document.createRange();
+      range.selectNodeContents(words);
+      return [...range.getClientRects()].some((at) =>
+        Math.min(at.right, mark.right) - Math.max(at.left, mark.left) > 1 &&
+        Math.min(at.bottom, mark.bottom) - Math.max(at.top, mark.top) > 1);
+    }).map((words) => words.textContent);
+  })`);
+
+/** How far below the top of its button each part's count stands. */
+const partCountsAt = (page: Page) =>
+  page.evaluate<number[]>(`[...document.querySelectorAll('.ir-partbar .ft-part-count')].map(
+    (count) => Math.round(count.getBoundingClientRect().y - count.closest('button').getBoundingClientRect().y))`);
+
+test('checks stay over a reload, lead back, and are shown to their owner alone', async ({
+  page,
+  context,
+}) => {
+  await page.setViewportSize(DESKTOP);
+  await openAs(page, 'guest');
+  await expect(mainCount(page)).toHaveText('0 of 9 stops read');
+  await stop(page, 4).click();
+  await checkOff(page);
+  await entryAt(page, 2).click();
+  await checkOff(page);
+  await expect(mainCount(page)).toHaveText('1 of 9 stops read');
+
+  await page.reload();
+  await expect(mainCount(page)).toHaveText('1 of 9 stops read');
+  await expect(control(page, 'chapter 2')).toBeChecked();
+  await expect(row(page).locator('.ft-mark')).toHaveCount(2);
+  await expect(page.locator('.ft-stop-marks circle')).toHaveCount(1);
+  await listButton(page).click();
+  await expect(list(page).locator('.ft-mark')).toHaveCount(2);
+  expect(await cutMarks(page)).toBe(0);
+  expect(await coveredWords(page)).toEqual([]);
+  await page.setViewportSize(PHONE);
+  await expect(list(page).locator('.ft-mark')).toHaveCount(2);
+  await expect(box(page).locator('.ft-mark')).toBeVisible();
+  expect(await cutMarks(page)).toBe(0);
+  expect(await coveredWords(page)).toEqual([]);
+
+  await page.setViewportSize(DESKTOP);
+  await page.goto(PATH);
+  await expect(page.getByText('Neither Scripture nor tradition. 1 of 9 stops read.')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue at Book III, chapter 2' }).click();
+  await expect.poll(() => address(page)).toBe(`${PATH}#III.2`);
+  await expect(heading(page, /^Book III, chapter 2 Read /)).toBeFocused();
+  await expect(offer(page)).toHaveCount(0);
+  await page.close();
+
+  const other = await context.newPage();
+  await openAs(other, 'student');
+  await expect(mainCount(other)).toHaveText('0 of 9 stops read');
+  await expect(other.locator('.ft-mark, .ft-stop-marks circle')).toHaveCount(0);
+  await expect(offer(other)).toHaveCount(0);
+  await other.close();
+
+  const back = await context.newPage();
+  await openAs(back, 'guest');
+  await expect(mainCount(back)).toHaveText('1 of 9 stops read');
+  await expect(back.getByRole('button', { name: 'Continue at Book III, chapter 2' })).toBeVisible();
+});
+
+test('a preface is checked and undone by keyboard alone, and the focus stays', async ({ page }) => {
+  await openAs(page, 'guest', '#III.preface');
+  const found = control(page, 'the preface');
+  await found.focus();
+  await page.keyboard.press('Space');
+  await expect(found).toBeChecked();
+  await expect(found).toBeFocused();
+  await expect(page.locator('[aria-live="polite"]')).toHaveText('1 of 26 read in Book III');
+  await page.keyboard.press('Space');
+  await expect(found).not.toBeChecked();
+  await expect(found).toBeFocused();
+  await expect(shape(page)).toHaveCSS('outline-style', 'solid');
+  expect((await rectOf(shape(page))).height).toBeGreaterThanOrEqual(44);
+  // Past Back to On.
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(heading(page, /^Book III, chapter 1 /)).toBeFocused();
+});
+
+for (const size of [DESKTOP, PHONE]) {
+  test(`at ${size.width} px the bar and a read heading are both on the screen`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await keepRead(page, ['I.7', 'IV.7'], 'I.7');
+    await signInAs(page, 'guest');
+    for (const [hash, name] of [
+      ['#I.7', /^Book I, chapter 7 Read /],
+      ['#IV.7', /^Book IV, chapter 7 Read /],
+    ] as const) {
+      await page.goto('/fast-tracks');
+      await page.goto(PATH + hash);
+      await expect(page.locator('.ir-v').first()).toBeAttached();
+      await page.evaluate('document.fonts.ready');
+      await expect(heading(page, name)).toBeFocused();
+      await expect(bar(page)).toBeInViewport({ ratio: 0.99 });
+      await expect(headingLine(page, name)).toBeInViewport({ ratio: 1 });
+      // "Read" is on the line of "Book IV, chapter 7".
+      expect((await rectOf(headingLine(page, name))).height).toBeLessThan(40);
+      if (size === PHONE) await box(page).click();
+      else await listButton(page).click();
+      await expect(present(page)).toBeVisible();
+      expect(await cutMarks(page)).toBe(0);
+      expect(await coveredWords(page)).toEqual([]);
+      expect(await seriousAccessibilityFaults(page)).toEqual([]);
+      await page.keyboard.press('Escape');
+    }
+    await page.getByRole('button', { name: 'Read it all' }).click();
+    await expect(page.locator('.ir-whole .ir-chapter')).toHaveCount(42);
+    await expect(page.locator('.ir-whole .ft-read')).toHaveCount(1);
+    expect(await seriousAccessibilityFaults(page)).toEqual([]);
+  });
+}
+
+test('at 320 px the marks, counts, and offer scroll nothing sideways, and cut nothing', async ({
+  page,
+}) => {
+  await page.setViewportSize(NARROW_SCREEN);
+  // All of Book I, and III.1, the fourth stop.
+  await keepRead(page, [...firstSections(1, 32), 'III.preface', 'III.1'], 'III.1');
+  await openAs(page, 'guest');
+  await page.evaluate('document.fonts.ready');
+  await expect(offer(page)).toBeVisible();
+  await expect(bookButton(page, 1)).toContainText('All read');
+  await expect(bookButton(page, 3)).toContainText('2 of 26 read');
+  expect(await scrollsSideways(page)).toBe(false);
+  await bookButton(page, 3).click();
+  await expect(passage(page, '3-1-1')).toBeAttached();
+  await expect(toPicture(page)).toBeVisible();
+  await searchBox(page).fill('church');
+  await expect(toResults(page)).toHaveCount(2);
+  await box(page).click();
+  await expect(present(page)).toContainText('Stop 4');
+  await expect(list(page).locator('.ft-mark')).toHaveCount(2);
+  expect(await scrollsSideways(page)).toBe(false);
+  expect(await cutEntries(page)).toEqual([]);
+  expect(await cutMarks(page)).toBe(0);
+  expect(await coveredWords(page)).toEqual([]);
+  expect(await seriousAccessibilityFaults(page)).toEqual([]);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Read it all' }).click();
+  await expect(page.locator('.ir-whole .ir-chapter')).toHaveCount(26);
+  expect(await scrollsSideways(page)).toBe(false);
+  expect(await seriousAccessibilityFaults(page)).toEqual([]);
+});
+
+/** Where each book button's name begins on the screen. */
+const bookNamesAt = (page: Page) =>
+  page.evaluate<number[]>(`[...document.querySelectorAll('.ir-partbar button')].map((button) => {
+    const range = document.createRange();
+    range.selectNodeContents(button);
+    return Math.round(range.getClientRects()[0].y);
+  })`);
+
+for (const width of [PHONE.width, NARROW_SCREEN.width]) {
+  test(`at ${width} px the names and counts on the book buttons line up`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    // All read, two figures, one figure, and Book IV beside Book III with none.
+    await keepRead(page, [...firstSections(1, 32), ...firstSections(2, 12), 'III.1'], 'III.1');
+    await openAs(page, 'guest');
+    await page.evaluate('document.fonts.ready');
+    await expect(page.locator('.ir-partbar .ft-part-count')).toHaveCount(3);
+    expect(new Set(await partCountsAt(page)).size).toBe(1);
+    const [one, two, three, four] = await bookNamesAt(page);
+    expect(two).toBe(one);
+    expect(four).toBe(three);
+    expect(await scrollsSideways(page)).toBe(false);
+  });
+}
+
+test('using the checks sends nothing that holds progress', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    const { pathname, search } = new URL(request.url());
+    // The site's own files and pages, its settings, and the account.
+    const expected =
+      request.method() === 'GET' &&
+      request.postData() === null &&
+      search === '' &&
+      (/^\/(assets\/|fast-tracks\/irenaeus$|config\.json$|api\/me$)/.test(pathname) ||
+        pathname === '/favicon.ico');
+    if (!expected) asked.push(`${request.method()} ${pathname}${search}`);
+  });
+  await openAs(page, 'guest');
+  await expect(passage(page, '1-8-1')).toBeVisible();
+  await checkOff(page);
+  await page.getByRole('button', { name: 'On to chapter 9' }).click();
+  await checkOff(page);
+  await shape(page).click();
+  await page.goto(PATH);
+  await offer(page).click();
+  await page.getByRole('button', { name: 'Read it all' }).click();
+  await shape(page).nth(2).click();
+  await expect(mainCount(page)).toHaveText('1 of 9 stops read');
+  expect(asked).toEqual([]);
+});
