@@ -93,7 +93,7 @@ read, and search it. No one else is offered it.
 - [x] T009 [US2] `engineer` Add `tests/browser/fast-tracks.spec.ts`: from the banner to the Didache; an administrator's
   home page and member pages at 320 px; none of the Didache's text is fetched on the home or list page. Needs T007 and
   T008. Meets: FR-015, FR-022, SC-007, SC-008. **Check**: it passes
-- [ ] T010 [P] [US2] `engineer` Add the two approved points to `apps/web/src/routes/privacy.tsx` and to
+- [x] T010 [P] [US2] `engineer` Add the two approved points to `apps/web/src/routes/privacy.tsx` and to
   `specs/006-amazon-sign-in/contracts/pages-and-text.md`, with the expected release date as "Last updated". Meets:
   FR-023. **Check**: `apps/web/tests/privacy.test.tsx`
 

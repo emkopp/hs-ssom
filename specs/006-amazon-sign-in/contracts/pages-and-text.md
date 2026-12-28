@@ -46,6 +46,11 @@ Title and heading: **Privacy**
 > - Some course pages have videos from YouTube. Nothing is sent to YouTube until you press Play.
 >   Then YouTube receives your network address and the name of this website, and may store
 >   information on your device. YouTube's own privacy policy applies. *(Added by spec 010.)*
+> - Some pages link to Bible passages on Bible Gateway or YouVersion, which belong to other companies. Nothing is sent
+>   to them until you open a link. Then their site opens in a new tab, receives your network address and the passage you
+>   chose, and may store information on your device. Their own privacy policies apply. *(Added by spec 016.)*
+> - If you choose which Bible site to use, the choice is kept only on your device, even after you sign out. It is not
+>   sent to the school. Clearing this site's data in your browser removes it. *(Added by spec 016.)*
 >
 > ## Your choices
 >

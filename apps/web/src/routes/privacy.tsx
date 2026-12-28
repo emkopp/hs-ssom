@@ -7,7 +7,7 @@ import { PageFrame } from '../ui/page-frame.tsx';
 import { pageTitle, SCHOOL_NAME } from '../ui/school.ts';
 import './privacy.css';
 
-const UPDATED = '20 December 2026';
+const UPDATED = '27 December 2026';
 
 export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
   // Reads a sign-in kept in this tab, so that a support session's banner shows here too.
@@ -73,6 +73,17 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
             Some course pages have videos from YouTube. Nothing is sent to YouTube until you press
             Play. Then YouTube receives your network address and the name of this website, and may
             store information on your device. YouTube's own privacy policy applies.
+          </li>
+          <li>
+            Some pages link to Bible passages on Bible Gateway or YouVersion, which belong to other
+            companies. Nothing is sent to them until you open a link. Then their site opens in a new
+            tab, receives your network address and the passage you chose, and may store information
+            on your device. Their own privacy policies apply.
+          </li>
+          <li>
+            If you choose which Bible site to use, the choice is kept only on your device, even
+            after you sign out. It is not sent to the school. Clearing this site's data in your
+            browser removes it.
           </li>
         </ul>
 
