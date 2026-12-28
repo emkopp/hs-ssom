@@ -44,7 +44,7 @@ Delivered in two pull requests, each with its own release to dev ([Delivery](#de
 | VI Security | Pass. VI.5: there is no protected route here, as the spec concludes ("Access, stated honestly"). The service still decides abilities and checks every request |
 | VII Quality | Pass: tests are below. Both pull requests are high-risk (VII.8). One merge marker departs from VII.6, a SHOULD; the reason is in [Delivery](#delivery) |
 | VIII Workflow | Pass: the slice needs no API, data, or infrastructure work, and the plan says so for each |
-| IX Constraints | Pass: abilities are defined in `packages/shared`. IX.6: dev only |
+| IX Constraints | Pass: abilities are defined in `packages/shared`. IX.6: dev only when planned; the owner approved production on 2026-12-28 |
 
 Re-checked after design: same result.
 

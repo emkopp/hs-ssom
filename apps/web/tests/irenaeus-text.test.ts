@@ -222,7 +222,7 @@ describe('the folder', () => {
   });
 
   it('names no file, folder, or address of a person', () => {
-    expect(Object.keys(sources).length).toBe(23);
+    expect(Object.keys(sources).length).toBe(24);
     for (const [name, source] of Object.entries(sources)) {
       // Web addresses are not places on a computer, and this repository's own spec documents
       // are public.

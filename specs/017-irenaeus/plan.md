@@ -28,7 +28,7 @@ sideways scrolling at 320 px; no change to the Didache's files
 | II, III, IV | Pass: no infrastructure, new technology, table, or index. No ADR is needed |
 | V, VI | Pass: no write and no protected route. VI.5: as the spec concludes in "Access" |
 | VII | Pass: tests are below. Not high-risk by VII.8 (no permission check, workflow, or stored data changes, and no test is removed or loosened), so `gate` is enough |
-| VIII, IX | Pass: the slice needs no API, data, or infrastructure work. IX.6: dev only |
+| VIII, IX | Pass: the slice needs no API, data, or infrastructure work. IX.6: dev only when planned; the owner approved production on 2026-12-28 |
 
 Re-checked after design: same result.
 

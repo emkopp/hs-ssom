@@ -10,6 +10,7 @@ import { BOOK_NUMBERS, bookQuery, type Book } from './books.ts';
 import { ChapterBar } from './chapter-bar.tsx';
 import { Chapter } from './chapter.tsx';
 import { Intro } from './intro.tsx';
+import { CHAPTER_ROW, matches, ONE_COLUMN, useMatches } from './media.ts';
 import { NoteBox, type NotePlace, type OpenNote } from './notes.tsx';
 import { ROMAN } from './passage.ts';
 import { Peaks } from './peaks.tsx';
@@ -29,15 +30,20 @@ interface Move {
 
 const headingOf = (c: number): Move => ({ id: `ir-ch-${c}-title` });
 
-/** Shows the chapter bar at the top and the heading below it, or the heading alone if the bar
- *  would push its first line off the screen (specs/018-irenaeus-chapters/plan.md D7). */
+/** Shows the book buttons at the top where the chapter row shows, else the chapter bar, with
+ *  the heading below. Each gives way to the next, ending at the heading alone, if it would push
+ *  the heading's first line off the screen (specs/018-irenaeus-chapters, "Moving"). */
 function showChapter(heading: HTMLElement) {
   const bar = document.getElementById('ir-chapters');
-  // Not there in the test's browser.
-  bar?.scrollIntoView?.({ block: 'start' });
-  const line = (heading.firstElementChild ?? heading).getBoundingClientRect();
-  if (!bar || line.top < 0 || line.bottom > window.innerHeight) {
-    heading.scrollIntoView?.({ block: 'start' });
+  const parts = matches(CHAPTER_ROW) ? document.getElementById('ir-parts') : null;
+  // None in "Read it all", where there is no chapter bar.
+  const tops = bar ? [parts, bar, heading] : [heading];
+  for (const top of tops) {
+    if (!top) continue;
+    // Not there in the test's browser.
+    top.scrollIntoView?.({ block: 'start' });
+    const line = (heading.firstElementChild ?? heading).getBoundingClientRect();
+    if (line.top >= 0 && line.bottom <= window.innerHeight) return;
   }
 }
 
@@ -60,6 +66,8 @@ export default function IrenaeusPage() {
   const next = after(place);
   const reading = all ? whole : b;
   const searching = terms(query).length > 0;
+  // In one column the topic stands between the heading and the text, in the page's own order.
+  const oneColumn = useMatches(ONE_COLUMN);
 
   // Only the book being read is asked for, and all five once someone searches.
   const queries = useQueries({
@@ -175,7 +183,7 @@ export default function IrenaeusPage() {
           <Peaks current={all || stop < 0 ? null : stop} onChoose={goStop} />
         </section>
 
-        <nav className="ir-partbar on-dark" aria-label="Parts">
+        <nav id="ir-parts" className="ir-partbar on-dark" aria-label="Parts">
           {PARTS.map((part) => (
             <button
               key={part.book}
@@ -242,6 +250,7 @@ export default function IrenaeusPage() {
                   onRetry={() => retry(c)}
                   query={query}
                   onNote={openNote}
+                  note={topic && oneColumn && <TopicNotes topic={topic} />}
                 />
                 <div className="ir-walk">
                   {previous ? (
@@ -258,7 +267,7 @@ export default function IrenaeusPage() {
                   )}
                 </div>
               </div>
-              {topic && <TopicNotes topic={topic} />}
+              {topic && !oneColumn && <TopicNotes topic={topic} />}
             </div>
           )}
 

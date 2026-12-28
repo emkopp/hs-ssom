@@ -34,11 +34,29 @@ Looking through the row or the list fetches nothing.
 | Search result | Its passage, in the middle of the screen and lit up, as today. The bar and book buttons show its chapter |
 | **Go chapter by chapter** | Out of **Read it all**, to the chapter that was left. No scrolling or focus change, as today |
 
-After any of these except the last two, the chapter's heading takes focus **at once**, before its book has loaded. The
-page scrolls the bar to the top of the screen; if the first line of the heading is then not on the screen, it scrolls to
-the heading. After every one, the row is around the chapter and the list is closed.
+After any of these except the last two, the chapter's heading takes focus **at once**, before its book has loaded. From
+64em, where the row shows, the page scrolls the five book buttons to the top of the screen, so that the buttons, the
+bar, and the heading are all in view. Below 64em it scrolls the bar to the top. If the first line of the heading is then
+not on the screen, it tries the bar (from 64em), and then the heading itself. After every one, the row is around the
+chapter and the list is closed. This scrolling is immediate.
+
+## The picture, on a narrow screen
+
+Where the picture scrolls sideways inside itself, a new current stop that is not wholly in view is brought to the middle
+of the picture. Neither the page nor the focus moves for it. It is smooth, or immediate for a reader who asks for less
+motion. A chapter without a stop leaves the picture as it is.
+
+## Note buttons and the full list
+
+A note or Bible reference button takes a tap in an area 44 px wide and one line of the text high (28.8 px at the usual
+text size), so that the areas of two lines never cover each other; the one beside a chapter's heading is 44 px both ways.
+The look and the lines do not change. In the full list, the boxes of one line are equally high.
 
 ## Topic beside the chapter
 
 At the nine stops, and beside III.3, III.11, III.22, III.24, IV.39, and V.16. Any other chapter has the page's width, and
 no trace of a topic. Back and On stand below the text in both.
+
+In one column (50em and narrower) the topic stands directly under the heading and the line "The edition's heading",
+before the first passage, and under the heading while the book is loading or after it failed. It is there in the page's
+own order, once, so that reading and focus order are what is seen.

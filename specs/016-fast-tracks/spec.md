@@ -5,7 +5,8 @@
 **Created**: 2026-12-27
 
 **Status**: Approved by the owner on 2026-12-27, with its [wording](#wording) and the answers in Clarifications.
-Dev only. Planned in [plan.md](plan.md). Not built
+Planned in [plan.md](plan.md). Built and released to dev. Approved for production by the owner on 2026-12-28
+([Before the next production release](#before-the-next-production-release))
 
 **Input**: The owner's written request of 2026-12-26, "Add Fast Tracks and an Architecture page to the site":
 fast tracks are "a new section of short learning sites that are separate from courses. The first is the
@@ -33,8 +34,8 @@ The owner then answered four questions about the draft of this spec:
 - Q: Is the wording approved, with the two new points on the privacy page? → A: Yes, as proposed
 - Q: Chapters 2 to 6 and 8 to 16 each have a note 1 on the chapter as a whole, which the mockup holds but has no
   button for. Should each get a button beside "Riddle's title", where the source marks it? → A: Yes
-- Q: Should this spec include production? → A: No. It stays dev only ([Before the next production
-  release](#before-the-next-production-release))
+- Q: Should this spec include production? → A: No. It stays dev only. **Changed on 2026-12-28**: yes ([Before the next
+  production release](#before-the-next-production-release))
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -265,7 +266,7 @@ content would be protected, and would need a server check.
 
 ### Out of Scope
 
-Production ([Before the next production release](#before-the-next-production-release)); changing where people
+Changing where people
 arrive after signing in; an editor for fast tracks, or keeping them in the database; recording what a person
 read or how far they got; a fast track for only some roles or classes; the mockup's lessons and its other four
 designs; searching the notes; downloading the diagrams; any new wording in the Didache or its notes; closing the
@@ -417,14 +418,16 @@ own.
 
 ## Before the Next Production Release
 
-This spec covers dev only, by the owner's decision of 2026-12-27. Two facts then conflict:
+This spec first covered dev only, by the owner's decision of 2026-12-27. Constitution IX.6 lets a feature deploy to
+production only if its spec includes production, and a production release takes a whole version of the site.
 
-- Constitution IX.6 lets a feature deploy to production only if its spec includes production. This one does not.
-- A production release takes a whole version of the site. Any version made after this is merged brings Fast
-  Tracks and Architecture along.
+- [x] **Settled by the owner on 2026-12-28**: "yes, approve all three specs for production", meaning this spec,
+  [spec 017](../017-irenaeus/spec.md), and [spec 018](../018-irenaeus-chapters/spec.md). This spec now includes
+  production.
 
-- [ ] **The owner MUST settle this before next releasing production** a version that holds this work. Nothing in
-  this spec settles it, and it does not block dev.
+For this spec, that covers the fast tracks list, the Didache, and the Architecture page. It also covers two later
+additions to the Didache that have no spec of their own: its "Start here" introduction and its chapter bar. The owner
+still starts and approves the production release.
 
 ## Open Items Before Students Use It
 

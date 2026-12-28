@@ -86,4 +86,5 @@ that the gate runs, or, where the table says "read", to the merged code.
 **Not checked**: the signed-in tests on dev were skipped by the fast marker. They run in the next full release; their
 Irenaeus step uses none of the words this spec changed (read). A real phone and a real screen reader were not used.
 
-**Before production**: the item in [spec.md](spec.md#before-the-next-production-release) is still open.
+**Before production**: the item in [spec.md](spec.md#before-the-next-production-release) was settled by the
+owner on 2026-12-28: production is approved.

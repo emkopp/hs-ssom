@@ -29,7 +29,7 @@ change to the Didache's files, the books, or the words in `STUDY`, whose checksu
 | II, III, IV | Pass: no infrastructure, new technology, table, or index. No design or ADR is needed |
 | V, VI | Pass: no write, and no protected route changes |
 | VII | Pass: tests are below. **High-risk in one narrow way** (VII.8): existing tests that state the old Back, On, "Back to stop 5", and "Go stop by stop" are replaced. One review, of those changes only |
-| VIII, IX | Pass: the slice needs no API, data, or infrastructure work. IX.6: dev only |
+| VIII, IX | Pass: the slice needs no API, data, or infrastructure work. IX.6: dev only when planned; the owner approved production on 2026-12-28 |
 
 Re-checked after design: same result.
 
