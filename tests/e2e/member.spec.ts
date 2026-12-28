@@ -40,6 +40,19 @@ test('a member signs in, reaches only what they may use, and signs out', async (
     await page.goto('/account');
   });
 
+  await test.step('the banner leads to Irenaeus, and a second book can be read', async () => {
+    await page.goto('/');
+    const banner = page.locator('.fast-banner');
+    await banner.getByRole('link', { name: 'Open this fast track' }).click();
+    const heading = (name: RegExp) => page.getByRole('heading', { level: 2, name });
+    await expect(heading(/^Book I, chapter 8 /)).toBeVisible();
+    await expect(page.locator('#v-1-8-1')).toBeVisible();
+    await page.getByRole('button', { name: /^Book III/ }).click();
+    await expect(heading(/^Book III, chapter 1 /)).toBeFocused();
+    await expect(page.locator('#v-3-1-1')).toBeVisible();
+    await page.goto('/account');
+  });
+
   await test.step('Support and Architecture are offered nowhere, and refused', async () => {
     await expect(page.getByRole('link', { name: 'Support' })).toHaveCount(0);
     for (const path of ['/support', '/support/architecture']) {

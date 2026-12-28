@@ -16,6 +16,13 @@ export interface FastTrack {
 /** Newest first: the first one is the one that the banner features. */
 export const FAST_TRACKS: readonly FastTrack[] = [
   {
+    id: 'irenaeus',
+    title: 'Irenaeus: Against Heresies',
+    description:
+      'Walk through an early defense of the faith, five books in nine stops, with notes and Bible links.',
+    load: () => import('./irenaeus/irenaeus-page.tsx'),
+  },
+  {
     id: 'didache',
     title: 'The Didache',
     description:

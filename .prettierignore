@@ -16,3 +16,4 @@ docs/
 # Spec Kit and agent tooling is not project code
 .specify/
 .claude/
+apps/web/src/features/fast-tracks/irenaeus/books/

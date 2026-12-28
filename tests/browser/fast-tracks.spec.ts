@@ -65,6 +65,7 @@ test('an administrator’s home page and member pages fit a narrow screen', asyn
     '/',
     '/fast-tracks',
     '/fast-tracks/didache',
+    '/fast-tracks/irenaeus',
     '/courses',
     '/teach',
     '/account',

@@ -1,0 +1,173 @@
+// The text of the Irenaeus fast track arrived whole and unchanged
+// (specs/017-irenaeus FR-005 to FR-007, FR-015; data-model.md "Checks").
+import { describe, expect, it } from 'vitest';
+import { STOPS, STUDY, PARTS } from '../src/features/fast-tracks/irenaeus/study.ts';
+import { BOOKS } from './irenaeus-books.ts';
+
+const EXPECTED = [
+  [32, 153, 36_611, 210, 121, '65128fa04cb06508dcfe81fd90a7579aa3e4a8d889100556417f602069e0e68a'],
+  [36, 176, 47_036, 228, 94, '20fc9e321060d429e7105288df99c037bb435feac617549c151625284c58689e'],
+  [26, 125, 39_666, 132, 352, '7888194f53e47d15961fe4e16dc88a25cb028cdd7a0a639be4eebd29a105fbc8'],
+  [42, 181, 54_584, 154, 497, '0d630c3d5e92580a4ee4425b656be139f46f285e211192b14a7094d33461c75b'],
+  [37, 109, 36_338, 62, 286, 'daa923daa6af0d7f7f67139d5238f8e50529023e860152023e3282c0ce6eed05'],
+] as const;
+
+async function sha256(value: unknown) {
+  const bytes = new TextEncoder().encode(JSON.stringify(value));
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)].map((one) => one.toString(16).padStart(2, '0')).join('');
+}
+
+const passages = (book: (typeof BOOKS)[number]) => book.chapters.flatMap((chapter) => chapter.s);
+const sum = (numbers: number[]) => numbers.reduce((total, one) => total + one, 0);
+const words = (text: string) => text.split(/\s+/).filter(Boolean).length;
+const chapterAt = (b: number, c: number) => BOOKS[b - 1]!.chapters.find((one) => one.n === c);
+const passageAt = (b: number, c: number, s: number) =>
+  chapterAt(b, c)?.s.find((one) => one.n === s);
+
+describe('the five books', () => {
+  it.each(EXPECTED.map((row, index) => [index + 1, ...row] as const))(
+    'Book %i arrived whole',
+    async (n, chapters, count, wordCount, notes, refs, checksum) => {
+      const book = BOOKS[n - 1]!;
+      expect(book.n).toBe(n);
+      expect(book.chapters).toHaveLength(chapters);
+      expect(passages(book)).toHaveLength(count);
+      expect(sum(passages(book).map((one) => words(one.text)))).toBe(wordCount);
+      expect(Object.keys(book.notes)).toHaveLength(notes);
+      expect(Object.keys(book.refs)).toHaveLength(refs);
+      expect(await sha256(book)).toBe(checksum);
+    },
+  );
+
+  it('has the totals', () => {
+    expect(BOOKS).toHaveLength(5);
+    const chapters = BOOKS.flatMap((book) => book.chapters);
+    expect(chapters.filter((one) => one.n === 0)).toHaveLength(5);
+    expect(chapters.filter((one) => one.n > 0)).toHaveLength(168);
+    expect(sum(BOOKS.map((book) => passages(book).length))).toBe(744);
+    expect(sum(BOOKS.flatMap((book) => passages(book).map((one) => words(one.text))))).toBe(
+      214_235,
+    );
+    expect(sum(BOOKS.map((book) => Object.keys(book.notes).length))).toBe(786);
+    const marks = BOOKS.flatMap((book) => passages(book).flatMap((one) => one.marks));
+    expect(marks.filter(([, kind]) => kind === 'n')).toHaveLength(787);
+    const refs = BOOKS.flatMap((book) => Object.values(book.refs));
+    expect(refs).toHaveLength(1350);
+    const links = refs.map((parts) => parts.filter((part) => typeof part !== 'string').length);
+    expect(sum(links)).toBe(1408);
+    expect(links.filter((count) => count === 0)).toHaveLength(21);
+  });
+
+  it('numbers no passage twice within a chapter', () => {
+    for (const chapter of BOOKS.flatMap((book) => book.chapters)) {
+      expect(new Set(chapter.s.map((one) => one.n)).size).toBe(chapter.s.length);
+    }
+  });
+
+  it('has a note for every marker, and a marker for every note but one', () => {
+    const unmarked: string[] = [];
+    for (const book of BOOKS) {
+      const marked = { n: new Set<number>(), b: new Set<number>() };
+      for (const passage of passages(book)) {
+        for (const [at, kind, number] of passage.marks) {
+          expect(at).toBeLessThanOrEqual(passage.text.length);
+          expect((kind === 'n' ? book.notes : book.refs)[number]).toBeDefined();
+          marked[kind].add(number);
+        }
+      }
+      for (const [kind, all] of [
+        ['n', book.notes],
+        ['b', book.refs],
+      ] as const) {
+        for (const number of Object.keys(all).map(Number)) {
+          if (!marked[kind].has(number)) unmarked.push(`${book.n} ${kind} ${number}`);
+        }
+      }
+    }
+    expect(unmarked).toEqual(['2 n 4']);
+  });
+});
+
+describe('web markup', () => {
+  const texts = (value: unknown): string[] =>
+    typeof value === 'string'
+      ? [value]
+      : value && typeof value === 'object'
+        ? Object.values(value).flatMap(texts)
+        : [];
+
+  it.each([
+    ['a link', /\]\(|\(#/],
+    ['a web address', /https?:|www\./],
+    ['a footnote of a web page', /cite_?note/i],
+    ['a character written as code', /&#?\w+;/],
+    ['a backslash', /\\/],
+    ['a tag', /<\/?[a-z]/i],
+  ])('is not left in the text, the notes, or the study data: %s', (_name, markup) => {
+    expect(texts([BOOKS, STUDY]).filter((text) => markup.test(text))).toEqual([]);
+  });
+});
+
+describe('the study data', () => {
+  it('arrived unchanged, without any file field', async () => {
+    expect(await sha256(STUDY)).toBe(
+      '11b79103fa33b1d8690478898ffd32780a63c400b11a7961c8487dae54445028',
+    );
+    expect(STUDY.topics).toHaveLength(15);
+    expect(JSON.stringify(STUDY)).not.toContain('"file"');
+  });
+
+  it('has every key phrase in the passage it names', () => {
+    for (const topic of STUDY.topics) {
+      for (const { at, t } of topic.say) expect(passageAt(...at)?.text).toContain(t);
+    }
+  });
+
+  it('names only passages that exist', () => {
+    for (const topic of STUDY.topics) {
+      for (const at of topic.where) expect(passageAt(...at), at.join('.')).toBeDefined();
+    }
+    for (const stop of STOPS) expect(passageAt(...stop.at), stop.topic).toBeDefined();
+  });
+
+  it('has nine stops in order, each with a topic, and a part for each book', () => {
+    expect(STOPS.map((one) => one.topic)).toEqual([
+      'mosaic',
+      'one-faith',
+      'one-god',
+      'apostles',
+      'christ',
+      'law',
+      'glory',
+      'resurrection',
+      'new-creation',
+    ]);
+    for (const stop of STOPS) {
+      expect(STUDY.topics.some((topic) => topic.id === stop.topic)).toBe(true);
+    }
+    expect(PARTS.map((part) => STOPS[part.from]!.at[0])).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe('the folder', () => {
+  const sources = import.meta.glob<string>('../src/features/fast-tracks/irenaeus/**/*', {
+    query: '?raw',
+    import: 'default',
+    eager: true,
+  });
+
+  it('names no file, folder, or address of a person', () => {
+    expect(Object.keys(sources).length).toBe(20);
+    for (const [name, source] of Object.entries(sources)) {
+      // Web addresses are not places on a computer, and this repository's own spec documents
+      // are public.
+      const text = source
+        .replace(/https?:\/\/[^\s'"`]+/g, '')
+        .replace(/(specs\/[\w-]+\/)?(spec|plan|data-model)\.md/g, '');
+      expect(text, name).not.toMatch(/\.md\b|extra-reading|\bfile:\s/);
+      expect(text, name).not.toMatch(/\b[A-Za-z]:[\\/]|\/(Users|home)\/|[\w-]+\/[\w-]+\/[\w-]+\//);
+      expect(text, name).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
+    }
+  });
+});

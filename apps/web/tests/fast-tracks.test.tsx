@@ -219,6 +219,69 @@ describe('the home page', () => {
   });
 });
 
+describe('with the real list', () => {
+  const TITLE = 'Irenaeus: Against Heresies';
+  const ABOUT =
+    'Walk through an early defense of the faith, five books in nine stops, with notes and Bible links.';
+  let real: readonly FastTrack[];
+  const loads = vi.fn();
+
+  beforeEach(async () => {
+    const actual = await vi.importActual<typeof import('../src/features/fast-tracks/list.ts')>(
+      '../src/features/fast-tracks/list.ts',
+    );
+    real = actual.FAST_TRACKS;
+    loads.mockClear();
+    list.tracks = real.map((track) => ({
+      ...track,
+      load: () => {
+        loads(track.id);
+        return track.load();
+      },
+    }));
+  });
+
+  it.each(['guest', 'student'] as const)(
+    'shows a %s Irenaeus first, then the Didache, and features Irenaeus',
+    async (role) => {
+      accountReply = () => json(withRole(role));
+      open('/fast-tracks');
+      await screen.findByText(INTRO);
+      expect(titles()).toEqual([TITLE, 'The Didache']);
+      cleanup();
+      open('/');
+      const found = await screen.findByRole('region', { name: TITLE });
+      expect(found.textContent).toContain(ABOUT);
+      const links = within(found).getAllByRole('link');
+      expect(links.map((link) => [link.textContent, link.getAttribute('href')])).toEqual([
+        ['Open this fast track', '/fast-tracks/irenaeus'],
+        ['All fast tracks', '/fast-tracks'],
+      ]);
+      expect(loads).not.toHaveBeenCalled();
+    },
+  );
+
+  it.each(['new', 'waiting', 'declined', 'suspended'] as const)(
+    'refuses a person who is %s at the address of Irenaeus, and loads nothing',
+    async (status) => {
+      accountReply = () => json(me({ status, roles: ['guest'] }));
+      open('/fast-tracks/irenaeus');
+      expect(await screen.findByText(NO_ACCESS)).toBeTruthy();
+      expect(await heading(TITLE)).toBeTruthy();
+      expect(loads).not.toHaveBeenCalled();
+      const asked = vi.mocked(fetch).mock.calls.map(([input]) => String(input));
+      expect(asked.filter((url) => url.includes('book-'))).toEqual([]);
+    },
+  );
+
+  it('asks a visitor to sign in first', async () => {
+    sessionStorage.clear();
+    open('/fast-tracks/irenaeus');
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledOnce());
+    expect(loads).not.toHaveBeenCalled();
+  });
+});
+
 describe('a fast track whose code cannot be fetched', () => {
   it('says so on the page', async () => {
     list.tracks = [{ ...didache, load: () => Promise.reject(new TypeError('not fetched')) }];
