@@ -64,7 +64,7 @@ read, and search it. No one else is offered it.
   `apps/web/src/features/fast-tracks/didache/`, typed and trimmed as data-model.md "The Didache" says (research R5).
   Meets: FR-011, FR-012, FR-020, SC-003. **Check**: new `apps/web/tests/didache-text.test.ts`: every row of that table,
   both checksums included, and no file name or folder path in the folder's source
-- [ ] T004 [P] [US1] `engineer` Write the plain functions, in the same folder: `search.ts` (words, exact words, matches),
+- [x] T004 [P] [US1] `engineer` Write the plain functions, in the same folder: `search.ts` (words, exact words, matches),
   `verse.ts` (cuts a verse into bold, marked, and note parts), and `bible.ts` (labels, both address forms, and the stored
   choice, data-model.md AP-2). Meets: FR-010, FR-014. **Check**: new `apps/web/tests/didache-logic.test.ts`, with Tobit
   and Sirach, a chapter range, a reference with several verses, and storage that refuses or holds nonsense
