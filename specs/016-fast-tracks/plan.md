@@ -60,7 +60,8 @@ releases nothing, and PR 2 follows with **no marker**, so that the full release 
 tests. VII.6 would normally give PR 1 a release of its own; holding it back is only to meet that request. Merge PR 1
 only when PR 2 is ready for its review, because any other release of `main` would carry PR 1 along.
 
-Each pull request can be undone alone by reverting its commit.
+Pull request 2 can be undone alone by reverting its commit. Undoing only pull request 1 afterwards may need a small fix by
+hand, because both change the list of abilities. The tests would show it.
 
 ## Access patterns
 
