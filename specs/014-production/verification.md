@@ -201,3 +201,13 @@ stand-ins for Amazon's entries.
 | T063 | The owner reports their Amazon account connected, Amazon sign-in working, and the task done. Amazon first refused a return address that the profile did not list; the owner then had sign-in working |
 
 T066 (a second Amazon account during the permit) is not recorded, and stays open.
+
+## Proof 1 and 2, 2026-12-27 (T064)
+
+The owner reports that every step passed, the address forms on a computer and on a phone.
+
+| Check | Result |
+|-------|--------|
+| `app.hs-ssom.org`, its `http://` form, and the assigned address, with a path | The main address, the page asked for, no warning |
+| `hs-ssom.org` and `www` | Lead to the home page of the main address. The path is not kept, as the spec allows |
+| Dev, and a dev account tried on production | Dev works as before. The account is refused on production |

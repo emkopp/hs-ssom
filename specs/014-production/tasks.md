@@ -542,7 +542,7 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
 By the owner on production. An agent records each result in `specs/014-production/verification.md`, without private
 values. The numbers are those of [quickstart 3](quickstart.md#3-proof).
 
-- [ ] T064 [US1] **OWNER** Proof 1 and 2: every form of the address, on a computer and a phone; dev, and its account on
+- [X] T064 [US1] **OWNER** Proof 1 and 2: every form of the address, on a computer and a phone; dev, and its account on
   production; `hs-ssom.org` and `www`, which redirect. Meets: SC-001, US1.1 to US1.3, US1.6, US3.4. **Check**: as the table says
 - [ ] T065 [US1] **OWNER** Proof 3 and 4: sign-up as a stranger in each way, with a second Amazon account, then AWS's event history.
   Meets: FR-006, SC-011. **Check**: refused; no account; no name or address in logs or the history. **If there is one:
