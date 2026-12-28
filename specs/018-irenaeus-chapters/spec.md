@@ -5,7 +5,7 @@
 **Created**: 2026-12-28
 
 **Status**: Approved by the owner on 2026-12-28: "approved, have the senior-engineer plan it". They had been asked to
-approve this spec and its new wording, the [subtitles](subtitles.md) included. Dev only. Not yet planned or built.
+approve this spec and its new wording, the [subtitles](subtitles.md) included. Dev only. Built and released to dev on 2026-12-28.
 
 **Input**: The owner's request of 2026-12-28: "the path of Book 1-5 is perfect with a subtitle of what they are
 talking about. The book 1 example is chapter 8 as the focus, but i want to have some form of navigation for all the

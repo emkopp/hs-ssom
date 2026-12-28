@@ -83,16 +83,16 @@ First, because the chapter bar needs the page to know the chapter being read.
   style as built, on disk and compressed, against [spec 017's](../017-irenaeus/verification.md), the replaced tests, and
   that no AWS resource, log, or alarm changed. Needs T005. Meets: VIII.3, FR-015. **Check**: the page's own files are
   under 20 KB compressed, the books are the same size, and `git diff main --stat` lists nothing of the Didache or `infra/`
-- [ ] T007 `minion` When the owner has said to: commit the branch, with these documents and the two files in
+- [x] T007 `minion` When the owner has said to: commit the branch, with these documents and the two files in
   `docs/fast-tracks/style/`, push it, and open the pull request. The description gives: the fast marker, with the reason in
   plan.md "Delivery"; high-risk only because existing tests are replaced, with the list from verification.md. Put the skip
   marker nowhere. Needs T006. **Check**: `gate` passes
 
 ## Phase 6: Release and accept
 
-- [ ] T008 `senior-engineer` Review once, only the replaced tests (VII.8). Then merge with `[fast ci]` and release to dev,
+- [x] T008 `senior-engineer` Review once, only the replaced tests (VII.8). Then merge with `[fast ci]` and release to dev,
   with the `merge-and-release` skill. Needs T007. **Check**: the plan shows no unexpected change, and the smoke test passes
-- [ ] T009 `pm` Check the finished work once against spec.md, and record it in `verification.md`. Needs T008
+- [x] T009 `pm` Check the finished work once against spec.md, and record it in `verification.md`. Needs T008
 - [ ] T010 **OWNER** On dev, look at the bar on a computer and a phone, and read the six topic notes that are shown for the
   first time. Needs T008. Blocks nothing on dev
 
