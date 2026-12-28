@@ -5,7 +5,8 @@ import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from '../e
 import { expect, signInAs, test } from './site.ts';
 
 const stop = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-const heading = (page: Page, name: string) => page.getByRole('heading', { level: 2, name });
+const heading = (page: Page, name: string | RegExp) =>
+  page.getByRole('heading', { level: 2, name });
 const FIRST = 'Chapter 1 Two ways, and love first';
 
 async function openDidache(page: Page) {
@@ -163,3 +164,120 @@ test('a support person may open it', async ({ page }) => {
   await page.goto('/fast-tracks/didache');
   await expect(heading(page, FIRST)).toBeVisible();
 });
+
+/* The chapter bar */
+
+const DESKTOP = { width: 1240, height: 860 };
+const PHONE = { width: 390, height: 800 };
+/** The first and last chapter of each part, and its name. */
+const PARTS = [
+  ['How to live', 1, 6],
+  ['How to worship', 7, 10],
+  ['How to be a church', 11, 15],
+  ['How it ends', 16, 16],
+] as const;
+
+const bar = (page: Page) => page.locator('#dd-chapters');
+const box = (page: Page) => page.locator('.dd-box');
+const entries = (page: Page) => page.locator('.dd-entry');
+const present = (page: Page) => page.locator('.dd-entry[aria-current="true"]');
+const partButton = (page: Page, name: string) =>
+  page.getByRole('button', { name: new RegExp(`^${name}`) });
+
+/** The chapter bar, whole, and the first line of the focused heading are both on the screen. */
+async function barAndHeadingShow(page: Page, chapter: number) {
+  const found = heading(page, new RegExp(`^Chapter ${chapter} `));
+  await expect(found).toBeFocused();
+  // Not quite 1: the page scrolls by whole pixels, and the bar may begin within one.
+  await expect(bar(page)).toBeInViewport({ ratio: 0.99 });
+  await expect(found.locator('span')).toBeInViewport({ ratio: 1 });
+}
+
+/** Entries whose words are wider or taller than the entry. */
+const cutEntries = (page: Page) =>
+  page.evaluate<string[]>(`[...document.querySelectorAll('.dd-entry')]
+    .filter((one) => one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight)
+    .map((one) => one.textContent)`);
+
+for (const size of [DESKTOP, { width: 1024, height: 800 }]) {
+  test(`at ${size.width} px each part's chapters are in one row, by keyboard too`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openDidache(page);
+    await page.evaluate('document.fonts.ready');
+    await expect(box(page)).toBeHidden();
+    for (const [name, from, to] of PARTS) {
+      await partButton(page, name).click();
+      await barAndHeadingShow(page, from);
+      await expect(entries(page)).toHaveCount(to - from + 1);
+      for (const entry of await entries(page).all()) await expect(entry).toBeVisible();
+      const tops = await entries(page).evaluateAll((all) =>
+        all.map((one) => one.getBoundingClientRect().top),
+      );
+      expect(new Set(tops).size).toBe(1);
+      expect(await cutEntries(page)).toEqual([]);
+    }
+    await partButton(page, 'How to live').click();
+    await entries(page).nth(4).focus();
+    await page.keyboard.press('Enter');
+    await barAndHeadingShow(page, 5);
+    await expect(present(page)).toContainText('The way of death');
+  });
+}
+
+for (const width of [PHONE.width, NARROW_SCREEN.width]) {
+  test.describe(`by touch at ${width} px`, () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width, height: 800 } });
+
+    test('the box opens the list, a chapter opens, and nothing is cut off', async ({ page }) => {
+      await openDidache(page);
+      await page.evaluate('document.fonts.ready');
+      for (const [name, from, to] of PARTS) {
+        await partButton(page, name).tap();
+        await barAndHeadingShow(page, from);
+        await expect(entries(page).first()).toBeHidden();
+        await box(page).tap();
+        await expect(present(page)).toBeFocused();
+        await expect(present(page)).toBeInViewport();
+        await expect(entries(page)).toHaveCount(to - from + 1);
+        expect(await scrollsSideways(page)).toBe(false);
+        expect(await cutEntries(page)).toEqual([]);
+        await entries(page).last().tap();
+        await barAndHeadingShow(page, to);
+        await expect(entries(page).first()).toBeHidden();
+        await expect(box(page)).toContainText(`Chapter ${to}`);
+      }
+    });
+  });
+}
+
+test('on a phone the list closes by keyboard, and the box has the focus again', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await openDidache(page);
+  await box(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(present(page)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(box(page)).toBeFocused();
+  await expect(entries(page).first()).toBeHidden();
+  await page.keyboard.press('Space');
+  await expect(present(page)).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(heading(page, /^Chapter 2 /)).toBeFocused();
+});
+
+for (const size of [DESKTOP, PHONE]) {
+  test(`at ${size.width} px the chapter bar has no serious accessibility fault`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openDidache(page);
+    if (size === PHONE) await box(page).click();
+    await expect(entries(page).first()).toBeVisible();
+    expect(await seriousAccessibilityFaults(page)).toEqual([]);
+  });
+}

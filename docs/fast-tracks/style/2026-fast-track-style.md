@@ -39,9 +39,9 @@ A fast track is **a picture you can walk**. The picture shows the shape of the w
 Every fast track lets the reader open any chapter or section without "Read it all". The stops show a path; the chapter bar shows everything along it.
 
 - It sits directly below the part bar and lists the chapters of the chosen part, the preface included.
-- Each entry has its number and a **short subtitle** in plain words. Entries with a stop say "Stop 1", "Stop 2", and so on. The current chapter is highlighted.
+- Each entry has its number and a **short subtitle** in plain words. Entries with a stop say "Stop 1", "Stop 2", and so on, unless every chapter is a stop with the same number. The current chapter is highlighted.
 - Choosing a part opens its first stop, and the bar shows where that sits among the other chapters.
-- On a wide screen, show a row of six with earlier and later arrows, and an "All chapters" button that opens them as a grid.
+- On a wide screen, show a row of six with earlier and later arrows, and an "All chapters" button that opens them as a grid. A part with six chapters or fewer needs neither.
 - On a phone, show one box with the current chapter and subtitle. Tapping it opens the list.
 - **Back** and **On** go chapter by chapter. The picture is the way to jump from stop to stop.
 - The short subtitle is our wording, not the edition's: the owner reviews it, and the edition's own heading still shows above the text, unchanged.
