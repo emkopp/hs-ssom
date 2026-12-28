@@ -12,18 +12,26 @@ vi.mock('../../../../packages/shared/src/notes-shown.ts', () => ({
 }));
 
 const TABLE: Record<Role, Ability[]> = {
-  guest: ['notes.own'],
-  student: ['notes.own', 'placement.own', 'courses.view'],
-  teacher: ['notes.own', 'placement.own', 'courses.view', 'courses.teach'],
+  guest: ['notes.own', 'fasttracks.view'],
+  student: ['notes.own', 'fasttracks.view', 'placement.own', 'courses.view'],
+  teacher: ['notes.own', 'fasttracks.view', 'placement.own', 'courses.view', 'courses.teach'],
   administrator: [
     'notes.own',
+    'fasttracks.view',
     'placement.own',
     'courses.view',
     'courses.teach',
     'admin.view',
     'admin.change',
   ],
-  support: ['notes.own', 'placement.own', 'courses.view', 'admin.view', 'support.impersonate'],
+  support: [
+    'notes.own',
+    'fasttracks.view',
+    'placement.own',
+    'courses.view',
+    'admin.view',
+    'support.impersonate',
+  ],
 };
 
 it('knows the five roles and five statuses', () => {

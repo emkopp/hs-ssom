@@ -13,6 +13,7 @@ import { AdminRoute, ClassesRoute, PeopleRoute, PersonRoute } from './admin.tsx'
 import { ArrivalRoute } from './arrival.tsx';
 import { AuthCallbackRoute } from './auth-callback.tsx';
 import { ClassRoute, CoursesRoute, ItemRoute, SyllabusRoute } from './courses.tsx';
+import { FastTrackRoute, FastTracksRoute } from './fast-tracks.tsx';
 import { HomePage } from './home.tsx';
 import { NotesRoute } from './notes.tsx';
 import { NotFoundPage } from './not-found.tsx';
@@ -68,6 +69,20 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     getParentRoute: () => rootRoute,
     path: '/account',
     component: () => <AccountRoute navigate={navigate} />,
+  });
+
+  const fastTracksRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/fast-tracks',
+    component: () => <FastTracksRoute navigate={navigate} />,
+  });
+
+  const fastTrackRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/fast-tracks/$trackId',
+    component: function OneFastTrack() {
+      return <FastTrackRoute {...fastTrackRoute.useParams()} navigate={navigate} />;
+    },
   });
 
   const adminRoute = createRoute({
@@ -200,6 +215,8 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     privacyRoute,
     notesRoute,
     accountRoute,
+    fastTracksRoute,
+    fastTrackRoute,
     adminRoute,
     peopleRoute,
     personRoute,

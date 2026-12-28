@@ -59,7 +59,8 @@ describe('access during a session', () => {
 
   it('is the role’s, in a role view', async () => {
     const access = await accessOf(people({ role: 'guest', expiresAt: until }), SUPPORT);
-    expect(access.abilities).toEqual(['notes.own']);
+    // A support view of a guest has exactly a guest's abilities.
+    expect(access.abilities).toEqual(['notes.own', 'fasttracks.view']);
     expect(access.person).toMatchObject({ userId: SUPPORT, roles: ['guest'], placements: [] });
   });
 

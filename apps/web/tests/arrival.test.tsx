@@ -4,7 +4,7 @@
 import { abilitiesOf, ROLES, type Me, type Role } from '@hs-ssom/shared';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
@@ -86,6 +86,15 @@ describe('an old link to the notes page', () => {
       expect(requested).not.toContain('/api/notes');
     },
   );
+
+  it.each(ROLES)('arrives with Fast Tracks first in the header of an approved %s', async (role) => {
+    accountReply = () => json(withRole(role));
+    open('/notes');
+    const header = await screen.findByRole('navigation', { name: 'Your pages' });
+    await vi.waitFor(() =>
+      expect(within(header).getAllByRole('link')[0]?.textContent).toBe('Fast Tracks'),
+    );
+  });
 
   it('is not where the Back button returns to', async () => {
     accountReply = () => json(withRole('student'));

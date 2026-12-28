@@ -7,6 +7,8 @@ export const ROLES = ['guest', 'student', 'teacher', 'administrator', 'support']
 export const STATUSES = ['new', 'waiting', 'approved', 'declined', 'suspended'] as const;
 export const ABILITIES = [
   'notes.own',
+  // The short learning sites apart from courses, open to every approved person (spec 016).
+  'fasttracks.view',
   'placement.own',
   'courses.view',
   // Offers the Teach pages. Who may change a course is decided for each one (courseAccess).
@@ -22,18 +24,26 @@ export type Ability = (typeof ABILITIES)[number];
 
 // Says what each role has when notes are shown. abilitiesOf leaves notes out while they are not.
 const BY_ROLE: Record<Role, readonly Ability[]> = {
-  guest: ['notes.own'],
-  student: ['notes.own', 'placement.own', 'courses.view'],
-  teacher: ['notes.own', 'placement.own', 'courses.view', 'courses.teach'],
+  guest: ['notes.own', 'fasttracks.view'],
+  student: ['notes.own', 'fasttracks.view', 'placement.own', 'courses.view'],
+  teacher: ['notes.own', 'fasttracks.view', 'placement.own', 'courses.view', 'courses.teach'],
   administrator: [
     'notes.own',
+    'fasttracks.view',
     'placement.own',
     'courses.view',
     'courses.teach',
     'admin.view',
     'admin.change',
   ],
-  support: ['notes.own', 'placement.own', 'courses.view', 'admin.view', 'support.impersonate'],
+  support: [
+    'notes.own',
+    'fasttracks.view',
+    'placement.own',
+    'courses.view',
+    'admin.view',
+    'support.impersonate',
+  ],
 };
 
 /** Everything any of the roles allows, and only for an approved person. */

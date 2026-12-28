@@ -93,6 +93,18 @@
   padding: 0;
 }
 
+/* One column of a page made of bands, for text that stands on its own. */
+.page-column {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-section);
+  width: 100%;
+  max-width: calc(var(--width-column) + 2 * var(--space-page));
+  margin: 0 auto;
+  padding: var(--space-page);
+}
+
 .site-footer {
   padding: var(--space-page);
   background: var(--color-ink);
@@ -144,6 +156,10 @@
 
   .site-main-bands {
     padding-inline: 0;
+  }
+
+  .page-column {
+    padding-inline: 1rem;
   }
 
   .site-footer-inner {

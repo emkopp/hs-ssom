@@ -14,10 +14,15 @@ export const OLD_CLASS = id('e');
 export const OLD_CLASS_NAME = 'Pilot';
 const NOTES = id('b1');
 
-const person = (end: string, role: Role, placed = true): Person => ({
+const person = (
+  end: string,
+  role: Role,
+  placed = true,
+  status: Person['status'] = 'approved',
+): Person => ({
   userId: id(end),
-  email: `${role}@example.com`,
-  status: 'approved',
+  email: `${status === 'approved' ? role : status}@example.com`,
+  status,
   roles: [role],
   placements: placed ? [{ classId: CLASS, yearId: YEAR }] : [],
   createdAt: '2026-12-01T12:00:00.000Z',
@@ -28,6 +33,9 @@ export const PEOPLE = [
   { token: 'teacher', person: person('1', 'teacher') },
   { token: 'student', person: person('2', 'student') },
   { token: 'administrator', person: person('3', 'administrator', false) },
+  { token: 'guest', person: person('4', 'guest', false) },
+  { token: 'support', person: person('5', 'support', false) },
+  { token: 'waiting', person: person('6', 'guest', false, 'waiting') },
 ];
 
 /**

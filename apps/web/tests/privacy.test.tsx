@@ -59,6 +59,18 @@ describe('the privacy page', () => {
       'Nothing is sent to YouTube until you press Play. Then YouTube receives your network ' +
         'address and the name of this website, and may store information on your device.',
     );
+    // Bible links, and the choice of Bible site (spec 016 FR-023).
+    for (const words of [
+      'Some pages link to Bible passages on Bible Gateway or YouVersion, which belong to other ' +
+        'companies. Nothing is sent to them until you open a link. Then their site opens in a ' +
+        'new tab, receives your network address and the passage you chose, and may store ' +
+        'information on your device. Their own privacy policies apply.',
+      'If you choose which Bible site to use, the choice is kept only on your device, even ' +
+        "after you sign out. It is not sent to the school. Clearing this site's data in your " +
+        'browser removes it.',
+    ]) {
+      expect(main.textContent).toContain(words);
+    }
     // Saved notes are kept, and said to be (spec 011).
     for (const words of [
       'If you teach, the course material you add.',
@@ -71,7 +83,7 @@ describe('the privacy page', () => {
       expect(main.textContent).toContain(words);
     }
     expect(main.textContent).not.toMatch(/your notes/i);
-    expect(main.textContent).toContain('Last updated: 20 December 2026');
+    expect(main.textContent).toContain('Last updated: 27 December 2026');
   });
 });
 

@@ -2,10 +2,12 @@
 // specs/008-bright-flame-branding/contracts/pages-and-text.md, and what differs while sign-up
 // is closed in specs/014-production/contracts/sign-up.md "The pages". The owner approved
 // both: a change here needs a change there first.
+import { abilitiesOf, ROLES, type Role } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createQueryClient } from '../src/app.tsx';
+import { FAST_TRACKS } from '../src/features/fast-tracks/list.ts';
 import { createAppRouter } from '../src/routes/router.tsx';
 import { config, json, me, signedIn } from './support.ts';
 
@@ -237,6 +239,82 @@ function expectNothingAboutSignUp() {
   const access = screen.getByRole('heading', { level: 2, name: 'Getting access' });
   expect(access.nextElementSibling).toBeNull();
 }
+
+// The words and the order are in specs/016-fast-tracks, spec.md "Wording" and
+// contracts/pages.md "Links".
+describe('the fast track on the home page', () => {
+  // Read from the list, so that adding a fast track changes no test.
+  const newest = FAST_TRACKS[0]!;
+  const banner = () => screen.queryByRole('region', { name: newest.title });
+  const withRole = (role: Role) =>
+    me({ roles: [role], abilities: abilitiesOf({ status: 'approved', roles: [role] }) });
+
+  it.each(ROLES)(
+    'is offered to an approved %s, in a banner and first in the links',
+    async (role) => {
+      accountReply = () => json(withRole(role));
+      signedIn();
+      open();
+      const links = await quickLinks();
+      await vi.waitFor(() => expect(linkNames(links)[0]).toBe('Fast Tracks'));
+      const found = banner()!;
+      expect(textOf(found.querySelector('.fast-banner-kind'))).toBe('Fast Track');
+      expect(within(found).getByRole('heading', { level: 2 }).textContent).toBe(newest.title);
+      expect(found.textContent).toContain(newest.description);
+      expect(linkNames(found)).toEqual(
+        FAST_TRACKS.length > 1
+          ? ['Open this fast track', 'All fast tracks']
+          : ['Open this fast track'],
+      );
+      expect(
+        within(found).getByRole('link', { name: 'Open this fast track' }).getAttribute('href'),
+      ).toBe(`/fast-tracks/${newest.id}`);
+      expect(within(links).getByRole('link', { name: 'Fast Tracks' }).getAttribute('href')).toBe(
+        '/fast-tracks',
+      );
+      // After the headline panel, and above the quick links.
+      const follows = (first: Element, second: Element) =>
+        first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING;
+      expect(follows(panel(), found)).toBeTruthy();
+      expect(follows(found, links)).toBeTruthy();
+    },
+  );
+
+  it('is not offered to a visitor', async () => {
+    open();
+    await loaded();
+    expect(banner()).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Fast Tracks' })).toBeNull();
+  });
+
+  it.each([
+    ...(['new', 'waiting', 'declined', 'suspended'] as const).map(
+      (status) =>
+        [
+          status,
+          () =>
+            json(
+              me({
+                status,
+                roles: ['guest'],
+                abilities: abilitiesOf({ status, roles: ['guest'] }),
+              }),
+            ),
+        ] as const,
+    ),
+    ['not able to read their account', () => new Response('', { status: 500 })] as const,
+  ])('is not offered to a person who is %s', async (_who, reply) => {
+    accountReply = reply;
+    signedIn();
+    open();
+    const links = await quickLinks();
+    await vi.waitFor(() => expect(requested).toContain('/api/me'));
+    // Long enough for the answer to be on the page.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(linkNames(links)).toEqual(['Account']);
+    expect(banner()).toBeNull();
+  });
+});
 
 describe('the home page before its settings have loaded', () => {
   it('says and offers nothing about sign-up', async () => {
