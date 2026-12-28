@@ -33,6 +33,7 @@ interface Auth {
   /** Restores a sign-in kept from an earlier page load. */
   load(): Promise<void>;
   accessToken(): string | null;
+  accountId(): string | null;
   refresh(): Promise<boolean>;
   /** Leaves for the sign-in page. */
   signIn(): void;
@@ -344,6 +345,27 @@ describe('refreshing', () => {
     const auth = await createAuth();
     expect(await auth.refresh()).toBe(false);
     expect(tokenRequests).toHaveLength(0);
+  });
+});
+
+describe('the account’s ID', () => {
+  it('is the "sub" of the sign-in, also after a reload and after a refresh', async () => {
+    expect((await createAuth()).accountId()).toBeNull();
+    const auth = await signedIn();
+    expect(auth.accountId()).toBe('user-1');
+    const reloaded = await createAuth();
+    expect(reloaded.accountId()).toBe('user-1');
+    tokenReplies.push(() => json(tokens(2)));
+    expect(await reloaded.refresh()).toBe(true);
+    expect(reloaded.accountId()).toBe('user-1');
+  });
+
+  it('is null as soon as signing out begins', async () => {
+    const auth = await signedIn();
+    const signingOut = auth.signOut();
+    expect(auth.accountId()).toBeNull();
+    await signingOut;
+    expect(auth.accountId()).toBeNull();
   });
 });
 

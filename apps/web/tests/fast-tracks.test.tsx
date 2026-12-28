@@ -3,10 +3,11 @@
 import { abilitiesOf, ROLES, type Me, type Role } from '@hs-ssom/shared';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, render, screen, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app.tsx';
 import type { FastTrack } from '../src/features/fast-tracks/list.ts';
+import { useProgress } from '../src/features/fast-tracks/progress/context.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
 import { config, json, me, signedIn } from './support.ts';
 
@@ -65,12 +66,13 @@ afterEach(() => {
 const withRole = (role: Role): Me =>
   me({ roles: [role], abilities: abilitiesOf({ status: 'approved', roles: [role] }) });
 
-function open(path: string) {
+function open(path: string, queryClient = newQueryClient()) {
   const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }), { navigate });
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   render(<App router={router} queryClient={queryClient} />);
   return router;
 }
+
+const newQueryClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } });
 
 const heading = (name: string) => screen.findByRole('heading', { level: 1, name });
 const NO_ACCESS = 'You do not have access to this page.';
@@ -290,5 +292,118 @@ describe('a fast track whose code cannot be fetched', () => {
       'The page could not be loaded. Load it again.',
     );
     expect(await heading('The Didache')).toBeTruthy();
+  });
+});
+
+/** A small page that marks a section and shows what is read. */
+function Marking() {
+  const { read, keeping, mark } = useProgress();
+  return (
+    <>
+      <p>{`Read: ${[...read].join(', ') || 'nothing'} (${keeping})`}</p>
+      {['1', '2'].map((section) => (
+        <button key={section} type="button" onClick={() => mark(section, true)}>
+          Mark {section}
+        </button>
+      ))}
+    </>
+  );
+}
+
+describe('whose reading progress a fast track shows', () => {
+  const marking: FastTrack = { ...didache, load: () => Promise.resolve({ default: Marking }) };
+  const session = {
+    userId: null,
+    name: null,
+    role: 'guest' as const,
+    expiresAt: new Date(Date.now() + 60_000).toISOString(),
+  };
+  const shows = (words: string) => screen.findByText(`Read: ${words}`);
+  const press = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
+  const keys = () => Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i));
+  const KEY = 'fast-tracks.progress.user-1.didache.read.1';
+
+  beforeEach(() => {
+    list.tracks = [marking];
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  /** Signs in as the account with this "sub". */
+  function signedInAs(sub: string, over: Record<string, unknown> = {}) {
+    sessionStorage.clear();
+    signedIn();
+    const key = sessionStorage.key(0)!;
+    const user = JSON.parse(sessionStorage.getItem(key)!) as object;
+    sessionStorage.setItem(key, JSON.stringify({ ...user, profile: { sub }, ...over }));
+  }
+
+  it('keeps it under the "sub" of the sign-in, and shows it to no one else', async () => {
+    // "/api/me" says nothing of the ID, and here describes someone else by name.
+    accountReply = () => json({ ...withRole('guest'), name: 'Someone Else' });
+    open('/fast-tracks/didache');
+    await shows('nothing (browser)');
+    press('Mark 1');
+    await shows('1 (browser)');
+    expect(keys()).toEqual([KEY]);
+    cleanup();
+
+    signedInAs('user-2');
+    open('/fast-tracks/didache');
+    await shows('nothing (browser)');
+    cleanup();
+
+    signedInAs('user-1');
+    open('/fast-tracks/didache');
+    await shows('1 (browser)');
+  });
+
+  it('shows and keeps nothing in a support view that starts and ends without a reload', async () => {
+    const queryClient = newQueryClient();
+    const reread = () => act(() => queryClient.refetchQueries({ queryKey: ['me'] }));
+    open('/fast-tracks/didache', queryClient);
+    await shows('nothing (browser)');
+    press('Mark 1');
+    await shows('1 (browser)');
+    const before = localStorage.getItem(KEY);
+
+    const storage = vi.spyOn(window, 'localStorage', 'get');
+    accountReply = () => json({ ...withRole('guest'), session });
+    await reread();
+    await shows('nothing (support)');
+    press('Mark 2');
+    await shows('2 (support)');
+    expect(storage).not.toHaveBeenCalled();
+    storage.mockRestore();
+
+    accountReply = () => json(withRole('guest'));
+    await reread();
+    await shows('1 (browser)');
+    expect(keys()).toEqual([KEY]);
+    expect(localStorage.getItem(KEY)).toBe(before);
+  });
+
+  it('shows nothing once "Sign out" is chosen', async () => {
+    open('/fast-tracks/didache');
+    await shows('nothing (browser)');
+    press('Mark 1');
+    press('Sign out');
+    expect(await screen.findByText('Signing out…')).toBeTruthy();
+    expect(screen.queryByText(/^Read:/)).toBeNull();
+  });
+
+  it('keeps a check made after the sign-in has expired as the same person’s', async () => {
+    signedInAs('user-1', { expires_at: Math.floor(Date.now() / 1000) - 60 });
+    const queryClient = newQueryClient();
+    open('/fast-tracks/didache', queryClient);
+    await shows('nothing (browser)');
+    accountReply = () => json({}, 401);
+    await act(() => queryClient.refetchQueries({ queryKey: ['me'] }));
+    press('Mark 1');
+    await shows('1 (browser)');
+    expect(keys()).toEqual([KEY]);
   });
 });

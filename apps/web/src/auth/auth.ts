@@ -24,6 +24,11 @@ export interface Auth {
   load(): Promise<void>;
   /** The current access token, or null when signed out. It may have expired. */
   accessToken(): string | null;
+  /**
+   * The lasting ID of the account signed in (the token's "sub"), or null whenever
+   * accessToken() is. It is the person signed in, also in a support view.
+   */
+  accountId(): string | null;
   /** Tries once to get a new token. */
   refresh(): Promise<boolean>;
   /** Leaves for the sign-in page. */
@@ -140,6 +145,8 @@ export function createAuth(options: AuthOptions): Auth {
     },
 
     accessToken: () => (signingOut ? null : (user?.access_token ?? null)),
+
+    accountId: () => (signingOut ? null : (user?.profile.sub ?? null)),
 
     refresh,
 
