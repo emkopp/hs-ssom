@@ -409,7 +409,7 @@ service later would have a cost, which that spec states.
   to change before that.
 - **[Spec 006](../006-amazon-sign-in/spec.md)**: the privacy page. **[Spec 004](../004-roles-and-admin/spec.md)**: support
   views.
-- The decision record on how the progress is structured, from the `architect`, before the plan.
+- **[ADR 0030](../../adr/0030-reading-progress-in-the-browser.md)**, accepted on 2026-12-28: how the progress is structured.
 
 ## Done When
 

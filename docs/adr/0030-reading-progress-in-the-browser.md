@@ -1,6 +1,6 @@
 # ADR 0030: Reading progress in the browser, one record for each section
 
-- **Status**: Proposed (waiting for the owner's approval)
+- **Status**: Accepted (approved by the owner on 2026-12-28)
 - **Date**: 2026-12-28
 - **Detail**: [spec 020](../specs/020-reading-progress/spec.md), approved by the owner on 2026-12-28
 
