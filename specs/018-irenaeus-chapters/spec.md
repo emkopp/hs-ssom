@@ -5,7 +5,9 @@
 **Created**: 2026-12-28
 
 **Status**: Approved by the owner on 2026-12-28: "approved, have the senior-engineer plan it". They had been asked to
-approve this spec and its new wording, the [subtitles](subtitles.md) included. Dev only. Built and released to dev on 2026-12-28.
+approve this spec and its new wording, the [subtitles](subtitles.md) included. Built and released to dev on 2026-12-28.
+Approved for production by the owner the same day ([Before the next production
+release](#before-the-next-production-release)).
 
 **Input**: The owner's request of 2026-12-28: "the path of Book 1-5 is perfect with a subtitle of what they are
 talking about. The book 1 example is chapter 8 as the focus, but i want to have some form of navigation for all the
@@ -49,7 +51,8 @@ The owner's answer to all three: "Show the unused topic notes, carry on between 
 - Q: Do the six topic notes that are written but never shown (spec 017) show beside their chapters? → A: Yes, each beside
   one chapter ([Topic notes without a stop](#topic-notes-without-a-stop)). They get no stop
 - Q: What do Back and On do at the ends of a book? → A: They carry on into the next or previous book
-- Q: Dev only, or production too? → A: Dev only
+- Q: Dev only, or production too? → A: Dev only. **Changed later that day**: production too ([Before the next production
+  release](#before-the-next-production-release))
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -223,8 +226,7 @@ Unchanged from [spec 017](../017-irenaeus/spec.md#access): approved people in al
 
 The Didache; new stops, topics, or notes; any new wording except the subtitles and what is under [Wording](#wording); an
 address of its own for each chapter; remembering or marking what a person has read; a chapter bar that follows the reader
-down the page; a chapter bar in **Read it all**; searching the subtitles; production
-([Before the next production release](#before-the-next-production-release)).
+down the page; a chapter bar in **Read it all**; searching the subtitles.
 
 ### Access Patterns
 
@@ -292,11 +294,12 @@ at about 80 to 130 KB each, once a visit. Expected added monthly cost: USD 0 at 
 
 ## Before the Next Production Release
 
-This spec covers dev only. A production release takes a whole version of the site, and so would bring this along, while
-constitution IX.6 allows that only if a spec includes production.
+This spec first covered dev only. Constitution IX.6 lets a feature deploy to production only if its spec includes
+production, and a production release takes a whole version of the site.
 
-- [ ] **The owner MUST settle this before next releasing production** a version that holds this work, together with the
-  same item in [spec 017](../017-irenaeus/spec.md#before-the-next-production-release).
+- [x] **Settled by the owner on 2026-12-28**, together with the same item in
+  [spec 017](../017-irenaeus/spec.md#before-the-next-production-release): "yes, approve all three specs for production".
+  This spec now includes production.
 
 ## Assumptions
 

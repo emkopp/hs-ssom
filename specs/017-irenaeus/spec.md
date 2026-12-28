@@ -7,7 +7,8 @@
 **Status**: Approved for dev by the owner's written instruction of 2026-12-27, given with the request and before
 this spec was written: "push and approve this all the way to dev. i want to come back in 30 minutes and look at
 it". The owner has not yet read this spec. What it proposes is marked **proposed, used for dev, owner may change**.
-Dev only. Built; not yet released
+Built and released to dev. Approved for production by the owner on 2026-12-28
+([Before the next production release](#before-the-next-production-release))
 
 **Input**: The owner's written request of 2026-12-27, "Add the Irenaeus fast track to the site": "add a second fast
 track, Irenaeus of Lyons's *Against Heresies*, planned as its own spec and released to dev". What the request fixes
@@ -226,7 +227,7 @@ the reasons in [spec 016](../016-fast-tracks/spec.md#access-stated-honestly).
 
 ### Out of Scope
 
-Production; stops for the other six topics; the mockup's other four pictures, their stops, and the pair view; the
+Stops for the other six topics; the mockup's other four pictures, their stops, and the pair view; the
 *Demonstration of the Apostolic Preaching*; searching the notes, headings, or topics; one Bible choice shared by all
 fast tracks; an address for each stop or passage; recording what a person read; any change to the Didache, the home
 page's layout, or the list page's own words; new wording in the text or the study layer.
@@ -371,11 +372,12 @@ as it is, faults included (only web markup is removed: Clarifications), and noth
 
 ## Before the Next Production Release
 
-This spec covers dev only. As spec 016 says of itself, a production release takes a whole version of the site, and so
-would bring Irenaeus along, while constitution IX.6 allows that only if a spec includes production.
+This spec first covered dev only. Constitution IX.6 lets a feature deploy to production only if its spec includes
+production, and a production release takes a whole version of the site.
 
-- [ ] **The owner MUST settle this before next releasing production** a version that holds this work, together with the
-  same item in [spec 016](../016-fast-tracks/spec.md#before-the-next-production-release).
+- [x] **Settled by the owner on 2026-12-28**, together with the same item in
+  [spec 016](../016-fast-tracks/spec.md#before-the-next-production-release): "yes, approve all three specs for production".
+  This spec now includes production.
 
 ## Open Items Before Students Use It
 
