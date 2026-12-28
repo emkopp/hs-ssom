@@ -16,7 +16,7 @@ A fast track is **a picture you can walk**. The picture shows the shape of the w
 | Part bar | Two to five named parts, each saying which stops it covers | Ink background, the current part in Deep flame |
 | Chapter bar | Every chapter or section of the chosen part, each with its number and a short subtitle | Directly below the part bar. See [the chapter bar](#chapter-bar) |
 | Search row | One search box and "Read it all" | Search covers the whole work |
-| Stop view | Text on the left (about 3/5), topic on the right (2/5), Back and On buttons | One column on a phone. Back and On go chapter by chapter |
+| Stop view | Text on the left (about 3/5), topic on the right (2/5), Back and On buttons | One column on a phone, where the topic note comes directly under the heading, before the text. On wide screens, choosing a part or chapter keeps the part buttons in view. Back and On go chapter by chapter |
 | Footer | "About this text" and "About the links" | Author, work, century, translator, edition, and that it is not Scripture |
 
 ## The scene

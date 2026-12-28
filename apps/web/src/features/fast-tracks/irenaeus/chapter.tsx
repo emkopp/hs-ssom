@@ -1,6 +1,7 @@
 // A chapter and its passages, with the note buttons in their places, or what stands there while
 // its book is loading or after it failed. Its heading stays the same element through that, so
 // that the focus it holds is not lost.
+import type { ReactNode } from 'react';
 import { chapterRefs } from './bible.ts';
 import { RefList } from './bible-link.tsx';
 import type { Book, Passage } from './books.ts';
@@ -55,9 +56,11 @@ interface Props {
   onRetry: () => void;
   query: string;
   onNote: OpenNote;
+  /** What stands between the heading and the text, also while there is no text. */
+  note?: ReactNode;
 }
 
-export function Chapter({ b, c, book, failed, reports, onRetry, query, onNote }: Props) {
+export function Chapter({ b, c, book, failed, reports, onRetry, query, onNote, note }: Props) {
   const chapter = book?.chapters.find((one) => one.n === c);
   const refs = book && chapter ? chapterRefs(book, chapter) : [];
   return (
@@ -86,13 +89,16 @@ export function Chapter({ b, c, book, failed, reports, onRetry, query, onNote }:
         </div>
       )}
       {book && chapter && (
+        <p className="ir-heading-kind">
+          The edition’s heading
+          {HEADING_NOTES[`${b}.${c}`]?.map((number) => (
+            <NoteButton key={number} book={book} mark="n" number={number} onOpen={onNote} />
+          ))}
+        </p>
+      )}
+      {note}
+      {book && chapter && (
         <>
-          <p className="ir-heading-kind">
-            The edition’s heading
-            {HEADING_NOTES[`${b}.${c}`]?.map((number) => (
-              <NoteButton key={number} book={book} mark="n" number={number} onOpen={onNote} />
-            ))}
-          </p>
           {chapter.s.map((passage) => (
             <PassageText
               key={passage.n}

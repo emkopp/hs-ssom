@@ -1,7 +1,7 @@
 // The Irenaeus fast track in a real browser, under the site's real security rules
 // (specs/017-irenaeus FR-009 to FR-011, FR-016 to FR-018, SC-004 to SC-008), and its chapter
 // bar (specs/018-irenaeus-chapters FR-004, FR-005, FR-014, FR-016, FR-017).
-import type { BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from '../e2e/brand-checks.ts';
 import { expect, signInAs, test } from './site.ts';
 
@@ -442,3 +442,236 @@ for (const size of [DESKTOP, PHONE]) {
     expect(await seriousAccessibilityFaults(page)).toEqual([]);
   });
 }
+
+/* The layout by width */
+
+const note = (page: Page) => page.locator('.ir-side');
+const firstPassage = (page: Page) => page.locator('.ir-v').first();
+const rectOf = async (locator: Locator) => (await locator.boundingBox())!;
+
+test('in one column the topic note comes under the heading, and in two beside it', async ({
+  page,
+}) => {
+  await page.setViewportSize(PHONE);
+  await openIrenaeus(page);
+  // A stop, and a chapter that has a note but no stop.
+  for (const id of ['1-8-1', '3-11-1']) {
+    if (id === '3-11-1') {
+      await bookButton(page, 3).click();
+      await box(page).click();
+      await entryAt(page, 11).click();
+    }
+    await expect(passage(page, id)).toBeVisible();
+    // 800 px is 50em, the widest that has one column.
+    for (const width of [PHONE.width, NARROW_SCREEN.width, 800, 801, 1280, PHONE.width]) {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(page.locator('.ir-chapter .ir-side')).toHaveCount(width > 800 ? 0 : 1);
+      await expect(note(page)).toHaveCount(1);
+      const kind = await rectOf(page.locator('.ir-heading-kind'));
+      const topic = await rectOf(note(page));
+      const text = await rectOf(firstPassage(page));
+      if (width > 800) {
+        expect(topic.x).toBeGreaterThan(text.x + text.width);
+      } else {
+        expect(topic.y).toBeGreaterThanOrEqual(kind.y + kind.height);
+        expect(text.y).toBeGreaterThanOrEqual(topic.y + topic.height);
+        expect(await scrollsSideways(page)).toBe(false);
+      }
+    }
+  }
+  // The keyboard meets the note's links before the text's notes, as they are seen.
+  await heading(page, /^Book III, chapter 11 /).focus();
+  await page.keyboard.press('Tab');
+  expect(await page.evaluate("document.activeElement.closest('.ir-side') !== null")).toBe(true);
+  expect(await seriousAccessibilityFaults(page)).toEqual([]);
+});
+
+/** Whether the marked stop, with its label, is wholly inside the picture's own view. */
+const stopInView = (page: Page) =>
+  page.evaluate<boolean>(`(() => {
+    const view = document.querySelector('.ir-map').getBoundingClientRect();
+    const place = document.querySelector('.ir-stop[aria-current]').closest('.ir-place').getBoundingClientRect();
+    return place.left >= view.left && place.right <= view.right;
+  })()`);
+const scrolledBy = (page: Page) =>
+  page.evaluate<number>("document.querySelector('.ir-map').scrollLeft");
+
+for (const width of [PHONE.width, NARROW_SCREEN.width]) {
+  for (const motion of ['no-preference', 'reduce'] as const) {
+    test(`at ${width} px the picture brings the stop into view, motion ${motion}`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ reducedMotion: motion });
+      await page.setViewportSize({ width, height: 800 });
+      await openIrenaeus(page);
+      for (const book of [5, 1, 4, 3, 2]) {
+        await bookButton(page, book).click();
+        await expect.poll(() => stopInView(page)).toBe(true);
+        // The page and the focus are where a move leaves them.
+        await barAndHeadingShow(page, new RegExp(`^Book ${ROMAN[book - 1]}, chapter `));
+      }
+      await bookButton(page, 5).click();
+      await expect.poll(() => stopInView(page)).toBe(true);
+      // By "Back": V.2 to V.1, which has no stop, leaves the picture as it is.
+      await page.waitForTimeout(500);
+      const left = await scrolledBy(page);
+      expect(left).toBeGreaterThan(0);
+      await page.getByRole('button', { name: 'Back to chapter 1' }).click();
+      await expect(heading(page, /^Book V, chapter 1 /)).toBeFocused();
+      await page.waitForTimeout(500);
+      expect(await scrolledBy(page)).toBe(left);
+      expect(await scrollsSideways(page)).toBe(false);
+    });
+  }
+}
+
+const WIDE = [
+  { width: 1366, height: 650 },
+  { width: 1280, height: 800 },
+  DESKTOP,
+  { width: 1024, height: 768 },
+];
+const partbar = (page: Page) => page.locator('.ir-partbar');
+
+/** The book buttons at the top, and they, the bar, and the whole heading on the screen. */
+async function booksBarAndHeadingShow(page: Page, name: RegExp) {
+  await expect(heading(page, name)).toBeFocused();
+  await expect(heading(page, name)).toBeInViewport({ ratio: 0.99 });
+  await expect(bar(page)).toBeInViewport({ ratio: 0.99 });
+  await expect(partbar(page)).toBeInViewport({ ratio: 0.99 });
+  expect(Math.abs((await rectOf(partbar(page))).y)).toBeLessThan(2);
+}
+
+for (const size of WIDE) {
+  test(`at ${size.width} by ${size.height} a move keeps the book buttons in view`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openIrenaeus(page);
+    await page.evaluate('document.fonts.ready');
+    for (const [index, chapter] of BOOK_STARTS.entries()) {
+      await bookButton(page, index + 1).click();
+      await expect(passage(page, `${index + 1}-${chapter}-1`)).toBeVisible();
+      await booksBarAndHeadingShow(
+        page,
+        new RegExp(`^Book ${ROMAN[index]}, chapter ${chapter}\\b`),
+      );
+    }
+    // The longest headings, from the list, and with Back and On once their book has arrived.
+    for (const [book, numeral] of [
+      [1, 'I'],
+      [4, 'IV'],
+    ] as const) {
+      await bookButton(page, book).click();
+      await listButton(page).click();
+      await entryAt(page, 7).click();
+      const seventh = new RegExp(`^Book ${numeral}, chapter 7\\b`);
+      await expect(passage(page, `${book}-7-1`)).toBeVisible();
+      await booksBarAndHeadingShow(page, seventh);
+      await page.getByRole('button', { name: 'On to chapter 8' }).click();
+      await page.getByRole('button', { name: 'Back to chapter 7' }).click();
+      await booksBarAndHeadingShow(page, seventh);
+    }
+  });
+}
+
+test('below the width of the row, and in a low window, the bar is at the top', async ({ page }) => {
+  // 1023 px has the box; the wide window is too low for the book buttons as well.
+  for (const size of [PHONE, { width: 1023, height: 768 }, { width: 1280, height: 370 }]) {
+    await page.setViewportSize(size);
+    await openIrenaeus(page);
+    await page.evaluate('document.fonts.ready');
+    await bookButton(page, 3).click();
+    await expect(passage(page, '3-1-1')).toBeVisible();
+    await bookButton(page, 1).click();
+    await barAndHeadingShow(page, /^Book I, chapter 8\b/);
+    expect(Math.abs((await rectOf(bar(page))).y)).toBeLessThan(2);
+  }
+});
+
+/** The tap area of each note marker, and the pairs of areas that lie on each other. */
+const targets = (page: Page) =>
+  page.evaluate<{ count: number; sizes: string[]; covered: string[] }>(`(() => {
+    const areas = [...document.querySelectorAll('.ir-fn')].map((button) => {
+      const own = button.getBoundingClientRect();
+      const after = getComputedStyle(button, '::after');
+      const width = parseFloat(after.width);
+      const height = parseFloat(after.height);
+      const x = own.left + own.width / 2;
+      const y = own.top + own.height / 2 + window.scrollY;
+      return {
+        name: button.closest('.ir-v')?.id + ' ' + button.getAttribute('aria-label'),
+        size: width.toFixed(1) + ' x ' + height.toFixed(1),
+        left: x - width / 2, right: x + width / 2, top: y - height / 2, bottom: y + height / 2,
+      };
+    });
+    areas.sort((a, b) => a.top - b.top);
+    const covered = [];
+    areas.forEach((a, i) => {
+      for (let j = i + 1; j < areas.length && areas[j].top < a.bottom - 0.5; j++) {
+        const b = areas[j];
+        if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5) covered.push(a.name + ' / ' + b.name);
+      }
+    });
+    return { count: areas.length, sizes: [...new Set(areas.map((one) => one.size))], covered };
+  })()`);
+
+/** Markers of the chapter shown where a tap near a corner of the area would not reach it. */
+const missed = (page: Page) =>
+  page.evaluate<string[]>(`(() => [...document.querySelectorAll('.ir-fn')].filter((button) => {
+    button.scrollIntoView({ block: 'center' });
+    const own = button.getBoundingClientRect();
+    const x = own.left + own.width / 2;
+    const y = own.top + own.height / 2;
+    return [[-21, -13], [21, -13], [-21, 13], [21, 13], [0, 0]].some(
+      ([dx, dy]) => document.elementFromPoint(x + dx, y + dy) !== button,
+    );
+  }).map((button) => button.getAttribute('aria-label')))()`);
+
+for (const width of [NARROW_SCREEN.width, PHONE.width, 1024, 1280]) {
+  test(`at ${width} px a note marker takes a tap of 44 px, and none covers another`, async ({
+    page,
+  }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width, height: 800 });
+    await openIrenaeus(page);
+    await page.evaluate('document.fonts.ready');
+    expect(await missed(page)).toEqual([]);
+    await page.getByRole('button', { name: 'Read it all' }).click();
+    for (const [index, numeral] of ROMAN.entries()) {
+      await page.getByRole('button', { name: `Book ${numeral}`, exact: true }).click();
+      await expect(page.locator('.ir-whole .ir-chapter')).toHaveCount(LAST[index]! + 1);
+      const found = await targets(page);
+      expect(found.count).toBeGreaterThan(100);
+      // 44 px wide, and as high as a line; the one beside II.2's heading is 44 px both ways.
+      expect(found.sizes.sort()).toEqual(
+        index === 1 ? ['44.0 x 28.8', '44.0 x 44.0'] : ['44.0 x 28.8'],
+      );
+      expect(found.covered).toEqual([]);
+    }
+  });
+}
+
+test('the boxes of the full list are equally high in each row', async ({ page }) => {
+  for (const width of [1024, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await openIrenaeus(page);
+    await page.evaluate('document.fonts.ready');
+    for (const book of [1, 2, 3, 4, 5]) {
+      await bookButton(page, book).click();
+      await listButton(page).click();
+      const rows = await page.evaluate<number[][]>(`(() => {
+        const rows = new Map();
+        for (const one of document.querySelectorAll('.ir-all .ir-entry')) {
+          const { top, height } = one.getBoundingClientRect();
+          const row = Math.round(top);
+          rows.set(row, [...(rows.get(row) ?? []), Math.round(height)]);
+        }
+        return [...rows.values()];
+      })()`);
+      expect(rows.length).toBeGreaterThan(3);
+      expect(rows.filter((heights) => new Set(heights).size > 1)).toEqual([]);
+      expect(await cutEntries(page)).toEqual([]);
+    }
+  }
+});

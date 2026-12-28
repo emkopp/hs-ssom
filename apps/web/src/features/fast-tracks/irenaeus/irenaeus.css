@@ -417,7 +417,9 @@
   overflow-y: auto;
 }
 
-.ir-six li {
+/* So that the boxes of one row, or one line of the list, are equally high. */
+.ir-six li,
+.irenaeus .ir-all li {
   display: grid;
   min-width: 0;
 }
@@ -632,6 +634,7 @@
 }
 
 .irenaeus .ir-fn {
+  position: relative;
   display: inline-block;
   min-height: 0;
   margin: -0.25rem -1px;
@@ -642,6 +645,24 @@
   font-size: 0.8rem;
   line-height: 1;
   vertical-align: super;
+}
+
+/* A larger area to tap, with no change to the look or the lines. It is 44 px wide, and as
+   high as one line of the text (1.6 times its size), so that the markers of two lines never
+   cover each other. */
+.irenaeus .ir-fn::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2.75rem;
+  height: calc(1.6 * var(--size-note));
+  translate: -50% -50%;
+}
+
+/* The one beside a heading has no other target near it. */
+.irenaeus .ir-heading-kind .ir-fn::after {
+  height: var(--height-target);
 }
 
 .irenaeus .ir-fn:hover {
@@ -666,6 +687,13 @@
     outline: 3px solid var(--color-deep-flame);
     outline-offset: 6px;
   }
+}
+
+/* In one column the topic stands above the text: a line parts them. */
+.ir-chapter > .ir-side {
+  margin-bottom: var(--space-section);
+  padding-bottom: var(--space-section);
+  border-bottom: 1px solid var(--color-line);
 }
 
 .ir-chrefs {

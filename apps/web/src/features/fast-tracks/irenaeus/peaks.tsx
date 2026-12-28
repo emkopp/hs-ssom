@@ -1,5 +1,7 @@
 // The illustrated scene: five mountains, one for each book, with nine numbered stops. Every
 // color is in the style file.
+import { useEffect, useRef } from 'react';
+import { LESS_MOTION, matches } from './media.ts';
 import { STOPS, topicOf } from './study.ts';
 
 interface Props {
@@ -9,8 +11,26 @@ interface Props {
 }
 
 export function Peaks({ current, onChoose }: Props) {
+  const map = useRef<HTMLDivElement>(null);
+
+  // On a narrow screen the picture scrolls inside itself. A new stop is brought into its
+  // middle if it is not wholly in view; the page and the focus stay where they are.
+  useEffect(() => {
+    const box = map.current;
+    if (current === null || !box) return;
+    const place = box.querySelectorAll('.ir-place')[current]!.getBoundingClientRect();
+    const view = box.getBoundingClientRect();
+    if (place.left >= view.left && place.right <= view.right) return;
+    const middle = place.left + place.width / 2 - (view.left + view.width / 2);
+    // Not there in the test's browser.
+    box.scrollTo?.({
+      left: box.scrollLeft + middle,
+      behavior: matches(LESS_MOTION) ? 'auto' : 'smooth',
+    });
+  }, [current]);
+
   return (
-    <div className="ir-map">
+    <div className="ir-map" ref={map}>
       <svg viewBox="0 0 1200 600" role="group" aria-label="Five books, five peaks: 9 stops">
         <defs>
           <linearGradient id="ir-sky" x1="0" y1="0" x2="0" y2="1">
