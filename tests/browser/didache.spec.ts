@@ -302,3 +302,173 @@ for (const size of [DESKTOP, PHONE]) {
     expect(await seriousAccessibilityFaults(page)).toEqual([]);
   });
 }
+
+/* Reading progress (docs/specs/020-reading-progress) */
+
+const control = (page: Page, chapter: number) =>
+  page.getByRole('checkbox', { name: `I have read chapter ${chapter}`, exact: true });
+/** The whole outlined shape, which is what a finger or mouse chooses. */
+const shape = (page: Page, chapter: number) =>
+  page.locator(`#ch-${chapter}-title ~ .ft-row .ft-check`);
+const mainCount = (page: Page) => page.locator('.ft-main');
+const offer = (page: Page) => page.getByRole('button', { name: /^Continue at/ });
+
+/** Opens a chapter by its stop and checks it off. */
+async function checkOff(page: Page, chapter: number) {
+  await page.getByRole('button', { name: new RegExp(`^Chapter ${chapter}: `) }).click();
+  await shape(page, chapter).click();
+  await expect(control(page, chapter)).toBeChecked();
+}
+
+async function openAs(page: Page, person: 'guest' | 'student') {
+  await signInAs(page, person);
+  await page.goto('/fast-tracks/didache');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('The Didache');
+  await expect(mainCount(page)).toBeVisible();
+}
+
+test('checks stay over a reload, lead back, and are shown to their owner alone', async ({
+  page,
+  context,
+}) => {
+  await openAs(page, 'guest');
+  await expect(mainCount(page)).toHaveText('0 of 16 chapters read');
+  for (const chapter of [2, 5, 9]) await checkOff(page, chapter);
+  await expect(mainCount(page)).toHaveText('3 of 16 chapters read');
+
+  await page.reload();
+  await expect(mainCount(page)).toHaveText('3 of 16 chapters read');
+  await expect(page.locator('.ft-stop-marks circle')).toHaveCount(3);
+  await expect(page.getByText('The Thanksgiving. 3 of 16 chapters read.')).toBeVisible();
+  await page.getByRole('button', { name: 'Continue at chapter 9' }).click();
+  await expect(heading(page, 'Chapter 9 Read The Thanksgiving')).toBeFocused();
+  await expect(control(page, 9)).toBeChecked();
+  await expect(offer(page)).toHaveCount(0);
+  await page.close();
+
+  const other = await context.newPage();
+  await openAs(other, 'student');
+  await expect(mainCount(other)).toHaveText('0 of 16 chapters read');
+  await expect(other.locator('.ft-mark, .ft-stop-marks circle')).toHaveCount(0);
+  await expect(offer(other)).toHaveCount(0);
+  await other.close();
+
+  const back = await context.newPage();
+  await openAs(back, 'guest');
+  await expect(mainCount(back)).toHaveText('3 of 16 chapters read');
+  await expect(back.getByRole('button', { name: 'Continue at chapter 9' })).toBeVisible();
+});
+
+test('a chapter is checked and undone by keyboard alone, and the focus stays', async ({ page }) => {
+  await openDidache(page);
+  await control(page, 1).focus();
+  await page.keyboard.press('Space');
+  await expect(control(page, 1)).toBeChecked();
+  await expect(control(page, 1)).toBeFocused();
+  await expect(mainCount(page)).toHaveText('1 of 16 chapters read');
+  await expect(page.locator('[aria-live="polite"]')).toHaveText('1 of 16 chapters read');
+  await page.keyboard.press('Space');
+  await expect(control(page, 1)).not.toBeChecked();
+  await expect(control(page, 1)).toBeFocused();
+  // The outline is around the whole shape.
+  await expect(shape(page, 1)).toHaveCSS('outline-style', 'solid');
+  expect((await shape(page, 1).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(heading(page, /^Chapter 2 /)).toBeFocused();
+});
+
+/** Marks on the entries that the list they are in would cut. */
+const cutMarks = (page: Page) =>
+  page.evaluate<number>(`(() => {
+    const list = document.querySelector('.dd-entries').getBoundingClientRect();
+    return [...document.querySelectorAll('.dd-entries .ft-mark')].filter((mark) => {
+      const at = mark.getBoundingClientRect();
+      // With its white ring, 2 px around it.
+      return at.top - 2 < list.top || at.right + 2 > list.right || at.left < list.left;
+    }).length;
+  })()`);
+
+/** Keeps the first part read, and chapter 9 the last one, as an earlier visit would. */
+const keepFirstPart = (page: Page) =>
+  page.addInitScript(`
+    const at = '2026-12-28T15:00:00.000Z';
+    for (let c = 1; c <= 6; c += 1) {
+      localStorage.setItem('fast-tracks.progress.guest.didache.read.' + c,
+        JSON.stringify({ v: 1, read: true, at }));
+    }
+    localStorage.setItem('fast-tracks.progress.guest.didache.last',
+      JSON.stringify({ v: 1, section: '9', at }));
+  `);
+
+test('at 320 px the marks, counts, and offer scroll nothing sideways, and cut nothing', async ({
+  page,
+}) => {
+  await page.setViewportSize(NARROW_SCREEN);
+  await keepFirstPart(page);
+  await openAs(page, 'guest');
+  await page.evaluate('document.fonts.ready');
+  await expect(offer(page)).toBeVisible();
+  await expect(partButton(page, 'How to live')).toContainText('All read');
+  await box(page).click();
+  await expect(entries(page).first()).toBeVisible();
+  await expect(page.locator('.dd-entries .ft-mark')).toHaveCount(6);
+  expect(await scrollsSideways(page)).toBe(false);
+  expect(await cutEntries(page)).toEqual([]);
+  expect(await cutMarks(page)).toBe(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Read it all' }).click();
+  expect(await scrollsSideways(page)).toBe(false);
+});
+
+for (const size of [DESKTOP, PHONE]) {
+  test(`at ${size.width} px the bar and a read heading are both on the screen`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openDidache(page);
+    await page.evaluate('document.fonts.ready');
+    await checkOff(page, 5);
+    await checkOff(page, 3);
+    await page.getByRole('button', { name: /^Chapter 5: / }).click();
+    const found = heading(page, /^Chapter 5 Read /);
+    await expect(found).toBeFocused();
+    await expect(bar(page)).toBeInViewport({ ratio: 0.99 });
+    const line = found.locator('span').first();
+    await expect(line).toBeInViewport({ ratio: 1 });
+    // "Read" is on the line of "Chapter 5".
+    expect((await line.boundingBox())!.height).toBeLessThan(40);
+    if (size === PHONE) await box(page).click();
+    await expect(present(page)).toBeVisible();
+    expect(await cutMarks(page)).toBe(0);
+    expect(await seriousAccessibilityFaults(page)).toEqual([]);
+    if (size === PHONE) await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: 'Read it all' }).click();
+    expect(await seriousAccessibilityFaults(page)).toEqual([]);
+  });
+}
+
+test('using the checks sends nothing that holds progress', async ({ page }) => {
+  const asked: string[] = [];
+  page.on('request', (request) => {
+    const { pathname, search } = new URL(request.url());
+    // The site's own files and pages, its settings, and the account.
+    const expected =
+      request.method() === 'GET' &&
+      request.postData() === null &&
+      search === '' &&
+      (/^\/(assets\/|fast-tracks\/didache$|config\.json$|api\/me$)/.test(pathname) ||
+        pathname === '/favicon.ico');
+    if (!expected) asked.push(`${request.method()} ${pathname}${search}`);
+  });
+  await openDidache(page);
+  await checkOff(page, 3);
+  await checkOff(page, 4);
+  await shape(page, 4).click();
+  await page.reload();
+  await offer(page).click();
+  await page.getByRole('button', { name: 'Read it all' }).click();
+  await shape(page, 8).click();
+  await expect(mainCount(page)).toHaveText('2 of 16 chapters read');
+  expect(asked).toEqual([]);
+});
