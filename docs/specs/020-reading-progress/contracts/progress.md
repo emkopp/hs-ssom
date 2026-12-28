@@ -53,7 +53,7 @@ next marked. Times are exactly as `toISOString()` writes them, so that comparing
 | Entry in the chapter bar, row, grid, and list | As today | The mark on its top right corner; ", read" at the end of its name |
 | Phone's box, for the present chapter | As today | The mark before the arrow; ", read" after the subtitle |
 | Stop in the picture | As today | The mark; ", read" at the end of its name |
-| Part button | None read: as today | "4 of 26 read"; with all, the mark and "All read". Irenaeus: at the right of the book's name. Didache: at the right of "Chapters 1 to 6", and at 50em or narrower on a line of its own below it |
+| Part button | None read: as today | "4 of 26 read"; with all, the mark and "All read". Irenaeus: at the right of the book's name, and at 50em or narrower on a line of its own under the name, above the subtitle; there, once any button has a count, all start at the top. Didache: at the right of "Chapters 1 to 6", and at 50em or narrower on a line of its own below it |
 | Line under the picture, above the part buttons | "0 of 9 stops read", then "Check off each chapter when you have read it." | Main count; in Irenaeus the second count in place of that sentence. With all stops, the mark before the main count |
 | Beside the control, not in **Read it all** | The count that this control changes | The same |
 
