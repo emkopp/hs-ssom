@@ -6,7 +6,8 @@
 
 **Status**: Approved by the owner on 2026-12-28: "approved, yes to both, have the senior-engineer plan it". They had been
 asked to approve this spec, its two questions, and its new wording. Dev only at first; approved for production the same day
-([Before the next production release](#before-the-next-production-release)). Not yet built.
+([Before the next production release](#before-the-next-production-release)). Built, released to dev, and accepted on
+2026-12-28 ([verification.md](verification.md#acceptance-t011-2026-12-28)). The owner's try on a real phone (T012) is open.
 
 **Input**: The owner, 2026-12-28, after a UX review of the Irenaeus page: "yes, start the fixes and have the PM write
 the spec". The spec covers four of the review's findings. The others are being fixed separately

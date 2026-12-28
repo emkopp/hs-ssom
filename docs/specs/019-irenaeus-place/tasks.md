@@ -98,16 +98,16 @@ Before Story 2, because it completes the address.
   the page's script and style before and after, on disk and compressed, the replaced tests, and that no AWS resource, log,
   or alarm changed. Needs T007. Meets: FR-004, FR-011, FR-012, VIII.3. **Check**: the page's own files grew by under 3 KB
   compressed, and `git diff main --stat` lists nothing of the Didache, `infra/`, the routes, or signing in
-- [ ] T009 `minion` When the owner has said to: push the branch and open the pull request. The description gives: the marker
+- [x] T009 `minion` When the owner has said to: push the branch and open the pull request. The description gives: the marker
   from plan.md "Delivery", in words, with its reason; and that it is high-risk only because existing tests are replaced,
   with the list from verification.md. Put the skip marker nowhere. Needs T008. **Check**: `gate` passes
 
 ## Phase 7: Release and accept
 
-- [ ] T010 `senior-engineer` Review once, only the replaced tests (VII.8). Then merge with the marker of plan.md "Delivery",
+- [x] T010 `senior-engineer` Review once, only the replaced tests (VII.8). Then merge with the marker of plan.md "Delivery",
   after reading VII.6 as it is then, and release to dev, with the `merge-and-release` skill. Needs T009. **Check**: the
   plan shows no unexpected change, and the smoke test passes
-- [ ] T011 `pm` Check the finished work once against spec.md, and record it in `verification.md`. Needs T010
+- [x] T011 `pm` Check the finished work once against spec.md, and record it in `verification.md`. Needs T010
 - [ ] T012 **OWNER** On dev, on a real phone: open a few chapters, use the phone's own Back, switch to other apps for a
   while and return, and try both links. Needs T010. Blocks nothing on dev
 
