@@ -43,7 +43,7 @@ read, and search it. No one else is offered it.
 
 ### Phase 1: Foundation (all three stories need it)
 
-- [ ] T001 `engineer` Add `fasttracks.view` for all five roles in `packages/shared/src/access.ts`. Add its row to
+- [x] T001 `engineer` Add `fasttracks.view` for all five roles in `packages/shared/src/access.ts`. Add its row to
   `specs/004-roles-and-admin/contracts/access.md`, with the two course rows that are missing there. Update the tables in
   `apps/api/tests/unit/access.test.ts`, `apps/api/tests/unit/support-session.test.ts`,
   `apps/api/tests/contract/me.test.ts`, and `apps/api/tests/contract/support.test.ts`. Meets: FR-001, FR-002, FR-005,

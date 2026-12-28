@@ -144,7 +144,7 @@ describe('while a session runs', () => {
       name: 'Pat',
       status: 'approved',
       roles: ['guest'],
-      abilities: ['notes.own'],
+      abilities: ['notes.own', 'fasttracks.view'],
       placements: [],
       session: { userId: MEMBER, name: 'Pat', role: null, expiresAt: until },
     });

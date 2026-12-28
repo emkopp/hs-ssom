@@ -62,7 +62,7 @@ describe('GET /api/me', () => {
       name: 'Ada',
       status: 'approved',
       roles: ['student'],
-      abilities: ['placement.own', 'courses.view'],
+      abilities: ['fasttracks.view', 'placement.own', 'courses.view'],
       placements: [{ classId: 'c1', yearId: 'y1', className: 'class name', yearName: 'year name' }],
     });
     expect(t.getPerson).toHaveBeenCalledWith('user-1');
@@ -71,7 +71,12 @@ describe('GET /api/me', () => {
   it('lists notes among the abilities once they are shown', async () => {
     notes.shown = true;
     const body = meSchema.parse(await (await setup().app.request('/api/me')).json());
-    expect(body.abilities).toEqual(['notes.own', 'placement.own', 'courses.view']);
+    expect(body.abilities).toEqual([
+      'notes.own',
+      'fasttracks.view',
+      'placement.own',
+      'courses.view',
+    ]);
   });
 
   it('never sends the address or logs the name', async () => {
