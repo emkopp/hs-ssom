@@ -5,6 +5,7 @@ import { About } from './about.tsx';
 import { readBibleSite, saveBibleSite, type BibleSite } from './bible.ts';
 import { BibleSiteContext } from './bible-link.tsx';
 import { Chapter } from './chapter.tsx';
+import { Intro } from './intro.tsx';
 import { NoteBox, type NotePlace, type OpenNote } from './notes.tsx';
 import { Road } from './road.tsx';
 import { SearchBox } from './search-box.tsx';
@@ -50,6 +51,14 @@ export default function DidachePage() {
     target.classList.add('flash');
   }, [move]);
 
+  /** From "Start here" to the road. */
+  const beginWalk = () => {
+    const title = document.getElementById('dd-walk');
+    title?.focus({ preventScroll: true });
+    // Not there in the test's browser.
+    title?.scrollIntoView?.({ block: 'start' });
+  };
+
   const openNote: OpenNote = (place, button) => {
     opener.current = button;
     setNote(place);
@@ -72,9 +81,15 @@ export default function DidachePage() {
   return (
     <BibleSiteContext.Provider value={site}>
       <div className={note ? 'didache with-note' : 'didache'}>
-        <section className="scene">
+        {/* For screen readers only: "Start here" stands above the first visible title. */}
+        <h1 className="sr">The Didache: The Teaching of the Twelve Apostles</h1>
+        <Intro onBegin={beginWalk} />
+
+        <section className="scene" aria-labelledby="dd-walk">
           <div className="scene-title">
-            <h1>There are two ways</h1>
+            <h2 id="dd-walk" tabIndex={-1}>
+              There are two ways
+            </h2>
             <p>Walk the Didache in sixteen stops. Choose a number on the road.</p>
           </div>
           <Road current={all ? null : current} onChoose={go} />

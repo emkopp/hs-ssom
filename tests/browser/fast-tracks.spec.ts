@@ -47,7 +47,7 @@ test('a guest finds the Didache from the home page', async ({ page }) => {
     await banner(page).getByRole('link', { name: 'All fast tracks' }).click();
     await page.getByRole('link', { name: 'The Didache' }).click();
   }
-  await expect(page.getByRole('heading', { level: 1, name: 'There are two ways' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'There are two ways' })).toBeVisible();
   await expect.poll(async () => (await theText()).holding.length).toBeGreaterThan(0);
 });
 

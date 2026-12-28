@@ -5,6 +5,9 @@ Short learning sites that are separate from courses. The list page, the home pag
 
 ## Add one
 
+Design it first with the [fast track style](../../../../../docs/fast-tracks/style/2026-fast-track-style.md) and its
+[new fast track form](../../../../../docs/fast-tracks/style/new-fast-track-form.md).
+
 1. Make a folder here, named as the fast track's `id`. Its page is a React component and that file's default export.
    Put everything that belongs to it in the folder, with its own style file.
 2. Add one entry at the **start** of the list in [list.ts](list.ts): `id` (lowercase letters, digits, and hyphens),

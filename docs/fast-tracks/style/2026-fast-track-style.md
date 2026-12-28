@@ -1,0 +1,91 @@
+# Fast track style, 2026
+
+The form every fast track follows, taken from the Didache "Two roads" page that is used on the school website. The [Irenaeus fast track](../../../apps/web/src/features/fast-tracks/irenaeus/) is built to it. For how to add one to the site, see the [fast tracks README](../../../apps/web/src/features/fast-tracks/README.md). To start a new one, fill in the [new fast track form](new-fast-track-form.md).
+
+## The idea
+
+A fast track is **a picture you can walk**. The picture shows the shape of the work, numbered stops carry the reader along it, and the whole text is always one step away.
+
+## Page, top to bottom
+
+| Part | What it holds | Rule |
+|---|---|---|
+| Header | Dove, "HS-SSOM, Fast tracks", choice of Bible site | The same on every fast track. On the website, the site's own frame replaces it |
+| Start here | Who wrote it, when, how close to the events of the New Testament, and what else they wrote: a short chain of people, a time line, and the works | Comes first. Every date is sourced, and estimates say "about". Ends with a button to the walk |
+| Scene | Title, one sentence, and the picture with stops | The title sits top left |
+| Part bar | Two to five named parts, each saying which stops it covers | Ink background, the current part in Deep flame |
+| Search row | One search box and "Read it all" | Search covers the whole work |
+| Stop view | Text on the left (about 3/5), topic on the right (2/5), Back and On buttons | One column on a phone |
+| Footer | "About this text" and "About the links" | Author, work, century, translator, edition, and that it is not Scripture |
+
+## The scene
+
+- **One picture, one metaphor**, taken from the work itself: two roads, five books, a mosaic. If you cannot say why the picture fits in one sentence, choose another.
+- Flat shapes drawn as SVG on a **1200 by 600** canvas. No photographs, no outside images.
+- Keep the **top left, 520 by 220, quiet** for the title.
+- Two settings: **day** (flame to peach sky) and **night** (ink), for one that is about light, watching, or the end.
+- Only the palette below.
+
+## Stops
+
+- **5 to 16 stops**, numbered in reading order. More than that, and the work needs parts read separately.
+- White circle, Deep flame ring. The current stop is filled. A **dark** stop marks what goes wrong: error, death, loss. A picture that fills in as you go may use dark for what is not yet visited.
+- A label of **three words or fewer** above or below the circle. Labels never overlap; in a tight picture, leave some off (the name still shows on hover and in the stop view).
+- Stops work by mouse, touch, and keyboard, and each has a spoken name.
+
+## Stop view
+
+Each stop shows one passage and one topic:
+
+| Block | Required | Rule |
+|---|---|---|
+| Passage | Yes | The whole chapter, numbered as the work is cited. Edition headings are small, never display size |
+| Topic name and answer | Yes | Plain words, two or three sentences |
+| Key phrase in bold | Yes | Word for word from the passage. Say in the footer that the bold is ours |
+| From class study | When it exists | Peach box. Word for word, with its source. Never a personal testimony or a name |
+| Read with care | When readers disagree or a line is easily misused | Outlined box. State the other reading fairly |
+| Compare | When Scripture bears on it | Links to the passages |
+
+A work built on contrasts may use the **pair view** instead: two passages side by side, Ink for one and Peach for the other.
+
+## Colors and type
+
+| Name | Value | Use |
+|---|---|---|
+| Deep flame | `#B33A06` | Links, buttons, stop rings |
+| Flame | `#FF7F00` | Art and rules only, never text |
+| Flame light | `#FF9A3C` | Small text on Ink |
+| Ink | `#1F1A17` | Text, part bar, footer, night |
+| Peach | `#FFF1E3` | Study boxes, roads, sky |
+
+Montserrat for headings (900 for the title), Source Sans 3 for text, 17px or larger. Light appearance only. These match the site's [tokens.css](../../../apps/web/src/styles/tokens.css); use its variables.
+
+## Words
+
+- Title: what the reader will do or see, six words or fewer ("Down, and back up").
+- Lead: one sentence.
+- Plain English. Explain a technical word where it first appears ("recapitulation: summing up").
+
+## Sources and claims
+
+- The text is public domain or licensed, and says which edition.
+- The century of every early Christian work is stated.
+- Anything written for the page is reviewed by the owner before publishing.
+- Fast tracks may be seen by guests: no names, private notes, or testimony.
+
+## Technical rules
+
+- No inline scripts or styles, and nothing loaded from other sites.
+- The text is kept in the repository, with tests that fail if a quotation or key phrase does not match.
+- A long work loads its parts only when needed on the website.
+- No sideways scrolling of the page at 320px. The picture may scroll inside itself.
+- Folder: `apps/web/src/features/fast-tracks/<name>/`, with its own style file, and one entry in [list.ts](../../../apps/web/src/features/fast-tracks/list.ts).
+
+## Before it is called done
+
+- [ ] Every stop shows its passage and topic
+- [ ] The whole text can be read, and search reaches it
+- [ ] Notes and Bible links work, and both Bible sites open
+- [ ] Desktop and phone screenshots looked at: no overlapping labels, title readable
+- [ ] No errors under the website's content policy
+- [ ] Sources listed, open checks written under "Before publishing"
