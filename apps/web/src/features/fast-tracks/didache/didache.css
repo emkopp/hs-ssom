@@ -855,6 +855,12 @@
     border-left: 0;
   }
 
+  /* A line of its own, so that the counts line up whether or not they fit beside the chapters. */
+  .didache .ft-part-count {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
   .didache-width,
   .dd-chapters-width {
     padding-inline: 1rem;

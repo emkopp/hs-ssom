@@ -472,3 +472,15 @@ test('using the checks sends nothing that holds progress', async ({ page }) => {
   await expect(mainCount(page)).toHaveText('2 of 16 chapters read');
   expect(asked).toEqual([]);
 });
+
+test('on a phone the counts on the part buttons line up', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await openAs(page, 'guest');
+  // Only the first count is short enough to fit beside its chapters.
+  await checkOff(page, 1);
+  await checkOff(page, 7);
+  const counts = page.locator('.ft-part-count');
+  await expect(counts).toHaveText(['1 of 6 read', '1 of 4 read']);
+  const [first, second] = [await counts.nth(0).boundingBox(), await counts.nth(1).boundingBox()];
+  expect(first!.y).toBeCloseTo(second!.y, 0);
+});
