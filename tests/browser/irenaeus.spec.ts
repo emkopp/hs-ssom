@@ -1,5 +1,6 @@
 // The Irenaeus fast track in a real browser, under the site's real security rules
-// (specs/017-irenaeus FR-009 to FR-011, FR-016 to FR-018, SC-004 to SC-008).
+// (specs/017-irenaeus FR-009 to FR-011, FR-016 to FR-018, SC-004 to SC-008), and its chapter
+// bar (specs/018-irenaeus-chapters FR-004, FR-005, FR-014, FR-016, FR-017).
 import type { BrowserContext, Page } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from '../e2e/brand-checks.ts';
 import { expect, signInAs, test } from './site.ts';
@@ -76,8 +77,8 @@ test('a guest comes from the banner, and only what is needed is fetched', async 
   await page.keyboard.press('Space');
   await expect(heading(page, /^Book V, chapter 36 /)).toBeFocused();
   await expect(passage(page, '5-36-3')).toBeVisible();
-  await page.getByRole('button', { name: 'Back to 8' }).click();
-  await expect(passage(page, '5-2-3')).toBeVisible();
+  await page.getByRole('button', { name: 'Back to chapter 35' }).click();
+  await expect(heading(page, /^Book V, chapter 35 /)).toBeFocused();
   await page.getByRole('button', { name: /^Book IV/ }).click();
   await expect(passage(page, '4-15-1')).toBeVisible();
   // Each book once.
@@ -121,8 +122,11 @@ test('a search across the books leads to a passage', async ({ page }) => {
   await expect(found).toBeFocused();
   await expect(found).toBeInViewport();
   await expect(found.locator('mark').first()).toHaveText('Polycarp');
-  await page.getByRole('button', { name: /^Back to stop \d$/ }).click();
-  await expect(heading(page, /^Book I, chapter 8 /)).toBeFocused();
+  const bar = page.locator('#ir-chapters');
+  await expect(bar.locator('.ir-entry[aria-current]')).toContainText('Chapter 3');
+  await expect(bar).toContainText('Chapters in Book III');
+  await page.getByRole('button', { name: 'Back to chapter 2' }).click();
+  await expect(heading(page, /^Book III, chapter 2 /)).toBeFocused();
 });
 
 test('a note and a Bible reference open and close, and a Bible link keeps the choice', async ({
@@ -263,3 +267,178 @@ test('a waiting person is refused, and fetches no book', async ({ page }) => {
   await expect(page.getByText('You do not have access to this page.')).toBeVisible();
   expect(asked).toEqual([]);
 });
+
+/* The chapter bar */
+
+const DESKTOP = { width: 1240, height: 860 };
+const PHONE = { width: 390, height: 800 };
+const BOOK_STARTS = [8, 1, 1, 15, 2];
+const LAST = [31, 35, 25, 41, 36];
+/** A chapter of each book that has no stop. */
+const NO_STOP = [31, 35, 25, 41, 35];
+
+const bar = (page: Page) => page.locator('#ir-chapters');
+const box = (page: Page) => page.locator('.ir-box');
+const row = (page: Page) => page.locator('.ir-row');
+const list = (page: Page) => page.locator('.ir-all');
+const present = (page: Page) => page.locator('.ir-entry[aria-current="true"]');
+const entryAt = (page: Page, chapter: number) =>
+  bar(page)
+    .locator('.ir-entry')
+    .filter({ has: page.getByText(chapter ? `Chapter ${chapter}` : 'Preface', { exact: true }) });
+const bookButton = (page: Page, book: number) => page.locator('.ir-partbar button').nth(book - 1);
+const listButton = (page: Page) =>
+  page.getByRole('button', { name: /^(All \d+ chapters|Close the list)$/ });
+
+/** The chapter bar, whole, and the first line of the focused heading are both on the screen. */
+async function barAndHeadingShow(page: Page, name: RegExp) {
+  await expect(heading(page, name)).toBeFocused();
+  // Not quite 1: the page scrolls by whole pixels, and the bar may begin within one.
+  await expect(bar(page)).toBeInViewport({ ratio: 0.99 });
+  await expect(heading(page, name).locator('span')).toBeInViewport({ ratio: 1 });
+}
+
+/** Entries whose words are wider or taller than the entry. */
+const cutEntries = (page: Page) =>
+  page.evaluate<string[]>(`[...document.querySelectorAll('.ir-entry')]
+    .filter((one) => one.scrollWidth > one.clientWidth || one.scrollHeight > one.clientHeight)
+    .map((one) => one.textContent)`);
+
+for (const size of [DESKTOP, PHONE]) {
+  test(`at ${size.width} by ${size.height} the bar and the heading are both on the screen`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openIrenaeus(page);
+    await page.evaluate('document.fonts.ready');
+    for (const [index, chapter] of BOOK_STARTS.entries()) {
+      await bookButton(page, index + 1).click();
+      await barAndHeadingShow(page, new RegExp(`^Book ${ROMAN[index]}, chapter ${chapter}\\b`));
+    }
+    // The longest headings.
+    for (const [book, numeral] of [
+      [1, 'I'],
+      [4, 'IV'],
+    ] as const) {
+      await bookButton(page, book).click();
+      await (size === PHONE ? box(page) : listButton(page)).click();
+      await entryAt(page, 7).click();
+      await barAndHeadingShow(page, new RegExp(`^Book ${numeral}, chapter 7\\b`));
+    }
+  });
+}
+
+test('a wide screen has the row of six, and a phone the box', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openIrenaeus(page);
+  await expect(row(page).locator('.ir-entry')).toHaveCount(6);
+  for (const entry of await row(page).locator('.ir-entry').all()) await expect(entry).toBeVisible();
+  await expect(box(page)).toBeHidden();
+  await expect(list(page)).toHaveCount(0);
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(row(page)).toBeVisible();
+  expect(await cutEntries(page)).toEqual([]);
+  await page.setViewportSize(PHONE);
+  await expect(box(page)).toBeVisible();
+  await expect(row(page)).toBeHidden();
+  await expect(listButton(page)).toBeHidden();
+  // The keyboard comes back to the box.
+  await box(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(present(page)).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(box(page)).toBeFocused();
+  await expect(list(page)).toHaveCount(0);
+});
+
+for (const width of [PHONE.width, NARROW_SCREEN.width]) {
+  test.describe(`by touch at ${width} px`, () => {
+    test.use({ hasTouch: true, isMobile: true, viewport: { width, height: 800 } });
+
+    test('a chapter without a stop opens in each book, and nothing is cut off', async ({
+      page,
+    }) => {
+      await openIrenaeus(page);
+      await page.evaluate('document.fonts.ready');
+      for (const [index, chapter] of NO_STOP.entries()) {
+        await bookButton(page, index + 1).tap();
+        await box(page).tap();
+        await expect(present(page)).toBeFocused();
+        await expect(present(page)).toBeInViewport();
+        await expect(list(page).locator('.ir-entry')).toHaveCount(LAST[index]! + 1);
+        expect(await scrollsSideways(page)).toBe(false);
+        expect(await cutEntries(page)).toEqual([]);
+        await entryAt(page, chapter).tap();
+        await expect(
+          heading(page, new RegExp(`^Book ${ROMAN[index]}, chapter ${chapter}\\b`)),
+        ).toBeFocused();
+        await expect(list(page)).toHaveCount(0);
+        await expect(box(page)).toContainText(`chapter ${chapter}`);
+        expect(await scrollsSideways(page)).toBe(false);
+      }
+    });
+  });
+}
+
+test('the chapter bar works by keyboard alone', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await openIrenaeus(page);
+  await listButton(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(present(page)).toBeFocused();
+  await expect(present(page)).toBeInViewport();
+  await page.keyboard.press('Escape');
+  await expect(listButton(page)).toBeFocused();
+  await expect(list(page)).toHaveCount(0);
+  await page.keyboard.press('Space');
+  await page.keyboard.press('Shift+Tab');
+  await expect(entryAt(page, 7)).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(heading(page, /^Book I, chapter 7 /)).toBeFocused();
+
+  const later = page.getByRole('button', { name: 'Later chapters' });
+  await later.focus();
+  for (let i = 0; i < 5; i++) await page.keyboard.press('Enter');
+  await expect(later).toBeFocused();
+  await expect(later).toHaveAttribute('aria-disabled', 'true');
+  await expect(row(page).locator('.ir-entry').last()).toContainText('Chapter 31');
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Enter');
+  await expect(heading(page, /^Book I, chapter 31 /)).toBeFocused();
+  await page.getByRole('button', { name: 'On to Book II, preface' }).focus();
+  await page.keyboard.press('Enter');
+  await expect(heading(page, /^Book II Preface$/)).toBeFocused();
+});
+
+test('looking through the chapters fetches no book, and opening one fetches its own', async ({
+  page,
+}) => {
+  const asked = watchBooks(page);
+  await openIrenaeus(page);
+  for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Later chapters' }).click();
+  await listButton(page).click();
+  await expect(list(page).locator('.ir-entry')).toHaveCount(32);
+  await listButton(page).click();
+  await page.waitForLoadState('networkidle');
+  expect(asked).toEqual([1]);
+  await entryAt(page, 31).click();
+  await bookButton(page, 2).click();
+  await expect(passage(page, '2-1-1')).toBeVisible();
+  await listButton(page).click();
+  await entryAt(page, 22).click();
+  await expect(heading(page, /^Book II, chapter 22 /)).toBeFocused();
+  expect(asked).toEqual([1, 2]);
+});
+
+for (const size of [DESKTOP, PHONE]) {
+  test(`at ${size.width} px the chapter bar has no serious accessibility fault`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openIrenaeus(page);
+    expect(await seriousAccessibilityFaults(page)).toEqual([]);
+    await (size === PHONE ? box(page) : listButton(page)).click();
+    await expect(list(page)).toBeVisible();
+    expect(await seriousAccessibilityFaults(page)).toEqual([]);
+  });
+}

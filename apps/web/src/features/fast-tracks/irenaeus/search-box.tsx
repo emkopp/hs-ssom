@@ -84,7 +84,7 @@ export function SearchBox(props: Props) {
           />
         </label>
         <button type="button" onClick={onMode}>
-          {all ? 'Go stop by stop' : 'Read it all'}
+          {all ? 'Go chapter by chapter' : 'Read it all'}
         </button>
       </form>
       <p className="ir-count" role="status">

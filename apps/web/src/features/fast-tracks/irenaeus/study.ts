@@ -490,6 +490,16 @@ export const STOPS: readonly Stop[] = [
   { topic: 'new-creation', at: [5, 36, 3], x: 960, y: 225, above: true },
 ];
 
+/** The topics that have no stop, each shown beside one chapter (specs/018-irenaeus-chapters). */
+export const ASIDES: readonly { topic: string; at: readonly [book: number, chapter: number] }[] = [
+  { topic: 'polycarp', at: [3, 3] },
+  { topic: 'four', at: [3, 11] },
+  { topic: 'eve-mary', at: [3, 22] },
+  { topic: 'spirit', at: [3, 24] },
+  { topic: 'adam', at: [4, 39] },
+  { topic: 'tree', at: [5, 16] },
+];
+
 export const topicOf = (id: string): Topic => STUDY.topics.find((topic) => topic.id === id)!;
 
 /** One for each book, with the stop it starts at, counted from 0. */

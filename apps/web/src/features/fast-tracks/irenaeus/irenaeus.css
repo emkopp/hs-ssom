@@ -324,6 +324,180 @@
   color: var(--color-white);
 }
 
+/* The chapters of the chosen book */
+
+.ir-chapters {
+  border-bottom: 3px solid var(--color-deep-flame);
+  background: var(--color-peach);
+  padding-block: var(--space-related) 1rem;
+}
+
+.ir-chapters > .ir-width {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.ir-chapters-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-related);
+}
+
+.ir-chapters-head p {
+  font-family: var(--font-heading);
+  font-size: var(--size-detail);
+  font-weight: 800;
+}
+
+.irenaeus .ir-allbtn {
+  display: none;
+  font-size: var(--size-detail);
+}
+
+.irenaeus .ir-box {
+  justify-content: space-between;
+  gap: var(--space-related);
+  width: 100%;
+  min-height: 3.25rem;
+  padding: 0.375rem 0.875rem;
+  border-radius: var(--radius-control);
+  color: var(--color-ink);
+  font-weight: 400;
+  text-align: left;
+}
+
+.ir-box > span:first-child {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+.ir-box-place {
+  display: block;
+  color: var(--color-deep-flame);
+  font-size: var(--size-detail);
+  font-weight: 700;
+}
+
+.ir-box-sub {
+  display: block;
+}
+
+.ir-box-mark {
+  color: var(--color-deep-flame);
+}
+
+/* Six in a row from 64em only. */
+.ir-row {
+  display: none;
+  gap: 0.5rem;
+}
+
+.irenaeus .ir-six,
+.irenaeus .ir-all {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ir-six {
+  flex: 1;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  min-width: 0;
+}
+
+/* The space around it keeps the focus outline from being cut off. */
+.irenaeus .ir-all {
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-rows: max-content;
+  max-height: min(30rem, 65vh);
+  margin: -0.25rem;
+  padding: 0.25rem;
+  overflow-y: auto;
+}
+
+.ir-six li {
+  display: grid;
+  min-width: 0;
+}
+
+.irenaeus .ir-entry {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 4.25rem;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font-weight: 400;
+  line-height: 1.25;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+.irenaeus .ir-entry:hover {
+  border-color: var(--color-deep-flame);
+}
+
+.ir-entry-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 0.375rem;
+  margin-bottom: 0.125rem;
+  color: var(--color-deep-flame);
+  font-size: var(--size-detail);
+  font-weight: 700;
+}
+
+.irenaeus .ir-entry[aria-current] {
+  border-color: var(--color-deep-flame);
+  background: var(--color-deep-flame);
+  color: var(--color-white);
+}
+
+.irenaeus .ir-entry[aria-current] .ir-entry-top {
+  color: var(--color-white);
+}
+
+.irenaeus .ir-arrow {
+  flex: none;
+  width: 2.75rem;
+  padding: 0;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  font-size: var(--size-section-title);
+}
+
+.irenaeus .ir-arrow[aria-disabled='true'] {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* From 1,024 px at the usual text size, where six entries fit. */
+@media (min-width: 64em) {
+  .irenaeus .ir-allbtn {
+    display: inline-flex;
+  }
+
+  .irenaeus .ir-box {
+    display: none;
+  }
+
+  .ir-row {
+    display: flex;
+  }
+
+  .irenaeus .ir-all {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
 /* Search */
 
 .ir-reading {
@@ -409,10 +583,6 @@
 }
 
 .ir-alone {
-  margin-top: var(--space-section);
-}
-
-.ir-alone > button {
   margin-top: var(--space-section);
 }
 

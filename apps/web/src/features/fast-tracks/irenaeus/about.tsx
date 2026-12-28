@@ -13,7 +13,8 @@ export function About({ site, onSite }: { site: BibleSite; onSite: (site: BibleS
         <p>
           English by Alexander Roberts and William Rambaut, <cite>Ante-Nicene Fathers</cite>, volume
           1 (1885), public domain. The <strong>bold</strong> is ours. Numbered notes and Bible
-          references (✝) are the edition’s.
+          references (✝) are the edition’s. The short chapter subtitles are ours; the edition’s own
+          heading stands above each chapter.
         </p>
       </section>
       <section>
