@@ -5,11 +5,11 @@ import { STOPS, STUDY, PARTS } from '../src/features/fast-tracks/irenaeus/study.
 import { BOOKS } from './irenaeus-books.ts';
 
 const EXPECTED = [
-  [32, 153, 36_611, 210, 121, '6267750210e779c494e52efde4b4db29ea5981ddbe8980b06fb0979d446242fd'],
-  [36, 176, 47_036, 228, 94, 'a58b03fd1496a69d958d3882e6d8d24e566c350b2498b5f64160f2cb9958d615'],
-  [26, 125, 39_666, 132, 352, '70a9125eaae075862d764b19cf103e5689970904d28bce64c79f1225ddad3393'],
-  [42, 181, 54_584, 154, 497, 'b9149d50f01ac84ac6293ae850fcd67a4d4cec155dc2303f99e3f89ad247639a'],
-  [37, 109, 36_338, 62, 286, '5b52b2a86b71fcce79afcbd5d5c31ea806220fed26d2b2276ea3649fbf3e0678'],
+  [32, 153, 36_611, 210, 121, '65128fa04cb06508dcfe81fd90a7579aa3e4a8d889100556417f602069e0e68a'],
+  [36, 176, 47_036, 228, 94, '20fc9e321060d429e7105288df99c037bb435feac617549c151625284c58689e'],
+  [26, 125, 39_666, 132, 352, '7888194f53e47d15961fe4e16dc88a25cb028cdd7a0a639be4eebd29a105fbc8'],
+  [42, 181, 54_584, 154, 497, '0d630c3d5e92580a4ee4425b656be139f46f285e211192b14a7094d33461c75b'],
+  [37, 109, 36_338, 62, 286, 'daa923daa6af0d7f7f67139d5238f8e50529023e860152023e3282c0ce6eed05'],
 ] as const;
 
 async function sha256(value: unknown) {
@@ -86,6 +86,26 @@ describe('the five books', () => {
       }
     }
     expect(unmarked).toEqual(['2 n 4']);
+  });
+});
+
+describe('web markup', () => {
+  const texts = (value: unknown): string[] =>
+    typeof value === 'string'
+      ? [value]
+      : value && typeof value === 'object'
+        ? Object.values(value).flatMap(texts)
+        : [];
+
+  it.each([
+    ['a link', /\]\(|\(#/],
+    ['a web address', /https?:|www\./],
+    ['a footnote of a web page', /cite_?note/i],
+    ['a character written as code', /&#?\w+;/],
+    ['a backslash', /\\/],
+    ['a tag', /<\/?[a-z]/i],
+  ])('is not left in the text, the notes, or the study data: %s', (_name, markup) => {
+    expect(texts([BOOKS, STUDY]).filter((text) => markup.test(text))).toEqual([]);
   });
 });
 

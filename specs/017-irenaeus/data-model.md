@@ -4,7 +4,10 @@ Nothing is stored in AWS. These are the shapes of the content, and one setting i
 
 ## Book (`books/book-N.json`)
 
-Exactly the mockup's object, keys in the same order, as one line of JSON.
+The mockup's object, keys in the same order, as one line of JSON, with leftover web markup removed by
+[clean-markup.mjs](clean-markup.mjs) (approved by the owner on 2026-12-27): a markdown link becomes its words, a
+`(#cite_note-...)` fragment and a backslash that ends a line are deleted, and note markers move with the text. No word
+is reworded, added, or dropped, and every count is as before.
 
 | Field | Rule |
 |-------|------|
@@ -57,11 +60,11 @@ parsed file, as UTF-8.
 
 | Book | Chapters, with the preface | Passages | Words | Notes | Bible notes | SHA-256 |
 |---|---|---|---|---|---|---|
-| I | 32 | 153 | 36,611 | 210 | 121 | `6267750210e779c494e52efde4b4db29ea5981ddbe8980b06fb0979d446242fd` |
-| II | 36 | 176 | 47,036 | 228 | 94 | `a58b03fd1496a69d958d3882e6d8d24e566c350b2498b5f64160f2cb9958d615` |
-| III | 26 | 125 | 39,666 | 132 | 352 | `70a9125eaae075862d764b19cf103e5689970904d28bce64c79f1225ddad3393` |
-| IV | 42 | 181 | 54,584 | 154 | 497 | `b9149d50f01ac84ac6293ae850fcd67a4d4cec155dc2303f99e3f89ad247639a` |
-| V | 37 | 109 | 36,338 | 62 | 286 | `5b52b2a86b71fcce79afcbd5d5c31ea806220fed26d2b2276ea3649fbf3e0678` |
+| I | 32 | 153 | 36,611 | 210 | 121 | `65128fa04cb06508dcfe81fd90a7579aa3e4a8d889100556417f602069e0e68a` |
+| II | 36 | 176 | 47,036 | 228 | 94 | `20fc9e321060d429e7105288df99c037bb435feac617549c151625284c58689e` |
+| III | 26 | 125 | 39,666 | 132 | 352 | `7888194f53e47d15961fe4e16dc88a25cb028cdd7a0a639be4eebd29a105fbc8` |
+| IV | 42 | 181 | 54,584 | 154 | 497 | `0d630c3d5e92580a4ee4425b656be139f46f285e211192b14a7094d33461c75b` |
+| V | 37 | 109 | 36,338 | 62 | 286 | `daa923daa6af0d7f7f67139d5238f8e50529023e860152023e3282c0ce6eed05` |
 | **All** | **173** | **744** | **214,235** | **786** | **1,350** | |
 
 Also: 787 markers for edition notes; 1,408 Bible links; 21 Bible notes without a link.

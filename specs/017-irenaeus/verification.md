@@ -6,12 +6,12 @@ From `npm run build`; compressed with `gzip -9`.
 
 | File | On disk | Compressed | Plan, compressed |
 |------|---------|------------|------------------|
-| Book I | 267 KB | 91 KB | 91 KB |
-| Book II | 330 KB | 108 KB | 108 KB |
-| Book III | 285 KB | 95 KB | 95 KB |
-| Book IV | 388 KB | 128 KB | 128 KB |
-| Book V | 247 KB | 81 KB | 81 KB |
-| **All five** | **1,517 KB** | **503 KB** | **504 KB** |
+| Book I | 265 KB | 90 KB | 91 KB |
+| Book II | 326 KB | 107 KB | 108 KB |
+| Book III | 283 KB | 95 KB | 95 KB |
+| Book IV | 386 KB | 127 KB | 128 KB |
+| Book V | 246 KB | 80 KB | 81 KB |
+| **All five** | **1,506 KB** | **500 KB** | **504 KB** |
 | The page's script, with the study data | 32 KB | 12 KB | Under 20 KB |
 | The page's style | 9 KB | 2 KB | (with the line above) |
 
@@ -23,10 +23,17 @@ the page needs them. No AWS resource, log, metric, or alarm changed, and nothing
 | Command | Result |
 |---------|--------|
 | `npm run check` | Passed |
-| `vitest run` (unit, web, contract) | 4,366 passed |
-| `playwright test --config playwright.browser.config.ts` | 53 passed |
+| `vitest run` (unit, web, contract) | 4,420 passed |
+| `playwright test --config playwright.browser.config.ts` | 56 passed |
 
 The member journey's new step (`tests/e2e`) runs on dev, in the release.
+
+## Web markup removed, 2026-12-27
+
+On the owner's approval ([spec.md](spec.md#clarifications)), [clean-markup.mjs](clean-markup.mjs) removed 121 markdown
+links (keeping their words), 3 footnote fragments, and 3 backslashes. Word counts and every other count of FR-006 are
+unchanged. Running it again changes nothing. No place was left: every link had readable words. The "&" in "T. & T.
+Clark" is the edition's and stays.
 
 ## One change from the plan
 

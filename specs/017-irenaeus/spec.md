@@ -28,6 +28,14 @@ they are settled here for dev, and wait for the owner's review:
 - Q: "Start here" stands above the page's main heading. Does that read badly to a screen reader? → Yes.
   **Proposed, used for dev, owner may change**: option D in [Heading order](#heading-order)
 
+Asked after the build, about leftover web markup in the text and edition notes (web links, footnote fragments, and
+stray backslashes):
+
+- Q: Carry it over as it is, or remove it? → **The owner, 2026-12-27**: "remove the web markup and keep the words". This
+  is the one exception to FR-005. Only markup is removed ([clean-markup.mjs](clean-markup.mjs)). No word is reworded,
+  added, or dropped, the counts of FR-006 are unchanged, and nothing under
+  [What looks wrong](#what-looks-wrong) is changed
+
 A third question came up while the mockup was checked:
 
 - Q: Book II's note 4 is on the heading of chapter 2, so the mockup holds it but has no button for it. Should it
@@ -150,7 +158,8 @@ the Didache.
   site, the credit to Alexander Roberts and William Rambaut, *Ante-Nicene Fathers*, volume 1 (1885), and the
   statement that the work is not Scripture.
 - **FR-005**: *Against Heresies*, its notes, "Start here", the topic answers, the quotations, and the boxes MUST NOT be
-  reworded. Anything that looks wrong is reported to the owner ([What looks wrong](#what-looks-wrong)).
+  reworded. Anything that looks wrong is reported to the owner ([What looks wrong](#what-looks-wrong)). Leftover web
+  markup is removed, and its words kept (Clarifications).
 
 **The text arrives whole**
 
@@ -167,7 +176,7 @@ the Didache.
   | Bible links | 1,408 |
 
 - **FR-007**: The same check MUST find every key phrase in the passage it names, and a note for every marker. It MUST
-  also fail if any word of the text, the notes, or the study data differs from the mockup's.
+  also fail if any word of the text, the notes, or the study data differs from the mockup's, or if web markup is left.
 - **FR-008**: Every edition note and every Bible note MUST be possible to open. The one note that marks a chapter's
   heading, Book II's note 4, MUST have a button beside that heading. (Proposed: see Clarifications.)
 
@@ -346,7 +355,7 @@ From the owner's request. They limit how this is built, so they are for the plan
 ## What Looks Wrong
 
 Found on 2026-12-27 by checking the mockup's data. Every count in FR-006 matches it. For dev, the text is carried over
-exactly as it is, faults included, and nothing here blocks dev. **The owner decides** what to correct.
+as it is, faults included (only web markup is removed: Clarifications), and nothing here blocks dev. **The owner decides** what to correct.
 
 - [ ] **III.22.2 is not numbered.** It runs on inside III.22.1, so the chapter goes from 1 to 3, and a search result from
   it is cited as III.22.1. In III.18.1, the number is shown twice. Both have one cause: a note marker directly after
