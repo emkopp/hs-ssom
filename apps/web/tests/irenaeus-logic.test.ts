@@ -12,6 +12,17 @@ import {
 } from '../src/features/fast-tracks/irenaeus/bible.ts';
 import { bookQuery, fetchBook } from '../src/features/fast-tracks/irenaeus/books.ts';
 import { boldRanges, citation, cut } from '../src/features/fast-tracks/irenaeus/passage.ts';
+import {
+  after,
+  backWords,
+  before,
+  onWords,
+  placeName,
+  rowStart,
+  stopAt,
+  topicAt,
+  type Place,
+} from '../src/features/fast-tracks/irenaeus/places.ts';
 import { ranges, search, terms } from '../src/features/fast-tracks/irenaeus/search.ts';
 import { BOOKS, RAW_BOOKS } from './irenaeus-books.ts';
 
@@ -171,5 +182,53 @@ describe('Bible links', () => {
     expect(readBibleSite()).toBe('gateway');
     saveBibleSite('youversion');
     expect(readBibleSite()).toBe('youversion');
+  });
+});
+
+describe('the places', () => {
+  const at = (b: number, c: number): Place => ({ b, c });
+  const every = BOOKS.flatMap((book) => book.chapters.map(({ n }) => at(book.n, n)));
+
+  it('go On through all 173 once, to V.36, and Back the same way', () => {
+    const forward = [at(1, 0)];
+    for (let next = after(forward[0]!); next; next = after(next)) forward.push(next);
+    expect(forward).toHaveLength(173);
+    expect(forward).toEqual(every);
+    expect(forward.at(-1)).toEqual(at(5, 36));
+    const back = [at(5, 36)];
+    for (let previous = before(back[0]!); previous; previous = before(previous)) {
+      back.push(previous);
+    }
+    expect(back.reverse()).toEqual(every);
+  });
+
+  it.each([
+    [at(1, 8), 'Back to chapter 7', 'On to chapter 9'],
+    [at(1, 1), 'Back to the preface', 'On to chapter 2'],
+    [at(2, 0), 'Back to Book I, chapter 31', 'On to chapter 1'],
+    [at(1, 31), 'Back to chapter 30', 'On to Book II, preface'],
+    [at(5, 0), 'Back to Book IV, chapter 41', 'On to chapter 1'],
+  ])('name where Back and On lead from %j', (from, back, on) => {
+    expect(backWords(from, before(from)!)).toBe(back);
+    expect(onWords(from, after(from)!)).toBe(on);
+  });
+
+  it('are named by book and chapter, and have a stop or a topic only where one belongs', () => {
+    expect(placeName(at(1, 8))).toBe('Book I, chapter 8');
+    expect(placeName(at(3, 0))).toBe('Book III, preface');
+    expect([stopAt(at(1, 8)), stopAt(at(5, 36)), stopAt(at(3, 11))]).toEqual([0, 8, -1]);
+    expect(topicAt(at(1, 8))?.id).toBe('mosaic');
+    expect(topicAt(at(3, 11))?.id).toBe('four');
+    expect(topicAt(at(1, 9))).toBeUndefined();
+    expect(every.filter((place) => topicAt(place))).toHaveLength(15);
+  });
+
+  it.each([
+    [0, 0],
+    [1, 0],
+    [8, 6],
+    [31, 26],
+  ])('start the row for I.%i at entry %i', (c, start) => {
+    expect(rowStart(at(1, c))).toBe(start);
   });
 });

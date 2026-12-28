@@ -7,14 +7,16 @@ import { About } from './about.tsx';
 import { BibleSiteContext } from './bible-link.tsx';
 import { readBibleSite, saveBibleSite, type BibleSite } from './bible.ts';
 import { BOOK_NUMBERS, bookQuery, type Book } from './books.ts';
+import { ChapterBar } from './chapter-bar.tsx';
 import { Chapter } from './chapter.tsx';
 import { Intro } from './intro.tsx';
 import { NoteBox, type NotePlace, type OpenNote } from './notes.tsx';
 import { ROMAN } from './passage.ts';
 import { Peaks } from './peaks.tsx';
+import { after, backWords, before, onWords, stopAt, topicAt, type Place } from './places.ts';
 import { SearchBox } from './search-box.tsx';
 import { terms, type Found } from './search.ts';
-import { PARTS, STOPS, topicOf } from './study.ts';
+import { PARTS, STOPS } from './study.ts';
 import { TopicNotes } from './topic.tsx';
 import './irenaeus.css';
 
@@ -27,22 +29,35 @@ interface Move {
 
 const headingOf = (c: number): Move => ({ id: `ir-ch-${c}-title` });
 
+/** Shows the chapter bar at the top and the heading below it, or the heading alone if the bar
+ *  would push its first line off the screen (specs/018-irenaeus-chapters/plan.md D7). */
+function showChapter(heading: HTMLElement) {
+  const bar = document.getElementById('ir-chapters');
+  // Not there in the test's browser.
+  bar?.scrollIntoView?.({ block: 'start' });
+  const line = (heading.firstElementChild ?? heading).getBoundingClientRect();
+  if (!bar || line.top < 0 || line.bottom > window.innerHeight) {
+    heading.scrollIntoView?.({ block: 'start' });
+  }
+}
+
 export default function IrenaeusPage() {
-  /** The stop being read, counted from 0. */
-  const [current, setCurrent] = useState(0);
+  /** The chapter being read: the stop, topic, book button, Back, and On follow from it. */
+  const [place, setPlace] = useState<Place>({ b: 1, c: 8 });
   const [all, setAll] = useState(false);
   /** The book shown in "Read it all". */
   const [whole, setWhole] = useState(1);
-  /** A chapter that has no stop, shown by itself. */
-  const [alone, setAlone] = useState<{ b: number; c: number } | null>(null);
   const [query, setQuery] = useState('');
   const [move, setMove] = useState<Move | null>(null);
   const [note, setNote] = useState<NotePlace | null>(null);
   const [site, setSite] = useState<BibleSite>(readBibleSite);
   const opener = useRef<HTMLElement | null>(null);
 
-  const stop = STOPS[current]!;
-  const [b, c] = alone ? [alone.b, alone.c] : [stop.at[0], stop.at[1]];
+  const { b, c } = place;
+  const stop = stopAt(place);
+  const topic = topicAt(place);
+  const previous = before(place);
+  const next = after(place);
   const reading = all ? whole : b;
   const searching = terms(query).length > 0;
 
@@ -66,28 +81,36 @@ export default function IrenaeusPage() {
     const target = document.getElementById(move.id);
     if (!target) return;
     target.focus({ preventScroll: true });
-    // Not there in the test's browser.
-    target.scrollIntoView?.({ block: move.passage ? 'center' : 'start' });
-    if (!move.passage) return;
+    if (!move.passage) {
+      if (target.classList.contains('ir-ch')) showChapter(target);
+      // Not there in the test's browser.
+      else target.scrollIntoView?.({ block: 'start' });
+      return;
+    }
+    target.scrollIntoView?.({ block: 'center' });
     target.classList.remove('ir-flash');
     // Reading the size makes the browser start the animation again.
     void target.offsetWidth;
     target.classList.add('ir-flash');
   }, [move]);
 
-  const go = (index: number) => {
-    setCurrent(index);
+  /** To a chapter: its heading takes the focus at once. */
+  const go = (to: Place) => {
+    // A new object each time, which puts the chapter bar back around it.
+    setPlace({ b: to.b, c: to.c });
     setAll(false);
-    setAlone(null);
-    setMove(headingOf(STOPS[index]!.at[1]));
+    setMove(headingOf(to.c));
   };
 
-  /** A search result: at its chapter's stop, or in the chapter by itself. */
+  const goStop = (index: number) => {
+    const [b, c] = STOPS[index]!.at;
+    go({ b, c });
+  };
+
+  /** A search result: its passage, in its chapter. */
   const jump = ({ b, c, passage }: Found) => {
-    const index = STOPS.findIndex(({ at }) => at[0] === b && at[1] === c);
+    setPlace({ b, c });
     setAll(false);
-    if (index >= 0) setCurrent(index);
-    setAlone(index >= 0 ? null : { b, c });
     setMove({ id: `v-${b}-${c}-${passage.n}`, passage: true });
   };
 
@@ -149,24 +172,24 @@ export default function IrenaeusPage() {
             </h2>
             <p>See how the whole work is built, one climb at a time.</p>
           </div>
-          <Peaks current={all ? null : current} onChoose={go} />
+          <Peaks current={all || stop < 0 ? null : stop} onChoose={goStop} />
         </section>
 
         <nav className="ir-partbar on-dark" aria-label="Parts">
-          {PARTS.map((part, index) => (
+          {PARTS.map((part) => (
             <button
               key={part.book}
               type="button"
-              aria-pressed={
-                !all && current >= part.from && current < (PARTS[index + 1]?.from ?? STOPS.length)
-              }
-              onClick={() => go(part.from)}
+              aria-pressed={!all && part.book === b}
+              onClick={() => goStop(part.from)}
             >
               Book {ROMAN[part.book]}
               <small>{part.sub}</small>
             </button>
           ))}
         </nav>
+
+        {!all && <ChapterBar place={place} onChoose={go} />}
 
         <div className="ir-width ir-reading">
           <SearchBox
@@ -178,7 +201,6 @@ export default function IrenaeusPage() {
             all={all}
             onMode={() => {
               setAll(!all);
-              setAlone(null);
               setMove(null);
             }}
             onResult={jump}
@@ -207,15 +229,9 @@ export default function IrenaeusPage() {
                   : chapter(0, true)}
               </div>
             </>
-          ) : alone ? (
-            <div className="ir-alone">
-              {chapter(c, true)}
-              <button type="button" onClick={() => go(current)}>
-                Back to stop {current + 1}
-              </button>
-            </div>
           ) : (
-            <div className="ir-two">
+            // One layout with or without a topic, so that the heading stays the same element.
+            <div className={topic ? 'ir-two' : 'ir-alone'}>
               <div>
                 <Chapter
                   b={b}
@@ -228,25 +244,21 @@ export default function IrenaeusPage() {
                   onNote={openNote}
                 />
                 <div className="ir-walk">
-                  {current > 0 ? (
-                    <button type="button" onClick={() => go(current - 1)}>
-                      Back to {current}
+                  {previous ? (
+                    <button type="button" onClick={() => go(previous)}>
+                      {backWords(place, previous)}
                     </button>
                   ) : (
                     <span />
                   )}
-                  {current < STOPS.length - 1 && (
-                    <button
-                      type="button"
-                      className="button-primary"
-                      onClick={() => go(current + 1)}
-                    >
-                      On to {current + 2}: {topicOf(STOPS[current + 1]!.topic).short}
+                  {next && (
+                    <button type="button" className="button-primary" onClick={() => go(next)}>
+                      {onWords(place, next)}
                     </button>
                   )}
                 </div>
               </div>
-              <TopicNotes topic={topicOf(stop.topic)} />
+              {topic && <TopicNotes topic={topic} />}
             </div>
           )}
 

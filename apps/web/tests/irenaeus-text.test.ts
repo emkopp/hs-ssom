@@ -1,7 +1,15 @@
 // The text of the Irenaeus fast track arrived whole and unchanged
 // (specs/017-irenaeus FR-005 to FR-007, FR-015; data-model.md "Checks").
 import { describe, expect, it } from 'vitest';
-import { STOPS, STUDY, PARTS } from '../src/features/fast-tracks/irenaeus/study.ts';
+import subtitlesDocument from '../../../specs/018-irenaeus-chapters/subtitles.md?raw';
+import {
+  ASIDES,
+  STOPS,
+  STUDY,
+  PARTS,
+  topicOf,
+} from '../src/features/fast-tracks/irenaeus/study.ts';
+import { SUBTITLES } from '../src/features/fast-tracks/irenaeus/subtitles.ts';
 import { BOOKS } from './irenaeus-books.ts';
 
 const EXPECTED = [
@@ -150,6 +158,62 @@ describe('the study data', () => {
   });
 });
 
+describe('the short subtitles', () => {
+  /** For each book, the number and the bold column of its table in the approved document. */
+  const approved = subtitlesDocument
+    .split(/^## Book [IV]+:.*$/m)
+    .slice(1)
+    .map((table) =>
+      [...table.matchAll(/^\| (Preface|\d+) \|[^|]*\| \*\*(.+?)\*\* \|/gm)].map(
+        ([, number, subtitle]) => [number === 'Preface' ? 0 : Number(number), subtitle!] as const,
+      ),
+    );
+
+  it('are the 173 approved ones, word for word', () => {
+    expect(approved.flat()).toHaveLength(173);
+    expect(SUBTITLES).toEqual(approved.map((rows) => rows.map(([, subtitle]) => subtitle)));
+  });
+
+  it('are one for each chapter and preface, at its number, no two alike in a book', () => {
+    expect(SUBTITLES.map((list) => list.length)).toEqual([32, 36, 26, 42, 37]);
+    BOOKS.forEach((book, index) => {
+      const numbers = book.chapters.map((chapter) => chapter.n);
+      expect(numbers).toEqual(SUBTITLES[index]!.map((_, n) => n));
+      expect(approved[index]!.map(([n]) => n)).toEqual(numbers);
+      expect(new Set(SUBTITLES[index]).size).toBe(numbers.length);
+    });
+  });
+});
+
+describe('the topics without a stop', () => {
+  it('are the six of the spec, each beside its one chapter', () => {
+    expect(ASIDES).toEqual([
+      { topic: 'polycarp', at: [3, 3] },
+      { topic: 'four', at: [3, 11] },
+      { topic: 'eve-mary', at: [3, 22] },
+      { topic: 'spirit', at: [3, 24] },
+      { topic: 'adam', at: [4, 39] },
+      { topic: 'tree', at: [5, 16] },
+    ]);
+  });
+
+  it('with the stops, give each of the 15 topics one chapter of its own', () => {
+    const all = [...STOPS, ...ASIDES];
+    expect(all.map((one) => one.topic).sort()).toEqual(STUDY.topics.map((one) => one.id).sort());
+    expect(new Set(all.map(({ at }) => `${at[0]}.${at[1]}`)).size).toBe(15);
+  });
+
+  it('stands beside a chapter that holds one of its key phrases', () => {
+    for (const { topic, at } of ASIDES) {
+      const phrases = topicOf(topic).say.filter(({ at: [b, c] }) => b === at[0] && c === at[1]);
+      expect(phrases.length, topic).toBeGreaterThan(0);
+      for (const phrase of phrases) {
+        expect(passageAt(...phrase.at)?.text).toContain(phrase.t);
+      }
+    }
+  });
+});
+
 describe('the folder', () => {
   const sources = import.meta.glob<string>('../src/features/fast-tracks/irenaeus/**/*', {
     query: '?raw',
@@ -158,7 +222,7 @@ describe('the folder', () => {
   });
 
   it('names no file, folder, or address of a person', () => {
-    expect(Object.keys(sources).length).toBe(20);
+    expect(Object.keys(sources).length).toBe(23);
     for (const [name, source] of Object.entries(sources)) {
       // Web addresses are not places on a computer, and this repository's own spec documents
       // are public.

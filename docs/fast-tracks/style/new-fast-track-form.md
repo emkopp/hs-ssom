@@ -30,6 +30,14 @@ Copy this file to `docs/fast-tracks/<name>/form.md`, fill it in, and ask for the
 - Parts (two to five):
 - Pair view needed? (contrasts to show side by side):
 
+## Chapters
+
+Every chapter or section, for the chapter bar. Leave a subtitle blank if you want a suggestion.
+
+| Part | Chapter | Short subtitle |
+|---|---|---|
+| | | |
+
 ## Stops
 
 | # | Label (three words) | Passage | Topic | Dark? |

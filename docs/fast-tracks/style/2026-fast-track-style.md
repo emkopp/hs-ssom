@@ -14,8 +14,9 @@ A fast track is **a picture you can walk**. The picture shows the shape of the w
 | Start here | Who wrote it, when, how close to the events of the New Testament, and what else they wrote: a short chain of people, a time line, and the works | Comes first. Every date is sourced, and estimates say "about". Ends with a button to the walk |
 | Scene | Title, one sentence, and the picture with stops | The title sits top left |
 | Part bar | Two to five named parts, each saying which stops it covers | Ink background, the current part in Deep flame |
+| Chapter bar | Every chapter or section of the chosen part, each with its number and a short subtitle | Directly below the part bar. See [the chapter bar](#chapter-bar) |
 | Search row | One search box and "Read it all" | Search covers the whole work |
-| Stop view | Text on the left (about 3/5), topic on the right (2/5), Back and On buttons | One column on a phone |
+| Stop view | Text on the left (about 3/5), topic on the right (2/5), Back and On buttons | One column on a phone. Back and On go chapter by chapter |
 | Footer | "About this text" and "About the links" | Author, work, century, translator, edition, and that it is not Scripture |
 
 ## The scene
@@ -32,6 +33,18 @@ A fast track is **a picture you can walk**. The picture shows the shape of the w
 - White circle, Deep flame ring. The current stop is filled. A **dark** stop marks what goes wrong: error, death, loss. A picture that fills in as you go may use dark for what is not yet visited.
 - A label of **three words or fewer** above or below the circle. Labels never overlap; in a tight picture, leave some off (the name still shows on hover and in the stop view).
 - Stops work by mouse, touch, and keyboard, and each has a spoken name.
+
+## Chapter bar
+
+Every fast track lets the reader open any chapter or section without "Read it all". The stops show a path; the chapter bar shows everything along it.
+
+- It sits directly below the part bar and lists the chapters of the chosen part, the preface included.
+- Each entry has its number and a **short subtitle** in plain words. Entries with a stop say "Stop 1", "Stop 2", and so on. The current chapter is highlighted.
+- Choosing a part opens its first stop, and the bar shows where that sits among the other chapters.
+- On a wide screen, show a row of six with earlier and later arrows, and an "All chapters" button that opens them as a grid.
+- On a phone, show one box with the current chapter and subtitle. Tapping it opens the list.
+- **Back** and **On** go chapter by chapter. The picture is the way to jump from stop to stop.
+- The short subtitle is our wording, not the edition's: the owner reviews it, and the edition's own heading still shows above the text, unchanged.
 
 ## Stop view
 
@@ -84,6 +97,7 @@ Montserrat for headings (900 for the title), Source Sans 3 for text, 17px or lar
 ## Before it is called done
 
 - [ ] Every stop shows its passage and topic
+- [ ] Every chapter can be opened from the chapter bar, and has a short subtitle
 - [ ] The whole text can be read, and search reaches it
 - [ ] Notes and Bible links work, and both Bible sites open
 - [ ] Desktop and phone screenshots looked at: no overlapping labels, title readable
