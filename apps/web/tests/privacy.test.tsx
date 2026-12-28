@@ -68,6 +68,12 @@ describe('the privacy page', () => {
       'If you choose which Bible site to use, the choice is kept only on your device, even ' +
         "after you sign out. It is not sent to the school. Clearing this site's data in your " +
         'browser removes it.',
+      // Reading progress in the fast tracks (spec 020 FR-024).
+      'When you read a fast track, this site keeps on your device the last chapter you opened, ' +
+        'which chapters you marked as read or unmarked, and when. It is kept with your ' +
+        "account's ID, not your name, even after you sign out. It is not sent to the school. " +
+        'Someone else who uses the same browser could find it with some technical skill. ' +
+        "Clearing this site's data in your browser removes it.",
     ]) {
       expect(main.textContent).toContain(words);
     }
@@ -83,7 +89,7 @@ describe('the privacy page', () => {
       expect(main.textContent).toContain(words);
     }
     expect(main.textContent).not.toMatch(/your notes/i);
-    expect(main.textContent).toContain('Last updated: 27 December 2026');
+    expect(main.textContent).toContain('Last updated: 28 December 2026');
   });
 });
 

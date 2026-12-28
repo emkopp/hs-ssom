@@ -51,6 +51,10 @@ Title and heading: **Privacy**
 >   chose, and may store information on your device. Their own privacy policies apply. *(Added by spec 016.)*
 > - If you choose which Bible site to use, the choice is kept only on your device, even after you sign out. It is not
 >   sent to the school. Clearing this site's data in your browser removes it. *(Added by spec 016.)*
+> - When you read a fast track, this site keeps on your device the last chapter you opened, which chapters you marked as
+>   read or unmarked, and when. It is kept with your account's ID, not your name, even after you sign out. It is not sent
+>   to the school. Someone else who uses the same browser could find it with some technical skill. Clearing this site's
+>   data in your browser removes it. *(Added by spec 020.)*
 >
 > ## Your choices
 >
