@@ -90,7 +90,7 @@ read, and search it. No one else is offered it.
   Arrival does not change. Needs T002. Meets: FR-002, FR-006 to FR-009, SC-002, SC-004. **Check**: `home.test.tsx`,
   `arrival.test.tsx`, and `fast-tracks.test.tsx` in `apps/web/tests/`: each role; one and two entries; no banner for a
   visitor, a waiting person, or an account that cannot be read; a support view of a guest
-- [ ] T009 [US2] `engineer` Add `tests/browser/fast-tracks.spec.ts`: from the banner to the Didache; an administrator's
+- [x] T009 [US2] `engineer` Add `tests/browser/fast-tracks.spec.ts`: from the banner to the Didache; an administrator's
   home page and member pages at 320 px; none of the Didache's text is fetched on the home or list page. Needs T007 and
   T008. Meets: FR-015, FR-022, SC-007, SC-008. **Check**: it passes
 - [ ] T010 [P] [US2] `engineer` Add the two approved points to `apps/web/src/routes/privacy.tsx` and to
