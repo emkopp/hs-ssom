@@ -6,6 +6,7 @@ import { Link } from '@tanstack/react-router';
 export function MemberLinks({ abilities }: { abilities: readonly Ability[] }) {
   return (
     <>
+      {abilities.includes('fasttracks.view') && <Link to="/fast-tracks">Fast Tracks</Link>}
       {abilities.includes('notes.own') && <Link to="/notes">Notes</Link>}
       {abilities.includes('courses.view') && <Link to="/courses">Courses</Link>}
       {abilities.includes('courses.teach') && <Link to="/teach">Teach</Link>}

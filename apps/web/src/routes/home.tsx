@@ -10,6 +10,7 @@ import { useAuth, useSignUp } from '../auth/use-auth.ts';
 import dove from '../assets/dove.svg';
 import whiteDove from '../assets/dove-white.svg';
 import { useMe } from '../features/account/use-me.ts';
+import { FastTrackBanner } from '../features/fast-tracks/banner.tsx';
 import { MemberLinks } from '../ui/member-links.tsx';
 import { PageFrame } from '../ui/page-frame.tsx';
 import { SCHOOL_NAME } from '../ui/school.ts';
@@ -33,15 +34,22 @@ const GETTING_ACCESS = {
   closed: 'Sign-up is not open yet. This page will tell you how to join when it opens.',
 };
 
-/** The way to the member's pages. If their account cannot be read, only Account is offered. */
-function QuickLinks({ auth }: { auth: Auth }) {
+/**
+ * The newest fast track, for those who may view it, above the way to the member's pages. If
+ * their account cannot be read, there is no banner, and only Account is offered.
+ */
+function MemberBands({ auth }: { auth: Auth }) {
   const account = useMe(auth, true);
+  const abilities = account.data?.abilities ?? [];
   return (
-    <nav className="home-links on-dark" aria-label="Your pages">
-      <div className="home-width">
-        <MemberLinks abilities={account.data?.abilities ?? []} />
-      </div>
-    </nav>
+    <>
+      {abilities.includes('fasttracks.view') && <FastTrackBanner />}
+      <nav className="home-links on-dark" aria-label="Your pages">
+        <div className="home-width">
+          <MemberLinks abilities={abilities} />
+        </div>
+      </nav>
+    </>
   );
 }
 
@@ -107,7 +115,7 @@ export function HomePage({ navigate }: { navigate: (url: string) => void }) {
         </div>
       </section>
 
-      {signedIn && <QuickLinks auth={auth} />}
+      {signedIn && <MemberBands auth={auth} />}
 
       <div className="home-width home-cards">
         {[...CARDS, { heading: 'Getting access', text: setting && GETTING_ACCESS[setting] }].map(

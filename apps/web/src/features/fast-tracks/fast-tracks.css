@@ -15,3 +15,47 @@
   flex-direction: column;
   gap: var(--space-related);
 }
+
+/* The home page's banner, between its headline panel and its quick links. */
+.fast-banner {
+  padding-block: var(--space-page);
+  background: var(--color-peach);
+}
+
+.fast-banner .home-width {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-related);
+}
+
+.fast-banner h2 {
+  text-transform: uppercase;
+}
+
+.fast-banner-kind {
+  color: var(--color-deep-flame);
+  font-family: var(--font-heading);
+  font-size: var(--size-detail);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.fast-banner-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-related) var(--space-section);
+}
+
+.fast-banner-links a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--height-target);
+}
+
+.fast-banner-links .button-primary,
+.fast-banner-links .button-primary:hover {
+  color: var(--color-white);
+}

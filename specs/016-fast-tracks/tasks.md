@@ -85,7 +85,7 @@ read, and search it. No one else is offered it.
 
 **Independent test**: follow each way in with each role, then as a visitor and as a waiting person.
 
-- [ ] T008 [US2] `engineer` Put **Fast Tracks** first in `apps/web/src/ui/member-links.tsx`. Add
+- [x] T008 [US2] `engineer` Put **Fast Tracks** first in `apps/web/src/ui/member-links.tsx`. Add
   `apps/web/src/features/fast-tracks/banner.tsx`, and show it above the quick links in `apps/web/src/routes/home.tsx`.
   Arrival does not change. Needs T002. Meets: FR-002, FR-006 to FR-009, SC-002, SC-004. **Check**: `home.test.tsx`,
   `arrival.test.tsx`, and `fast-tracks.test.tsx` in `apps/web/tests/`: each role; one and two entries; no banner for a

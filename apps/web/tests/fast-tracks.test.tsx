@@ -170,6 +170,55 @@ describe('an address that names no fast track', () => {
   });
 });
 
+describe('the home page', () => {
+  const banner = (title: string) => screen.findByRole('region', { name: title });
+  const names = (within_: HTMLElement) =>
+    within(within_)
+      .getAllByRole('link')
+      .map((link) => link.textContent);
+  const load = vi.fn(didache.load);
+
+  beforeEach(() => {
+    load.mockClear();
+    list.tracks = [{ ...didache, load }];
+  });
+
+  it('features the one fast track, with no link to all of them', async () => {
+    open('/');
+    expect(names(await banner('The Didache'))).toEqual(['Open this fast track']);
+    expect(load).not.toHaveBeenCalled();
+  });
+
+  it('features only the newest of two, and links to all of them', async () => {
+    list.tracks = [trial, didache];
+    open('/');
+    const found = await banner('A trial');
+    expect(names(found)).toEqual(['Open this fast track', 'All fast tracks']);
+    expect(found.textContent).toContain('Newer than the Didache.');
+    expect(screen.queryByRole('region', { name: 'The Didache' })).toBeNull();
+    const [one, all] = within(found).getAllByRole('link');
+    expect(one?.getAttribute('href')).toBe('/fast-tracks/trial');
+    expect(all?.getAttribute('href')).toBe('/fast-tracks');
+  });
+
+  it('shows a support view of a guest what a guest sees', async () => {
+    const session = {
+      userId: null,
+      name: null,
+      role: 'guest' as const,
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
+    };
+    accountReply = () => json({ ...withRole('guest'), session });
+    open('/');
+    expect(await banner('The Didache')).toBeTruthy();
+    const links = screen.getByRole('navigation', { name: 'Your pages' });
+    expect(names(links)).toEqual(['Fast Tracks', 'Account']);
+    cleanup();
+    open('/fast-tracks/didache');
+    expect(await screen.findByText('the road')).toBeTruthy();
+  });
+});
+
 describe('a fast track whose code cannot be fetched', () => {
   it('says so on the page', async () => {
     list.tracks = [{ ...didache, load: () => Promise.reject(new TypeError('not fetched')) }];
