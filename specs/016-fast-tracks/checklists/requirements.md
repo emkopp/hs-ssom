@@ -35,4 +35,4 @@
   Instructions for the Plan", so that they are not lost.
 - The owner answered the four open questions on 2026-12-27: guests still arrive at their account page (FR-006), the
   wording is approved, the 14 chapter notes get a button (FR-013), and the spec stays dev only.
-- Still with the owner: approval of the spec as a whole, and "Before the Next Production Release".
+- The owner approved the spec as a whole on 2026-12-27. Still with the owner: "Before the Next Production Release".

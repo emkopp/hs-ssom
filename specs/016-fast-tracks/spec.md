@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-27
 
-**Status**: The owner approved the [wording](#wording) and answered the four questions of this spec on
-2026-12-27 (Clarifications). The owner has not yet approved the spec as a whole. Dev only. Not planned or built
+**Status**: Approved by the owner on 2026-12-27, with its [wording](#wording) and the answers in Clarifications.
+Dev only. Planned in [plan.md](plan.md). Not built
 
 **Input**: The owner's written request of 2026-12-26, "Add Fast Tracks and an Architecture page to the site":
 fast tracks are "a new section of short learning sites that are separate from courses. The first is the
