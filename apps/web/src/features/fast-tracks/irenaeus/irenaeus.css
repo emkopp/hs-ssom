@@ -895,4 +895,20 @@
   .irenaeus .ir-partbar button {
     flex-basis: 50%;
   }
+
+  /* A line of its own under the book's name. At the right of the name it would fit on some
+     buttons and not on others, and the counts are to line up. */
+  .irenaeus .ft-part-count {
+    flex-basis: 100%;
+    margin-left: 0;
+  }
+
+  /* With a count on one button of a line, its neighbor would be centered lower: all start at
+     the top, so that the names and counts line up. */
+  .irenaeus .ir-partbar:has(.ft-part-count) button {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
 }
