@@ -1,0 +1,396 @@
+/* A separate file, because the Content Security Policy allows no styles inside the page. The
+   diagrams' colors are all here. */
+
+.arch-view,
+.arch-switch,
+.arch-panel,
+.arch-words,
+.arch-steps {
+  --arch-aws: #c45a00;
+  --arch-aws-soft: #f2b878;
+  --arch-people: #64748b;
+  --arch-outside: #7651a8;
+  --arch-line: #4b5d73;
+}
+
+.arch-switch {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-related);
+}
+
+.arch-switch [aria-pressed='true'] {
+  background: var(--color-deep-flame);
+  color: var(--color-white);
+}
+
+.arch-view {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: var(--space-section);
+  width: 100%;
+}
+
+/* On a very wide screen the panel stands beside the diagram. */
+@media (min-width: 100em) {
+  .arch-view.with-panel {
+    grid-template-columns: minmax(0, 1fr) 22rem;
+  }
+
+  .arch-view .arch-words {
+    grid-column: 1 / -1;
+  }
+}
+
+/* The diagram scrolls inside its own box on a narrow screen, not the page. */
+.arch-scroll {
+  overflow-x: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  background: var(--color-white);
+}
+
+.arch-picture {
+  display: block;
+  width: 100%;
+  min-width: 68.75rem;
+  height: auto;
+  font-family: var(--font-body);
+}
+
+.arch-zone rect {
+  stroke-width: 1.2;
+}
+
+.arch-zone-onprem rect {
+  fill: #f5f7fa;
+  stroke: #94a3b8;
+  stroke-dasharray: 7 5;
+}
+
+.arch-zone-saas rect {
+  fill: #f8f5fe;
+  stroke: #9a80c8;
+  stroke-dasharray: 7 5;
+}
+
+.arch-zone-boundary rect {
+  fill: #fffdfa;
+  stroke: #232f3e;
+  stroke-width: 1.6;
+}
+
+.arch-zone-group rect {
+  fill: #fff8f0;
+  stroke: #f1d4ae;
+}
+
+.arch-zone circle {
+  fill: var(--arch-aws);
+}
+
+.arch-badge {
+  fill: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.arch-zone-title {
+  fill: #334155;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.arch-zone-group .arch-zone-title {
+  fill: #8a4b08;
+}
+
+.arch-node,
+.arch-chip {
+  cursor: pointer;
+  outline: none;
+}
+
+.arch-card {
+  fill: #fff;
+  stroke-width: 1.2;
+}
+
+.arch-onprem .arch-card {
+  stroke: #8d9bb0;
+}
+
+.arch-cloud .arch-card {
+  stroke: var(--arch-aws-soft);
+}
+
+.arch-saas .arch-card {
+  stroke: #b49bd8;
+}
+
+.arch-node.optional .arch-card,
+.arch-optional .arch-card {
+  stroke: var(--arch-aws-soft);
+  stroke-dasharray: 5 3;
+}
+
+.arch-onprem .arch-accent {
+  fill: var(--arch-people);
+}
+
+.arch-cloud .arch-accent {
+  fill: var(--arch-aws);
+}
+
+.arch-saas .arch-accent {
+  fill: var(--arch-outside);
+}
+
+.arch-node-title {
+  fill: #0f172a;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.arch-node-sub {
+  fill: #475569;
+  font-size: 12px;
+}
+
+.arch-tag rect {
+  fill: #fff;
+  stroke: var(--arch-aws-soft);
+  stroke-dasharray: 3 2;
+}
+
+.arch-tag-text {
+  fill: #8a4b08;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+}
+
+.arch-edge .arch-line,
+.arch-swatch path {
+  fill: none;
+  stroke: var(--arch-line);
+  stroke-width: 1.6;
+}
+
+.arch-edge.dashed .arch-line,
+.arch-swatch path.dashed {
+  stroke-dasharray: 6 4;
+}
+
+/* A wide line that cannot be seen, so that a connection is easy to point at. */
+.arch-edge .arch-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+}
+
+.arch-head path {
+  fill: var(--arch-line);
+}
+
+.arch-head-hl path {
+  fill: var(--color-deep-flame);
+}
+
+.arch-label rect {
+  fill: #fff;
+  stroke: #d5dde7;
+}
+
+.arch-edge-label {
+  fill: #334155;
+  font-size: 11px;
+}
+
+.arch-controls > rect {
+  fill: #fff8df;
+  stroke: #ad8400;
+}
+
+.arch-controls-title {
+  fill: #3d3100;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.arch-chip rect {
+  fill: #fff;
+  stroke: #e0c25c;
+}
+
+.arch-controls-text {
+  fill: #3d3100;
+  font-size: 12.5px;
+}
+
+.arch-legend > rect {
+  fill: #fff;
+  stroke: #dbe3ec;
+}
+
+.arch-legend .arch-controls .arch-card {
+  fill: #fff8df;
+  stroke: #ad8400;
+}
+
+.arch-legend .arch-saas .arch-card {
+  fill: #f3eefe;
+  stroke: var(--arch-outside);
+}
+
+.arch-legend-text {
+  fill: #334155;
+  font-size: 12px;
+}
+
+/* While something is traced, the rest fades. */
+.arch-focus .arch-edge:not(.hl),
+.arch-focus .arch-label:not(.hl) {
+  opacity: 0.1;
+}
+
+.arch-focus .arch-node:not(.hl) {
+  opacity: 0.3;
+}
+
+.arch-focus .arch-chip:not(.hl) {
+  opacity: 0.35;
+}
+
+.arch-edge.hl .arch-line {
+  stroke: var(--color-deep-flame);
+  stroke-width: 2.4;
+}
+
+.arch-label.hl rect {
+  stroke: var(--color-deep-flame);
+}
+
+.arch-node:focus-visible .arch-card,
+.arch-chip:focus-visible rect {
+  stroke: var(--color-ink);
+  stroke-width: 3.5;
+}
+
+.arch-node[aria-pressed='true'] .arch-card,
+.arch-chip[aria-pressed='true'] rect,
+.arch-node.pat .arch-card,
+.arch-chip.pat rect {
+  stroke: var(--arch-mark, var(--color-deep-flame));
+  stroke-width: 2.6;
+}
+
+/* Each grade's color, for its numbers in the diagram and in the list. */
+.arch-status-implemented {
+  --arch-mark: #107c10;
+}
+
+.arch-status-implied {
+  --arch-mark: #0e7490;
+}
+
+.arch-status-opportunity {
+  --arch-mark: #b45309;
+}
+
+.arch-marker circle {
+  fill: var(--arch-mark);
+  stroke: #fff;
+  stroke-width: 2;
+}
+
+.arch-marker text {
+  fill: #fff;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.arch-marker.dim {
+  opacity: 0.35;
+}
+
+.arch-panel {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-related);
+}
+
+.arch-group {
+  width: 100%;
+  border-left: 4px solid var(--arch-mark);
+  padding-left: var(--space-related);
+}
+
+.arch-group h3,
+.arch-steps h3 {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: var(--size-note);
+}
+
+.arch-group ul,
+.arch-sites {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-related);
+  margin: var(--space-related) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.arch-pattern-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-related);
+  padding-top: var(--space-related);
+  overflow-wrap: anywhere;
+}
+
+.arch-sites li {
+  display: flex;
+  gap: var(--space-related);
+}
+
+.arch-site-number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  border-radius: 50%;
+  background: var(--arch-mark);
+  color: var(--color-white);
+  font-size: var(--size-detail);
+  font-weight: 700;
+}
+
+.arch-words {
+  max-width: var(--width-column);
+}
+
+.arch-steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-section);
+}
+
+.arch-steps ol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-related);
+  margin: var(--space-related) 0 0;
+  padding-left: 1.75rem;
+}
+
+.arch-steps code {
+  overflow-wrap: anywhere;
+}

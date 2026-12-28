@@ -369,6 +369,11 @@ describe('checks.yml', () => {
         'specs/001-walking-skeleton/contracts/api.openapi.yaml',
       ],
       ['the record the workflow tests read', 'specs/001-walking-skeleton/verification.md'],
+      [
+        'a diagram that the site shows',
+        'docs/architecture/cloud-reference-architecture/a.model.json',
+      ],
+      ['the guide whose steps the site shows', 'docs/architecture/README.md'],
     ])('is not when it also changes %s', (_, file) => {
       expect(decide('pull_request', ['README.md', file])).toBe('docs_only=false');
     });

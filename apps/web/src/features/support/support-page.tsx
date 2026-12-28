@@ -1,6 +1,8 @@
-// Starting a support session: view as a role, or as one person found by their address.
-import { ROLES, supportTarget, type Role, type SessionTarget } from '@hs-ssom/shared';
+// The Support page: each part shows only to those who may use it. Starting a support session
+// (view as a role, or as one person found by their address), and the Architecture link.
+import { ROLES, supportTarget, type Ability, type Role, type SessionTarget } from '@hs-ssom/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useRef, useState, type FormEvent } from 'react';
 import { getMembers } from '../account/api.ts';
 import { ROLE_NAMES, STATUS_NAMES } from '../admin/names.ts';
@@ -10,7 +12,25 @@ import { startSession } from './api.ts';
 import { refreshView } from './refresh-view.ts';
 import '../admin/admin.css';
 
-export function SupportPage({ auth }: { auth: NotesAuth }) {
+export function SupportPage(props: { auth: NotesAuth; abilities: readonly Ability[] }) {
+  const { auth, abilities } = props;
+  return (
+    <>
+      <h1>Support</h1>
+      {abilities.includes('support.impersonate') && <ViewTools auth={auth} />}
+      {abilities.includes('architecture.view') && (
+        <>
+          <h2>
+            <Link to="/support/architecture">Architecture</Link>
+          </h2>
+          <p>See how this site is built, in diagrams you can explore.</p>
+        </>
+      )}
+    </>
+  );
+}
+
+function ViewTools({ auth }: { auth: NotesAuth }) {
   const queryClient = useQueryClient();
   const [role, setRole] = useState<Role>('guest');
   const [typed, setTyped] = useState('');
@@ -43,7 +63,6 @@ export function SupportPage({ auth }: { auth: NotesAuth }) {
 
   return (
     <>
-      <h1>Support</h1>
       <h2>View as a role</h2>
       <div className="admin-filters">
         <label htmlFor="view-role">Role</label>

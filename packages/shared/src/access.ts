@@ -16,6 +16,8 @@ export const ABILITIES = [
   'admin.view',
   'admin.change',
   'support.impersonate',
+  // The page that shows how the site is built, for learning (spec 016).
+  'architecture.view',
 ] as const;
 
 export type Role = (typeof ROLES)[number];
@@ -35,6 +37,7 @@ const BY_ROLE: Record<Role, readonly Ability[]> = {
     'courses.teach',
     'admin.view',
     'admin.change',
+    'architecture.view',
   ],
   support: [
     'notes.own',
@@ -43,6 +46,7 @@ const BY_ROLE: Record<Role, readonly Ability[]> = {
     'courses.view',
     'admin.view',
     'support.impersonate',
+    'architecture.view',
   ],
 };
 

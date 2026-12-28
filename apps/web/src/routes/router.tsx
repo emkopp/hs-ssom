@@ -10,6 +10,7 @@ import {
 import { CALLBACK_PATH } from '../auth/auth.ts';
 import { AccountRoute } from './account.tsx';
 import { AdminRoute, ClassesRoute, PeopleRoute, PersonRoute } from './admin.tsx';
+import { ArchitectureRoute } from './architecture.tsx';
 import { ArrivalRoute } from './arrival.tsx';
 import { AuthCallbackRoute } from './auth-callback.tsx';
 import { ClassRoute, CoursesRoute, ItemRoute, SyllabusRoute } from './courses.tsx';
@@ -118,6 +119,12 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     component: () => <SupportRoute navigate={navigate} />,
   });
 
+  const architectureRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/support/architecture',
+    component: () => <ArchitectureRoute navigate={navigate} />,
+  });
+
   const coursesRoute = createRoute({
     getParentRoute: () => rootRoute,
     path: '/courses',
@@ -222,6 +229,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     personRoute,
     classesRoute,
     supportRoute,
+    architectureRoute,
     coursesRoute,
     classRoute,
     weekRoute,

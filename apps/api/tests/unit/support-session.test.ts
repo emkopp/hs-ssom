@@ -64,6 +64,12 @@ describe('access during a session', () => {
     expect(access.person).toMatchObject({ userId: SUPPORT, roles: ['guest'], placements: [] });
   });
 
+  it('lets a view of the administrator role see Architecture, and view no one', async () => {
+    const access = await accessOf(people({ role: 'administrator', expiresAt: until }), SUPPORT);
+    expect(access.abilities).toContain('architecture.view');
+    expect(access.abilities).not.toContain('support.impersonate');
+  });
+
   it.each([
     ['became an administrator', person(MEMBER, ['administrator'])],
     ['is suspended', person(MEMBER, ['student'], 'suspended')],
