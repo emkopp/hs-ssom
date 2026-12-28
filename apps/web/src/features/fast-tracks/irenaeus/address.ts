@@ -4,6 +4,7 @@
 import { BOOK_NUMBERS } from './books.ts';
 import { ROMAN } from './passage.ts';
 import { entriesIn } from './places.ts';
+import { STOPS } from './study.ts';
 
 export interface Shown {
   b: number;
@@ -13,6 +14,16 @@ export interface Shown {
 
 export const addressOf = ({ b, c }: Shown) =>
   c === null ? ROMAN[b]! : `${ROMAN[b]}.${c || 'preface'}`;
+
+/** The preface and the chapters of a book. Reading progress is kept under these names in
+ *  readers' browsers (docs/specs/020-reading-progress/plan.md D8), so they stay as they are. */
+export const sectionsOf = (b: number) =>
+  Array.from({ length: entriesIn(b) }, (_, c) => addressOf({ b, c }));
+
+export const SECTIONS: readonly string[] = BOOK_NUMBERS.flatMap(sectionsOf);
+
+/** The sections of the nine stops, in their order. */
+export const STOP_SECTIONS: readonly string[] = STOPS.map(({ at: [b, c] }) => addressOf({ b, c }));
 
 /** Every name there is, built once. What is not among them names nothing. */
 const NAMED = new Map(

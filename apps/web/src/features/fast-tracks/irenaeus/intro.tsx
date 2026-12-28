@@ -1,13 +1,15 @@
 // "Start here": who Irenaeus was and when, in the words of the study data.
+import type { ReactNode } from 'react';
 import { STUDY } from './study.ts';
 
-export function Intro({ onBegin }: { onBegin: () => void }) {
+export function Intro({ onBegin, offer }: { onBegin: () => void; offer: ReactNode }) {
   const { intro } = STUDY;
   return (
     <section className="ir-intro ir-width" aria-labelledby="ir-who">
       <p className="ir-start">Start here</p>
       <h2 id="ir-who">{intro.title}</h2>
       <p className="ir-lead">{intro.lead}</p>
+      {offer}
       <ol className="ir-chain">
         {intro.chain.map(([name, note]) => (
           <li key={name}>

@@ -2,6 +2,7 @@
 // its book is loading or after it failed. Its heading stays the same element through that, so
 // that the focus it holds is not lost.
 import type { ReactNode } from 'react';
+import { Mark } from '../progress/pieces.tsx';
 import { chapterRefs } from './bible.ts';
 import { RefList } from './bible-link.tsx';
 import type { Book, Passage } from './books.ts';
@@ -60,10 +61,14 @@ interface Props {
   back?: ReactNode;
   /** What stands between the heading and the text, also while there is no text. */
   note?: ReactNode;
+  /** Marked as read: the heading says so. */
+  read: boolean;
+  /** Below the chapter's text, once there is one. */
+  after: ReactNode;
 }
 
 export function Chapter(props: Props) {
-  const { b, c, book, failed, reports, onRetry, query, onNote, back, note } = props;
+  const { b, c, book, failed, reports, onRetry, query, onNote, back, note, read, after } = props;
   const chapter = book?.chapters.find((one) => one.n === c);
   const refs = book && chapter ? chapterRefs(book, chapter) : [];
   return (
@@ -72,6 +77,14 @@ export function Chapter(props: Props) {
         <span>
           Book {ROMAN[b]}
           {c > 0 && `, chapter ${c}`}
+          {read && (
+            <>
+              {' '}
+              <span className="ft-read">
+                <Mark /> Read
+              </span>
+            </>
+          )}
         </span>{' '}
         {chapter ? chapter.title : c === 0 && 'Preface'}
       </h2>
@@ -119,6 +132,7 @@ export function Chapter(props: Props) {
               <RefList refs={refs} />
             </div>
           )}
+          {after}
         </>
       )}
     </section>

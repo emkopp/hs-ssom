@@ -14,6 +14,7 @@ import {
 } from '../src/features/fast-tracks/progress/progress.ts';
 import { openProgress } from '../src/features/fast-tracks/progress/store.ts';
 import { SECTIONS } from '../src/features/fast-tracks/didache/sections.ts';
+import { SECTIONS as IRENAEUS } from '../src/features/fast-tracks/irenaeus/address.ts';
 
 // Written out as ADR 0030 has them. Every later version of the code must still read these.
 const KEPT_READ = '{"v":1,"read":true,"at":"2026-12-28T15:04:05.123Z"}';
@@ -50,6 +51,27 @@ describe('the names of the sections', () => {
       '15',
       '16',
     ]);
+  });
+
+  it('are these 173 in Irenaeus, so 189 in all', () => {
+    expect(IRENAEUS).toEqual(
+      [
+        'I.preface I.1 I.2 I.3 I.4 I.5 I.6 I.7 I.8 I.9 I.10 I.11 I.12 I.13 I.14 I.15 I.16 I.17 I.18 ' +
+          'I.19 I.20 I.21 I.22 I.23 I.24 I.25 I.26 I.27 I.28 I.29 I.30 I.31',
+        'II.preface II.1 II.2 II.3 II.4 II.5 II.6 II.7 II.8 II.9 II.10 II.11 II.12 II.13 II.14 II.15 ' +
+          'II.16 II.17 II.18 II.19 II.20 II.21 II.22 II.23 II.24 II.25 II.26 II.27 II.28 II.29 II.30 ' +
+          'II.31 II.32 II.33 II.34 II.35',
+        'III.preface III.1 III.2 III.3 III.4 III.5 III.6 III.7 III.8 III.9 III.10 III.11 III.12 ' +
+          'III.13 III.14 III.15 III.16 III.17 III.18 III.19 III.20 III.21 III.22 III.23 III.24 III.25',
+        'IV.preface IV.1 IV.2 IV.3 IV.4 IV.5 IV.6 IV.7 IV.8 IV.9 IV.10 IV.11 IV.12 IV.13 IV.14 IV.15 ' +
+          'IV.16 IV.17 IV.18 IV.19 IV.20 IV.21 IV.22 IV.23 IV.24 IV.25 IV.26 IV.27 IV.28 IV.29 IV.30 ' +
+          'IV.31 IV.32 IV.33 IV.34 IV.35 IV.36 IV.37 IV.38 IV.39 IV.40 IV.41',
+        'V.preface V.1 V.2 V.3 V.4 V.5 V.6 V.7 V.8 V.9 V.10 V.11 V.12 V.13 V.14 V.15 V.16 V.17 V.18 ' +
+          'V.19 V.20 V.21 V.22 V.23 V.24 V.25 V.26 V.27 V.28 V.29 V.30 V.31 V.32 V.33 V.34 V.35 V.36',
+      ].flatMap((book) => book.split(' ')),
+    );
+    expect(IRENAEUS).toHaveLength(173);
+    expect(SECTIONS.length + IRENAEUS.length).toBe(189);
   });
 });
 

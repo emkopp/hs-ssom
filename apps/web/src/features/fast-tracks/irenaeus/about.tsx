@@ -1,4 +1,5 @@
 // What the text is, where the links go, and which Bible site they open.
+import { AboutProgress } from '../progress/pieces.tsx';
 import type { BibleSite } from './bible.ts';
 
 export function About({ site, onSite }: { site: BibleSite; onSite: (site: BibleSite) => void }) {
@@ -32,6 +33,7 @@ export function About({ site, onSite }: { site: BibleSite; onSite: (site: BibleS
           </select>
         </label>
       </section>
+      <AboutProgress />
     </div>
   );
 }

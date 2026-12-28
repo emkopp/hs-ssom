@@ -6,6 +6,7 @@ import { createMemoryHistory, RouterContextProvider } from '@tanstack/react-rout
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IrenaeusPage from '../src/features/fast-tracks/irenaeus/irenaeus-page.tsx';
+import { ProgressProvider } from '../src/features/fast-tracks/progress/context.tsx';
 import {
   CHAPTER_ROW,
   LESS_MOTION,
@@ -61,7 +62,9 @@ const open = () =>
       <RouterContextProvider
         router={createAppRouter(createMemoryHistory({ initialEntries: ['/fast-tracks/irenaeus'] }))}
       >
-        <IrenaeusPage />
+        <ProgressProvider account="reader-1" track="irenaeus" support={false}>
+          <IrenaeusPage />
+        </ProgressProvider>
       </RouterContextProvider>
     </QueryClientProvider>,
   );
@@ -207,7 +210,9 @@ describe('the picture', () => {
       return { left: n * 100 + 20, right: n * 100 + 60, width: 40 };
     });
   };
-  const peaks = (current: number | null) => <Peaks current={current} onChoose={() => {}} />;
+  const peaks = (current: number | null) => (
+    <Peaks current={current} isRead={() => false} onChoose={() => {}} />
+  );
 
   beforeEach(() => scrollTo.mockClear());
 
