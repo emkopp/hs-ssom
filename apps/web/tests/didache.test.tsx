@@ -2,6 +2,7 @@
 // Didache page"). The browser tests cover the pointer, the keyboard, and narrow screens.
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { chapterRefs } from '../src/features/fast-tracks/didache/bible.ts';
 import DidachePage from '../src/features/fast-tracks/didache/didache-page.tsx';
 import { CHAPTER_NAMES, PARTS } from '../src/features/fast-tracks/didache/study.ts';
 import { CHAPTERS } from '../src/features/fast-tracks/didache/text.ts';
@@ -108,6 +109,22 @@ describe('the road and the chapters', () => {
     expect(document.querySelector('.dark')).toBeNull();
     fireEvent.click(stop(5));
     expect(document.querySelector('.dark')?.contains(chapterHeading(5))).toBe(true);
+  });
+
+  it('heads the list of Scripture only in a chapter that has some', () => {
+    // Chapter 5 has notes, and none of them gives a Bible reference.
+    const notes = Object.values(CHAPTERS[4]!.notes).flat();
+    expect(notes.length).toBeGreaterThan(0);
+    expect(notes.every((one) => typeof one === 'string')).toBe(true);
+    render(<DidachePage />);
+    press('Read it all');
+    const headed = CHAPTERS.filter(({ n }) =>
+      within(document.getElementById(`ch-${n}`)!).queryByRole('heading', {
+        name: 'Scripture in this chapter',
+      }),
+    ).map(({ n }) => n);
+    expect(headed).toEqual(CHAPTERS.filter(({ n }) => chapterRefs(n).length > 0).map(({ n }) => n));
+    expect(headed).not.toContain(5);
   });
 
   it('puts all 16 chapters on one page with "Read it all", marking no stop or part', () => {
