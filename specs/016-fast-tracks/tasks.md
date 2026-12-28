@@ -60,7 +60,7 @@ read, and search it. No one else is offered it.
 
 **Independent test**: open `/fast-tracks/didache` as a guest with no class, and do everything in Story 1.
 
-- [ ] T003 [US1] `engineer` Copy the mockup's data once into `text.ts` and `study.ts` in
+- [x] T003 [US1] `engineer` Copy the mockup's data once into `text.ts` and `study.ts` in
   `apps/web/src/features/fast-tracks/didache/`, typed and trimmed as data-model.md "The Didache" says (research R5).
   Meets: FR-011, FR-012, FR-020, SC-003. **Check**: new `apps/web/tests/didache-text.test.ts`: every row of that table,
   both checksums included, and no file name or folder path in the folder's source
