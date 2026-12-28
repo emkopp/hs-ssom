@@ -13,7 +13,7 @@
 
 ## Requirement Completeness
 
-- [ ] No [NEEDS CLARIFICATION] markers remain
+- [x] No [NEEDS CLARIFICATION] markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
 - [x] Success criteria are technology-agnostic (no implementation details)
@@ -31,6 +31,6 @@
 
 ## Notes
 
-- The open item is the spec's two questions for the owner. They are written out with recommended answers, in place of
-  markers. The spec follows the recommended answers, so another answer changes its scope.
-- Three pieces of draft wording also wait for the owner's approval.
+- The owner answered both questions on 2026-12-28: arriving at the chapter after signing in gets its own spec, next (Out
+  of Scope), and the address rule holds for every fast track (FR-012), the Didache following later. No marker remains.
+- The owner approved the spec and its three pieces of new wording on 2026-12-28.

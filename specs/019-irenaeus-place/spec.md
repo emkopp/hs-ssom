@@ -4,8 +4,8 @@
 
 **Created**: 2026-12-28
 
-**Status**: Draft. Waits for the owner's approval of the spec, the [two questions](#questions-for-the-owner), and the
-[new wording](#wording). Dev only.
+**Status**: Approved by the owner on 2026-12-28: "approved, yes to both, have the senior-engineer plan it". They had been
+asked to approve this spec, its two questions, and its new wording. Dev only. Not yet built.
 
 **Input**: The owner, 2026-12-28, after a UX review of the Irenaeus page: "yes, start the fixes and have the PM write
 the spec". The spec covers four of the review's findings. The others are being fixed separately
@@ -25,19 +25,19 @@ Readers of *Against Heresies* lose their place in four ways. Each gets a small f
 Back and On still go chapter by chapter, and the picture is still the way from stop to stop, as the owner decided in
 [spec 018](../018-irenaeus-chapters/spec.md).
 
-## Questions for the Owner
+## Clarifications
 
-The spec is written as if the recommended answers were given.
+### Session 2026-12-28
 
-1. **After signing in, should a person go on to the chapter whose link they opened?** Today everyone lands on Courses or
-   their account page, whatever address they opened, and each new browser tab asks for sign-in. So most people who
-   open a shared link will not arrive at the chapter; they have to open the link again in the same tab.
-   *Recommended*: yes, but as its own small spec, next. It changes signing in for every page, and replaces a rule of
-   spec 016 (FR-006, where people arrive after signing in). Loading again, Back, and Forward do not need it.
-2. **Should "the address names the chapter" become a rule for every fast track, with the Didache following later?**
-   *Recommended*: yes. One line is added to the
-   [fast track style](../../docs/fast-tracks/style/2026-fast-track-style.md) with this work, and the Didache follows as
-   its own small change.
+The owner's answer to both: "approved, yes to both, have the senior-engineer plan it".
+
+- Q: After signing in, should a person go on to the chapter whose link they opened? Today everyone lands on Courses or
+  their account page, and each new browser tab asks for sign-in, so most people who open a shared link have to open it
+  again in the same tab. → A: Yes, as its own small spec, next. It changes signing in for every page, and replaces a
+  rule of spec 016 (FR-006, where people arrive after signing in). It is not part of this spec
+- Q: Should "the address names the chapter" become a rule for every fast track? → A: Yes. One line is added to the
+  [fast track style](../../docs/fast-tracks/style/2026-fast-track-style.md) with this work (FR-012). The Didache follows
+  later, as its own small change
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -151,7 +151,7 @@ the results from the heading, and again from the end of the chapter.
 - **The book of the address is loading, or cannot be loaded**: the chapter's number shows with the messages and **Try
   again** of spec 017, and the reader stays at that chapter when the text arrives.
 - **A visitor who is signed out** is asked to sign in, as on every page, and then arrives where everyone does
-  ([question 1](#questions-for-the-owner)). **A person without access** is told so, as today. Neither gets any of the text.
+  ([Clarifications](#clarifications)). **A person without access** is told so, as today. Neither gets any of the text.
 
 ## Requirements *(mandatory)*
 
@@ -194,6 +194,10 @@ the results from the heading, and again from the end of the chapter.
   018 (FR-005).
 - **FR-011**: The text, notes, topics, and subtitles, the Didache, who may see the page, and signing in MUST NOT change.
 
+**The rule for every fast track**
+
+- **FR-012**: The fast track style MUST say that the page address names the chapter being read.
+
 ### What This Replaces in Specs 017 and 018
 
 | Where | What it says | Now |
@@ -230,8 +234,8 @@ Unchanged from [spec 017](../017-irenaeus/spec.md#access): approved people in al
 
 ### Out of Scope
 
-- Arriving at the chapter after signing in ([question 1](#questions-for-the-owner)).
-- The Didache ([question 2](#questions-for-the-owner)).
+- Arriving at the chapter after signing in, which gets its own spec next ([Clarifications](#clarifications)).
+- The Didache, which follows later ([Clarifications](#clarifications)).
 - An address for a passage or a search; the exact line where the reader was; continuing an earlier visit from the home
   page; marking what was read; a button that copies the link; the chapter's name in the browser tab.
 - The five fixes on `irenaeus-ux-fixes` ([Dependencies](#dependencies)).
@@ -247,7 +251,7 @@ Nothing is stored by the school, and no table or index changes.
 
 ## Wording
 
-**Drafts, for the owner's approval.** Nothing else on the page is reworded.
+Approved by the owner on 2026-12-28. Nothing else on the page is reworded.
 
 | Where | Text |
 |-------|------|
