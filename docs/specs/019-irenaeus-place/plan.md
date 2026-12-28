@@ -31,7 +31,7 @@ change to the Didache's files, the books, `STUDY`, `STOPS`, the subtitles, or si
 | II, III, IV | Pass: no infrastructure, new technology, table, or index. No architect's design is needed: it uses the router that the site has |
 | V, VI | Pass: no write, and no protected route changes |
 | VII | Pass: tests are below. **High-risk in one narrow way** (VII.8): existing tests that state the round row of book buttons and the old **Read it all** are replaced. One review, of those changes only |
-| VIII, IX | Pass: the slice needs no API, data, or infrastructure work. The address decision is D1 here, and the rule for every fast track goes in the style. IX.6: dev only |
+| VIII, IX | Pass: the slice needs no API, data, or infrastructure work. The address decision is D1 here, and the rule for every fast track goes in the style. IX.6: dev only when planned; the owner approved production on 2026-12-28 |
 
 Re-checked after design: same result.
 

@@ -56,11 +56,14 @@ interface Props {
   onRetry: () => void;
   query: string;
   onNote: OpenNote;
+  /** What stands after the heading and its caption. */
+  back?: ReactNode;
   /** What stands between the heading and the text, also while there is no text. */
   note?: ReactNode;
 }
 
-export function Chapter({ b, c, book, failed, reports, onRetry, query, onNote, note }: Props) {
+export function Chapter(props: Props) {
+  const { b, c, book, failed, reports, onRetry, query, onNote, back, note } = props;
   const chapter = book?.chapters.find((one) => one.n === c);
   const refs = book && chapter ? chapterRefs(book, chapter) : [];
   return (
@@ -96,6 +99,7 @@ export function Chapter({ b, c, book, failed, reports, onRetry, query, onNote, n
           ))}
         </p>
       )}
+      {back && <p className="ir-back">{back}</p>}
       {note}
       {book && chapter && (
         <>

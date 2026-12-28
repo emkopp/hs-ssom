@@ -134,6 +134,27 @@ test('it fits a narrow screen, and only the road scrolls sideways', async ({ pag
   expect(await scrollsSideways(page)).toBe(false);
 });
 
+// The text size set in the browser, which also moves the widths that the style file counts in "em".
+for (const width of [NARROW_SCREEN.width, 390]) {
+  for (const text of [16, 32]) {
+    test(`at ${width} px with text at ${text} px nothing scrolls sideways`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      const browser = await page.context().newCDPSession(page);
+      await browser.send('Page.enable');
+      await browser.send('Page.setFontSizes', { fontSizes: { standard: text } });
+      await openDidache(page);
+      await page.evaluate('document.fonts.ready');
+      expect(await page.evaluate('getComputedStyle(document.documentElement).fontSize')).toBe(
+        `${text}px`,
+      );
+      expect(await scrollsSideways(page)).toBe(false);
+      await page.getByRole('searchbox').fill('the');
+      await page.getByRole('button', { name: 'Read it all' }).click();
+      expect(await scrollsSideways(page)).toBe(false);
+    });
+  }
+}
+
 test('it has no serious accessibility fault', async ({ page }) => {
   await openDidache(page);
   expect(await seriousAccessibilityFaults(page)).toEqual([]);

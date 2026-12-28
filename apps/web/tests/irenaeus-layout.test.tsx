@@ -2,6 +2,7 @@
 // move scrolls to, and the picture's own scrolling (contracts/page.md of spec 018). The test's
 // browser has no layout, so sizes are stood in here; tests/browser proves the real ones.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { createMemoryHistory, RouterContextProvider } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IrenaeusPage from '../src/features/fast-tracks/irenaeus/irenaeus-page.tsx';
@@ -11,6 +12,7 @@ import {
   ONE_COLUMN,
 } from '../src/features/fast-tracks/irenaeus/media.ts';
 import { Peaks } from '../src/features/fast-tracks/irenaeus/peaks.tsx';
+import { createAppRouter } from '../src/routes/router.tsx';
 import { ASIDES, STOPS, topicOf } from '../src/features/fast-tracks/irenaeus/study.ts';
 import { BOOKS, RAW_BOOKS } from './irenaeus-books.ts';
 
@@ -56,7 +58,11 @@ afterEach(() => {
 const open = () =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <IrenaeusPage />
+      <RouterContextProvider
+        router={createAppRouter(createMemoryHistory({ initialEntries: ['/fast-tracks/irenaeus'] }))}
+      >
+        <IrenaeusPage />
+      </RouterContextProvider>
     </QueryClientProvider>,
   );
 
@@ -158,6 +164,22 @@ describe('where a move scrolls to', () => {
       choose();
       expect(tops).toEqual([top]);
     }
+  });
+
+  it.each([
+    ['puts it there again when the book arrives', 0, 2],
+    ['leaves a reader who has scrolled since', 200, 1],
+  ])('for a whole book still loading, %s', async (_name, scrolled, times) => {
+    open();
+    await arrived('1-8-1');
+    watch();
+    press('Read it all');
+    book(4);
+    const toPreface = () => tops.filter((top) => top === 'ir-ch-0-title').length;
+    expect(toPreface()).toBe(1);
+    vi.stubGlobal('scrollY', scrolled);
+    await arrived('4-0-1');
+    await vi.waitFor(() => expect(toPreface()).toBe(times));
   });
 
   it('gives way to the bar, then the heading, when the heading would be off the screen', () => {

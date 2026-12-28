@@ -1,6 +1,7 @@
 // The Irenaeus fast track in a real browser, under the site's real security rules
-// (docs/specs/017-irenaeus FR-009 to FR-011, FR-016 to FR-018, SC-004 to SC-008), and its chapter
-// bar (docs/specs/018-irenaeus-chapters FR-004, FR-005, FR-014, FR-016, FR-017).
+// (docs/specs/017-irenaeus FR-009 to FR-011, FR-016 to FR-018, SC-004 to SC-008), its chapter
+// bar (docs/specs/018-irenaeus-chapters FR-004, FR-005, FR-014, FR-016, FR-017), and the page
+// address and the links of docs/specs/019-irenaeus-place (FR-001, FR-002, FR-006 to FR-010).
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from '../e2e/brand-checks.ts';
 import { expect, signInAs, test } from './site.ts';
@@ -90,8 +91,8 @@ test('each of the five books can be read to its end', async ({ page }) => {
   await openIrenaeus(page);
   await page.getByRole('button', { name: 'Read it all' }).click();
   const chapters = [32, 36, 26, 42, 37];
-  for (const [index, numeral] of ROMAN.entries()) {
-    await page.getByRole('button', { name: `Book ${numeral}`, exact: true }).click();
+  for (const [index] of ROMAN.entries()) {
+    await bookButton(page, index + 1).click();
     await expect(page.locator('.ir-whole .ir-chapter')).toHaveCount(chapters[index]!);
   }
   expect(asked).toEqual([1, 2, 3, 4, 5]);
@@ -638,8 +639,8 @@ for (const width of [NARROW_SCREEN.width, PHONE.width, 1024, 1280]) {
     await page.evaluate('document.fonts.ready');
     expect(await missed(page)).toEqual([]);
     await page.getByRole('button', { name: 'Read it all' }).click();
-    for (const [index, numeral] of ROMAN.entries()) {
-      await page.getByRole('button', { name: `Book ${numeral}`, exact: true }).click();
+    for (const [index] of ROMAN.entries()) {
+      await bookButton(page, index + 1).click();
       await expect(page.locator('.ir-whole .ir-chapter')).toHaveCount(LAST[index]! + 1);
       const found = await targets(page);
       expect(found.count).toBeGreaterThan(100);
@@ -674,4 +675,242 @@ test('the boxes of the full list are equally high in each row', async ({ page })
       expect(await cutEntries(page)).toEqual([]);
     }
   }
+});
+
+/* The place in the address */
+
+const PATH = '/fast-tracks/irenaeus';
+const address = (page: Page) => {
+  const { pathname, hash } = new URL(page.url());
+  return pathname + hash;
+};
+const historyLength = (page: Page) => page.evaluate<number>('history.length');
+
+/** The address names the chapter, whose heading has the focus and is on the screen. */
+async function isAt(page: Page, hash: string, name: RegExp) {
+  await expect.poll(() => address(page)).toBe(PATH + hash);
+  await expect(heading(page, name)).toBeFocused();
+  await expect(heading(page, name).locator('span')).toBeInViewport({ ratio: 1 });
+}
+
+test('loading again, Back, and Forward keep the reader’s place', async ({ page }) => {
+  await page.setViewportSize(DESKTOP);
+  await signInAs(page, 'guest');
+  await page.goto('/fast-tracks');
+  await page.goto(PATH);
+  await expect(passage(page, '1-8-1')).toBeVisible();
+
+  const ways: [string, RegExp, () => Promise<unknown>][] = [
+    ['#III.1', /^Book III, chapter 1 /, () => bookButton(page, 3).click()],
+    ['#III.2', /^Book III, chapter 2 /, () => entryAt(page, 2).click()],
+    ['#IV.15', /^Book IV, chapter 15 /, () => stop(page, 6).click()],
+    ['#IV.16', /^Book IV, chapter 16 /, () => page.getByRole('button', { name: /^On to/ }).click()],
+    [
+      '#III.3',
+      /^Book III, chapter 3 /,
+      async () => {
+        await searchBox(page).fill('Polycarp');
+        await page.getByRole('button', { name: /^III\.3\.4/ }).click();
+      },
+    ],
+  ];
+  const visited = [{ hash: '#I.8', name: /^Book I, chapter 8 / }];
+  for (const [hash, name, choose] of ways) {
+    const length = await historyLength(page);
+    await choose();
+    await expect.poll(() => address(page)).toBe(PATH + hash);
+    expect(await historyLength(page)).toBe(length + 1);
+    visited.push({ hash, name });
+    await page.reload();
+    await isAt(page, hash, name);
+    // The list is closed, and the search box is empty again.
+    await expect(list(page)).toHaveCount(0);
+    await expect(searchBox(page)).toHaveValue('');
+  }
+
+  for (let at = visited.length - 2; at >= 0; at--) {
+    await page.goBack();
+    await isAt(page, visited[at]!.hash, visited[at]!.name);
+  }
+  for (const { hash, name } of visited.slice(1)) {
+    await page.goForward();
+    await isAt(page, hash, name);
+  }
+  for (let i = 1; i < visited.length; i++) await page.goBack();
+  await isAt(page, visited[0]!.hash, visited[0]!.name);
+  await page.goBack();
+  await expect.poll(() => address(page)).toBe('/fast-tracks');
+});
+
+const DEEP = [
+  ['#III.11', /^Book III, chapter 11 /, '3-11-1'],
+  ['#IV.7', /^Book IV, chapter 7 /, '4-7-1'],
+  ['#V.36', /^Book V, chapter 36 /, '5-36-1'],
+] as const;
+
+for (const size of [DESKTOP, PHONE]) {
+  test(`at ${size.width} by ${size.height} an address opens with the bar and heading on screen`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, 'guest');
+    const settled = async (name: RegExp, id: string) => {
+      await expect(passage(page, id)).toBeAttached();
+      await page.evaluate('document.fonts.ready');
+      await barAndHeadingShow(page, name);
+    };
+    for (const [hash, name, id] of DEEP) {
+      await page.goto('/fast-tracks');
+      await page.goto(PATH + hash);
+      await settled(name, id);
+      await page.evaluate('window.scrollTo(0, document.body.scrollHeight)');
+      await page.reload();
+      await settled(name, id);
+      // To another chapter, and Back to this one.
+      await bookButton(page, 2).click();
+      await expect(passage(page, '2-1-1')).toBeAttached();
+      await page.evaluate('window.scrollTo(0, document.body.scrollHeight)');
+      await page.goBack();
+      await settled(name, id);
+    }
+  });
+
+  test(`at ${size.width} by ${size.height} an address of a whole book opens at its preface`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await signInAs(page, 'guest');
+    await page.goto(`${PATH}#IV`);
+    const preface = heading(page, /^Book IV Preface$/);
+    const atTop = async () => {
+      await expect(passage(page, '4-41-1')).toBeAttached();
+      await page.evaluate('document.fonts.ready');
+      await expect(preface).toBeFocused();
+      await expect(preface).toBeInViewport({ ratio: 0.99 });
+      expect(Math.abs((await rectOf(preface)).y)).toBeLessThan(20);
+    };
+    await atTop();
+    await page.evaluate('window.scrollTo(0, document.body.scrollHeight)');
+    await page.reload();
+    await atTop();
+  });
+}
+
+test('an address fetches its own book only, and one that names nothing is the plain one', async ({
+  page,
+}) => {
+  const asked = watchBooks(page);
+  await signInAs(page, 'guest');
+  await page.goto(`${PATH}#IV.20`);
+  await expect(passage(page, '4-20-1')).toBeAttached();
+  await page.waitForLoadState('networkidle');
+  expect(asked).toEqual([4]);
+
+  await page.goto('/fast-tracks');
+  await page.goto(`${PATH}#II.99`);
+  await expect(passage(page, '1-8-1')).toBeAttached();
+  await expect.poll(() => address(page)).toBe(PATH);
+  await expect(heading(page, /^Who was Irenaeus, and when\?$/)).toBeInViewport();
+  expect(await page.evaluate<number>('window.scrollY')).toBe(0);
+});
+
+test('an address typed over this one is followed, and Back returns', async ({ page }) => {
+  await openIrenaeus(page);
+  await page.evaluate("location.hash = '#V.36'");
+  await isAt(page, '#V.36', /^Book V, chapter 36 /);
+  await page.goBack();
+  await expect.poll(() => address(page)).toBe(PATH);
+  await expect(passage(page, '1-8-1')).toBeAttached();
+});
+
+const NEXT = /^(Choose the next stop in the picture|Back to the picture)$/;
+const toPicture = (page: Page) => page.getByRole('button', { name: NEXT });
+const toResults = (page: Page) => page.getByRole('button', { name: 'Back to the results' });
+
+/** The marked stop, with its label, is on the screen and inside the picture's own view. */
+async function markedStopShows(page: Page, n: number) {
+  await expect(stop(page, n)).toBeFocused();
+  // Not quite 1: the drawing's sizes are not whole pixels.
+  await expect(stop(page, n)).toBeInViewport({ ratio: 0.99 });
+  await expect.poll(() => stopInView(page)).toBe(true);
+}
+
+for (const size of [DESKTOP, PHONE]) {
+  test(`at ${size.width} px the link below a stop's chapter shows the stop in the picture`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openIrenaeus(page);
+    for (const n of [1, 5, 9]) {
+      await stop(page, n).click();
+      await expect(toPicture(page)).toHaveText(
+        n === 9 ? 'Back to the picture' : 'Choose the next stop in the picture',
+      );
+      const length = await historyLength(page);
+      await toPicture(page).click();
+      await markedStopShows(page, n);
+      // Slid away by hand, where the picture slides.
+      await page.evaluate(`document.querySelector('.ir-map').scrollLeft = ${n === 9 ? 0 : 5000}`);
+      await toPicture(page).click();
+      await markedStopShows(page, n);
+      expect(await historyLength(page)).toBe(length);
+      expect(await scrollsSideways(page)).toBe(false);
+    }
+  });
+
+  test(`at ${size.width} px "Back to the results" shows the result opened last`, async ({
+    page,
+  }) => {
+    await page.setViewportSize(size);
+    await openIrenaeus(page);
+    await searchBox(page).fill('church');
+    await expect(count(page)).toHaveText(/showing 30$/);
+    await page.getByRole('button', { name: 'Show more' }).click();
+    const late = page.locator('.ir-found button').nth(44);
+    await late.click();
+    for (const link of [toResults(page).first(), toResults(page).last()]) {
+      await link.click();
+      await expect(late).toBeFocused();
+      await expect(late).toBeInViewport({ ratio: 1 });
+    }
+    await expect(page.locator('.ir-found button')).toHaveCount(60);
+  });
+}
+
+test('both links work by keyboard alone', async ({ page }) => {
+  await openIrenaeus(page);
+  await searchBox(page).fill('church');
+  await expect(count(page)).toHaveText(/showing 30$/);
+  await page.getByRole('button', { name: 'Back to chapter 7' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(toResults(page).last()).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.ir-found button').first()).toBeFocused();
+  await page.getByRole('button', { name: 'On to chapter 9' }).focus();
+  await page.keyboard.press('Tab');
+  await expect(toPicture(page)).toBeFocused();
+  await page.keyboard.press('Space');
+  await markedStopShows(page, 1);
+});
+
+test('at 320 px nothing scrolls sideways with a search and both links showing', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: NARROW_SCREEN.width, height: 800 });
+  await openIrenaeus(page);
+  await searchBox(page).fill('church');
+  await expect(count(page)).toHaveText(/showing 30$/);
+  await expect(toResults(page)).toHaveCount(2);
+  await expect(toPicture(page)).toBeVisible();
+  await page.evaluate('document.fonts.ready');
+  expect(await scrollsSideways(page)).toBe(false);
+  for (const link of [toPicture(page), toResults(page).first(), toResults(page).last()]) {
+    expect((await rectOf(link)).height).toBeGreaterThanOrEqual(44);
+  }
+  expect(await seriousAccessibilityFaults(page)).toEqual([]);
+  await page.getByRole('button', { name: 'Read it all' }).click();
+  await expect(page.locator('.ir-whole .ir-chapter')).toHaveCount(32);
+  expect(await scrollsSideways(page)).toBe(false);
+  expect(await seriousAccessibilityFaults(page)).toEqual([]);
 });

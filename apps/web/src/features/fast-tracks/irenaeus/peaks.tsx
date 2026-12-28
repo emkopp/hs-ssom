@@ -64,6 +64,7 @@ export function Peaks({ current, onChoose }: Props) {
           return (
             <g key={topic} className="ir-place">
               <g
+                id={`ir-stop-${index + 1}`}
                 className="ir-stop"
                 role="button"
                 tabIndex={0}

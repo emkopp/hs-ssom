@@ -27,6 +27,7 @@ export function VerseText({ c, v, query, onNote }: VerseTextProps) {
 
 export function Chapter({ c, query, onNote }: { c: number; query: string; onNote: OpenNote }) {
   const chapter = CHAPTERS[c - 1]!;
+  const refs = chapterRefs(c);
   return (
     <section className="chapter" id={`ch-${c}`} aria-labelledby={`ch-${c}-title`}>
       <h2 className="ch" id={`ch-${c}-title`} tabIndex={-1}>
@@ -46,10 +47,12 @@ export function Chapter({ c, query, onNote }: { c: number; query: string; onNote
           <VerseText c={c} v={verse.n} query={query} onNote={onNote} />
         </p>
       ))}
-      <div className="chrefs">
-        <h3>Scripture in this chapter</h3>
-        <RefList refs={chapterRefs(c)} />
-      </div>
+      {refs.length > 0 && (
+        <div className="chrefs">
+          <h3>Scripture in this chapter</h3>
+          <RefList refs={refs} />
+        </div>
+      )}
     </section>
   );
 }

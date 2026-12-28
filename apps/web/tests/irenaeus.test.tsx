@@ -1,10 +1,13 @@
-// The Irenaeus page (docs/specs/017-irenaeus/contracts/page.md). The browser tests cover the
-// pointer, the real security headers, and narrow screens.
+// The Irenaeus page (docs/specs/017-irenaeus/contracts/page.md, and the page address, "Read it
+// all", and the two links of spec 019). The browser tests cover the pointer, the real security
+// headers, and narrow screens.
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { createMemoryHistory, RouterContextProvider } from '@tanstack/react-router';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import IrenaeusPage from '../src/features/fast-tracks/irenaeus/irenaeus-page.tsx';
 import { search } from '../src/features/fast-tracks/irenaeus/search.ts';
+import { createAppRouter } from '../src/routes/router.tsx';
 import { STOPS, topicOf } from '../src/features/fast-tracks/irenaeus/study.ts';
 import { SUBTITLES } from '../src/features/fast-tracks/irenaeus/subtitles.ts';
 import { BOOKS, RAW_BOOKS } from './irenaeus-books.ts';
@@ -45,12 +48,21 @@ function held(book: number) {
   return () => release();
 }
 
-const open = () =>
-  render(
+/** The page's own address, and the history of the last page opened. */
+const PATH = '/fast-tracks/irenaeus';
+let visit = createMemoryHistory({ initialEntries: [PATH] });
+
+const open = (hash = '') => {
+  visit = createMemoryHistory({ initialEntries: [`${PATH}${hash}`] });
+  return render(
     <QueryClientProvider client={new QueryClient()}>
-      <IrenaeusPage />
+      {/* Draws at once, with no route to load first. */}
+      <RouterContextProvider router={createAppRouter(visit)}>
+        <IrenaeusPage />
+      </RouterContextProvider>
     </QueryClientProvider>,
   );
+};
 
 const LOADED = { timeout: 5000 };
 const chapterBar = () => within(screen.getByRole('navigation', { name: /^Chapters in Book/ }));
@@ -78,6 +90,14 @@ const pressedBooks = () =>
   partbar()
     .queryAllByRole('button', { pressed: true })
     .map((button) => button.textContent);
+/** A book button, 1 to 5, in either way of reading. */
+const pressBook = (n: number) =>
+  fireEvent.click(partbar().getAllByRole('button')[n - 1] as HTMLElement);
+const hash = () => visit.location.hash;
+const steps = () => visit.length;
+const back = () => act(() => visit.back());
+const forward = () => act(() => visit.forward());
+const focused = () => document.activeElement;
 
 describe('the page', () => {
   it('starts with "Start here", one main heading, and no skipped level', async () => {
@@ -250,7 +270,7 @@ describe('notes', () => {
     open();
     press('Read it all');
     for (const book of BOOKS) {
-      press(`Book ${['I', 'II', 'III', 'IV', 'V'][book.n - 1]}`);
+      pressBook(book.n);
       const last = book.chapters.at(-1)!;
       await arrived(`${book.n}-${last.n}-${last.s.at(-1)!.n}`);
       const names = new Set(
@@ -282,7 +302,7 @@ describe('notes', () => {
   it('opens the note on the heading of II.2', async () => {
     open();
     press('Read it all');
-    press('Book II');
+    pressBook(2);
     await arrived('2-2-1');
     const heading = chapterHeading(/^Book II, chapter 2 /).parentElement!;
     fireEvent.click(
@@ -329,24 +349,28 @@ describe('reading it all, and search', () => {
     open();
     fireEvent.click(stop(2));
     press('Read it all');
+    press('Go chapter by chapter');
+    expect(stop(2).getAttribute('aria-current')).toBe('step');
+    press('Read it all');
     await arrived('1-0-1');
     expect(screen.getAllByRole('heading', { level: 2, name: /^Book I\b/ })).toHaveLength(32);
     expect(document.querySelectorAll('.ir-stop[aria-current]')).toHaveLength(0);
-    expect(pressedBooks()).toEqual([]);
+    expect(pressedBooks()).toEqual(['Book IExposing the teachers']);
     const release = held(5);
-    press('Book V');
+    pressBook(5);
     const preface = chapterHeading(/^Book V Preface$/);
     expect(document.activeElement).toBe(preface);
     release();
     await arrived('5-36-3');
     expect(document.activeElement).toBe(preface);
-    expect(screen.getByRole('button', { name: 'Book V' }).getAttribute('aria-pressed')).toBe(
-      'true',
-    );
+    expect(pressedBooks()).toEqual(['Book VResurrection and the end']);
+    // Another book was chosen, so it opens at its first stop.
     press('Go chapter by chapter');
-    expect(stop(2).getAttribute('aria-current')).toBe('step');
+    expect(stop(9).getAttribute('aria-current')).toBeNull();
+    expect(chapterHeading(/^Book V, chapter 2\b/)).toBeTruthy();
+    expect(stop(8).getAttribute('aria-current')).toBe('step');
     expect(asked).toEqual([1, 5]);
-    // The last book chosen is the one that opens.
+    // The book being read is the one that opens.
     press('Read it all');
     expect(chapterHeading(/^Book V Preface$/)).toBeTruthy();
   }, 20_000);
@@ -625,5 +649,369 @@ describe('the chapter bar', () => {
     const levels = screen.getAllByRole('heading').map((one) => Number(one.tagName.slice(1)));
     levels.forEach((level, index) => expect(level - (levels[index - 1] ?? 0)).toBeLessThan(2));
     expect(document.querySelector('#ir-chapters h1, #ir-chapters h2, #ir-chapters h3')).toBeNull();
+  });
+});
+
+const ROMANS = ['I', 'II', 'III', 'IV', 'V'];
+/** The heading of a chapter or preface, by the start of its words. */
+const headingAt = (b: number, c: number) =>
+  chapterHeading(new RegExp(`^Book ${ROMANS[b - 1]}${c ? `, chapter ${c}\\b` : ' Preface'}`));
+
+describe('the address names what is read', () => {
+  it.each([1, 2, 3, 4, 5])(
+    'opens every chapter of Book %i at its heading, and asks for that book only',
+    (b) => {
+      for (const [c] of SUBTITLES[b - 1]!.entries()) {
+        asked = [];
+        const name = `#${ROMANS[b - 1]}.${c || 'preface'}`;
+        open(name);
+        expect(focused(), name).toBe(document.getElementById(`ir-ch-${c}-title`));
+        expect(focused()!.textContent, name).toContain(
+          c ? `Book ${ROMANS[b - 1]}, chapter ${c}` : `Book ${ROMANS[b - 1]} Preface`,
+        );
+        expect(asked, name).toEqual([b]);
+        expect(hash(), name).toBe(name);
+        expect(steps()).toBe(1);
+        cleanup();
+      }
+    },
+    60_000,
+  );
+
+  it('adds one step for each change of what is read, however it was made', async () => {
+    open();
+    await arrived('1-8-1');
+    expect(hash()).toBe('');
+    const expectStep = (name: string, choose: () => void) => {
+      const before = steps();
+      choose();
+      expect(hash(), name).toBe(name);
+      expect(steps(), name).toBe(before + 1);
+    };
+    expectStep('#II.1', () => pressBook(2));
+    expectStep('#II.2', () => press(/^Chapter 2 /));
+    expectStep('#III.18', () => fireEvent.click(stop(5)));
+    expectStep('#III.19', () => press('On to chapter 19'));
+    expectStep('#III.18', () => press('Back to chapter 18'));
+    type('"a beautiful image of a king"');
+    await says('1 passage found');
+    expectStep('#I.8', () => press(/^I\.8\.1/));
+    expectStep('#I', () => press('Read it all'));
+    expectStep('#I.8', () => press('Go chapter by chapter'));
+  });
+
+  it('adds no step for anything else, or for what is already open', async () => {
+    open();
+    await arrived('1-8-1');
+    press('On to chapter 9');
+    press('Back to chapter 8');
+    const before = steps();
+    pressBook(1);
+    fireEvent.click(stop(1));
+    press(/^Chapter 8 /);
+    expect(focused()).toBe(headingAt(1, 8));
+    press('Later chapters');
+    press('Earlier chapters');
+    press(/^All 31 chapters$/);
+    press('Close the list');
+    fireEvent.click(passage('1-8-1')!.querySelector('.ir-fn')!);
+    press('Close');
+    type('"a beautiful image of a king"');
+    await says('1 passage found');
+    press(/^I\.8\.1/);
+    expect(focused()).toBe(passage('1-8-1'));
+    type('church');
+    await says(`${search(BOOKS, 'church').length} passages found, showing 30`);
+    press('Show more');
+    fireEvent.change(screen.getByRole('combobox', { name: 'Open Bible links in' }), {
+      target: { value: 'youversion' },
+    });
+    press('Begin the walk');
+    expect(steps()).toBe(before);
+    expect(hash()).toBe('#I.8');
+  });
+
+  it('names what is open, with no step, when that is chosen from the plain address', async () => {
+    open();
+    await arrived('1-8-1');
+    pressBook(1);
+    expect(hash()).toBe('#I.8');
+    expect(steps()).toBe(1);
+  });
+
+  it('follows Back and Forward, to each chapter at its heading, with the list closed', async () => {
+    open();
+    await arrived('1-8-1');
+    press('On to chapter 9');
+    fireEvent.click(stop(4));
+    expect(steps()).toBe(3);
+    press(/^All \d+ chapters$/);
+    back();
+    expect(screen.queryByRole('button', { name: 'Close the list' })).toBeNull();
+    expect(focused()).toBe(headingAt(1, 9));
+    back();
+    expect(focused()).toBe(headingAt(1, 8));
+    expect(hash()).toBe('#I.8');
+    forward();
+    expect(focused()).toBe(headingAt(1, 9));
+    expect(steps()).toBe(3);
+  });
+
+  it('keeps the words of the search and its results through Back', async () => {
+    open();
+    type('"a beautiful image of a king"');
+    await says('1 passage found');
+    fireEvent.click(stop(4));
+    back();
+    expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe(
+      '"a beautiful image of a king"',
+    );
+    expect(screen.getByText('1 passage found')).toBeTruthy();
+  });
+
+  it.each(['#II.99', '#VI.1', '#iii.11', '#III.0', '#III.011', '#nothing'])(
+    'opens the plain page and address for %s, with no step',
+    async (name) => {
+      open(name);
+      await arrived('1-8-1');
+      expect(hash()).toBe('');
+      expect(visit.location.pathname).toBe(PATH);
+      expect(steps()).toBe(1);
+      expect(focused()).toBe(document.body);
+      expect(headingAt(1, 8)).toBeTruthy();
+    },
+  );
+
+  it('keeps the chapter of the address when its book fails, and after trying again', async () => {
+    answer = () => Promise.resolve(new Response('', { status: 500 }));
+    open('#III.11');
+    await screen.findByRole('alert', {}, LOADED);
+    expect(focused()).toBe(headingAt(3, 11));
+    expect(hash()).toBe('#III.11');
+    answer = (book) => Promise.resolve(bookResponse(book));
+    press('Try again');
+    await arrived('3-11-8');
+    expect(focused()).toBe(headingAt(3, 11));
+    expect(hash()).toBe('#III.11');
+    expect(steps()).toBe(1);
+  });
+
+  it('puts the browser’s scrolling back as it was on leaving', () => {
+    window.history.scrollRestoration = 'auto';
+    const view = open('#III.11');
+    expect(window.history.scrollRestoration).toBe('manual');
+    view.unmount();
+    expect(window.history.scrollRestoration).toBe('auto');
+  });
+});
+
+describe('reading a whole book', () => {
+  const PREFACE_LINES = [1, 2, 3, 4, 5] as const;
+  const wholeBook = () => document.querySelectorAll('.ir-whole .ir-chapter').length;
+
+  it.each(PREFACE_LINES)(
+    'opens the whole of Book %i from a chapter of it',
+    async (b) => {
+      open(`#${ROMANS[b - 1]}.3`);
+      await arrived(`${b}-3-1`);
+      press('Read it all');
+      await arrived(`${b}-0-1`);
+      expect(wholeBook()).toBe(SUBTITLES[b - 1]!.length);
+      expect(pressedBooks()).toHaveLength(1);
+      expect(pressedBooks()[0]).toMatch(new RegExp(`^Book ${ROMANS[b - 1]}[A-Z]`));
+      expect(screen.queryByRole('group', { name: 'Choose a book' })).toBeNull();
+      expect(hash()).toBe(`#${ROMANS[b - 1]}`);
+      // Back to the chapter that was left.
+      press('Go chapter by chapter');
+      expect(hash()).toBe(`#${ROMANS[b - 1]}.3`);
+      expect(headingAt(b, 3)).toBeTruthy();
+    },
+    20_000,
+  );
+
+  it.each(PREFACE_LINES)(
+    'opens Book %i whole from its address, at its preface',
+    async (b) => {
+      open(`#${ROMANS[b - 1]}`);
+      expect(focused()).toBe(headingAt(b, 0));
+      await arrived(`${b}-0-1`);
+      expect(wholeBook()).toBe(SUBTITLES[b - 1]!.length);
+      expect(focused()).toBe(headingAt(b, 0));
+      expect(asked).toEqual([b]);
+      expect(steps()).toBe(1);
+      // No chapter was left, so the book's first stop opens.
+      press('Go chapter by chapter');
+      const first = [8, 1, 1, 15, 2][b - 1]!;
+      expect(hash()).toBe(`#${ROMANS[b - 1]}.${first}`);
+      expect(headingAt(b, first)).toBeTruthy();
+    },
+    20_000,
+  );
+
+  it('changes books by the dark buttons, and stays on', () => {
+    open('#IV.20');
+    press('Read it all');
+    pressBook(5);
+    expect(screen.getByRole('button', { name: 'Go chapter by chapter' })).toBeTruthy();
+    expect(focused()).toBe(headingAt(5, 0));
+    expect(hash()).toBe('#V');
+    const before = steps();
+    pressBook(5);
+    expect(steps()).toBe(before);
+    expect(focused()).toBe(headingAt(5, 0));
+    press('Go chapter by chapter');
+    expect(hash()).toBe('#V.2');
+  });
+
+  it('gives back the chapter that was left, if the book is the same again', () => {
+    open('#IV.20');
+    press('Read it all');
+    pressBook(5);
+    pressBook(4);
+    press('Go chapter by chapter');
+    expect(hash()).toBe('#IV.20');
+  });
+
+  it('opens a stop and a result chapter by chapter, as before', async () => {
+    open('#IV.20');
+    press('Read it all');
+    fireEvent.click(stop(3));
+    expect(screen.getByRole('button', { name: 'Read it all' })).toBeTruthy();
+    expect(hash()).toBe('#II.1');
+    press('Read it all');
+    type('"a beautiful image of a king"');
+    await says('1 passage found');
+    press(/^I\.8\.1/);
+    expect(screen.getByRole('button', { name: 'Read it all' })).toBeTruthy();
+    expect(hash()).toBe('#I.8');
+  });
+
+  it('leads Back from a whole book to what was shown before', () => {
+    open('#IV.20');
+    press('Read it all');
+    pressBook(2);
+    back();
+    expect(hash()).toBe('#IV');
+    expect(focused()).toBe(headingAt(4, 0));
+    back();
+    expect(screen.getByRole('button', { name: 'Read it all' })).toBeTruthy();
+    expect(focused()).toBe(headingAt(4, 20));
+    forward();
+    expect(screen.getByRole('button', { name: 'Go chapter by chapter' })).toBeTruthy();
+  });
+});
+
+const NEXT = 'Choose the next stop in the picture';
+const LAST_STOP = 'Back to the picture';
+const toPicture = () =>
+  screen.queryByRole('button', { name: new RegExp(`^(${NEXT}|${LAST_STOP})$`) });
+
+describe('the link to the picture', () => {
+  it.each(STOPS.map(({ at }, index) => [index + 1, at] as const))(
+    'at stop %i leads to the marked stop, with no step',
+    (n, [b, c]) => {
+      open(`#${ROMANS[b - 1]}.${c}`);
+      const link = toPicture()!;
+      expect(link.textContent).toBe(n === 9 ? LAST_STOP : NEXT);
+      // A line of its own, below Back and On.
+      expect(link.closest('.ir-walk')).toBeNull();
+      expect(document.querySelector('.ir-walk')!.compareDocumentPosition(link)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      fireEvent.click(link);
+      expect(focused()).toBe(document.getElementById(`ir-stop-${n}`));
+      expect(focused()).toBe(stop(n));
+      expect(steps()).toBe(1);
+      expect(hash()).toBe(`#${ROMANS[b - 1]}.${c}`);
+    },
+  );
+
+  it.each(['#I.9', '#III.3', '#III.11', '#III.22', '#III.24', '#IV.39', '#V.16'])(
+    'is not at %s',
+    (name) => {
+      open(name);
+      expect(toPicture()).toBeNull();
+    },
+  );
+
+  it('is not there in "Read it all"', () => {
+    open();
+    expect(toPicture()).toBeTruthy();
+    press('Read it all');
+    expect(toPicture()).toBeNull();
+  });
+});
+
+describe('"Back to the results"', () => {
+  const links = () => screen.queryAllByRole('button', { name: 'Back to the results' });
+  const results = () => [...document.querySelectorAll<HTMLButtonElement>('.ir-found button')];
+
+  it('is not there before a search, after one that finds nothing, or in "Read it all"', async () => {
+    open();
+    await arrived('1-8-1');
+    expect(links()).toHaveLength(0);
+    type('zzzz');
+    await says('No passage has all of those words.');
+    expect(links()).toHaveLength(0);
+    type('church');
+    await says(`${search(BOOKS, 'church').length} passages found, showing 30`);
+    expect(links()).toHaveLength(2);
+    press('Read it all');
+    expect(links()).toHaveLength(0);
+  });
+
+  it('stands after the heading and its caption, and between Back and On', async () => {
+    open();
+    await arrived('1-8-1');
+    type('church');
+    await says(`${search(BOOKS, 'church').length} passages found, showing 30`);
+    const [top, bottom] = links();
+    const caption = headingAt(1, 8).parentElement!.querySelector('.ir-heading-kind')!;
+    expect(caption.nextElementSibling?.contains(top!)).toBe(true);
+    const walk = [...document.querySelector('.ir-walk')!.children];
+    expect(walk.map((one) => one.textContent)).toEqual([
+      'Back to chapter 7',
+      'Back to the results',
+      'On to chapter 9',
+    ]);
+    expect(walk[1]).toBe(bottom);
+  });
+
+  it('leads to the result opened last, past the 30th, with what "Show more" added', async () => {
+    open();
+    type('church');
+    await says(`${search(BOOKS, 'church').length} passages found, showing 30`);
+    press('Show more');
+    const late = results()[44]!;
+    fireEvent.click(late);
+    const before = steps();
+    for (const link of links()) {
+      fireEvent.click(link);
+      expect(focused()).toBe(results()[44]);
+    }
+    press(/^On to /);
+    press(/^On to /);
+    fireEvent.click(links()[1]!);
+    expect(focused()).toBe(results()[44]);
+    expect(results()).toHaveLength(60);
+    expect(steps()).toBe(before + 2);
+  });
+
+  it('leads to the first result if none was opened since the words changed', async () => {
+    open();
+    type('church');
+    await says(`${search(BOOKS, 'church').length} passages found, showing 30`);
+    fireEvent.click(links()[0]!);
+    expect(focused()).toBe(results()[0]);
+    fireEvent.click(results()[3]!);
+    type('Polycarp');
+    await says(`${search(BOOKS, 'Polycarp').length} passages found`);
+    fireEvent.click(links()[1]!);
+    expect(focused()).toBe(results()[0]);
+    // The same words again, after others: nothing was opened from this search.
+    type('church');
+    await says(`${search(BOOKS, 'church').length} passages found, showing 30`);
+    fireEvent.click(links()[0]!);
+    expect(focused()).toBe(results()[0]);
   });
 });

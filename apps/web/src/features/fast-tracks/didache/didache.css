@@ -102,15 +102,23 @@
   margin: 0;
 }
 
+/* The words go below the date where the two do not fit side by side, as with large text. */
 .dd-times li {
-  display: grid;
-  grid-template-columns: 8.5em minmax(0, 1fr);
-  gap: var(--space-related);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-related);
   padding: 0.5rem 0 0.5rem 0.875rem;
   border-left: 4px solid var(--color-flame);
 }
 
+.dd-times span {
+  flex: 1 1 6rem;
+  min-width: 0;
+}
+
 .dd-times b {
+  flex: 0 0 calc(8.5 * var(--size-body));
+  max-width: 100%;
   color: var(--color-deep-flame);
   font-family: var(--font-heading);
   font-size: var(--size-detail);
@@ -801,8 +809,9 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
+  /* Two in a line, or one where large text leaves no room for a part's name in half. */
   .partbar {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, max(9rem, 40%)), 1fr));
   }
 
   .didache .partbar button:nth-child(3) {
