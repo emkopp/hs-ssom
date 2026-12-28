@@ -17,19 +17,27 @@ interface PageProps {
   heading: ReactNode;
   /** For a page laid out wider than one column of text. */
   wide?: boolean;
+  /**
+   * For a page made of bands that run from edge to edge. The waiting and failure messages stay
+   * in a column; what the page itself shows sets its own width.
+   */
+  bands?: boolean;
   children: (auth: Auth, account: Me) => ReactNode;
 }
 
-function Waiting({ heading, children }: { heading: ReactNode; children: ReactNode }) {
-  return (
+function Waiting(props: { heading: ReactNode; column: boolean; children: ReactNode }) {
+  const { heading, column, children } = props;
+  const content = (
     <>
       {heading}
       {typeof children === 'string' ? <p className="muted">{children}</p> : children}
     </>
   );
+  return column ? <div className="page-column">{content}</div> : content;
 }
 
-function Session({ auth, title, heading, wide, children }: PageProps & { auth: Auth }) {
+function Session(props: PageProps & { auth: Auth }) {
+  const { auth, title, heading, wide, bands = false, children } = props;
   const [signingOut, setSigningOut] = useState(false);
   const startedSignIn = useRef(false);
   const signedIn = auth.accessToken() !== null;
@@ -58,16 +66,20 @@ function Session({ auth, title, heading, wide, children }: PageProps & { auth: A
   );
 
   return (
-    <PageFrame title={title} wide={wide ?? false} action={actions || undefined}>
+    <PageFrame title={title} wide={wide ?? false} bands={bands} action={actions || undefined}>
       {/* Checked first, so private things leave the screen as soon as the button is pressed. */}
       {signingOut ? (
-        <Waiting heading={heading}>Signing out…</Waiting>
+        <Waiting heading={heading} column={bands}>
+          Signing out…
+        </Waiting>
       ) : !signedIn ? (
-        <Waiting heading={heading}>Going to the sign-in page…</Waiting>
+        <Waiting heading={heading} column={bands}>
+          Going to the sign-in page…
+        </Waiting>
       ) : account.data ? (
         children(auth, account.data)
       ) : account.error instanceof SignInRequiredError ? (
-        <Waiting heading={heading}>
+        <Waiting heading={heading} column={bands}>
           <p role="alert">Your sign-in has expired.</p>
           <button type="button" className="button-primary" onClick={() => auth.signIn()}>
             Sign in again
@@ -75,14 +87,16 @@ function Session({ auth, title, heading, wide, children }: PageProps & { auth: A
         </Waiting>
       ) : account.error ? (
         // Nothing is shown when the account cannot be read.
-        <Waiting heading={heading}>
+        <Waiting heading={heading} column={bands}>
           <p role="alert">Your account could not be loaded.{referenceOf(account.error)}</p>
           <button type="button" onClick={() => void account.refetch()}>
             Retry
           </button>
         </Waiting>
       ) : (
-        <Waiting heading={heading}>Loading…</Waiting>
+        <Waiting heading={heading} column={bands}>
+          Loading…
+        </Waiting>
       )}
     </PageFrame>
   );
@@ -93,8 +107,8 @@ export function SignedInPage(props: PageProps & { navigate: (url: string) => voi
   return state.status === 'ready' ? (
     <Session {...props} auth={state.auth} />
   ) : (
-    <PageFrame title={props.title} wide={props.wide ?? false}>
-      <Waiting heading={props.heading}>
+    <PageFrame title={props.title} wide={props.wide ?? false} bands={props.bands ?? false}>
+      <Waiting heading={props.heading} column={props.bands ?? false}>
         <AuthStatus status={state.status} />
       </Waiting>
     </PageFrame>

@@ -48,7 +48,7 @@ read, and search it. No one else is offered it.
   `apps/api/tests/unit/access.test.ts`, `apps/api/tests/unit/support-session.test.ts`,
   `apps/api/tests/contract/me.test.ts`, and `apps/api/tests/contract/support.test.ts`. Meets: FR-001, FR-002, FR-005,
   FR-025. **Check**: those tests, for every role and status, and for a support view of a guest
-- [ ] T002 `engineer` Add the list `apps/web/src/features/fast-tracks/list.ts` (data-model.md `Fast track.id`,
+- [x] T002 `engineer` Add the list `apps/web/src/features/fast-tracks/list.ts` (data-model.md `Fast track.id`,
   `Fast track.title`, `Fast track.description`, `Fast track.load`), the list page `fast-tracks-page.tsx` and
   `fast-tracks.css` beside it, and `apps/web/src/routes/fast-tracks.tsx`. Add `/fast-tracks` and `/fast-tracks/$trackId`
   to `apps/web/src/routes/router.tsx` (research R6), with the message for code that cannot be fetched. Let
