@@ -76,7 +76,7 @@ that work must keep it in the browser while the person signs in.
 | `Peaks` slides the picture when the stop changes, and `media.ts` holds the width checks | The link to the picture does not slide it a second way: it only brings the stop into view if it is not (contract) |
 | `irenaeus-text.test.ts` counts 24 source files | 25 with `address.ts` |
 | New tests press the round `Book I` buttons in **Read it all** (note markers), and `irenaeus-layout.test.tsx` shows the page without a router | The first press the dark buttons instead; the second gets the router around it, as in T002 |
-| Its text in `specs/018-irenaeus-chapters/contracts/page.md` | Still agrees with [contracts/page.md](contracts/page.md) |
+| Its text in `docs/specs/018-irenaeus-chapters/contracts/page.md` | Still agrees with [contracts/page.md](contracts/page.md) |
 
 If one differs in a way that changes a decision above, the engineer stops and the `senior-engineer` corrects this plan.
 

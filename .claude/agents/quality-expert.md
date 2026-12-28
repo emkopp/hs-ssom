@@ -72,7 +72,7 @@ another in one job, so removing fast tests hardly shortens the gate. Do not clai
 Work from risk, not from coverage. List what would hurt most, then look for the test that would
 catch it: one person reading or changing another's data; a role or status let in wrongly; lost or
 wrongly deleted work; sign-in and approval failing; a restore or release going wrong; a page that
-cannot be used on a phone or by keyboard. Compare the acceptance criteria in `specs/`, the routes, the
+cannot be used on a phone or by keyboard. Compare the acceptance criteria in `docs/specs/`, the routes, the
 error paths, and past bug fixes in `git log` with the tests. Ask of each gap: what fault would pass
 the gate today?
 

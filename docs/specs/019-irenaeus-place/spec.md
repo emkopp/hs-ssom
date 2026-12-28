@@ -36,7 +36,7 @@ The owner's answer to both: "approved, yes to both, have the senior-engineer pla
   again in the same tab. → A: Yes, as its own small spec, next. It changes signing in for every page, and replaces a
   rule of spec 016 (FR-006, where people arrive after signing in). It is not part of this spec
 - Q: Should "the address names the chapter" become a rule for every fast track? → A: Yes. One line is added to the
-  [fast track style](../../docs/fast-tracks/style/2026-fast-track-style.md) with this work (FR-012). The Didache follows
+  [fast track style](../../fast-tracks/style/2026-fast-track-style.md) with this work (FR-012). The Didache follows
   later, as its own small change
 
 ## User Scenarios & Testing *(mandatory)*

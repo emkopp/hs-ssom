@@ -26,7 +26,7 @@ description: "Task list for keeping the reader's place in the Irenaeus fast trac
 
 - [ ] T001 `engineer` **Blocked until `irenaeus-ux-fixes` is merged to `main`.** Rebase `019-irenaeus-place` on
   `origin/main`, and go through plan.md "Re-check after the rebase" against the merged code. If something there would
-  change a decision, stop and report it. **Check**: the branch holds only `specs/019-irenaeus-place/` beyond `main`, and
+  change a decision, stop and report it. **Check**: the branch holds only `docs/specs/019-irenaeus-place/` beyond `main`, and
   the present Irenaeus tests pass on it before any change
 
 ## Phase 2: Story 1, come back to the chapter (P1)
@@ -94,7 +94,7 @@ Before Story 2, because it completes the address.
   - by keyboard only, both links; at 320 px, no sideways scrolling with a search and both links showing; accessibility
     with both links showing, and in **Read it all**
 - [ ] T008 `engineer` Add the line of contract "The line in the fast track style" to
-  `docs/fast-tracks/style/2026-fast-track-style.md`. In `specs/019-irenaeus-place/verification.md` (new), record the size of
+  `docs/fast-tracks/style/2026-fast-track-style.md`. In `docs/specs/019-irenaeus-place/verification.md` (new), record the size of
   the page's script and style before and after, on disk and compressed, the replaced tests, and that no AWS resource, log,
   or alarm changed. Needs T007. Meets: FR-004, FR-011, FR-012, VIII.3. **Check**: the page's own files grew by under 3 KB
   compressed, and `git diff main --stat` lists nothing of the Didache, `infra/`, the routes, or signing in
