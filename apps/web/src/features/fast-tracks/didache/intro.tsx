@@ -1,12 +1,14 @@
 // "Start here": what the Didache is and when it was written, in the form every fast track follows.
+import type { ReactNode } from 'react';
 import { INTRO } from './study.ts';
 
-export function Intro({ onBegin }: { onBegin: () => void }) {
+export function Intro({ onBegin, offer }: { onBegin: () => void; offer: ReactNode }) {
   return (
     <section className="dd-intro didache-width" aria-labelledby="dd-what">
       <p className="dd-start">Start here</p>
       <h2 id="dd-what">{INTRO.title}</h2>
       <p className="dd-lead">{INTRO.lead}</p>
+      {offer}
       <ol className="dd-chain">
         {INTRO.chain.map(([name, note]) => (
           <li key={name}>

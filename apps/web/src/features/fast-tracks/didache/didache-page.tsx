@@ -1,6 +1,9 @@
 // The Didache fast track: a road of sixteen stops, a chapter bar, the text with Riddle's notes,
 // search, and topic notes. Its words are those of the owner's chosen design; the text is not reworded.
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useProgress } from '../progress/context.tsx';
+import { countWords } from '../progress/progress.ts';
+import { CheckRow, ContinueOffer, Counts, PartCount, SpokenCount } from '../progress/pieces.tsx';
 import { About } from './about.tsx';
 import { readBibleSite, saveBibleSite, type BibleSite } from './bible.ts';
 import { BibleSiteContext } from './bible-link.tsx';
@@ -10,6 +13,7 @@ import { Intro } from './intro.tsx';
 import { NoteBox, type NotePlace, type OpenNote } from './notes.tsx';
 import { Road } from './road.tsx';
 import { SearchBox } from './search-box.tsx';
+import { sectionName, SECTIONS } from './sections.ts';
 import { CHAPTER_NAMES, PARTS } from './study.ts';
 import { CHAPTERS } from './text.ts';
 import { TopicNotes } from './topics.tsx';
@@ -43,8 +47,21 @@ export default function DidachePage() {
   const [note, setNote] = useState<NotePlace | null>(null);
   const [site, setSite] = useState<BibleSite>(readBibleSite);
   const opener = useRef<HTMLElement | null>(null);
+  const progress = useProgress();
+  /** Whether the reader has gone to a chapter since the page was opened. */
+  const [chosen, setChosen] = useState(false);
+  /** Where the last check or undo was made: the new count is spoken until the reader moves. */
+  const [spokenAt, setSpokenAt] = useState<object | null>(null);
+
+  const isRead = (c: number) => progress.read.has(sectionName(c));
+  const readCount = SECTIONS.filter((name) => progress.read.has(name)).length;
+  const count = countWords(readCount, SECTIONS.length, 'chapters');
+  const last = CHAPTERS.find(({ n }) => sectionName(n) === progress.last)?.n;
 
   const go = (c: number, v?: number) => {
+    progress.goneTo(sectionName(c));
+    setChosen(true);
+    setSpokenAt(null);
     setPlace({ c });
     setAll(false);
     setMove(v === undefined ? { c } : { c, v });
@@ -96,12 +113,47 @@ export default function DidachePage() {
     setSite(next);
   };
 
+  const chapterAt = (c: number) => (
+    <Chapter
+      // Keyed, so that nothing of one chapter is reused for the next.
+      key={c}
+      c={c}
+      query={query}
+      onNote={openNote}
+      read={isRead(c)}
+      after={
+        <CheckRow
+          section={`chapter ${c}`}
+          read={isRead(c)}
+          onRead={(read) => {
+            progress.mark(sectionName(c), read);
+            setSpokenAt(place);
+          }}
+          count={all ? undefined : count}
+        />
+      }
+    />
+  );
+
   return (
     <BibleSiteContext.Provider value={site}>
       <div className={note ? 'didache with-note' : 'didache'}>
         {/* For screen readers only: "Start here" stands above the first visible title. */}
         <h1 className="sr">The Didache: The Teaching of the Twelve Apostles</h1>
-        <Intro onBegin={beginWalk} />
+        <Intro
+          onBegin={beginWalk}
+          offer={
+            !chosen &&
+            last !== undefined && (
+              <ContinueOffer
+                place={`chapter ${last}`}
+                name={CHAPTER_NAMES[last - 1]!}
+                count={count}
+                onContinue={() => go(last)}
+              />
+            )
+          }
+        />
 
         <section className="scene" aria-labelledby="dd-walk">
           <div className="scene-title">
@@ -110,28 +162,49 @@ export default function DidachePage() {
             </h2>
             <p>Walk the Didache in sixteen stops. Choose a number on the road.</p>
           </div>
-          <Road current={all ? null : current} onChoose={go} />
+          <Road current={all ? null : current} isRead={isRead} onChoose={go} />
         </section>
 
+        <Counts
+          count={count}
+          done={readCount === SECTIONS.length}
+          started={readCount > 0}
+          keeping={progress.keeping}
+        />
+        <SpokenCount words={spokenAt === place ? count : ''} />
+
         <nav className="partbar on-dark" aria-label="Parts of the Didache">
-          {PARTS.map((part) => (
-            <button
-              key={part.name}
-              type="button"
-              aria-pressed={!all && current >= part.from && current <= part.to}
-              onClick={() => go(part.from)}
-            >
-              {part.name}
+          {PARTS.map((part) => {
+            const chapters = SECTIONS.slice(part.from - 1, part.to);
+            const read = chapters.filter((name) => progress.read.has(name)).length;
+            const span = (
               <small>
                 {part.from === part.to
                   ? `Chapter ${part.from}`
                   : `Chapters ${part.from} to ${part.to}`}
               </small>
-            </button>
-          ))}
+            );
+            return (
+              <button
+                key={part.name}
+                type="button"
+                aria-pressed={!all && current >= part.from && current <= part.to}
+                onClick={() => go(part.from)}
+              >
+                {part.name}
+                {read === 0 ? (
+                  span
+                ) : (
+                  <span className="ft-part-line">
+                    {span} <PartCount read={read} total={chapters.length} />
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </nav>
 
-        {!all && <ChapterBar place={place} onChoose={go} />}
+        {!all && <ChapterBar place={place} isRead={isRead} onChoose={go} />}
 
         <div className="didache-width">
           <SearchBox
@@ -139,6 +212,7 @@ export default function DidachePage() {
             onQuery={setQuery}
             all={all}
             onMode={() => {
+              setSpokenAt(null);
               setAll(!all);
               setMove(null);
             }}
@@ -146,18 +220,11 @@ export default function DidachePage() {
           />
 
           {all ? (
-            <div className="whole">
-              {CHAPTERS.map((chapter) => (
-                <Chapter key={chapter.n} c={chapter.n} query={query} onNote={openNote} />
-              ))}
-            </div>
+            <div className="whole">{CHAPTERS.map((chapter) => chapterAt(chapter.n))}</div>
           ) : (
             <div className="two">
               <div>
-                <div className={current === 5 ? 'dark' : undefined}>
-                  {/* Keyed, so that nothing of one chapter is reused for the next. */}
-                  <Chapter key={current} c={current} query={query} onNote={openNote} />
-                </div>
+                <div className={current === 5 ? 'dark' : undefined}>{chapterAt(current)}</div>
                 <div className="walk">
                   {current > 1 ? (
                     <button type="button" onClick={() => go(current - 1)}>

@@ -13,6 +13,7 @@ import {
   type Entries,
 } from '../src/features/fast-tracks/progress/progress.ts';
 import { openProgress } from '../src/features/fast-tracks/progress/store.ts';
+import { SECTIONS } from '../src/features/fast-tracks/didache/sections.ts';
 
 // Written out as ADR 0030 has them. Every later version of the code must still read these.
 const KEPT_READ = '{"v":1,"read":true,"at":"2026-12-28T15:04:05.123Z"}';
@@ -26,6 +27,30 @@ const entries = (
 ): Entries => ({
   read: new Map(Object.entries(read)),
   last: last ? { v: 1, section: last[0], at: at(last[1]) } : null,
+});
+
+// Kept under these names in readers' browsers, so none may change or be used for something else.
+describe('the names of the sections', () => {
+  it('are these sixteen in the Didache', () => {
+    expect(SECTIONS).toEqual([
+      '1',
+      '2',
+      '3',
+      '4',
+      '5',
+      '6',
+      '7',
+      '8',
+      '9',
+      '10',
+      '11',
+      '12',
+      '13',
+      '14',
+      '15',
+      '16',
+    ]);
+  });
 });
 
 describe('a kept value', () => {

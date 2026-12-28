@@ -94,7 +94,9 @@ export function Counts(props: {
   count: string;
   /** Everything is read. */
   done: boolean;
-  /** Beside the count. Without it, how to begin. */
+  /** Something has been read. Until then, how to begin stands beside the count. */
+  started: boolean;
+  /** Beside the count once something is read, if the fast track has a second count. */
   more?: string | undefined;
   keeping: Keeping;
 }) {
@@ -105,7 +107,8 @@ export function Counts(props: {
           {props.done && <Mark />}
           {props.count}
         </p>
-        <p className="ft-more">{props.more ?? 'Check off each chapter when you have read it.'}</p>
+        {!props.started && <p className="ft-more">Check off each chapter when you have read it.</p>}
+        {props.started && props.more && <p className="ft-more">{props.more}</p>}
         <p className="ft-kept">{KEPT[props.keeping]}</p>
       </div>
     </div>

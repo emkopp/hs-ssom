@@ -1,4 +1,6 @@
 // A chapter and its verses, with the note numbers in their places.
+import type { ReactNode } from 'react';
+import { Mark } from '../progress/pieces.tsx';
 import { chapterRefs } from './bible.ts';
 import { RefList } from './bible-link.tsx';
 import { NoteButton, notesOnWholeChapter, type OpenNote } from './notes.tsx';
@@ -25,13 +27,34 @@ export function VerseText({ c, v, query, onNote }: VerseTextProps) {
   });
 }
 
-export function Chapter({ c, query, onNote }: { c: number; query: string; onNote: OpenNote }) {
+interface ChapterProps {
+  c: number;
+  query: string;
+  onNote: OpenNote;
+  /** Marked as read: the heading says so. */
+  read: boolean;
+  /** Below the chapter's text. */
+  after: ReactNode;
+}
+
+export function Chapter({ c, query, onNote, read, after }: ChapterProps) {
   const chapter = CHAPTERS[c - 1]!;
   const refs = chapterRefs(c);
   return (
     <section className="chapter" id={`ch-${c}`} aria-labelledby={`ch-${c}-title`}>
       <h2 className="ch" id={`ch-${c}-title`} tabIndex={-1}>
-        <span>Chapter {c}</span> {CHAPTER_NAMES[c - 1]}
+        <span>
+          Chapter {c}
+          {read && (
+            <>
+              {' '}
+              <span className="ft-read">
+                <Mark /> Read
+              </span>
+            </>
+          )}
+        </span>{' '}
+        {CHAPTER_NAMES[c - 1]}
       </h2>
       <p className="riddle">
         Riddle’s title: {chapter.title}
@@ -53,6 +76,7 @@ export function Chapter({ c, query, onNote }: { c: number; query: string; onNote
           <RefList refs={refs} />
         </div>
       )}
+      {after}
     </section>
   );
 }

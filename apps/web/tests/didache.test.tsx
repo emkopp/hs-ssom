@@ -1,13 +1,32 @@
 // The Didache page (docs/specs/016-fast-tracks FR-010, FR-013, FR-014; contracts/pages.md "The
 // Didache page"). The browser tests cover the pointer, the keyboard, and narrow screens.
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render as renderBare, screen, within } from '@testing-library/react';
+import type { ReactElement, ReactNode } from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { chapterRefs } from '../src/features/fast-tracks/didache/bible.ts';
 import DidachePage from '../src/features/fast-tracks/didache/didache-page.tsx';
 import { CHAPTER_NAMES, PARTS } from '../src/features/fast-tracks/didache/study.ts';
 import { CHAPTERS } from '../src/features/fast-tracks/didache/text.ts';
+import { ProgressProvider } from '../src/features/fast-tracks/progress/context.tsx';
+
+/** Who reads, as the route would know it from the sign-in. */
+let account = 'user-1';
+let supportView = false;
+
+/** The page, with the reader's progress around it, as the route has it. */
+const render = (page: ReactElement) =>
+  renderBare(page, {
+    wrapper: ({ children }: { children: ReactNode }) => (
+      <ProgressProvider account={account} track="didache" support={supportView}>
+        {children}
+      </ProgressProvider>
+    ),
+  });
 
 afterEach(() => {
+  account = 'user-1';
+  supportView = false;
+  vi.restoreAllMocks();
   cleanup();
   vi.unstubAllGlobals();
   localStorage.clear();
@@ -405,5 +424,339 @@ describe('Bible links and the words around the text', () => {
     expect(about.textContent).toContain('It is an early Christian writing, not Scripture.');
     expect(about.textContent).toContain('English by M. B. Riddle');
     expect(screen.getByRole('heading', { name: 'About the links' })).toBeTruthy();
+  });
+});
+
+/* Reading progress (docs/specs/020-reading-progress) */
+
+const KEYS = 'fast-tracks.progress.user-1.didache.';
+const HOW_TO_BEGIN = 'Check off each chapter when you have read it.';
+const IN_BROWSER = 'Your progress is kept only in this browser. The school does not see it.';
+const NOWHERE =
+  'This browser is not keeping your progress. Your checks will be gone when you close this ' +
+  'page or load it again.';
+const IN_SUPPORT = 'You are viewing the site as someone else. Checks you make here are not kept.';
+
+const control = (c: number) =>
+  screen.getByRole<HTMLInputElement>('checkbox', { name: `I have read chapter ${c}` });
+const check = (c: number) => fireEvent.click(control(c));
+const mainCount = () => document.querySelector('.ft-main')!.textContent;
+const beside = () => document.querySelector('.ft-row-count')?.textContent;
+const spoken = () => document.querySelector('[aria-live="polite"]')!.textContent;
+const marks = (where: string) => document.querySelectorAll(where).length;
+const partCounts = () =>
+  within(screen.getByRole('navigation', { name: 'Parts of the Didache' }))
+    .getAllByRole('button')
+    .map((button) => button.querySelector('.ft-part-count')?.textContent ?? '');
+const readStop = (c: number) =>
+  screen.getByRole('button', { name: `Chapter ${c}: ${CHAPTER_NAMES[c - 1]}, read` });
+const chapterBar = () => screen.getByRole('navigation', { name: /^Chapters in/ });
+const barEntry = (c: number) =>
+  chapterBar().querySelectorAll('.dd-entry')[
+    c - PARTS.find(({ from, to }) => c >= from && c <= to)!.from
+  ]!;
+const offer = () => screen.queryByRole('button', { name: /^Continue at/ });
+const kept = (rest: string) =>
+  JSON.parse(localStorage.getItem(KEYS + rest) ?? 'null') as {
+    read?: boolean;
+    section?: string;
+  } | null;
+/** A check kept from an earlier visit. */
+const keep = (...chapters: number[]) =>
+  chapters.forEach((c) =>
+    localStorage.setItem(`${KEYS}read.${c}`, '{"v":1,"read":true,"at":"2026-12-28T15:00:00.000Z"}'),
+  );
+const keepLast = (section: string) =>
+  localStorage.setItem(
+    `${KEYS}last`,
+    JSON.stringify({ v: 1, section, at: '2026-12-28T15:00:00.000Z' }),
+  );
+
+describe('checking off a chapter', () => {
+  const chapters = CHAPTERS.map(({ n }) => n);
+
+  it.each(chapters)('shows chapter %i as read in every place, and undoes it', (c) => {
+    render(<DidachePage />);
+    fireEvent.click(stop(c));
+    const part = PARTS.findIndex(({ from, to }) => c >= from && c <= to);
+    const size = PARTS[part]!.to - PARTS[part]!.from + 1;
+    const name = CHAPTER_NAMES[c - 1]!;
+    const box = () => chapterBar().querySelector('.dd-box')!;
+
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+    expect(control(c).checked).toBe(false);
+    expect(marks('.didache .ft-mark, .ft-stop-marks circle')).toBe(0);
+
+    check(c);
+    expect(control(c).checked).toBe(true);
+    // The heading, in words.
+    expect(
+      screen.getByRole('heading', { level: 2, name: `Chapter ${c} Read ${name}` }),
+    ).toBeTruthy();
+    // The entry in the chapter bar, and the phone's box.
+    expect(barEntry(c).textContent).toBe(`Chapter ${c} ${name}, read`);
+    expect(marks('.dd-entries .ft-mark')).toBe(1);
+    expect(box().textContent).toContain(`${name}, read`);
+    expect(box().querySelector('.ft-mark')).toBeTruthy();
+    // The stop in the picture.
+    expect(readStop(c)).toBeTruthy();
+    expect(marks('.ft-stop-marks circle')).toBe(1);
+    // The counts.
+    expect(partCounts()[part]).toBe(size === 1 ? 'All read' : `1 of ${size} read`);
+    expect(partCounts().filter(Boolean)).toHaveLength(1);
+    expect(mainCount()).toBe('1 of 16 chapters read');
+    expect(beside()).toBe('1 of 16 chapters read');
+
+    check(c);
+    expect(control(c).checked).toBe(false);
+    expect(chapterHeading(c)).toBeTruthy();
+    expect(stop(c)).toBeTruthy();
+    expect(barEntry(c).textContent).toBe(`Chapter ${c} ${name}`);
+    expect(box().textContent).not.toContain(', read');
+    expect(marks('.didache .ft-mark, .ft-stop-marks circle')).toBe(0);
+    expect(partCounts().filter(Boolean)).toEqual([]);
+    expect(mainCount()).toBe('0 of 16 chapters read');
+    expect(kept(`read.${c}`)?.read).toBe(false);
+  });
+
+  it('counts a part and the whole from none to all, with no celebration', () => {
+    render(<DidachePage />);
+    expect(mainCount()).toBe('0 of 16 chapters read');
+    expect(screen.getByText(HOW_TO_BEGIN)).toBeTruthy();
+    expect(partCounts()).toEqual(['', '', '', '']);
+    press('Read it all');
+    check(1);
+    check(7);
+    expect(mainCount()).toBe('2 of 16 chapters read');
+    expect(screen.queryByText(HOW_TO_BEGIN)).toBeNull();
+    expect(partCounts()).toEqual(['1 of 6 read', '1 of 4 read', '', '']);
+    for (const c of chapters.filter((n) => n !== 1 && n !== 7)) check(c);
+    expect(mainCount()).toBe('All 16 chapters read');
+    expect(partCounts()).toEqual(['All read', 'All read', 'All read', 'All read']);
+    expect(marks('.ft-main .ft-mark')).toBe(1);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(screen.queryByRole('alert')).toBeNull();
+    // One undo ends it.
+    check(16);
+    expect(mainCount()).toBe('15 of 16 chapters read');
+    expect(marks('.ft-main .ft-mark')).toBe(0);
+  });
+
+  it('leaves the focus and the chapter where they are', () => {
+    render(<DidachePage />);
+    fireEvent.click(stop(8));
+    control(8).focus();
+    check(8);
+    expect(document.activeElement).toBe(control(8));
+    expect(screen.getByRole('button', { name: `On to 9: ${CHAPTER_NAMES[8]}` })).toBeTruthy();
+    expect(presentStops()).toEqual([readStop(8).getAttribute('aria-label')]);
+  });
+
+  it('speaks the new count after a check or undo, and not on moving', () => {
+    render(<DidachePage />);
+    // One element for the whole page, and not a "status", which is the search's.
+    expect(marks('[aria-live]')).toBe(1);
+    expect(screen.getAllByRole('status')).toHaveLength(1);
+    expect(spoken()).toBe('');
+    check(1);
+    expect(spoken()).toBe('1 of 16 chapters read');
+    check(1);
+    expect(spoken()).toBe('0 of 16 chapters read');
+    check(1);
+    press(`On to 2: ${CHAPTER_NAMES[1]}`);
+    expect(spoken()).toBe('');
+    press('Read it all');
+    expect(spoken()).toBe('');
+    check(3);
+    expect(spoken()).toBe('2 of 16 chapters read');
+    expect(beside()).toBeUndefined();
+    expect(marks('[aria-live]')).toBe(1);
+  });
+
+  it('marks nothing by reading everything', () => {
+    render(<DidachePage />);
+    for (let c = 2; c <= 16; c += 1) press(`On to ${c}: ${CHAPTER_NAMES[c - 1]}`);
+    press('Read it all');
+    expect(screen.getAllByRole('checkbox')).toHaveLength(16);
+    expect(screen.queryAllByRole('checkbox', { checked: true })).toEqual([]);
+    expect(mainCount()).toBe('0 of 16 chapters read');
+    expect(Object.keys(localStorage)).toEqual([`${KEYS}last`]);
+  });
+
+  it('neither shows nor counts a kept chapter that is not there, and keeps it', () => {
+    keep(17, 2);
+    render(<DidachePage />);
+    expect(mainCount()).toBe('1 of 16 chapters read');
+    press('Read it all');
+    check(3);
+    expect(mainCount()).toBe('2 of 16 chapters read');
+    expect(kept('read.17')?.read).toBe(true);
+  });
+});
+
+describe('the last chapter and the offer to continue', () => {
+  it.each([
+    ['a chapter bar entry', () => fireEvent.click(barEntry(4)), '4'],
+    ['a stop', () => fireEvent.click(stop(9)), '9'],
+    ['a part', () => fireEvent.click(part(/^How to be a church/)), '11'],
+    [
+      'a part in "Read it all"',
+      () => {
+        press('Read it all');
+        fireEvent.click(part(/^How it ends/));
+      },
+      '16',
+    ],
+    ['On', () => press(`On to 2: ${CHAPTER_NAMES[1]}`), '2'],
+    [
+      'Back',
+      () => {
+        press(`On to 2: ${CHAPTER_NAMES[1]}`);
+        press('Back to 1');
+      },
+      '1',
+    ],
+    [
+      'a search result',
+      () => {
+        type('trumpet');
+        fireEvent.click(document.querySelector('.found button')!);
+      },
+      '16',
+    ],
+  ])('is set by %s', (_name, choose, section) => {
+    render(<DidachePage />);
+    choose();
+    expect(kept('last')?.section).toBe(section);
+  });
+
+  it('is not set by arriving, by "Read it all" and leaving it, or by a check', () => {
+    render(<DidachePage />);
+    check(1);
+    press('Read it all');
+    check(5);
+    press('Go stop by stop');
+    press('Begin the walk');
+    expect(kept('last')).toBeNull();
+  });
+
+  it('is offered on return, and choosing the offer is like choosing the chapter', () => {
+    keep(1, 2, 3, 4);
+    keepLast('9');
+    render(<DidachePage />);
+    const found = offer()!;
+    expect(found.textContent).toBe('Continue at chapter 9');
+    expect(found.className).toBe('button-primary');
+    expect(found.parentElement!.querySelector('p')!.textContent).toBe(
+      'The Thanksgiving. 4 of 16 chapters read.',
+    );
+    // Under "Start here", directly after its first paragraph.
+    expect(document.querySelector('.dd-lead')!.nextElementSibling).toBe(found.parentElement);
+    // The page opens as today: it does not go there by itself.
+    expect(document.querySelector('.ch')!.id).toBe('ch-1-title');
+    expect(document.activeElement).toBe(document.body);
+    fireEvent.click(found);
+    expect(document.activeElement).toBe(chapterHeading(9));
+    expect(presentStops()).toEqual([stop(9).getAttribute('aria-label')]);
+    expect(offer()).toBeNull();
+  });
+
+  it('is offered for the chapter already open too', () => {
+    keepLast('1');
+    render(<DidachePage />);
+    fireEvent.click(offer()!);
+    expect(document.activeElement).toBe(chapterHeading(1));
+    expect(kept('last')?.section).toBe('1');
+  });
+
+  it('stays through "Read it all", until a chapter is chosen', () => {
+    keepLast('9');
+    render(<DidachePage />);
+    press('Read it all');
+    press('Go stop by stop');
+    expect(offer()).toBeTruthy();
+    fireEvent.click(stop(2));
+    expect(offer()).toBeNull();
+  });
+
+  it.each(['17', '0', 'III.11', '09'])('is not made for "%s", which is no chapter', (section) => {
+    keepLast(section);
+    render(<DidachePage />);
+    expect(offer()).toBeNull();
+  });
+
+  it('is not made on a first visit', () => {
+    render(<DidachePage />);
+    expect(offer()).toBeNull();
+  });
+});
+
+describe('where the progress is kept', () => {
+  it('is said under the count, before the first check', () => {
+    render(<DidachePage />);
+    expect(screen.getByText(IN_BROWSER)).toBeTruthy();
+    expect(screen.queryByText(NOWHERE)).toBeNull();
+    const counts = document.querySelector('.ft-counts')!;
+    expect(counts.previousElementSibling).toBe(document.querySelector('.scene'));
+    expect(counts.nextElementSibling?.nextElementSibling).toBe(
+      screen.getByRole('navigation', { name: 'Parts of the Didache' }),
+    );
+  });
+
+  it('is said when the browser keeps nothing, and every chapter opens', () => {
+    account = 'blocked-reader';
+    vi.spyOn(window, 'localStorage', 'get').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError');
+    });
+    render(<DidachePage />);
+    expect(screen.getByText(NOWHERE)).toBeTruthy();
+    for (let c = 1; c <= 16; c += 1) {
+      fireEvent.click(stop(c));
+      expect(chapterHeading(c)).toBeTruthy();
+    }
+    check(16);
+    expect(mainCount()).toBe('1 of 16 chapters read');
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('is said in a support view, which shows nothing that is kept', () => {
+    keep(1, 2);
+    keepLast('9');
+    supportView = true;
+    render(<DidachePage />);
+    expect(screen.getByText(IN_SUPPORT)).toBeTruthy();
+    expect(mainCount()).toBe('0 of 16 chapters read');
+    expect(offer()).toBeNull();
+    check(1);
+    expect(mainCount()).toBe('1 of 16 chapters read');
+  });
+
+  it('is explained at the end of the page, beside the other two parts', () => {
+    render(<DidachePage />);
+    const about = screen.getByRole('heading', { level: 2, name: 'Your progress' }).parentElement!;
+    expect(about.querySelector('p')!.textContent).toBe(
+      'The green checks show the chapters you said you have read. They are kept in this browser, ' +
+        'on this device only, so they do not show on your other devices. Each person who signs ' +
+        'in here sees only their own. Clearing this browser’s data removes them, and some ' +
+        'browsers remove them if you do not visit for a while.',
+    );
+    expect(about.parentElement!.children).toHaveLength(3);
+  });
+
+  it('stores nothing but the progress and the choice of Bible site', () => {
+    render(<DidachePage />);
+    fireEvent.click(stop(3));
+    check(3);
+    type('trumpet');
+    press('Read it all');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Note 1' })[0]!);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Open Bible links in' }), {
+      target: { value: 'youversion' },
+    });
+    expect(Object.keys(localStorage).sort()).toEqual([
+      'fast-tracks.bible-site',
+      `${KEYS}last`,
+      `${KEYS}read.3`,
+    ]);
   });
 });
