@@ -512,7 +512,7 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
   passed. Meets: FR-001, FR-003, FR-004. **Check**: `https://app.hs-ssom.org` shows the site; every other record is
   unchanged; dev works; `hs-ssom.org` and `www` redirect to `https://app.hs-ssom.org` (changed on 2026-12-27 by the
   owner; until then they were to keep showing "Coming Soon"). **Undo**: delete the `app` record
-- [ ] T059 [US7] **OWNER** `amazon:addresses -- prod`, register a **new** security profile at Amazon, with
+- [X] T059 [US7] **OWNER** `amazon:addresses -- prod`, register a **new** security profile at Amazon, with
   `https://app.hs-ssom.org/privacy` as its privacy page, then `amazon:credentials -- prod`. Meets: FR-030. **Check**: "Stored"
 
 ## Phase 7: PR 4 and release 2, the finished site (US1, US7)
@@ -527,11 +527,11 @@ In this order. Details: [quickstart 2](quickstart.md#2-the-pull-requests-and-ste
   no change; no private value
 - [X] T061 `minion` When the owner asks, open PR 4, with **no** marker and the reason: production accepts only a full run.
   **Check**: `gate` passes. #96
-- [ ] T062 [US2] **OWNER** Merge PR 4, approve the full dev release, then do **release 2** of that version. Then run
+- [X] T062 [US2] **OWNER** Merge PR 4, approve the full dev release, then do **release 2** of that version. Then run
   `npm run separation:check`, or ask an agent to. Meets: US2.1, US2.2, FR-025, SC-004. **Check**: all live checks pass at
   `https://app.hs-ssom.org`, with none "not yet"; part B passes, with the Amazon provider "there". If part B does not pass:
   no T063 and no dev release until it is fixed
-- [ ] T063 [US7] **OWNER** `allow-amazon`, **do T066 first within its 15 minutes**, then Continue with Amazon and connect it with
+- [X] T063 [US7] **OWNER** `allow-amazon`, **do T066 first within its 15 minutes**, then Continue with Amazon and connect it with
   the password. If the permit ran out, run the command again. Meets: US7.2, US7.3. **Check**: both ways lead to the same
   account
 
