@@ -1,5 +1,5 @@
 // Contract tests for deleting a class or year level
-// (specs/013-class-cleanup/contracts/api.md). Who may do it is in access-matrix.test.ts too.
+// (docs/specs/013-class-cleanup/contracts/api.md). Who may do it is in access-matrix.test.ts too.
 import { deleteResultSchema, errorBodySchema, materialSchema } from '@hs-ssom/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { DeleteStore } from '../../src/data/class-delete.ts';

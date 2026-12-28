@@ -7,7 +7,7 @@
 
 A release stops if its plan would delete or replace the user pool or a table, unless the
 owner starts it with an explicit override
-([operations contract](../../specs/001-walking-skeleton/contracts/operations.md)). A release
+([operations contract](../specs/001-walking-skeleton/contracts/operations.md)). A release
 started by a push takes no input.
 
 ## Decision

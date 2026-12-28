@@ -1,5 +1,5 @@
 // What production's release says about its plan in a public log, which versions may still
-// run, and how the owner reads the saved plan (specs/014-production, contracts/release.md).
+// run, and how the owner reads the saved plan (docs/specs/014-production, contracts/release.md).
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';

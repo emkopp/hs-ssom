@@ -1,6 +1,6 @@
 // /fast-tracks and /fast-tracks/$trackId: the short learning sites that are separate from
 // courses. For those who may view them. Their content ships with the site, so this check only
-// chooses what to show (specs/016-fast-tracks/spec.md "Access, stated honestly").
+// chooses what to show (docs/specs/016-fast-tracks/spec.md "Access, stated honestly").
 import type { Me } from '@hs-ssom/shared';
 import { FastTracksPage } from '../features/fast-tracks/fast-tracks-page.tsx';
 import { FAST_TRACKS } from '../features/fast-tracks/list.ts';

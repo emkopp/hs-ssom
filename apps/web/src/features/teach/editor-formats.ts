@@ -1,6 +1,6 @@
 // What the editor knows. Quill's "core" build starts with no formats, so anything that is
 // pasted and not registered here, such as colors, is dropped
-// (specs/010-teach-and-weeks/research.md R6). None of it needs inline styles, which the
+// (docs/specs/010-teach-and-weeks/research.md R6). None of it needs inline styles, which the
 // Content Security Policy blocks.
 import { BOX_KINDS, isVideo, type PictureAttrs } from '@hs-ssom/shared';
 import Quill, { Delta } from 'quill/core';

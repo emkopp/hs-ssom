@@ -1,4 +1,4 @@
-// The check every protected route makes (specs/004-roles-and-admin/contracts/access.md).
+// The check every protected route makes (docs/specs/004-roles-and-admin/contracts/access.md).
 // Anything unknown or failing refuses.
 import { STATUSES, type Status } from '@hs-ssom/shared';
 import { describe, expect, it, vi } from 'vitest';

@@ -1,4 +1,4 @@
-// What a written text may hold (specs/005-course-management/data-model.md "Text body").
+// What a written text may hold (docs/specs/005-course-management/data-model.md "Text body").
 // Anything else is refused, so that nothing unknown can be saved, shown, or run.
 import {
   MAX_PICTURES,
@@ -267,7 +267,7 @@ describe('a text that is refused', () => {
   });
 });
 
-// specs/010-teach-and-weeks/data-model.md "Text and syllabus body".
+// docs/specs/010-teach-and-weeks/data-model.md "Text and syllabus body".
 describe('pictures and videos in a text', () => {
   const pictureId = (n: number) => `019a0000-0000-4000-8000-${String(n).padStart(12, '0')}`;
   const pictureAttrs = { id: pictureId(1), alt: 'Morning light', width: 1600, height: 900 };

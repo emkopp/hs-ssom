@@ -1,5 +1,5 @@
 // Checks production's site after a release, without signing in
-// (specs/014-production, contracts/release.md "Checks of the live site"). The release runs
+// (docs/specs/014-production, contracts/release.md "Checks of the live site"). The release runs
 // the checked-out version's copy, after it published the web files:
 //
 //   node scripts/live-check.ts prod

@@ -1,4 +1,4 @@
-// The access check for protected routes (specs/004-roles-and-admin/contracts/access.md).
+// The access check for protected routes (docs/specs/004-roles-and-admin/contracts/access.md).
 //
 // The caller's record is read on every request, not taken from the sign-in token, so a
 // change to someone's access applies to their next request. Anything unknown or failing

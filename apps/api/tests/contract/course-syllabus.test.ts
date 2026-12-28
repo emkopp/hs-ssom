@@ -1,4 +1,4 @@
-// Contract tests for the syllabus (specs/010-teach-and-weeks/contracts/api.md): who gets it
+// Contract tests for the syllabus (docs/specs/010-teach-and-weeks/contracts/api.md): who gets it
 // while it is open and while it is not, and every refusal.
 import { EMPTY_TEXT, ROLES, courseAccess, syllabusSchema, type Role } from '@hs-ssom/shared';
 import { describe, expect, it, vi } from 'vitest';

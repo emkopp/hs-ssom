@@ -1,4 +1,4 @@
-# Production's two CI roles (specs/014-production, contracts/access.md):
+# Production's two CI roles (docs/specs/014-production, contracts/access.md):
 #
 #   hs-ssom-ci-prod-plan    the "prod-plan" GitHub environment   read, save plans, hold the lock
 #   hs-ssom-ci-prod-deploy  the "prod" GitHub environment        create and change prod resources

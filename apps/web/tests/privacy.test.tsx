@@ -1,4 +1,4 @@
-// The public privacy page and the link to it (specs/006-amazon-sign-in/spec.md FR-017,
+// The public privacy page and the link to it (docs/specs/006-amazon-sign-in/spec.md FR-017,
 // FR-018; contracts/pages-and-text.md "Privacy page").
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, render, screen, within } from '@testing-library/react';

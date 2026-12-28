@@ -7,10 +7,10 @@
 # II.5). Releases always run everything.
 #
 # The site's Architecture page is built from docs/architecture/, so those files do not count
-# as documents (specs/016-fast-tracks, research R3).
+# as documents (docs/specs/016-fast-tracks, research R3).
 #
 # Actions are pinned to commits (ADR 0009). Versions are listed in
-# specs/001-walking-skeleton/verification.md.
+# docs/specs/001-walking-skeleton/verification.md.
 name: checks
 
 on:
@@ -30,8 +30,9 @@ jobs:
           # Two commits, to compare a pull request with the branch it goes into.
           fetch-depth: 2
 
-      # Some files are read by tests, so they do not count as documents: the API schema (not
-      # a .md file), the record of action versions, and everything under docs/architecture/.
+      # Some files are read by tests, so they do not count as documents: anything
+      # under docs/specs/ that is not a .md file (the API schema), the record of action versions,
+      # and everything under docs/architecture/.
       - name: See whether only documents changed
         id: changes
         env:
@@ -46,9 +47,11 @@ jobs:
               docs_only=true
               while IFS= read -r file; do
                 case "$file" in
-                  specs/001-walking-skeleton/verification.md) docs_only=false ;;
+                  docs/specs/001-walking-skeleton/verification.md) docs_only=false ;;
                   docs/architecture/*) docs_only=false ;;
-                  docs/* | specs/*.md | README.md) ;;
+                  docs/specs/*.md) ;;
+                  docs/specs/*) docs_only=false ;;
+                  docs/* | README.md) ;;
                   *) docs_only=false ;;
                 esac
               done <<< "$changed"

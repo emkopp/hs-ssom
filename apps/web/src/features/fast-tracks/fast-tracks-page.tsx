@@ -1,5 +1,5 @@
 // /fast-tracks: every fast track, newest first. The words are the owner's:
-// specs/016-fast-tracks/spec.md "Wording".
+// docs/specs/016-fast-tracks/spec.md "Wording".
 import { Link } from '@tanstack/react-router';
 import { FAST_TRACKS } from './list.ts';
 import './fast-tracks.css';

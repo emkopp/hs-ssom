@@ -1,5 +1,5 @@
 // Error body of the API. Matches the Error schema in
-// specs/001-walking-skeleton/contracts/api.openapi.yaml.
+// docs/specs/001-walking-skeleton/contracts/api.openapi.yaml.
 import { z } from 'zod';
 
 export const errorCodeSchema = z.enum([

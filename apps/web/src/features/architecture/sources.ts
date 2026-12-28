@@ -1,5 +1,5 @@
 // The diagrams, patterns, and guide, straight from docs/architecture/, so that the site and the
-// repository's documents cannot differ (specs/016-fast-tracks FR-018, research R3). Only the
+// repository's documents cannot differ (docs/specs/016-fast-tracks FR-018, research R3). Only the
 // Architecture page imports this, so none of it is fetched before the page is opened.
 import guideText from '../../../../../docs/architecture/README.md?raw';
 import { gradePatterns } from './patterns.ts';

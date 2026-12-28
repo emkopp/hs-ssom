@@ -1,4 +1,4 @@
-# Production's own setup (specs/014-production, research R2), which the owner applies
+# Production's own setup (docs/specs/014-production, research R2), which the owner applies
 # locally (constitution II.5). It is a root of its own so that its state, at
 # "bootstrap-prod/terraform.tfstate", is one that pull requests and every CI role cannot
 # read (FR-014). The shared root, one folder up, keeps the budget, the state bucket,

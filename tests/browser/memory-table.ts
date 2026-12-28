@@ -28,7 +28,7 @@ const keyOf = (item: Item | undefined) => `${String(item?.pk)}|${String(item?.sk
 export function createMemoryTable() {
   const items = new Map<string, Item>();
 
-  /** The entry's mark of a delete (specs/013-class-cleanup/data-model.md). */
+  /** The entry's mark of a delete (docs/specs/013-class-cleanup/data-model.md). */
   const markOf = (held: Item | undefined) => held?.deleting as Item | undefined;
 
   function allowed(write: Write): boolean {

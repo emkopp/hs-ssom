@@ -1,7 +1,7 @@
 // Setting up an account after signing in with Amazon, and connecting Amazon to an account
 // that already exists. The words are fixed by
-// specs/006-amazon-sign-in/contracts/pages-and-text.md, and what differs while sign-up is
-// closed by specs/014-production/contracts/sign-up.md "The pages". The service decides
+// docs/specs/006-amazon-sign-in/contracts/pages-and-text.md, and what differs while sign-up is
+// closed by docs/specs/014-production/contracts/sign-up.md "The pages". The service decides
 // everything; this only shows it.
 import { signinCodeSchema, type Signin } from '@hs-ssom/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';

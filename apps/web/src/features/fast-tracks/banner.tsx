@@ -1,6 +1,6 @@
 // The home page's banner for the newest fast track, for those who may view fast tracks. Its
 // heading and text come from the list; the other words are the owner's
-// (specs/016-fast-tracks/spec.md "Wording").
+// (docs/specs/016-fast-tracks/spec.md "Wording").
 import { Link } from '@tanstack/react-router';
 import { FAST_TRACKS } from './list.ts';
 import './fast-tracks.css';

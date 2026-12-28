@@ -1,5 +1,5 @@
 // "Start here" and the topics are the words of the owner's chosen design, carried over as they
-// are (specs/017-irenaeus FR-005, FR-007). The stops and parts place them in the scene
+// are (docs/specs/017-irenaeus FR-005, FR-007). The stops and parts place them in the scene
 // (data-model.md "Study data"). Passages are [book, chapter, section].
 
 export type At = readonly [book: number, chapter: number, section: number];
@@ -490,7 +490,7 @@ export const STOPS: readonly Stop[] = [
   { topic: 'new-creation', at: [5, 36, 3], x: 960, y: 225, above: true },
 ];
 
-/** The topics that have no stop, each shown beside one chapter (specs/018-irenaeus-chapters). */
+/** The topics that have no stop, each shown beside one chapter (docs/specs/018-irenaeus-chapters). */
 export const ASIDES: readonly { topic: string; at: readonly [book: number, chapter: number] }[] = [
   { topic: 'polycarp', at: [3, 3] },
   { topic: 'four', at: [3, 11] },

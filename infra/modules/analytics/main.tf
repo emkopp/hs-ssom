@@ -1,5 +1,5 @@
 # Daily copies of the people and courses data, for the owner's SQL questions
-# (specs/009-daily-analytics-exports, ADR 0023).
+# (docs/specs/009-daily-analytics-exports, ADR 0023).
 #
 # DynamoDB exports each table into the bucket every day. The "Glue Data Catalog" holds
 # table definitions, so that "Athena", AWS's serverless SQL service, can read those files as

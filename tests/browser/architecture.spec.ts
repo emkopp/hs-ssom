@@ -1,5 +1,5 @@
 // The Architecture page in a real browser, under the site's real security rules
-// (specs/016-fast-tracks FR-016 to FR-022, SC-005, SC-006, SC-008).
+// (docs/specs/016-fast-tracks FR-016 to FR-022, SC-005, SC-006, SC-008).
 import type { Page } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from '../e2e/brand-checks.ts';
 import { expect, signInAs, test } from './site.ts';

@@ -1,6 +1,6 @@
 // The date and the numbered steps, read from the architecture guide
 // (docs/architecture/README.md), so that the page and the guide cannot differ
-// (specs/016-fast-tracks research R3). The guide says what form it must keep, and a test
+// (docs/specs/016-fast-tracks research R3). The guide says what form it must keep, and a test
 // checks that this reads all of it.
 
 export interface Step {

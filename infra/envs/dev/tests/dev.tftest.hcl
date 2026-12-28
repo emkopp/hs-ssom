@@ -1,5 +1,5 @@
 # Offline checks that dev stays as it was when production's settings were added to the shared
-# modules (specs/014-production): "tofu test" with stand-in AWS data, as for production.
+# modules (docs/specs/014-production): "tofu test" with stand-in AWS data, as for production.
 
 mock_provider "aws" {
   mock_data "aws_caller_identity" {

@@ -1,5 +1,5 @@
 // What the analytics job asks of DynamoDB and the Glue Data Catalog
-// (specs/009-daily-analytics-exports). Kept behind two small interfaces, so the job's rules
+// (docs/specs/009-daily-analytics-exports). Kept behind two small interfaces, so the job's rules
 // are tested with stand-ins and these adapters are tested against a stand-in client.
 import {
   DescribeExportCommand,

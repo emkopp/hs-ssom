@@ -1,4 +1,4 @@
-// Starting and ending a support session (specs/004-roles-and-admin/contracts/api.md).
+// Starting and ending a support session (docs/specs/004-roles-and-admin/contracts/api.md).
 import { supportSessionSchema, type SessionTarget } from '@hs-ssom/shared';
 import { request, requestNothing, type NotesAuth } from '../notes/api.ts';
 

@@ -1,5 +1,5 @@
 // A picture in a text. The service gives a link to it that works for five minutes
-// (specs/010-teach-and-weeks/research.md R10).
+// (docs/specs/010-teach-and-weeks/research.md R10).
 import type { PictureAttrs, PictureLinks } from '@hs-ssom/shared';
 import { createContext, useContext, useRef, useState } from 'react';
 import { isStorageAddress } from './api.ts';

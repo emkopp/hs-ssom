@@ -1,4 +1,4 @@
-// Whether the site has notes (specs/011-hide-notes). While this is false no one, in any role,
+// Whether the site has notes (docs/specs/011-hide-notes). While this is false no one, in any role,
 // may use them: the links are gone and the API refuses. The notes code and every saved note
 // are kept.
 //

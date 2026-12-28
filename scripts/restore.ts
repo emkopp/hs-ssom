@@ -1,6 +1,6 @@
 // OWNER ONLY. Returns production's people, courses, and course files to how they were at a
 // chosen time, with your AWS sign-in (constitution II.6). Agents must not run this.
-// specs/014-production: research R12, contracts/commands.md "restore", data-model.md.
+// docs/specs/014-production: research R12, contracts/commands.md "restore", data-model.md.
 //
 //   npm run restore -- prod 2027-01-15T18:30Z    the time is in UTC
 //   npm run restore -- prod confirm              ends a restore: deletes its exports

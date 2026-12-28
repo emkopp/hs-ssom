@@ -1,4 +1,4 @@
-// Search, the cutting of a verse, Bible links, and the kept choice (specs/016-fast-tracks
+// Search, the cutting of a verse, Bible links, and the kept choice (docs/specs/016-fast-tracks
 // FR-010, FR-014; data-model.md AP-2).
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {

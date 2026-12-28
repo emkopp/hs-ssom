@@ -1,4 +1,4 @@
-// How many placements each role allows (specs/004-roles-and-admin/data-model.md).
+// How many placements each role allows (docs/specs/004-roles-and-admin/data-model.md).
 import { placementLimit, type Role } from '@hs-ssom/shared';
 import { describe, expect, it } from 'vitest';
 

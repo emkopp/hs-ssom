@@ -1,5 +1,5 @@
 // Documents: adding, reading a PDF in the page, and downloading
-// (specs/005-course-management/contracts/pages-and-text.md).
+// (docs/specs/005-course-management/contracts/pages-and-text.md).
 import { FILE_MAX_BYTES, type Ability, type Course } from '@hs-ssom/shared';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';

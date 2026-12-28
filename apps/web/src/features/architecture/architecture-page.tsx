@@ -1,5 +1,5 @@
 // /support/architecture: how the site is built, in two diagrams with their design patterns
-// (specs/016-fast-tracks Story 3, contracts/pages.md "The Architecture page"). The words are
+// (docs/specs/016-fast-tracks Story 3, contracts/pages.md "The Architecture page"). The words are
 // the owner's: spec.md "Wording".
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Diagram, type Trace } from './diagram.tsx';

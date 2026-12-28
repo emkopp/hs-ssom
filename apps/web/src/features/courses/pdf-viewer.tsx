@@ -1,5 +1,5 @@
 // Shows the pages of a PDF in a box that scrolls on its own, with controls for moving and
-// zooming (specs/007-courses-cleanup/contracts/pages.md). Phone browsers do not show a PDF
+// zooming (docs/specs/007-courses-cleanup/contracts/pages.md). Phone browsers do not show a PDF
 // inside a page, so PDF.js draws each page on a canvas. Loaded only on a PDF's page.
 import {
   getDocument,

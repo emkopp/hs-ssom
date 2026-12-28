@@ -2,7 +2,7 @@
 
 - **Status**: Accepted (approved by the owner on 2026-11-28)
 - **Date**: 2026-11-28
-- **Detail**: research R5 and R6; [data model](../../specs/001-walking-skeleton/data-model.md)
+- **Detail**: research R5 and R6; [data model](../specs/001-walking-skeleton/data-model.md)
 
 ## Context
 

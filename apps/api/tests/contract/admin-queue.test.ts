@@ -1,5 +1,5 @@
 // Contract tests for giving a name, the approval queue, and decisions
-// (specs/004-roles-and-admin/contracts/api.md), with every refusal.
+// (docs/specs/004-roles-and-admin/contracts/api.md), with every refusal.
 import { decisionResultSchema, errorBodySchema, queueSchema, type Role } from '@hs-ssom/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { PeopleStore, Person } from '../../src/data/people.ts';

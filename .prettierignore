@@ -10,7 +10,6 @@ package-lock.json
 
 # Documents and design artifacts are wrapped by hand
 *.md
-specs/
 docs/
 
 # Spec Kit and agent tooling is not project code

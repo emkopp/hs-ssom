@@ -1,4 +1,4 @@
-// The separation check (specs/014-production, contracts/access.md "Separation check"). These
+// The separation check (docs/specs/014-production, contracts/access.md "Separation check"). These
 // tests use stand-ins for the AWS command: nothing real is run, and every ID is made up.
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';

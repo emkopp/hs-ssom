@@ -1,6 +1,6 @@
 // /privacy: what the site collects and why. Anyone may read it, signed in or not, and
 // Amazon requires its address before it allows signing in with Amazon. The wording is the
-// owner's: specs/006-amazon-sign-in/contracts/pages-and-text.md "Privacy page". Change it
+// owner's: docs/specs/006-amazon-sign-in/contracts/pages-and-text.md "Privacy page". Change it
 // there too, and the date below.
 import { useAuth } from '../auth/use-auth.ts';
 import { PageFrame } from '../ui/page-frame.tsx';

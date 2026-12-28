@@ -1,5 +1,5 @@
 // Draws a chosen picture anew, smaller, before it is sent
-// (specs/010-teach-and-weeks/research.md R8). The new file holds nothing of the old one but what
+// (docs/specs/010-teach-and-weeks/research.md R8). The new file holds nothing of the old one but what
 // can be seen: not where a photo was taken, nor with what.
 import {
   PICTURE_FILE_MAX_BYTES,

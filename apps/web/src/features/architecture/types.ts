@@ -1,5 +1,5 @@
 // The shapes of the diagram models and the pattern lists under docs/architecture/
-// (specs/016-fast-tracks/data-model.md "Diagrams"). Only the parts that the site shows.
+// (docs/specs/016-fast-tracks/data-model.md "Diagrams"). Only the parts that the site shows.
 
 export interface Zone {
   kind: 'onprem' | 'saas' | 'boundary' | 'group';

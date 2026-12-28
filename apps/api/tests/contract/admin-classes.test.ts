@@ -1,5 +1,5 @@
 // Contract tests for the class and year lists and placements
-// (specs/004-roles-and-admin/contracts/api.md), with every refusal.
+// (docs/specs/004-roles-and-admin/contracts/api.md), with every refusal.
 import { classListSchema, meSchema, yearListSchema, type Role } from '@hs-ssom/shared';
 import { describe, expect, it, vi } from 'vitest';
 import type { PeopleStore, Person } from '../../src/data/people.ts';

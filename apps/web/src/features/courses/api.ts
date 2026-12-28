@@ -1,5 +1,5 @@
-// Reading courses (specs/005-course-management/contracts/api.md and
-// specs/010-teach-and-weeks/contracts/api.md). Changing them is in features/teach.
+// Reading courses (docs/specs/005-course-management/contracts/api.md and
+// docs/specs/010-teach-and-weeks/contracts/api.md). Changing them is in features/teach.
 //
 // "teaching" asks for unopened weeks too. The Courses pages never ask, so they show a teacher
 // exactly what a student sees.

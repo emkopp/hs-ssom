@@ -1,5 +1,5 @@
-// Courses, used by both the API and the web app (specs/005-course-management/data-model.md
-// and specs/010-teach-and-weeks/data-model.md). What people call a week is a "section" here
+// Courses, used by both the API and the web app (docs/specs/005-course-management/data-model.md
+// and docs/specs/010-teach-and-weeks/data-model.md). What people call a week is a "section" here
 // and in storage.
 import { z } from 'zod';
 
@@ -28,7 +28,7 @@ export const titleSchema = plainText.refine((title) => title.length > 0, 'Write 
 export const topicSchema = plainText;
 /** A calendar date with no time, such as "2026-12-23", or none. */
 export const weekDateSchema = z.iso.date().nullable();
-/** How often a class meets (specs/012-week-cadence/data-model.md). */
+/** How often a class meets (docs/specs/012-week-cadence/data-model.md). */
 export const EVERY = ['week', '2-weeks', 'month'] as const;
 export const everySchema = z.enum(EVERY);
 export type Every = z.infer<typeof everySchema>;

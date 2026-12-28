@@ -85,7 +85,7 @@ variable "amazon_client_secret_parameter" {
 variable "sign_up" {
   description = <<-EOT
     Whether people may make their own accounts, "open" or "closed"
-    (specs/014-production/contracts/sign-up.md).
+    (docs/specs/014-production/contracts/sign-up.md).
   EOT
   type        = string
   default     = "open"

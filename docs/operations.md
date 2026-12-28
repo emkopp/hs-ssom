@@ -145,7 +145,7 @@ These belong to `infra/bootstrap` and have no teardown command.
 | GitHub sign-in provider, CI roles, permissions boundary | So CI works after a rebuild | USD 0 |
 | Certificate for `dev.hs-ssom.org`, in `us-east-1` ([own domain](#own-domain)) | So a rebuild need not request it again | USD 0 |
 | Its validation record, at Squarespace | The certificate renews only while it exists | No AWS charge |
-| All of production: its site, data, files, history, alarms, and `app` record | Teardown refuses production | About USD 0.65 with nobody using it ([estimate](../specs/014-production/plan.md#cost-impact)) |
+| All of production: its site, data, files, history, alarms, and `app` record | Teardown refuses production | About USD 0.65 with nobody using it ([estimate](specs/014-production/plan.md#cost-impact)) |
 | Production's setup: boundary, two CI roles, the fences, the certificate for `app.hs-ssom.org` and its validation record | From `infra/bootstrap/prod` | USD 0 |
 | Kept bundles and production's state in the state bucket | So a version can be released again | Under USD 0.05 |
 
@@ -155,7 +155,7 @@ your written decision (constitution I.5).
 ## Own domain
 
 Dev's address is `https://dev.hs-ssom.org`
-([plan](../specs/002-custom-domain/plan.md#rollout)). The address that AWS assigned sends
+([plan](specs/002-custom-domain/plan.md#rollout)). The address that AWS assigned sends
 visitors there, and sign-in works only at `dev.hs-ssom.org`. The domain is registered with
 Squarespace and its records stay there: renew the registration there, and check that it
 renews automatically, because a lapsed registration takes the address away. You edit the
@@ -268,7 +268,7 @@ and after that its record.
 ## If the distribution is gone
 
 The CI roles may read a distribution only by its tags, and a deleted one has none, so every plan
-fails after it was deleted by hand ([why](../specs/014-production/contracts/release.md#if-the-distribution-is-gone)).
+fails after it was deleted by hand ([why](specs/014-production/contracts/release.md#if-the-distribution-is-gone)).
 Only you repair it, for dev or production. Set `<env>` to `dev` or `prod`.
 
 1. Check that it is really gone. No entry may have the comment `hs-ssom-<env>`:
@@ -354,7 +354,7 @@ It uses only the local database.
 ## Classes and year levels
 
 Any administrator can add, rename, and retire them on **Classes and year levels**, and delete a retired
-one for good ([spec 013](../specs/013-class-cleanup/spec.md)).
+one for good ([spec 013](specs/013-class-cleanup/spec.md)).
 
 - **A delete cannot be undone on the site.** It removes every week, text, syllabus, picture, and
   document of the class at every year level, or of the year level in every class. The site keeps no
@@ -397,7 +397,7 @@ npm run course -- dev courses.local/<folder>
 ## Course pictures and videos
 
 Pictures in texts and syllabuses are in the private files bucket, beside the documents
-([spec 010](../specs/010-teach-and-weeks/spec.md)). One that was added but never saved is removed
+([spec 010](specs/010-teach-and-weeks/spec.md)). One that was added but never saved is removed
 after a day, and the others go when they are taken out of the text. Videos stay at YouTube: the site
 keeps only each one's ID, title, and start time.
 
@@ -410,7 +410,7 @@ keeps only each one's ID, title, and start time.
 
 ## Showing notes again
 
-Notes are hidden, not removed ([spec 011](../specs/011-hide-notes/spec.md)). Every saved note, and
+Notes are hidden, not removed ([spec 011](specs/011-hide-notes/spec.md)). Every saved note, and
 everything that makes notes work, is still there.
 
 1. In `packages/shared/src/notes-shown.ts`, change `false` to `true`. The links, the notes page, and the
@@ -430,7 +430,7 @@ Courses or the account page (`apps/web/src/routes/arrival.tsx`).
 ## Analytics
 
 Each day the people and courses data is copied for SQL questions
-([spec 009](../specs/009-daily-analytics-exports/spec.md), ADR 0023). Notes are not copied. A
+([spec 009](specs/009-daily-analytics-exports/spec.md), ADR 0023). Notes are not copied. A
 copy can be queried from about 10:00 UTC and is kept 30 days. Only the owner queries; CI can
 never read the copies.
 
@@ -460,7 +460,7 @@ WHERE day = (SELECT max(day) FROM people_items)
 ```
 
 `SHOW PARTITIONS people_items` lists the days that can be queried. The item kinds are in the
-spec's [data model](../specs/009-daily-analytics-exports/data-model.md).
+spec's [data model](specs/009-daily-analytics-exports/data-model.md).
 
 ### When the `analytics-copy` alarm fires
 
@@ -496,8 +496,8 @@ a defect if one does.
 Billing data is delayed by a day or more.
 
 The daily analytics copies add about USD 0.15 a month, most of it their alarm
-([estimate](../specs/009-daily-analytics-exports/plan.md#7-cost-impact)).
+([estimate](specs/009-daily-analytics-exports/plan.md#7-cost-impact)).
 
 Signing in with Amazon is expected to add nothing: those users share Cognito's free monthly
 allowance, and the two stored values are free
-([estimate](../specs/006-amazon-sign-in/plan.md#7-cost-impact)).
+([estimate](specs/006-amazon-sign-in/plan.md#7-cost-impact)).

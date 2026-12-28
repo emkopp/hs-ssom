@@ -1,4 +1,4 @@
-// Pictures and YouTube videos (specs/010-teach-and-weeks, User Story 5). YouTube itself is never
+// Pictures and YouTube videos (docs/specs/010-teach-and-weeks, User Story 5). YouTube itself is never
 // asked: a stand-in answers in its place, and every request to another site is counted.
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { storedPictureSize } from '../../packages/shared/src/index.ts';

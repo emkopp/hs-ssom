@@ -1,4 +1,4 @@
-// Teach: preparing weeks and opening them (specs/010-teach-and-weeks/contracts/pages.md).
+// Teach: preparing weeks and opening them (docs/specs/010-teach-and-weeks/contracts/pages.md).
 // Writing texts is checked in course-text.test.tsx and adding documents in
 // course-documents.test.tsx.
 import {
@@ -443,7 +443,7 @@ describe('adding weeks', () => {
     expect(await screen.findByText('A class can have at most 40 weeks.')).toBeDefined();
     expect(screen.queryByRole('button', { name: 'Add weeks' })).toBeNull();
   });
-  // How often (specs/012-week-cadence/contracts/pages.md).
+  // How often (docs/specs/012-week-cadence/contracts/pages.md).
   const often = () => dialog().getByRole('group', { name: 'How often' });
   const listed = () =>
     dialog()

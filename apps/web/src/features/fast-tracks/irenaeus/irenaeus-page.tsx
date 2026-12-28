@@ -1,6 +1,6 @@
 // The Irenaeus fast track: "Start here", five mountains with nine stops, the whole text of
 // "Against Heresies" with its notes, and search. Its words are those of the owner's chosen
-// design; the text is not reworded (specs/017-irenaeus).
+// design; the text is not reworded (docs/specs/017-irenaeus).
 import { useQueries } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { About } from './about.tsx';
@@ -32,7 +32,7 @@ const headingOf = (c: number): Move => ({ id: `ir-ch-${c}-title` });
 
 /** Shows the book buttons at the top where the chapter row shows, else the chapter bar, with
  *  the heading below. Each gives way to the next, ending at the heading alone, if it would push
- *  the heading's first line off the screen (specs/018-irenaeus-chapters, "Moving"). */
+ *  the heading's first line off the screen (docs/specs/018-irenaeus-chapters, "Moving"). */
 function showChapter(heading: HTMLElement) {
   const bar = document.getElementById('ir-chapters');
   const parts = matches(CHAPTER_ROW) ? document.getElementById('ir-parts') : null;

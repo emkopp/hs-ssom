@@ -2,7 +2,7 @@
 
 - **Status**: Accepted (approved by the owner on 2026-12-22)
 - **Date**: 2026-12-22
-- **Detail**: research R12 and R13, [restore](../../specs/014-production/contracts/commands.md#restore)
+- **Detail**: research R12 and R13, [restore](../specs/014-production/contracts/commands.md#restore)
 
 ## Context
 

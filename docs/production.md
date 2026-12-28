@@ -1,7 +1,7 @@
 # Production Guide (owner)
 
 How to set production up, release it, and look after it
-([spec 014](../specs/014-production/spec.md)). Production is the second copy of the site, at
+([spec 014](specs/014-production/spec.md)). Production is the second copy of the site, at
 `https://app.hs-ssom.org`. Only the owner runs these steps. Commands are for PowerShell, from
 the project folder.
 
@@ -60,7 +60,7 @@ It reads both GitHub environments and stops unless their rules are there. It ask
 `bypass is off`, shows a plan, and applies only that plan after you type `prod`.
 
 **Read the plan**, every policy and both roles' trust, against
-[what you see before the first apply](../specs/014-production/contracts/access.md#productions-roles).
+[what you see before the first apply](specs/014-production/contracts/access.md#productions-roles).
 Expect only new resources: one permissions boundary, the roles `hs-ssom-ci-prod-plan` and
 `hs-ssom-ci-prod-deploy` with their policies, one certificate, and the fence around dev. It ends
 with part B of the separation check, which says "production does not exist yet". That is
@@ -118,7 +118,7 @@ Remove-Item Env:TF_STATE_BUCKET, Env:TF_VAR_github_subject_prefix, Env:AWS_PROFI
 ```
 
 Before the first release, also accept anything added to
-[what cannot be ruled out](../specs/014-production/contracts/access.md#what-cannot-be-ruled-out)
+[what cannot be ruled out](specs/014-production/contracts/access.md#what-cannot-be-ruled-out)
 since you accepted it. The date there must cover every row.
 
 ### 5. Release 1
@@ -145,7 +145,7 @@ Amazon provider "not there yet".
 ### 7. Run part A of the separation check
 
 It makes real attempts on production with dev's three roles
-([how](../specs/014-production/contracts/access.md#part-a-real-attempts-with-devs-real-roles)).
+([how](specs/014-production/contracts/access.md#part-a-real-attempts-with-devs-real-roles)).
 
 1. Start the two jobs that run on `main`, and approve the `dev` job when it waits:
 
@@ -388,7 +388,7 @@ aws cloudwatch set-alarm-state --region us-east-2 --alarm-name hs-ssom-prod-land
 
 While sign-up is closed, a refused account logs one line, `signup.refused`, in the log group
 `/aws/lambda/hs-ssom-prod-post-confirmation`, with a reason and nothing about the person
-([contract](../specs/014-production/contracts/sign-up.md#the-service)).
+([contract](specs/014-production/contracts/sign-up.md#the-service)).
 
 | Reason | Level | Means | Do |
 |--------|-------|-------|----|
@@ -401,7 +401,7 @@ While sign-up is closed, a refused account logs one line, `signup.refused`, in t
 
 A name of an edge function, access control, or response headers policy is unique in the project,
 and dev's release could have taken one that production needs
-([row 12](../specs/014-production/contracts/access.md#what-cannot-be-ruled-out)). The release
+([row 12](specs/014-production/contracts/access.md#what-cannot-be-ruled-out)). The release
 fails when it creates that thing. Production's names are `hs-ssom-prod-path-rewrite`,
 `hs-ssom-prod-web`, and `hs-ssom-prod-security-headers`.
 
@@ -453,7 +453,7 @@ look at the runs of that time before the next release.
 ## The separation check
 
 It shows that dev and pull requests cannot reach production
-([contract](../specs/014-production/contracts/access.md#separation-check)). Part A is
+([contract](specs/014-production/contracts/access.md#separation-check)). Part A is
 [step 7](#7-run-part-a-of-the-separation-check); part B is `npm run separation:check`, with
 `AWS_PROFILE` set.
 

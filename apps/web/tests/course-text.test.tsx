@@ -1,6 +1,6 @@
 // Written texts: adding, reading, and editing them
-// (specs/005-course-management/contracts/pages-and-text.md, and for the editor
-// specs/010-teach-and-weeks/contracts/pages.md). They are read in Courses and written in Teach.
+// (docs/specs/005-course-management/contracts/pages-and-text.md, and for the editor
+// docs/specs/010-teach-and-weeks/contracts/pages.md). They are read in Courses and written in Teach.
 import { textBodySchema, type Ability, type Course, type TextBody } from '@hs-ssom/shared';
 import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';

@@ -1,5 +1,5 @@
 // "Delete" for a retired class or year level: what will be lost, a word to type, and the
-// delete itself (specs/013-class-cleanup/contracts/pages.md).
+// delete itself (docs/specs/013-class-cleanup/contracts/pages.md).
 import type { ListEntry, ListKind, Material } from '@hs-ssom/shared';
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';

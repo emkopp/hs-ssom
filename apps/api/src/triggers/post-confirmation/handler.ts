@@ -2,11 +2,11 @@
 //
 // - while sign-up is closed, before a new account is made ("pre sign-up"), it refuses
 //   everyone but the owner's command and one permitted Amazon sign-in
-//   (specs/014-production/contracts/sign-up.md);
+//   (docs/specs/014-production/contracts/sign-up.md);
 // - while it is open, before a password sign-up, it refuses an address that signs in with a
-//   provider and has no password (specs/006-amazon-sign-in/research.md R6);
+//   provider and has no password (docs/specs/006-amazon-sign-in/research.md R6);
 // - after an address is verified ("post confirmation"), it writes the person's record
-//   (specs/004-roles-and-admin/research.md R2).
+//   (docs/specs/004-roles-and-admin/research.md R2).
 //
 // Nothing here may log or repeat the address, the name, or an ID, and no event is logged.
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';

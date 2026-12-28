@@ -1,5 +1,5 @@
 // The notes routes: list, create, and delete.
-// Contract: specs/001-walking-skeleton/contracts/api.openapi.yaml.
+// Contract: docs/specs/001-walking-skeleton/contracts/api.openapi.yaml.
 import {
   createNoteSchema,
   idempotencyKeySchema,

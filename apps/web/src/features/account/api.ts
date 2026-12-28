@@ -1,5 +1,5 @@
 // Calls about the caller's account and the approval queue
-// (specs/004-roles-and-admin/contracts/api.md).
+// (docs/specs/004-roles-and-admin/contracts/api.md).
 import {
   classListSchema,
   classSchema,
@@ -47,7 +47,7 @@ const jsonPost = (body: unknown) => ({
   body: JSON.stringify(body),
 });
 
-// Signing in with Amazon (specs/006-amazon-sign-in/contracts/api.md).
+// Signing in with Amazon (docs/specs/006-amazon-sign-in/contracts/api.md).
 
 export const getSignin = (auth: NotesAuth) => request(auth, '/api/me/signin', signinSchema);
 
@@ -139,7 +139,7 @@ export function saveEntry(
   );
 }
 
-// Deleting a class or year level (specs/013-class-cleanup/contracts/api.md).
+// Deleting a class or year level (docs/specs/013-class-cleanup/contracts/api.md).
 
 const entryPath = (kind: ListKind, id: string) => `${LIST_PATHS[kind]}/${encodeURIComponent(id)}`;
 

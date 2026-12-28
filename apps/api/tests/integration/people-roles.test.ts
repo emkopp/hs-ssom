@@ -1,5 +1,5 @@
 // The member list, role and status changes, and the last administrator, against DynamoDB
-// Local (specs/004-roles-and-admin/data-model.md, research.md R6).
+// Local (docs/specs/004-roles-and-admin/data-model.md, research.md R6).
 //
 // These tests count administrators, so they use a table of their own that no other test
 // file writes to.
@@ -296,7 +296,7 @@ describe('support sessions', () => {
   });
 });
 
-// The owner's command on production (specs/014-production/contracts/commands.md).
+// The owner's command on production (docs/specs/014-production/contracts/commands.md).
 describe('an account that was made again', () => {
   const shared = () => `again.${randomUUID()}@example.com`;
   const admins = async () => {

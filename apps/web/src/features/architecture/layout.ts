@@ -1,6 +1,6 @@
 // Where everything in a diagram goes. A plain function: the models give the place of every box
 // and the route of every arrow, so this only wraps words to fit and joins the lines
-// (specs/016-fast-tracks research R1). It is given a way to measure text, because only a
+// (docs/specs/016-fast-tracks research R1). It is given a way to measure text, because only a
 // browser can.
 import type { Box, Edge, Model, Node, Zone } from './types.ts';
 

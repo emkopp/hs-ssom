@@ -1,5 +1,5 @@
 // "Add weeks": how many, how often, and the date of the first. The rest are named and dated
-// from that (specs/012-week-cadence/contracts/pages.md).
+// from that (docs/specs/012-week-cadence/contracts/pages.md).
 import {
   EVERY,
   MAX_ADDED_WEEKS,

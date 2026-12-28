@@ -1,4 +1,4 @@
-// People in DynamoDB (specs/004-roles-and-admin/data-model.md).
+// People in DynamoDB (docs/specs/004-roles-and-admin/data-model.md).
 //
 // Each change is written with a condition on the item's "version" (an optimistic lock): it
 // succeeds only if nothing changed the item since it was read. Writes are PutItem, except
@@ -166,7 +166,7 @@ export interface PeopleStore {
   usePermit(email: string): Promise<boolean>;
 }
 
-/** What only the owner's commands ask of the table (specs/014-production). */
+/** What only the owner's commands ask of the table (docs/specs/014-production). */
 export interface OwnerPeopleStore extends PeopleStore {
   /** Every record with the address. There is more than one after an account was made again. */
   allByEmail(email: string): Promise<Person[]>;
@@ -202,7 +202,7 @@ const permitKey = (email: string) => ({
   sk: 'PERMIT',
 });
 
-/** How long a permit to sign up lasts (specs/014-production/data-model.md). */
+/** How long a permit to sign up lasts (docs/specs/014-production/data-model.md). */
 const PERMIT_SECONDS = 15 * 60;
 
 /** How long a person has to sign in with their password and connect. */

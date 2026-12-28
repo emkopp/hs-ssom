@@ -1,7 +1,7 @@
 # Brand style
 
 The school's brand style for this site, **Bright Flame**. Follow it for new pages. It was
-set by [spec 008](../../specs/008-bright-flame-branding/spec.md), which replaced the colors,
+set by [spec 008](../specs/008-bright-flame-branding/spec.md), which replaced the colors,
 shapes, header, footer, and home page of spec 003. The colors, fonts, and sizes the site uses
 are set in one place: [tokens.css](../../apps/web/src/styles/tokens.css). The values below
 explain them; if the two ever differ, that file is right.
@@ -12,7 +12,7 @@ explain them; if the two ever differ, that file is right.
 |------|------------|
 | [mockups/bright-flame.html](mockups/bright-flame.html) | The chosen design: home page, desktop |
 | [mockups/bright-flame.png](mockups/bright-flame.png) | A picture of that page |
-| [mockups/teach-and-weeks.html](mockups/teach-and-weeks.html) | Proposed design for [spec 010](../../specs/010-teach-and-weeks/spec.md): teaching a class, and its weeks. Open it in a browser and click through |
+| [mockups/teach-and-weeks.html](mockups/teach-and-weeks.html) | Proposed design for [spec 010](../specs/010-teach-and-weeks/spec.md): teaching a class, and its weeks. Open it in a browser and click through |
 | [assets/](assets/) | Logo files (SVG) and the original image |
 
 ## The chosen design
@@ -22,7 +22,7 @@ The owner chose this design on 2026-12-09, from three directions.
 [![Bright Flame home page: white header with the dove, a Deep flame panel with a large headline, an Ink bar of links, three Peach picture cards, a closing band, and an Ink footer](mockups/bright-flame.png)](mockups/bright-flame.png)
 
 It shows the look, not the exact page. The site differs where
-[spec 008](../../specs/008-bright-flame-branding/spec.md) says so:
+[spec 008](../specs/008-bright-flame-branding/spec.md) says so:
 
 - "Apply now" is **Sign up**. Programs, Events, Give, and Visit are left out until they exist,
   and so is the "Next intake" box.
@@ -151,11 +151,11 @@ headline, one line of purpose, **Sign up** (primary), **Sign in**, a note, and t
 for members, in place of those buttons, an Ink bar of links to their pages; three cards, each
 with a Peach picture of the dove (a photo can replace it later); for visitors, a "Ready to
 start?" band; the footer. The words are fixed by the
-[approved text](../../specs/008-bright-flame-branding/contracts/pages-and-text.md).
+[approved text](../specs/008-bright-flame-branding/contracts/pages-and-text.md).
 
 ### Notes
 
-Hidden from the site since [spec 011](../../specs/011-hide-notes/spec.md). This is how they look when
+Hidden from the site since [spec 011](../specs/011-hide-notes/spec.md). This is how they look when
 shown.
 
 Header with **Sign out**. Title "Your notes", "Other students cannot see your notes.", the

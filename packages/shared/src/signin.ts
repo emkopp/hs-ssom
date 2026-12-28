@@ -1,4 +1,4 @@
-// Signing in with another provider (specs/006-amazon-sign-in/contracts/api.md). These
+// Signing in with another provider (docs/specs/006-amazon-sign-in/contracts/api.md). These
 // describe a sign-in that came from a provider and has no account here yet.
 import { z } from 'zod';
 

@@ -1,5 +1,5 @@
 // The editor for written texts: Quill, with only what a stored text may hold (ADR 0022,
-// specs/010-teach-and-weeks/research.md R6). It is loaded only when someone writes. Its style
+// docs/specs/010-teach-and-weeks/research.md R6). It is loaded only when someone writes. Its style
 // file ships with the site, because the Content Security Policy blocks styles added to the
 // page.
 import {

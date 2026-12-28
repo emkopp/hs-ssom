@@ -428,7 +428,7 @@ describe('protectedChanges', () => {
   });
 });
 
-// Production's own root (specs/014-production, T035). GitHub and AWS are stand-ins too.
+// Production's own root (docs/specs/014-production, T035). GitHub and AWS are stand-ins too.
 describe('production’s setup (prod mode)', () => {
   const PROD_OVERRIDE = 'infra/bootstrap/prod/backend_override.tf';
   const PROD_PLAN = 'infra/bootstrap/prod/bootstrap.tfplan';
@@ -802,7 +802,7 @@ describe('production’s setup (prod mode)', () => {
   });
 });
 
-// Production's fence is attached to dev's roles by production's root (specs/014-production,
+// Production's fence is attached to dev's roles by production's root (docs/specs/014-production,
 // contracts/access.md). Either of these would make the shared root remove it.
 describe('the roles that bootstrap manages', () => {
   const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..');

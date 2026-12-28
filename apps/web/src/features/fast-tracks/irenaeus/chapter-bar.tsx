@@ -1,6 +1,6 @@
 // The chapter bar below the book buttons: every chapter of the chosen book with its short
 // subtitle, as a row of six, a phone's box, or the whole list. The style file alone chooses
-// between the row and the box (specs/018-irenaeus-chapters/plan.md D5).
+// between the row and the box (docs/specs/018-irenaeus-chapters/plan.md D5).
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
 import { ROMAN } from './passage.ts';
 import { entriesIn, placeName, ROW, rowStart, stopAt, type Place } from './places.ts';

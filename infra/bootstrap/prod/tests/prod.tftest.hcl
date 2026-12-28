@@ -1,4 +1,4 @@
-# Offline checks of production's own setup (specs/014-production, T034): "tofu test" with
+# Offline checks of production's own setup (docs/specs/014-production, T034): "tofu test" with
 # stand-in AWS data. Every run uses "command = plan" and a mock provider, so nothing
 # contacts AWS or is created. A plan here starts from nothing, so a value that an
 # assertion can read is one that the owner sees before the first apply.

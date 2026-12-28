@@ -1,4 +1,4 @@
-// Deletes a retired class or year level with all its courses (specs/013-class-cleanup).
+// Deletes a retired class or year level with all its courses (docs/specs/013-class-cleanup).
 //
 // A placement or a course save that passed its own check just before the delete began can
 // still arrive a moment later. So the entry is first marked, which closes it to both. Then

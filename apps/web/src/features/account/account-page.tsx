@@ -1,5 +1,5 @@
 // Where a signed-in person sees their status, and where a new one gives their name. The
-// status sentences are fixed by specs/004-roles-and-admin/contracts/pages-and-text.md.
+// status sentences are fixed by docs/specs/004-roles-and-admin/contracts/pages-and-text.md.
 // Setting up or connecting an Amazon sign-in is in connect.tsx.
 import { personNameSchema, type Me } from '@hs-ssom/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';

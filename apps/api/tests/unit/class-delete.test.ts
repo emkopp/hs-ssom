@@ -1,5 +1,5 @@
 // Deleting a class or year level: what can be tested without a database
-// (specs/013-class-cleanup/research.md). The steps are in integration/class-delete.test.ts.
+// (docs/specs/013-class-cleanup/research.md). The steps are in integration/class-delete.test.ts.
 import { S3Client } from '@aws-sdk/client-s3';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';

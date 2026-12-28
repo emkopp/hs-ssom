@@ -1,4 +1,4 @@
-// Contract: deleting a note agrees with specs/001-walking-skeleton/contracts/api.openapi.yaml.
+// Contract: deleting a note agrees with docs/specs/001-walking-skeleton/contracts/api.openapi.yaml.
 import { errorBodySchema, noteIdSchema } from '@hs-ssom/shared';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
@@ -15,7 +15,10 @@ interface Operation {
 
 const contract = parse(
   readFileSync(
-    new URL('../../../../specs/001-walking-skeleton/contracts/api.openapi.yaml', import.meta.url),
+    new URL(
+      '../../../../docs/specs/001-walking-skeleton/contracts/api.openapi.yaml',
+      import.meta.url,
+    ),
     'utf8',
   ),
 ) as { paths: { '/api/notes/{noteId}': { delete: Operation } } };

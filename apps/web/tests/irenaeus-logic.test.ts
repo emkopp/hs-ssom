@@ -1,5 +1,5 @@
 // The plain parts of the Irenaeus page: loading a book, search, cutting a passage, and Bible
-// links (specs/017-irenaeus/plan.md D1 to D3; contracts/page.md).
+// links (docs/specs/017-irenaeus/plan.md D1 to D3; contracts/page.md).
 import { QueryClient, QueryObserver } from '@tanstack/react-query';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {

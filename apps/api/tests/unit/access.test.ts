@@ -1,4 +1,4 @@
-// Who may do what (specs/004-roles-and-admin/contracts/access.md). Every role and status is
+// Who may do what (docs/specs/004-roles-and-admin/contracts/access.md). Every role and status is
 // listed, so a change to the rules cannot pass unnoticed.
 import { abilitiesOf, ABILITIES, ROLES, STATUSES, type Ability, type Role } from '@hs-ssom/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';

@@ -1,5 +1,5 @@
 // The design tokens (named colors and sizes that every style refers to) and the contrast of
-// the color pairs the site puts together (specs/008-bright-flame-branding FR-001, FR-013).
+// the color pairs the site puts together (docs/specs/008-bright-flame-branding FR-001, FR-013).
 import { describe, expect, it } from 'vitest';
 
 // "?raw" asks Vite for a file's text instead of loading it as a style or a module.

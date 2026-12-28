@@ -2,7 +2,7 @@
 
 - **Status**: Accepted (approved by the owner on 2026-12-22)
 - **Date**: 2026-12-22
-- **Detail**: [release contract](../../specs/014-production/contracts/release.md), research R3 and R5 to R8
+- **Detail**: [release contract](../specs/014-production/contracts/release.md), research R3 and R5 to R8
 
 ## Context
 

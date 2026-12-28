@@ -1,7 +1,7 @@
 # Sign in with Amazon: your steps (owner)
 
 What only you can do to turn on **Continue with Amazon**
-([spec 006](../specs/006-amazon-sign-in/spec.md),
+([spec 006](specs/006-amazon-sign-in/spec.md),
 [ADR 0021](adr/0021-sign-in-with-amazon.md)). Do these once, in order, **after the pull
 request that adds the privacy page is merged**.
 

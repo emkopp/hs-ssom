@@ -1,5 +1,5 @@
-// What a written text may hold (specs/005-course-management/data-model.md "Text body" and
-// specs/010-teach-and-weeks/data-model.md "Text and syllabus body").
+// What a written text may hold (docs/specs/005-course-management/data-model.md "Text body" and
+// docs/specs/010-teach-and-weeks/data-model.md "Text and syllabus body").
 //
 // A text is stored and sent as the editor's structured document, never as HTML. This file is
 // the whole list of what it may contain: any node, mark, or attribute that is not named here

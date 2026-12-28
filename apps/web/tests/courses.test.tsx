@@ -1,5 +1,5 @@
 // Reading a class: the course list, this week first, and moving between open weeks
-// (specs/010-teach-and-weeks/contracts/pages.md).
+// (docs/specs/010-teach-and-weeks/contracts/pages.md).
 import type { Ability, Course, Section } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';

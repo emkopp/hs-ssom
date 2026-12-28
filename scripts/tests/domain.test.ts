@@ -1,4 +1,4 @@
-// Rules for dev's own domain name (specs/002-custom-domain), read from the OpenTofu files.
+// Rules for dev's own domain name (docs/specs/002-custom-domain), read from the OpenTofu files.
 // They do not prove how AWS behaves.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
@@ -50,7 +50,7 @@ describe('secure-connection rules', () => {
   });
 });
 
-// specs/014-production. What prod.tftest.hcl cannot see from a root: what is not there.
+// docs/specs/014-production. What prod.tftest.hcl cannot see from a root: what is not there.
 describe('production', () => {
   const prod = () => read('infra/envs/prod/main.tf');
 

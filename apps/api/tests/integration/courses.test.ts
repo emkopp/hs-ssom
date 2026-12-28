@@ -1,6 +1,6 @@
-// Course outlines against DynamoDB Local (specs/005-course-management/data-model.md and
-// specs/010-teach-and-weeks/data-model.md, and how often a class meets in
-// specs/012-week-cadence/data-model.md).
+// Course outlines against DynamoDB Local (docs/specs/005-course-management/data-model.md and
+// docs/specs/010-teach-and-weeks/data-model.md, and how often a class meets in
+// docs/specs/012-week-cadence/data-model.md).
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient, GetCommand, PutCommand } from '@aws-sdk/lib-dynamodb';
 import { MAX_SECTION_ITEMS, OUTLINE_MAX_BYTES, type SaveCourse } from '@hs-ssom/shared';

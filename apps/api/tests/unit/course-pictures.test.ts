@@ -1,5 +1,5 @@
 // The check that a stored picture is a plain JPEG, and the removal of everything else from one
-// (specs/010-teach-and-weeks/research.md R8, FR-026). The page and the service share both.
+// (docs/specs/010-teach-and-weeks/research.md R8, FR-026). The page and the service share both.
 import {
   PICTURE_MAX_BYTES,
   PICTURE_MAX_SIDE,

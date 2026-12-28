@@ -1,5 +1,5 @@
 // A YouTube video in a text. Nothing is asked of YouTube until someone presses Play
-// (specs/010-teach-and-weeks/research.md R11, ADR 0025). This is the only place in the site that
+// (docs/specs/010-teach-and-weeks/research.md R11, ADR 0025). This is the only place in the site that
 // shows a page of another site, and the security rules allow only this one.
 import { isVideo, videoPage, videoPlayer, type VideoAttrs } from '@hs-ssom/shared';
 import { useEffect, useRef, useState } from 'react';

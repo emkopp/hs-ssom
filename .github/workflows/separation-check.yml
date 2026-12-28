@@ -1,5 +1,5 @@
 # Part A of the separation check: real attempts on production with dev's real roles
-# (specs/014-production/contracts/access.md "Separation check"). Every attempt must be
+# (docs/specs/014-production/contracts/access.md "Separation check"). Every attempt must be
 # "refused". Part B runs on the owner's computer: npm run separation:check.
 #
 #   Started by hand, on main:  "dev-plan" and "dev-release". The second one waits for the

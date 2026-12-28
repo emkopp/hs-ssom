@@ -1,5 +1,5 @@
 // The short subtitle of each chapter, for the chapter bar: our words, approved by the owner, not
-// the edition's (specs/018-irenaeus-chapters/spec.md FR-010). Book I first; in each book the
+// the edition's (docs/specs/018-irenaeus-chapters/spec.md FR-010). Book I first; in each book the
 // entry at a chapter's own number is its subtitle, so the preface is at 0.
 
 export const SUBTITLES: readonly (readonly string[])[] = [

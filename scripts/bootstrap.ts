@@ -1,7 +1,7 @@
 // OWNER ONLY. Applies infra/bootstrap, or infra/bootstrap/prod, with your AWS sign-in
 // (constitution II.5, II.6). Agents must not run this. See
-// specs/001-walking-skeleton/contracts/operations.md and
-// specs/014-production/contracts/access.md.
+// docs/specs/001-walking-skeleton/contracts/operations.md and
+// docs/specs/014-production/contracts/access.md.
 //
 //   npm run infra:bootstrap -- first-time   once, to create the account-level setup
 //   npm run infra:bootstrap -- update       later changes, from a commit on origin/main
@@ -336,7 +336,7 @@ Applied. These are private, so they are not printed here:
   if ((await partB(deps)) === 'fail') {
     throw new Error(
       'The separation check did not pass. Release nothing to dev until it does ' +
-        '(specs/014-production/contracts/access.md). npm run separation:check runs it again.',
+        '(docs/specs/014-production/contracts/access.md). npm run separation:check runs it again.',
     );
   }
 }

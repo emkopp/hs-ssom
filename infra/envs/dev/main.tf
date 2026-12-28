@@ -14,7 +14,7 @@ locals {
   # works where the release applies it.
   lambda_dir = "${path.module}/../../../dist/lambda"
 
-  # Dev's own name (specs/002-custom-domain), and how far the move to it has gone:
+  # Dev's own name (docs/specs/002-custom-domain), and how far the move to it has gone:
   #   "none"      only the address that CloudFront assigns
   #   "attached"  the name also serves the site, and sign-in works at both
   #   "main"      the name is the site's address
@@ -23,7 +23,7 @@ locals {
   domain_stage = "main"
 
   # Whether people may make their own accounts, "open" or "closed"
-  # (specs/014-production/contracts/sign-up.md).
+  # (docs/specs/014-production/contracts/sign-up.md).
   sign_up = "open"
 }
 

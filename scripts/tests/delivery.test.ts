@@ -168,7 +168,7 @@ describe('page-path rewrite (CloudFront Function)', () => {
   });
 });
 
-// specs/002-custom-domain, contracts/domain.md, "Address behavior at stage main". The HTTP to
+// docs/specs/002-custom-domain, contracts/domain.md, "Address behavior at stage main". The HTTP to
 // HTTPS redirects in that table are CloudFront settings, so they are not tested here.
 describe('redirect to the main address (CloudFront Function)', () => {
   const MAIN = 'dev.hs-ssom.org';

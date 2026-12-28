@@ -1,4 +1,4 @@
-// The syllabus against DynamoDB Local (specs/010-teach-and-weeks/data-model.md).
+// The syllabus against DynamoDB Local (docs/specs/010-teach-and-weeks/data-model.md).
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { randomUUID } from 'node:crypto';

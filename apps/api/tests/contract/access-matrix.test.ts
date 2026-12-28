@@ -1,6 +1,6 @@
 // SC-003 (spec 004): every role and status against every protected route, made straight to
 // the service with no screen, and each result compared with the table in
-// specs/004-roles-and-admin/contracts/access.md. The table is written out here on purpose, so
+// docs/specs/004-roles-and-admin/contracts/access.md. The table is written out here on purpose, so
 // that the code under test is not the source of the answers.
 import { ROLES, STATUSES, type Role } from '@hs-ssom/shared';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';

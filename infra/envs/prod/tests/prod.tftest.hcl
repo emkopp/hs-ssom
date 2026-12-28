@@ -1,4 +1,4 @@
-# Offline checks of production's root (specs/014-production): "tofu test" with stand-in AWS
+# Offline checks of production's root (docs/specs/014-production): "tofu test" with stand-in AWS
 # data. Every run uses "command = plan" and mock providers, so nothing contacts AWS or is
 # created. A module's resources cannot be read from here, so each module says what it was set
 # to in an output, "settings". The function bundles must exist: "npm run build" makes them.

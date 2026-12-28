@@ -1,4 +1,4 @@
-// The admin routes (specs/004-roles-and-admin/contracts/api.md). Every route checks the
+// The admin routes (docs/specs/004-roles-and-admin/contracts/api.md). Every route checks the
 // caller's ability itself: hiding the screen protects nothing.
 import {
   abilitiesOf,

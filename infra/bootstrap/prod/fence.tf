@@ -1,4 +1,4 @@
-# The fences (specs/014-production, research R4 and contracts/access.md): a policy that
+# The fences (docs/specs/014-production, research R4 and contracts/access.md): a policy that
 # denies the CI roles of one environment everything on five things of the other, by ID. A
 # denial always wins, whatever else a role is allowed. The IDs exist only in this root's
 # state and are never in the repository; the bootstrap script finds them.

@@ -1,5 +1,5 @@
 // What must be true before a version may be released to production
-// (specs/014-production, contracts/release.md "check"). GitHub's answers are stand-ins.
+// (docs/specs/014-production, contracts/release.md "check"). GitHub's answers are stand-ins.
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

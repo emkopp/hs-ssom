@@ -1,5 +1,5 @@
-// The course routes (specs/005-course-management/contracts/api.md and
-// specs/010-teach-and-weeks/contracts/api.md). Every route checks the caller's access to that
+// The course routes (docs/specs/005-course-management/contracts/api.md and
+// docs/specs/010-teach-and-weeks/contracts/api.md). Every route checks the caller's access to that
 // course itself: hiding the screen protects nothing.
 //
 // Reading gives what students may see, to everyone. Only "teaching=true" gives unopened weeks,

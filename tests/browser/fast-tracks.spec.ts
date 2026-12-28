@@ -1,5 +1,5 @@
 // The ways to the fast tracks in a real browser, under the site's real security rules
-// (specs/016-fast-tracks FR-015, FR-022, SC-007, SC-008).
+// (docs/specs/016-fast-tracks FR-015, FR-022, SC-007, SC-008).
 import type { Page, Response } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from '../e2e/brand-checks.ts';
 import { expect, signInAs, test } from './site.ts';

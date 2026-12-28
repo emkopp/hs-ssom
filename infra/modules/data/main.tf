@@ -1,4 +1,4 @@
-# DynamoDB tables (specs/001-walking-skeleton/data-model.md). Only key attributes are
+# DynamoDB tables (docs/specs/001-walking-skeleton/data-model.md). Only key attributes are
 # declared: DynamoDB stores any other attributes without listing them here.
 #
 # "On-demand" bills per request, with nothing to pay for idle capacity.
@@ -55,7 +55,7 @@ resource "aws_dynamodb_table" "approved_emails" {
   deletion_protection_enabled = var.deletion_protection
 }
 
-# Who each person is: status, roles, and placements (specs/004-roles-and-admin/data-model.md).
+# Who each person is: status, roles, and placements (docs/specs/004-roles-and-admin/data-model.md).
 # pk and sk are general names because the table holds several kinds of item.
 #trivy:ignore:AVD-AWS-0025
 resource "aws_dynamodb_table" "people" {
@@ -108,7 +108,7 @@ resource "aws_dynamodb_table" "people" {
   deletion_protection_enabled = var.deletion_protection
 }
 
-# Courses (specs/005-course-management/data-model.md). One item holds a course's outline.
+# Courses (docs/specs/005-course-management/data-model.md). One item holds a course's outline.
 #trivy:ignore:AVD-AWS-0025
 resource "aws_dynamodb_table" "courses" {
   name         = "${var.name_prefix}-courses"
@@ -140,7 +140,7 @@ resource "aws_dynamodb_table" "courses" {
   deletion_protection_enabled = var.deletion_protection
 }
 
-# Course documents (specs/005-course-management/data-model.md, ADR 0020). Nothing in this
+# Course documents (docs/specs/005-course-management/data-model.md, ADR 0020). Nothing in this
 # bucket is public: the API makes short-lived signed links, only after checking who may
 # have the file. The browser sends and fetches files with those links, never through CloudFront.
 #

@@ -1,4 +1,4 @@
-// YouTube videos in course texts (specs/010-teach-and-weeks/research.md R11, FR-028). Only
+// YouTube videos in course texts (docs/specs/010-teach-and-weeks/research.md R11, FR-028). Only
 // which video it is and where it starts is kept. Every address is made here, from those two.
 
 /** A day, which is longer than any video. */

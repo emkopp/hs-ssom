@@ -1,6 +1,6 @@
 // The Irenaeus fast track in a real browser, under the site's real security rules
-// (specs/017-irenaeus FR-009 to FR-011, FR-016 to FR-018, SC-004 to SC-008), and its chapter
-// bar (specs/018-irenaeus-chapters FR-004, FR-005, FR-014, FR-016, FR-017).
+// (docs/specs/017-irenaeus FR-009 to FR-011, FR-016 to FR-018, SC-004 to SC-008), and its chapter
+// bar (docs/specs/018-irenaeus-chapters FR-004, FR-005, FR-014, FR-016, FR-017).
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from '../e2e/brand-checks.ts';
 import { expect, signInAs, test } from './site.ts';

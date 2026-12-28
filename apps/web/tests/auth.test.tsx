@@ -569,7 +569,7 @@ describe('pages that need sign-in', () => {
     expect(apiRequests).toEqual([]);
   });
 
-  // Waiting and failure screens (specs/003-site-branding, spec FR-012): the same frame,
+  // Waiting and failure screens (docs/specs/003-site-branding, spec FR-012): the same frame,
   // one main heading, the state in words, and the way forward where there is one.
   describe('waiting and failure screens', () => {
     const never = () => new Promise<Response>(() => {});
@@ -628,7 +628,7 @@ describe('pages that need sign-in', () => {
       expectFrame('Signing in');
     });
 
-    // specs/014-production/contracts/sign-up.md "The pages". AWS does not document what it
+    // docs/specs/014-production/contracts/sign-up.md "The pages". AWS does not document what it
     // sends back for a refusal, so these words are for any failed sign-in while closed.
     it.each([
       ['a refusal', 'error=invalid_request&error_description=Words+from+the+address'],

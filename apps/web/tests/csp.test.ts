@@ -34,7 +34,7 @@ describe('Content Security Policy compatibility', () => {
 });
 
 // The rules themselves are written in OpenTofu. These checks keep them, the PDF reader, and
-// the course pages in step (specs/005-course-management, ADR 0020).
+// the course pages in step (docs/specs/005-course-management, ADR 0020).
 const infra = import.meta.glob<string>('../../../infra/{modules/web,envs/*}/main.tf', {
   query: '?raw',
   import: 'default',
@@ -72,7 +72,7 @@ describe('the security rules for course documents', () => {
     expect(rules).not.toMatch(/unsafe-|blob:|data:|\*/);
   });
 
-  // specs/010-teach-and-weeks/contracts/api.md "Security headers" (FR-029, ADR 0025).
+  // docs/specs/010-teach-and-weeks/contracts/api.md "Security headers" (FR-029, ADR 0025).
   it('let pictures come only from the site and the files bucket', () => {
     expect(rules).toContain(`"img-src \${join(" ", concat(["'self'"], var.files_origins))}"`);
   });

@@ -1,4 +1,4 @@
-// The owner command for people (specs/004-roles-and-admin/research.md R3). Everything it
+// The owner command for people (docs/specs/004-roles-and-admin/research.md R3). Everything it
 // touches is faked: these tests reach neither AWS nor a database.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
@@ -196,7 +196,7 @@ describe('local', () => {
   });
 });
 
-// Production (specs/014-production/contracts/commands.md). "a@b.co" is a made-up address.
+// Production (docs/specs/014-production/contracts/commands.md). "a@b.co" is a made-up address.
 const ADDRESS = 'a@b.co';
 const CHANGES: [string, string[]][] = [
   ['create-owner', ['prod', 'create-owner', ADDRESS]],

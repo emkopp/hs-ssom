@@ -1,5 +1,5 @@
 // Shapes about people, used by both the API and the web app (constitution IX.2). Rules
-// follow specs/004-roles-and-admin/data-model.md "Person".
+// follow docs/specs/004-roles-and-admin/data-model.md "Person".
 import { z } from 'zod';
 import { ABILITIES, MAX_PLACEMENTS, ROLES, STATUSES } from './access.ts';
 
@@ -209,7 +209,7 @@ export const yearListSchema = z.strictObject({ items: z.array(yearSchema) });
 
 const amount = z.number().int().min(0);
 
-/** What deleting a class or year level would lose (specs/013-class-cleanup). */
+/** What deleting a class or year level would lose (docs/specs/013-class-cleanup). */
 export const materialSchema = z.strictObject({
   people: amount,
   weeks: amount,

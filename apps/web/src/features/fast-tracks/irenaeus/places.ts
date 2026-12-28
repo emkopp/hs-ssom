@@ -1,6 +1,6 @@
 // The chapters and prefaces of the five books as places in one line: the stop and the topic at a
 // place, the places before and after it, and the words that lead there
-// (specs/018-irenaeus-chapters/plan.md D1).
+// (docs/specs/018-irenaeus-chapters/plan.md D1).
 import { ROMAN } from './passage.ts';
 import { ASIDES, STOPS, topicOf, type Topic } from './study.ts';
 import { SUBTITLES } from './subtitles.ts';

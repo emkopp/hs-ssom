@@ -1,4 +1,4 @@
-// How the IDs of an environment are found (specs/014-production, contracts/access.md). The
+// How the IDs of an environment are found (docs/specs/014-production, contracts/access.md). The
 // AWS command is a stand-in: nothing real is run.
 import { describe, expect, it } from 'vitest';
 import { findEnvironmentIds, type Run } from '../environment-ids.ts';

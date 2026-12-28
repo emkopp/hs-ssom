@@ -23,7 +23,7 @@ they need an approved ADR (III.5).
 4. The owner queries in **Athena**, in one workgroup that caps each query at 100 MB, with saved
    queries and views defined in OpenTofu.
 
-Details: `specs/009-daily-analytics-exports/research.md`.
+Details: `docs/specs/009-daily-analytics-exports/research.md`.
 
 ## Consequences
 

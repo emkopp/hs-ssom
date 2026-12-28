@@ -1,4 +1,4 @@
-// The editor's toolbar (specs/010-teach-and-weeks/contracts/pages.md "Behavior"): one stop for
+// The editor's toolbar (docs/specs/010-teach-and-weeks/contracts/pages.md "Behavior"): one stop for
 // the Tab key, and the arrow keys go between its controls.
 import type Quill from 'quill/core';
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
