@@ -6,7 +6,10 @@ import { CLASS, WEEK_ONE, YEAR } from './data.ts';
 const ISSUER = 'https://cognito-idp.us-east-2.amazonaws.com/us-east-2_example';
 
 /** Leaves what the sign-in library keeps in the tab after a sign-in. */
-export async function signInAs(page: Page, token: 'teacher' | 'student' | 'administrator') {
+export async function signInAs(
+  page: Page,
+  token: 'teacher' | 'student' | 'administrator' | 'guest' | 'support' | 'waiting',
+) {
   const kept = JSON.stringify({
     access_token: token,
     token_type: 'Bearer',

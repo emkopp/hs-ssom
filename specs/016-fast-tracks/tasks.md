@@ -76,7 +76,7 @@ read, and search it. No one else is offered it.
   notes, topic notes, both boxes, "About this text", "About the links", and the choice of Bible site. Files: `notes.tsx`,
   `topics.tsx`, and `search-box.tsx` in the same folder. Meets: FR-010, FR-013, FR-014. **Check**: `didache.test.tsx`: all
   151 notes open; Close and Escape return focus; chapter 6 says that it has no topic note; nothing found is said
-- [ ] T007 [US1] `engineer` Add a guest, a support person, and a waiting person to `tests/browser/data.ts` and
+- [x] T007 [US1] `engineer` Add a guest, a support person, and a waiting person to `tests/browser/data.ts` and
   `tests/browser/site.ts`, then `tests/browser/didache.spec.ts`: stops by mouse, touch, and keyboard; search to a verse; a
   note; a Bible link's address and new tab; the choice after a reload; 320 px; accessibility. Meets: FR-021, FR-022,
   SC-006, SC-007. **Check**: it passes under the real security headers
