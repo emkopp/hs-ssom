@@ -12,7 +12,7 @@ description: "Task list for Fast Tracks and an Architecture Page"
 
 **Tests**: required by the constitution (VII). Write them first and see them fail.
 
-**Who**: `engineer`, `minion`, `senior-engineer`, `pm`, or **OWNER**, at the start of each task. `[P]` can be done at the
+**Who**: `engineer`, `minion`, `senior-engineer`, `product-expert`, or **OWNER**, at the start of each task. `[P]` can be done at the
 same time as its neighbors.
 
 ## Rules for whoever runs these tasks
@@ -181,7 +181,7 @@ Pull request 1 is released first, on its own (T026).
   only updates functions in place; the smoke test and end-to-end tests pass; no alarm fired
 - [ ] T031 **OWNER** Do quickstart.md "On dev", steps 1 to 7. Meets: SC-001, SC-004, SC-005. **Check**: each step as it says,
   or the difference reported
-- [ ] T032 `pm` Accept the spec once, against its requirements and success criteria, from the tests, `verification.md`, and
+- [ ] T032 `product-expert` Accept the spec once, against its requirements and success criteria, from the tests, `verification.md`, and
   T031. **Check**: the result is in `verification.md`, and the spec's status says it. "Before the Next Production Release"
   stays open for the owner
 

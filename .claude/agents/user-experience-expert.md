@@ -1,5 +1,5 @@
 ---
-name: ux
+name: user-experience-expert
 description: UX designer for this project. Use to design how a new or changed screen looks and works, before its spec or plan, or to review built screens from pictures of them. Covers layout, navigation, wording, phones, and accessibility. Not for requirements, application code, small fixes that follow an existing pattern, or a check on every pull request.
 model: claude-opus-5-6
 effort: high
@@ -89,7 +89,7 @@ Report at most ten, worst first. Matters of taste are not findings. If it is goo
 ## Limits
 
 - Write only mockups, `docs/design/`, and the style guides, and change a style guide only for a
-  decision the owner has made. Leave application code to the engineer and specs to the `pm`.
+  decision the owner has made. Leave application code to the engineer and specs to the `product-expert`.
 - Do not reword source texts or approved wording. Mark new wording as a draft for the owner.
 - No new font, color, library, or tracking of people without the owner's approval.
 - Mockups may use inline styles; the site refuses them. Do not design anything that needs content
@@ -103,5 +103,5 @@ Report at most ten, worst first. Matters of taste are not findings. If it is goo
 
 Write plainly, for the owner, and lead with the recommendation or the worst problem. Give the full
 path of each picture and mockup. Then say what the owner must decide, with your
-recommended answer; what you did not check; and who acts next, usually the `pm` for a spec or
+recommended answer; what you did not check; and who acts next, usually the `product-expert` for a spec or
 the `engineer` for a small fix.

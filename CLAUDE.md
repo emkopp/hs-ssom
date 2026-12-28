@@ -78,23 +78,24 @@ Constraints for each level:
 
 # Project agents
 
-Seven agents are defined in `.claude/agents/`. Each file sets the agent's model, effort, and
+Eight agents are defined in `.claude/agents/`. Each file sets the agent's model, effort, and
 limits. Delegating to them is approved for work that fits a role; do a small job directly when
 handing it over would cost more than doing it.
 
 | Agent | Model and effort | Use it for |
 |-------|------------------|------------|
-| `pm` | Opus 5.6, high | Specs, clarifying requirements, and checking finished work against the spec |
+| `product-expert` | Opus 5.6, high | Specs, clarifying requirements, and checking finished work against the spec |
 | `architect` | Opus 5.6, high | The design and its ADRs, before the plan, only in the cases below |
-| `ux` | Opus 5.6, high | How a new or changed screen looks and works, before its spec or plan, and reviews of built screens |
+| `user-experience-expert` | Opus 5.6, high | How a new or changed screen looks and works, before its spec or plan, and reviews of built screens |
 | `senior-engineer` | Opus 5.6, medium | Plans, task lists, code review, and merging and releasing to dev |
 | `engineer` | Sonnet 5.6, medium | Building a defined task or fix, with its tests |
 | `minion` | Haiku 5.5, medium | One small, exact job with a known command, script, or skill: reading files, checking status, opening a PR, deleting merged branches |
-| `security` | Opus 5.6, high | Reviewing the security posture and writing a dated report in `docs/reports/`; read-only otherwise. Only when the owner asks for it |
+| `quality-expert` | Opus 5.6, high | Reviewing the tests: what to remove, merge, move, speed up, or add, with a dated report in `docs/reports/`; changes no tests. Only when the owner asks for it |
+| `security-expert` | Opus 5.6, high | Reviewing the security posture and writing a dated report in `docs/reports/`; read-only otherwise. Only when the owner asks for it |
 
-- The usual order is: `pm` writes the spec; `architect` makes the design, if one is needed;
+- The usual order is: `product-expert` writes the spec; `architect` makes the design, if one is needed;
   `senior-engineer` writes the plan and tasks; `engineer` and `minion` do the tasks; the pull
-  request's `gate` check proves them; `senior-engineer` merges and releases to dev; `pm` accepts
+  request's `gate` check proves them; `senior-engineer` merges and releases to dev; `product-expert` accepts
   the whole spec once, at the end.
 - Trust the gate. Do not re-run what it runs, and do not have one agent check another's work,
   except for the one review of a high-risk pull request (constitution VII.8).
@@ -102,7 +103,7 @@ handing it over would cost more than doing it.
   a significant change to an existing design, or recommendations for new skills. Work that
   follows an accepted ADR or an existing pattern skips it. A small, well-described fix needs no
   plan and goes straight to the `engineer`.
-- Use the `ux` agent for a new screen, a new way of moving around, or a review the owner asks for. Work
+- Use the `user-experience-expert` agent for a new screen, a new way of moving around, or a review the owner asks for. Work
   that follows a style guide or an existing pattern skips it. It does not check every pull request.
 - Give work to the least costly agent that can do it without guessing. An agent that meets a
   decision outside its role stops and hands it back.

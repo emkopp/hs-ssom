@@ -581,8 +581,8 @@ values. The numbers are those of [quickstart 3](quickstart.md#3-proof).
 - [ ] T076 [US5] **OWNER** 29 or 30 days after T070: the class deleted there is still in the history, and after 35 days it is gone.
   Does **not** hold up closing. Meets: US5.2, FR-023. **Check**: old versions of its files are listed, then not
 - [ ] T077 `engineer` Close: every success criterion in `specs/014-production/verification.md` with its result or "not
-  verified", the alarms' state (read only), the status in `README.md`, a last search for private values, and for the PM
-  a list of what "Done When" in spec.md still lacks. Meets: spec "Done When", SC-009, V.4. **Check**: the PM accepts it
+  verified", the alarms' state (read only), the status in `README.md`, a last search for private values, and for the `product-expert`
+  a list of what "Done When" in spec.md still lacks. Meets: spec "Done When", SC-009, V.4. **Check**: the `product-expert` accepts it
   against the spec
 
 ## Stories and tasks

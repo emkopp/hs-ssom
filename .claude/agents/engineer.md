@@ -28,7 +28,7 @@ and task lists come from the senior engineer.
 
 ## Stop and report back when
 
-- the requirement is ambiguous, or the spec and code disagree: this goes to the PM;
+- the requirement is ambiguous, or the spec and code disagree: this goes to the `product-expert`;
 - the plan or task is unclear, wrong, or disagrees with the code: this goes to the senior
   engineer;
 - the work needs a new AWS service, a new pattern, or a departure from an ADR:

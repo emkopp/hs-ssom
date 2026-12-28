@@ -8,7 +8,7 @@ description: "Task list for the Irenaeus Fast Track"
 
 **Grouping**: one pull request. `[US1]` to `[US3]` name the story in spec.md. `[P]` can be done beside its neighbors.
 
-**Who**: `engineer`, `minion`, `senior-engineer`, `pm`, or **OWNER**, at the start of each task.
+**Who**: `engineer`, `minion`, `senior-engineer`, `product-expert`, or **OWNER**, at the start of each task.
 
 ## Rules for whoever runs these tasks
 
@@ -98,7 +98,7 @@ description: "Task list for the Irenaeus Fast Track"
 
 - [ ] T013 `senior-engineer` Merge with no marker and release to dev, with the `merge-and-release` skill. Needs T012.
   **Check**: the plan shows no unexpected change, and the release's end-to-end tests pass
-- [ ] T014 `pm` Check the finished work once against spec.md, and record it in `verification.md`. Needs T013
+- [ ] T014 `product-expert` Check the finished work once against spec.md, and record it in `verification.md`. Needs T013
 - [ ] T015 **OWNER** Do the checks by hand in plan.md "Test strategy" (SC-001), and review what spec.md marks "proposed",
   "What looks wrong", and the open items. Needs T013. Blocks nothing on dev
 
