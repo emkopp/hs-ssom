@@ -74,7 +74,7 @@ the decision records](contracts/decision-records.md)
 
 Can be built at the same time as Phase 1, from T002's commit. It is merged after pull request 1.
 
-- [ ] T012 `engineer` The field `environment` (D1): `packages/shared/src/config.ts`; `scripts/publish-web.ts` from its argument, and
+- [x] T012 `engineer` The field `environment` (D1): `packages/shared/src/config.ts`; `scripts/publish-web.ts` from its argument, and
   `scripts/status.ts`; `useEnvironment()` in `apps/web/src/auth/use-auth.ts`; the settings in the tests, and in
   `tests/browser/server.ts` a way to choose it, as `/test/sign-up/:setting` does. **Check**: `scripts/tests/delivery.test.ts` and
   `publish-web.test.ts`: `dev` and `prod` come from the argument; `apps/web/tests/config.test.ts`: without the field the file
@@ -84,7 +84,7 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
   T012. Meets: FR-016, FR-020, SC-005. **Check**: `apps/web/tests/kept-sign-in.test.tsx` and `account.test.tsx`: five roles in
   both environments; teacher and administrator together; a support view; a kept sign-in of new staff is dropped at the home
   page and at an inner page, and the tab stays signed in. One test in `tests/browser/kept-sign-in.spec.ts`
-- [ ] T014 [P] [US1] [US2] `engineer` The words. Meets: FR-007, FR-008, FR-019. **Check**: `apps/web/tests/privacy.test.tsx`: the whole
+- [x] T014 [P] [US1] [US2] `engineer` The words. Meets: FR-007, FR-008, FR-019. **Check**: `apps/web/tests/privacy.test.tsx`: the whole
   text for dev, for production, and while the settings load or fail (D4); no placeholder. `home.test.tsx`: the sentence while
   open, and not while closed
   - `apps/web/src/routes/privacy.tsx`: only the first paragraph and the two sentences about notes differ between dev and

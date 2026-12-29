@@ -1,5 +1,6 @@
 // The public privacy page and the link to it (docs/specs/006-amazon-sign-in/spec.md FR-017,
-// FR-018; contracts/pages-and-text.md "Privacy page").
+// FR-018; contracts/pages-and-text.md "Privacy page"). What differs between dev and production
+// is in docs/specs/015-open-sign-up/spec.md "Wording": the owner approved it letter for letter.
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -101,7 +102,118 @@ describe('the privacy page', () => {
         'tab.',
     );
     expect(main.textContent).not.toMatch(/your notes/i);
-    expect(main.textContent).toContain('Last updated: 28 December 2026');
+    expect(main.textContent).toContain('Last updated: 29 December 2026');
+  });
+});
+
+/** The words of the whole page, in order, for one copy of the site, or for neither. */
+function wholePage(environment?: 'dev' | 'prod'): string[] {
+  const dev = environment === 'dev';
+  const opening = {
+    dev: ' It is a trial site used by a small group of testers.',
+    prod: " It is for the school's students and staff, and for people who ask to join.",
+  };
+  return [
+    'This website belongs to Holy Spirit Supernatural School of Ministry.' +
+      (environment ? opening[environment] : ''),
+    'What we collect',
+    'Your name and email address.',
+    'If you sign up with a password, the password. It is stored scrambled, and no one at the ' +
+      'school can read it.',
+    'If you choose Continue with Amazon, your name, your email address, and an ID that lets us ' +
+      'recognize your Amazon account. We ask Amazon for nothing else, and we never see your ' +
+      'Amazon password.',
+    'If you teach, the course material you add.',
+    ...(dev
+      ? [
+          'Notes you saved here before 2027, when the site still had notes. We keep them, but ' +
+            'the site no longer shows them.',
+        ]
+      : []),
+    'What the school records about your account: whether it is approved, your role, your class ' +
+      'and year, and who changed these and when.',
+    'Technical records, such as when a request was made and whether it failed. They do not ' +
+      'include your name or email address, and are deleted within 30 days. Amazon Web Services ' +
+      'also keeps its own record of sign-in requests, with a network address and browser type.',
+    'What we use it for',
+    'To let you sign in, to decide what you may see, to show you your courses, and to keep the ' +
+      'site working. We do not sell it, show advertising, or use it to track you on other ' +
+      'websites.',
+    'Who can see it',
+    'School administrators and support staff can see your name, email address, and account ' +
+      'details.',
+    'School support staff can look at the site as you see it, to help with a problem. Each ' +
+      'visit is recorded.',
+    'Other members cannot see your details.' +
+      (dev ? ' No one can see saved notes on the site.' : ''),
+    'The site runs on Amazon Web Services in the United States, which stores the data for us.',
+    'Some course pages have videos from YouTube. Nothing is sent to YouTube until you press ' +
+      'Play. Then YouTube receives your network address and the name of this website, and may ' +
+      "store information on your device. YouTube's own privacy policy applies.",
+    'Some pages link to Bible passages on Bible Gateway or YouVersion, which belong to other ' +
+      'companies. Nothing is sent to them until you open a link. Then their site opens in a new ' +
+      'tab, receives your network address and the passage you chose, and may store information ' +
+      'on your device. Their own privacy policies apply.',
+    'If you choose which Bible site to use, the choice is kept only on your device, even after ' +
+      "you sign out. It is not sent to the school. Clearing this site's data in your browser " +
+      'removes it.',
+    'When you read a fast track, this site keeps on your device the last chapter you opened, ' +
+      'which chapters you marked as read or unmarked, and when. It is kept with your ' +
+      "account's ID, not your name, even after you sign out. It is not sent to the school. " +
+      'Someone else who uses the same browser could find it with some technical skill. ' +
+      "Clearing this site's data in your browser removes it.",
+    'If you choose to stay signed in on this device, this site keeps on your device a code that ' +
+      'signs you in. It stops working 7 days after you signed in. Until then, anyone who can ' +
+      'use that browser or app can use your account. Signing out removes it, and so does ' +
+      'clearing this site’s data. If you do not, your sign-in is removed when you close the tab.',
+    'Your choices',
+    // As before, until the owner gives the contact (FR-008).
+    'You can ask the school to correct or delete your details. Contact the school the way you ' +
+      'normally do.',
+    'We then delete your account and what the school recorded about you within 30 days. Copies ' +
+      'that we keep to recover from mistakes are gone up to 35 days after that. Course material ' +
+      'you added stays with the school, unless you ask us to remove it. If your request to join ' +
+      'is declined, we keep it until you ask us to delete it.',
+    'Last updated: 29 December 2026',
+  ];
+}
+
+const words = async () => {
+  const heading = await screen.findByRole('heading', { level: 1, name: 'Privacy' });
+  return [...heading.nextElementSibling!.querySelectorAll('h2, p, li')].map((one) =>
+    one.textContent?.replace(/\s+/g, ' ').trim(),
+  );
+};
+
+describe('the privacy page on each copy of the site', () => {
+  const answerConfig = (reply: () => Promise<Response>) =>
+    vi
+      .mocked(fetch)
+      .mockImplementation(async (input) =>
+        String(input).includes('/api/me') ? json(me()) : reply(),
+      );
+
+  it.each(['dev', 'prod'] as const)('has these words, all of them, on %s', async (environment) => {
+    answerConfig(async () => json({ ...config, environment }));
+    open('/privacy');
+    await vi.waitFor(async () => expect(await words()).toEqual(wholePage(environment)));
+  });
+
+  it('says nothing that is true of only one while the settings load', async () => {
+    answerConfig(() => new Promise<Response>(() => {}));
+    open('/privacy');
+    expect(await words()).toEqual(wholePage());
+  });
+
+  it.each([
+    ['cannot be fetched', () => json({}, 500)],
+    ['are not valid', () => json({ ...config, environment: undefined })],
+  ])('says the same when the settings %s', async (_how, reply) => {
+    answerConfig(async () => reply());
+    open('/privacy');
+    await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(await words()).toEqual(wholePage());
   });
 });
 

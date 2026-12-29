@@ -13,8 +13,13 @@ The copyright with the school's name, and a link: **Privacy**. The words are in
 
 Title and heading: **Privacy**
 
-> This website belongs to Holy Spirit Supernatural School of Ministry. It is a trial site
-> used by a small group of testers.
+Three sentences differ between dev and production ([spec 015](../../015-open-sign-up/spec.md#privacy-page-on-production),
+approved by the owner on 2026-12-29). They are marked *(dev)* and *(production)*, and each is shown only once the site knows
+which it is.
+
+> This website belongs to Holy Spirit Supernatural School of Ministry. *(dev)* It is a trial site
+> used by a small group of testers. *(production)* It is for the school's students and staff, and for people who ask to
+> join.
 >
 > ## What we collect
 >
@@ -25,12 +30,13 @@ Title and heading: **Privacy**
 >   recognize your Amazon account. We ask Amazon for nothing else, and we never see your
 >   Amazon password.
 > - If you teach, the course material you add.
-> - Notes you saved here before 2027, when the site still had notes. We keep them, but the site no
+> - *(dev)* Notes you saved here before 2027, when the site still had notes. We keep them, but the site no
 >   longer shows them.
 > - What the school records about your account: whether it is approved, your role, your class
 >   and year, and who changed these and when.
 > - Technical records, such as when a request was made and whether it failed. They do not
->   include your name or email address, and are deleted within 30 days.
+>   include your name or email address, and are deleted within 30 days. Amazon Web Services also keeps its own record of
+>   sign-in requests, with a network address and browser type. *(Added by spec 015.)*
 >
 > ## What we use it for
 >
@@ -42,7 +48,7 @@ Title and heading: **Privacy**
 > - School administrators and support staff can see your name, email address, and account details.
 > - School support staff can look at the site as you see it, to help with a problem. Each
 >   visit is recorded.
-> - Other members cannot see your details. No one can see saved notes on the site.
+> - Other members cannot see your details. *(dev)* No one can see saved notes on the site.
 > - The site runs on Amazon Web Services in the United States, which stores the data for us.
 > - Some course pages have videos from YouTube. Nothing is sent to YouTube until you press Play.
 >   Then YouTube receives your network address and the name of this website, and may store
@@ -66,7 +72,13 @@ Title and heading: **Privacy**
 > You can ask the school to correct or delete your details. Contact the school the way you
 > normally do.
 >
-> Last updated: *(the date it is published; spec 021's release to dev is 28 December 2026)*
+> We then delete your account and what the school recorded about you within 30 days. Copies that we keep to
+> recover from mistakes are gone up to 35 days after that. Course material you added stays with the school, unless you ask us
+> to remove it. If your request to join is declined, we keep it until you ask us to delete it. *(Added by spec 015.)*
+>
+> Last updated: *(the date it is published; spec 015's release to dev is 29 December 2026)*
+
+The first paragraph of "Your choices" gets spec 015's words once the owner has given the contact (spec 015, FR-008).
 
 **For the owner**: "Contact the school the way you normally do" is there because the
 repository is public. Give an address or form instead if you want one published.
