@@ -103,7 +103,7 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
     case that is no fault (plan, "Observability"); where people who wait are found, each school day by both administrators, and
     that nobody is told; how to add the second administrator while closed (`create-owner`, sign in, `make-admin`)
   - `docs/adr/0031-keeping-a-sign-in-on-a-device.md`: the approved text (**blocked by T001**); FR-028 in spec 021
-- [ ] T018 `engineer` Open pull request 2. High-risk, no marker. "Last updated" is the day of the pull request. If the owner has given
+- [x] T018 `engineer` Open pull request 2. High-risk, no marker. "Last updated" is the day of the pull request. If the owner has given
   the contact, T020 is part of it, and Phase 3 falls away. **Check**: `gate`
 - [ ] T019 `senior-engineer` One review: D3, D5, that dev's behavior is the same, and private details. Merge after pull request 1, and
   release to dev in full. Tell the owner to run `npm run status -- dev` once, for `npm run dev`. **Check**: "No changes" in the
