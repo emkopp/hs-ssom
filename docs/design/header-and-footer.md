@@ -83,6 +83,9 @@ pages have.
 - **When it does not stay**: if the window is lower or narrower than 16em (256 px at the usual text size). It is for 400%
   zoom and for 200% text on a phone, where a header would cover a fifth of the screen or more, or need two lines. It then
   scrolls away as before. A phone on its side keeps it: 56 of about 340 px.
+- **A very low wide window**: the header takes 64 px of it, so a fast track's book buttons and chapter bar give way to
+  the heading sooner, as they already do when they would push it off the screen
+  ([spec 018](../specs/018-irenaeus-chapters/spec.md)). In a 1280 × 370 window Irenaeus now shows the heading alone.
 - **Layers**: the header and its menu are 20, above the fast tracks' notes (15). Dialogs are above everything by themselves.
 - **The support banner scrolls away**, as today. Its height changes with the person's name (up to 160 px on a phone), and
   two bars would leave too little. A view only looks and changes nothing, and **Stop** is at the top of every page.
@@ -128,7 +131,9 @@ full width under 600 px, 20rem at the right above that. Rows are 48 px high, the
   on one. The word stays "Menu" when open, because the state is already spoken.
 - **Motion**: none, so there is nothing to reduce. The page behind is not dimmed or locked.
 - **Short screens**: the list scrolls inside itself, and **Sign out** stays at its lower edge, so it is always seen and a
-  cut row shows that there is more. On a phone on its side the links stand in two columns, and all of them fit.
+  cut row shows that there is more. On a phone on its side the links stand in two columns, and all of them fit. The list
+  is never taller than the window less the header, also where the header does not stay (200% text on a phone), so that
+  **Sign out** is seen there too.
 
 ## Styles
 
@@ -172,11 +177,6 @@ screens stand at the end of the file, and the last two add to the block that is 
   .site-header {
     position: fixed;
     inset: 0 0 auto;
-  }
-
-  .site-menu-list {
-    max-height: calc(100vh - var(--height-header));
-    max-height: calc(100dvh - var(--height-header));
   }
 }
 
@@ -291,6 +291,9 @@ screens stand at the end of the file, and the last two add to the block that is 
     overflow-y: auto;
     overscroll-behavior: contain;
     width: 20rem;
+    /* Also where the header does not stay, so that "Sign out" is seen when the list opens. */
+    max-height: calc(100vh - var(--height-header));
+    max-height: calc(100dvh - var(--height-header));
     max-width: 100%;
     padding: 0.5rem 0 0;
     scroll-padding-bottom: 5rem;
@@ -424,7 +427,8 @@ None of the present checks is dropped, apart from the old footer's. A trial run 
 |-------|-----|
 | `apps/web/tests/frame.test.tsx` | The footer: now the copyright with the year, and one link |
 | `home`, `landing`, `arrival`, and `fast-tracks` in `apps/web/tests/`; `fast-tracks`, `kept-sign-in`, and `weeks` in `tests/browser/` | On the home page the bar is now "Quick links", and "Your pages" is the header's list, so a test that means the bar looks for its new name. Home stands before Fast Tracks in the page's code |
-| `tests/browser/irenaeus.spec.ts` (lines 547, 579, 778) | "At the top" now means at the header's lower edge, not at 0 |
+| `tests/browser/irenaeus.spec.ts` (lines 547, 579, 778) | "At the top" now means at the header's lower edge, not at 0. The low window where the bar is at the top is 434 px high, not 370: the same room below the header |
+| `tests/browser/fast-tracks.spec.ts`, the narrow screen | The member's pages are in the menu, so the test opens it |
 
 New ones worth having, in the browser: **Menu** does not move a page that is scrolled down; each way to close it, and the
 focus after; the header at 0 after scrolling; a chapter's heading not behind it; no focus behind it when going back with
