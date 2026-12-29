@@ -124,13 +124,13 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
 - [ ] T022 **OWNER** Settle [what is open before the opening](spec.md#open-before-the-opening): whether all students are adults (answered
   on 2026-12-29: yes), the contact, who the second administrator is, that the AWS plan suits production together with row 5, and the four fast track
   reviews. A review that changes words is a pull request of its own, before T023
-- [ ] T023 **OWNER** [Release](../../production.md#releasing) the version of T021, or of T019 with the contact in it. Expect sign-up still
+- [x] T023 **OWNER** [Release](../../production.md#releasing) the version of T021, or of T019 with the contact in it. Expect sign-up still
   closed, and only changed function code in the plan. **Check**: `product-expert` reads production's privacy page sentence by
   sentence (SC-006)
 - [ ] T024 [US3] **OWNER** Set up the second administrator, and check that they open `/admin`. Neither of you is asked about staying
   signed in. Meets: FR-017
 - [x] T025 **OWNER** Get one [test alert](../../production.md#test-alerts) from production (014, T069)
-- [ ] T026 [US2] **OWNER** Practise one restore on production (014, T070), with the new steps: `without-account` and `import` after it.
+- [x] T026 [US2] **OWNER** Practise one restore on production (014, T070), with the new steps: `without-account` and `import` after it.
   Before it, make a practice account with `create-owner`, and delete it with `delete`, so that the restore brings it back. If it
   asks about that account, answer `yes`.
   Meets: FR-014, SC-004. **Check**: `without-account` shows it, removes it, and then says that every record has an account
