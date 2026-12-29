@@ -1,6 +1,26 @@
 // The topic of a stop: its answer, any class study quotations, "Read with care", and "Compare".
+// A chapter without a topic may have the "Read with care" box alone, in the same place.
 import { RefList } from './bible-link.tsx';
 import type { Topic } from './study.ts';
+
+/** The box. Where it stands alone, its title is the first below the chapter's heading. */
+function Care({ text, alone }: { text: string; alone?: boolean }) {
+  const Title = alone ? 'h3' : 'h4';
+  return (
+    <aside className="ir-call ir-differ">
+      <Title>Read with care</Title>
+      <p>{text}</p>
+    </aside>
+  );
+}
+
+export function CareNotes({ text }: { text: string }) {
+  return (
+    <div className="ir-side">
+      <Care text={text} alone />
+    </div>
+  );
+}
 
 export function TopicNotes({ topic }: { topic: Topic }) {
   return (
@@ -14,12 +34,7 @@ export function TopicNotes({ topic }: { topic: Topic }) {
           <p className="ir-from">{quotation.from}</p>
         </aside>
       ))}
-      {topic.differ && (
-        <aside className="ir-call ir-differ">
-          <h4>Read with care</h4>
-          <p>{topic.differ}</p>
-        </aside>
-      )}
+      {topic.differ && <Care text={topic.differ} />}
       {topic.bible.length > 0 && (
         <>
           <h4>Compare</h4>

@@ -54,7 +54,9 @@ The look and the lines do not change. In the full list, the boxes of one line ar
 
 ## Topic beside the chapter
 
-At the nine stops, and beside III.3, III.11, III.22, III.24, IV.39, and V.16. Any other chapter has the page's width, and
+At the nine stops, and beside III.3, III.11, III.22, III.24, IV.39, and V.16. III.21, IV.4, IV.18, IV.28, and IV.36 have
+a "Read with care" box alone in the same place, titled one level below the chapter's heading
+([spec 015](../../015-open-sign-up/spec.md#accepted-before-the-opening)). Any other chapter has the page's width, and
 no trace of a topic. Back and On stand below the text in both.
 
 In one column (50em and narrower) the topic stands directly under the heading and the line "The edition's heading",

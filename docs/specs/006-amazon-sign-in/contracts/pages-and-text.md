@@ -33,10 +33,12 @@ which it is.
 > - *(dev)* Notes you saved here before 2027, when the site still had notes. We keep them, but the site no
 >   longer shows them.
 > - What the school records about your account: whether it is approved, your role, your class
->   and year, and who changed these and when.
+>   and year, who changed these and when, visits by support staff, and when you connected Amazon.
 > - Technical records, such as when a request was made and whether it failed. They do not
 >   include your name or email address, and are deleted within 30 days. Amazon Web Services also keeps its own record of
->   sign-in requests, with a network address and browser type. *(Added by spec 015.)*
+>   sign-in requests, with a network address and browser type. We cannot delete that record. If you write to
+>   info@hs-ssom.org, your message and email address pass through Mailgun, an outside mail service.
+>   *(Added by spec 015.)*
 >
 > ## What we use it for
 >
@@ -45,7 +47,8 @@ which it is.
 >
 > ## Who can see it
 >
-> - School administrators and support staff can see your name, email address, and account details.
+> - School administrators and support staff can see your name, email address, and account details. The people who run
+>   the site for the school can also reach the stored data and its backups. *(Second sentence added by spec 015.)*
 > - School support staff can look at the site as you see it, to help with a problem. Each
 >   visit is recorded.
 > - Other members cannot see your details. *(dev)* No one can see saved notes on the site.
@@ -64,8 +67,9 @@ which it is.
 >   data in your browser removes it. *(Added by spec 020.)*
 > - If you choose to stay signed in on this device, this site keeps on your device a code that signs you in. It stops
 >   working 7 days after you signed in. Until then, anyone who can use that browser or app can use your account.
->   Signing out removes it, and so does clearing this site's data. If you do not, your sign-in is removed when you close
->   the tab. *(Added by [spec 021](../../021-installable-app/spec.md#privacy-page).)*
+>   Signing out removes it, and so does clearing this site's data. If you do not, this site removes your sign-in when
+>   you close the tab. For up to an hour after you signed in, someone using the same browser may still get in without
+>   your password, unless you sign out. *(Last two sentences reworded by spec 015.)* *(Added by [spec 021](../../021-installable-app/spec.md#privacy-page).)*
 >
 > ## Your choices
 >
@@ -73,9 +77,12 @@ which it is.
 > [info@hs-ssom.org](mailto:info@hs-ssom.org). We may first write to the address of your account, to check that the request
 > is yours. *(From spec 015.)*
 >
-> We then delete your account and what the school recorded about you within 30 days. Copies that we keep to
-> recover from mistakes are gone up to 35 days after that. Course material you added stays with the school, unless you ask us
-> to remove it. If your request to join is declined, we keep it until you ask us to delete it. *(Added by spec 015.)*
+> We then delete your account and what the school recorded about you within 30 days. If you changed something in
+> another person's account, their history keeps an ID for yours, without your name or address. Copies that we keep to
+> recover from mistakes are gone up to 35 days after that. Course material you added stays with the school, unless you ask
+> us to remove it. The site does not record who added it, so tell us which it is. We keep your account, or your request
+> to join, until you ask us to delete it, also if it was declined or you never finished signing up.
+> *(Added by spec 015.)*
 >
 > Last updated: *(the date it is published; spec 015's release to dev is 29 December 2026)*
 

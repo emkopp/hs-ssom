@@ -170,8 +170,8 @@ the Didache.
   |------|-------|
   | Books | 5 |
   | Chapters, and prefaces | 168, and 5 |
-  | Numbered sections | 744 |
-  | Words | 214,235 |
+  | Numbered sections | 745 |
+  | Words | 214,233 |
   | Edition notes, and markers for them in the text | 786, and 787 |
   | Bible notes | 1,350 (21 of them have no link) |
   | Bible links | 1,408 |
@@ -358,16 +358,21 @@ From the owner's request. They limit how this is built, so they are for the plan
 Found on 2026-12-27 by checking the mockup's data. Every count in FR-006 matches it. For dev, the text is carried over
 as it is, faults included (only web markup is removed: Clarifications), and nothing here blocks dev. **The owner decides** what to correct.
 
-- [ ] **III.22.2 is not numbered.** It runs on inside III.22.1, so the chapter goes from 1 to 3, and a search result from
+**Decided.** The owner, 2026-12-29: "yes, accept all the recommendations and release to dev"
+([spec 015](../015-open-sign-up/spec.md#accepted-before-the-opening)). Those changes are the other exceptions to FR-005 and
+to the mockup's words in FR-007.
+
+- [x] **III.22.2 is not numbered.** Corrected ([correct-faults.mjs](correct-faults.mjs)). It runs on inside III.22.1, so the chapter goes from 1 to 3, and a search result from
   it is cited as III.22.1. In III.18.1, the number is shown twice. Both have one cause: a note marker directly after
   the number in the source. *Recommended*: correct both. The counts would then be 745 sections and 214,233 words.
-- [ ] **One Bible link has no book number.** Book V's Bible note 43, "1 Cor. ii. 14, 1 Cor. iii. 1", was cut in the wrong
+- [x] **One Bible link has no book number.** Corrected. Book V's Bible note 43, "1 Cor. ii. 14, 1 Cor. iii. 1", was cut in the wrong
   place. It links to "1 Corinthians 2:14,1" and "Corinthians 3:1". *Recommended*: correct the two links. The note's words
   and the count of links stay the same.
-- [ ] **Six topics are never shown**: Polycarp, Four Gospels, Adam, Eve and Mary, The cross, and The Spirit. Their key
+- [x] **Six topics are never shown** (spec 018 has since shown them beside one chapter each): Polycarp, Four Gospels, Adam, Eve and Mary, The cross, and The Spirit. Their key
   phrases are bold, as the owner asked, but their answers, three "From class study" quotations, and four "Read with
   care" boxes appear nowhere, as in the mockup. *Recommended*: leave it so for now.
-- [ ] **The key phrase of the last stop is one word**, "creation" (V.36.3), where the others are whole phrases.
+- [x] **The key phrase of the last stop is one word**, "creation" (V.36.3), where the others are whole phrases. It is now
+  "the creation shall be free from the bondage of corruption".
   *Recommended*: choose a longer phrase in the review of the bold phrases, below.
 
 ## Before the Next Production Release
@@ -386,11 +391,15 @@ For the owner. They do not block dev.
 - [ ] Compare quoted passages with a printed or scanned copy of the 1885 volume, since the text was converted from
   Wikisource.
 - [ ] Add a recent scholarly source for the topic answers and "Read with care" boxes. None was consulted.
-- [ ] Review "Start here", the topic answers, the bold phrases, and the "Read with care" wording. The date of Jesus'
-  death (about 30–33) was not checked against a source.
-- [ ] Review what Books III and IV say about Jews and heretics before guests read them.
+- [x] Review "Start here", the topic answers, the bold phrases, and the "Read with care" wording. The date of Jesus'
+  death (about 30–33) was not checked against a source. Accepted by the owner on 2026-12-29 with the date still
+  unchecked.
+- [x] Review what Books III and IV say about Jews and heretics before guests read them. Accepted on 2026-12-29: a box
+  at III.21, IV.4, IV.18, IV.28, and IV.36, and no new box for the heretics. Those passages were found by searching,
+  not by reading Books III and IV whole.
 - [ ] Note that Irenaeus's other surviving work, the *Demonstration of the Apostolic Preaching*, is not included.
-- [ ] Review what is marked "proposed, used for dev, owner may change", and decide [What looks wrong](#what-looks-wrong).
+- [x] Review what is marked "proposed, used for dev, owner may change", and decide [What looks wrong](#what-looks-wrong).
+  Accepted and decided on 2026-12-29.
 
 ## Assumptions
 

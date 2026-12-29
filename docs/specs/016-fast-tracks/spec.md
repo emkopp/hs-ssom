@@ -436,7 +436,9 @@ For the owner. They do not block dev.
 - [ ] Check four places against the printed 1886 volume: "took" in 3.4; the Greek in chapter 10, note 6; "Cor.
   xvi. 22" in chapter 10, note 8; and "1 Tim. iii. 4" in chapter 15, note 2.
 - [ ] Add a recent scholarly source to the "Read with care" boxes, which now rest mostly on Riddle.
-- [ ] Review the topic answers and the "Read with care" wording.
+- [x] Review the topic answers and the "Read with care" wording. The owner, 2026-12-29: "yes, accept all the
+  recommendations and release to dev". One sentence of chapter 16's box changed
+  ([spec 015](../015-open-sign-up/spec.md#accepted-before-the-opening)).
 
 ## Assumptions
 

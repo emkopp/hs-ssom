@@ -63,9 +63,9 @@ the decision records](contracts/decision-records.md)
     `import` and `restore` in `contracts/commands.md`
 - [x] T009 `engineer` Open pull request 1, with everything in this folder. High-risk, `[fast ci]`, with the reasons from plan.md
   "Delivery". **Check**: `gate`
-- [ ] T010 `senior-engineer` One review: whom `delete` can reach, D10, stopping halfway, staff, what `restore` leaves out, and
+- [x] T010 `senior-engineer` One review: whom `delete` can reach, D10, stopping halfway, staff, what `restore` leaves out, and
   private details. Merge, and release to dev. **Check**: "No changes" but for the functions' code
-- [ ] T011 [US2] **OWNER** Try deletion on dev, with people made for it: one with a password, one with Amazon, one with both, and one who
+- [x] T011 [US2] **OWNER** Try deletion on dev, with people made for it: one with a password, one with Amazon, one with both, and one who
   never entered the code. For each: `show`, `delete`, `delete` again, look under **People**, and sign in. Sign up again with
   the one that had both, by Amazon. **This is the only proof of D11.** Meets: SC-003, story 2. **Check**: "Nothing is left"
   four times, and a new person who waits. `minion` records the results in `verification.md`, with no address
@@ -105,7 +105,7 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
   - `docs/adr/0031-keeping-a-sign-in-on-a-device.md`: the approved text (**blocked by T001**); FR-028 in spec 021
 - [x] T018 `engineer` Open pull request 2. High-risk, no marker. "Last updated" is the day of the pull request. If the owner has given
   the contact, T020 is part of it, and Phase 3 falls away. **Check**: `gate`
-- [ ] T019 `senior-engineer` One review: D3, D5, that dev's behavior is the same, and private details. Merge after pull request 1, and
+- [x] T019 `senior-engineer` One review: D3, D5, that dev's behavior is the same, and private details. Merge after pull request 1, and
   release to dev in full. Tell the owner to run `npm run status -- dev` once, for `npm run dev`. **Check**: "No changes" in the
   plan, and the end-to-end tests pass
 
@@ -124,16 +124,19 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
 - [ ] T022 **OWNER** Settle [what is open before the opening](spec.md#open-before-the-opening): whether all students are adults (answered
   on 2026-12-29: yes), the contact, who the second administrator is, that the AWS plan suits production together with row 5, and the four fast track
   reviews. A review that changes words is a pull request of its own, before T023
-- [ ] T023 **OWNER** [Release](../../production.md#releasing) the version of T021, or of T019 with the contact in it. Expect sign-up still
+- [x] T023 **OWNER** [Release](../../production.md#releasing) the version of T021, or of T019 with the contact in it. Expect sign-up still
   closed, and only changed function code in the plan. **Check**: `product-expert` reads production's privacy page sentence by
   sentence (SC-006)
 - [ ] T024 [US3] **OWNER** Set up the second administrator, and check that they open `/admin`. Neither of you is asked about staying
   signed in. Meets: FR-017
-- [ ] T025 **OWNER** Get one [test alert](../../production.md#test-alerts) from production (014, T069)
-- [ ] T026 [US2] **OWNER** Practise one restore on production (014, T070), with the new steps: `without-account` and `import` after it.
+- [x] T025 **OWNER** Get one [test alert](../../production.md#test-alerts) from production (014, T069)
+- [x] T026 [US2] **OWNER** Practise one restore on production (014, T070), with the new steps: `without-account` and `import` after it.
   Before it, make a practice account with `create-owner`, and delete it with `delete`, so that the restore brings it back. If it
   asks about that account, answer `yes`.
   Meets: FR-014, SC-004. **Check**: `without-account` shows it, removes it, and then says that every record has an account
+- [x] T035 `engineer` The words the owner accepted after the four fast track reviews, as a pull request of its own:
+  [Accepted before the opening](spec.md#accepted-before-the-opening). Sign-up stays closed. **Check**: `gate`, with the
+  whole privacy page, the text checksums, and the boxes at their chapters
 - [ ] T027 `minion` Record T022 to T026 in `verification.md` and in 014's tasks: dates and results, no name or address. It goes in with
   pull request 4
 

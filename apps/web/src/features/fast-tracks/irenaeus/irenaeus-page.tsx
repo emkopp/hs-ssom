@@ -31,6 +31,7 @@ import {
   after,
   backWords,
   before,
+  careAt,
   entriesIn,
   onWords,
   placeName,
@@ -42,7 +43,7 @@ import { SearchBox } from './search-box.tsx';
 import { search, terms, type Found } from './search.ts';
 import { PARTS, STOPS } from './study.ts';
 import { SUBTITLES } from './subtitles.ts';
-import { TopicNotes } from './topic.tsx';
+import { CareNotes, TopicNotes } from './topic.tsx';
 import './irenaeus.css';
 
 /** Where the reader is taken: what gets the focus and comes into view. A new object each time. */
@@ -127,12 +128,15 @@ export default function IrenaeusPage() {
   const { b, c } = place;
   const stop = stopAt(place);
   const topic = topicAt(place);
+  const care = careAt(place);
   const previous = before(place);
   const next = after(place);
   const reading = all ? whole : b;
   const searching = terms(query).length > 0;
   // In one column the topic stands between the heading and the text, in the page's own order.
   const oneColumn = useMatches(ONE_COLUMN);
+  // What stands beside the chapter: its topic, or a box of its own.
+  const side = topic ? <TopicNotes topic={topic} /> : care && <CareNotes text={care} />;
 
   // Only the book being read is asked for, and all five once someone searches.
   const queries = useQueries({
@@ -455,7 +459,7 @@ export default function IrenaeusPage() {
             </div>
           ) : (
             // One layout with or without a topic, so that the heading stays the same element.
-            <div className={topic ? 'ir-two' : 'ir-alone'}>
+            <div className={side ? 'ir-two' : 'ir-alone'}>
               <div>
                 <Chapter
                   b={b}
@@ -467,7 +471,7 @@ export default function IrenaeusPage() {
                   query={query}
                   onNote={openNote}
                   back={resultsLink}
-                  note={topic && oneColumn && <TopicNotes topic={topic} />}
+                  note={oneColumn && side}
                   read={isRead(place)}
                   after={checkRow(place)}
                 />
@@ -503,7 +507,7 @@ export default function IrenaeusPage() {
                   </p>
                 )}
               </div>
-              {topic && !oneColumn && <TopicNotes topic={topic} />}
+              {!oneColumn && side}
             </div>
           )}
 

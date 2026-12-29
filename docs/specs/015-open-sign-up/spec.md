@@ -68,8 +68,10 @@ None of these holds up the plan or the build. **Sign-up on production stays clos
 - [ ] **Who is the second administrator?** Not answered. The name and address never go into this repository.
 - [ ] **The owner confirms that the AWS plan suits production.** With it, they accept again that a spend limit or a stop of
   the AWS project affects both sites (row 5 of the same list), which they were not asked about.
-- [ ] One restore and one test alert practised on production.
-- [ ] The four fast track items reviewed.
+- [x] One restore and one test alert practised on production. Both on 2026-12-29 ([verification.md](verification.md)).
+- [x] The four fast track items reviewed. The owner, 2026-12-29: "yes, accept all the recommendations and release to dev"
+  ([Accepted before the opening](#accepted-before-the-opening)). The comparisons with the printed volumes, a recent
+  scholarly source, and the note on the *Demonstration* stay open in specs 016 and 017.
 
 **Open, and holding up nothing until it is sent**: the message to students and the note for the administrators.
 
@@ -341,11 +343,54 @@ as it is.
 > You can ask the school to correct or delete your details, also if you were never approved. Write to
 > info@hs-ssom.org. We may first write to the address of your account, to check that the request is yours.
 >
-> We then delete your account and what the school recorded about you within 30 days. Copies that we keep to
-> recover from mistakes are gone up to 35 days after that. Course material you added stays with the school, unless you ask us
-> to remove it. If your request to join is declined, we keep it until you ask us to delete it.
+> We then delete your account and what the school recorded about you within 30 days. If you changed something in
+> another person's account, their history keeps an ID for yours, without your name or address. Copies that we keep to
+> recover from mistakes are gone up to 35 days after that. Course material you added stays with the school, unless you ask
+> us to remove it. The site does not record who added it, so tell us which it is. We keep your account, or your request
+> to join, until you ask us to delete it, also if it was declined or you never finished signing up.
 
 "Last updated" becomes the date of the production release. On dev, the first paragraph and the two sentences about notes stay.
+
+### Accepted before the Opening
+
+The owner, 2026-12-29, of the reviews before the opening: "yes, accept all the recommendations and release to dev". Every
+text below is theirs letter for letter. "Last updated" is the day of the pull request, 29 December 2026.
+
+**Privacy page, on dev and on production** (the whole page:
+[006's contract](../006-amazon-sign-in/contracts/pages-and-text.md#privacy-page-privacy-public)):
+
+| Where | Change | Text |
+|---|---|---|
+| Your choices, after "...within 30 days." | Added | If you changed something in another person's account, their history keeps an ID for yours, without your name or address. |
+| What we collect, staying signed in | Replaces "If you do not, your sign-in is removed when you close the tab." | If you do not, this site removes your sign-in when you close the tab. For up to an hour after you signed in, someone using the same browser may still get in without your password, unless you sign out. |
+| What we collect, end of "Technical records" | Added | We cannot delete that record. If you write to info@hs-ssom.org, your message and email address pass through Mailgun, an outside mail service. |
+| Your choices | Replaces "If your request to join is declined, we keep it until you ask us to delete it." | We keep your account, or your request to join, until you ask us to delete it, also if it was declined or you never finished signing up. |
+| Your choices, after "...unless you ask us to remove it." | Added | The site does not record who added it, so tell us which it is. |
+| Who can see it, after "...and account details." | Added | The people who run the site for the school can also reach the stored data and its backups. |
+| What we collect, account history | The sentence ends | ...who changed these and when, visits by support staff, and when you connected Amazon. |
+
+The Amazon Web Services sentence about sign-in requests stands on dev's page and on production's, so what follows it does
+too.
+
+**Didache**, chapter 16, "The Lord's coming": "He finds “opening” the easiest." becomes "He finds no objection to
+“opening”."
+
+**Irenaeus** (no word of Irenaeus changes):
+
+- III.22: the bold phrase is "the knot of Eve’s disobedience was loosed by the obedience of Mary" (the words from "knot").
+- V.36: the bold phrase is "the creation shall be free from the bondage of corruption".
+- III.24: the "From class study" item "Irenaeus is the clearest second-century witness" is removed.
+- V.2: "Our bodies, fed by the bread and cup, will be raised." becomes "Irenaeus says that our bodies, fed by the bread and
+  cup, will be raised."
+- III.21, IV.4, IV.18, IV.28, and IV.36 each get this "Read with care" box, alone beside the chapter: "Irenaeus speaks here
+  of “the Jews” as one guilty people whom God has rejected. Words like these were later used to excuse cruelty to Jewish
+  people. Set them beside Romans 11, where Paul says that God has not cast away his people, and warns Gentile believers not
+  to boast." These passages were found by searching, not by reading Books III and IV whole.
+- The two faults of [spec 017](../017-irenaeus/spec.md#what-looks-wrong) are corrected.
+
+**Accepted with no change**: the neutral wording on prophecy; "about AD 30–33" (not checked against a scholarly work); no
+new box for what the books say about heretics; the title, description, and messages marked "proposed". A recent scholarly
+source is still wanted, and is accepted as open for the opening.
 
 ### Home Page
 
