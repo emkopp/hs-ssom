@@ -139,6 +139,11 @@ its tick through a sign-in, both of which the owner had removed.
 **Found in the review and fixed**: a second person who finished signing in over a first one's working sign-in could be shown the
 first one's account. What was read is now dropped at that moment, with two tests that failed before.
 
+**Also fixed**: a token renewal for the first person that was answered after the second had signed in wrote the first
+one's tokens back into the tab, so a reload signed in as them. The late answer now puts back the present tokens, and a
+finished sign-in writes its own again; nothing waits for the old renewal. Four of the new tests failed before. With the
+fix: `npm run check`, `npm test` (107 files, 4800 tests), `npm run build`, and `npm run test:browser` (130 tests) passed.
+
 ### Not checked
 
 - The end-to-end tests: they need dev (T020).

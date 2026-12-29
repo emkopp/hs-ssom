@@ -337,8 +337,9 @@ export function createAuth(options: AuthOptions): Auth {
     try {
       const refreshed = await manager.signinSilent();
       if (asked !== generation) {
-        // The library has already stored the late answer.
-        if (!user) await manager.removeUser();
+        // The library has already stored the late answer: put back what the tab has now, which
+        // may be another person's sign-in.
+        await (user ? manager.storeUser(user) : manager.removeUser());
         return false;
       }
       if (refreshed && !belongs(refreshed)) {
@@ -523,6 +524,8 @@ export function createAuth(options: AuthOptions): Auth {
             // Before the tab's new tokens are used, so that it is not compared with the old.
             await replaceKept(signedIn);
             user = signedIn;
+            // A renewal for an earlier sign-in may have written over what the library stored.
+            await manager.storeUser(signedIn);
             // Another person may have been signed in in this tab, and pages already read theirs.
             dropRead();
             changed();

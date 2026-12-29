@@ -1025,3 +1025,103 @@ describe('another person signing in over a working sign-in', () => {
     await expectNothingOfTheFirst();
   });
 });
+
+// A renewal of the first person's tokens is still running when the second finishes signing in.
+// The library stores what a renewal brings, so without care a reload would be the first again.
+describe('a renewal for the person signed in before', () => {
+  /** A promise, and the way to let it through. */
+  function held() {
+    let release = () => {};
+    const promise = new Promise<void>((resolve) => (release = resolve));
+    return { promise, release };
+  }
+
+  /** The first person signed in, with a renewal under way, and the second about to return. */
+  async function renewing(kept: boolean, reply: Reply) {
+    const auth = await signIn(1, kept);
+    auth.signIn('button');
+    const url = await destination();
+    const returning = await start(new QueryClient(), true);
+    const answer = held();
+    tokenReplies.push(async () => {
+      await answer.promise;
+      return reply();
+    });
+    const renewal = returning.refresh().catch(() => false);
+    await vi.waitFor(() => expect(tokenRequests).toHaveLength(1));
+    tokenReplies.push(answers(2));
+    const finish = () => returning.completeSignIn(callbackFor(url));
+    return { auth: returning, finish, release: answer.release, renewal };
+  }
+
+  /** In memory, in the tab, and after a reload: the second person, and nothing of the first. */
+  async function expectTheSecond(auth: { accessToken(): string | null }) {
+    expect(auth.accessToken()).toBe(tokens(2).access_token);
+    expect(allStored(sessionStorage)).not.toContain('refresh-1');
+    const reloaded = await start();
+    expect(reloaded.accessToken()).toBe(tokens(2).access_token);
+  }
+
+  it.each([
+    ['ordinary', false],
+    ['kept', true],
+  ])('leaves the second signed in when the %s one is answered late', async (_kind, kept) => {
+    const { auth, finish, release, renewal } = await renewing(kept, renews(1));
+    await finish();
+    release();
+    expect(await renewal).toBe(false);
+    await expectTheSecond(auth);
+    expect(entry()).toBeNull();
+    // Their Yes keeps their own.
+    expect(auth.setKept(true)).toBe(true);
+    expect(entry()).toBe('{"v":1,"refreshToken":"refresh-2"}');
+  });
+
+  it('leaves the second signed in when it is answered while the old one is revoked', async () => {
+    const { auth, finish, release, renewal } = await renewing(true, renews(1));
+    const revoking = held();
+    revokeReply = async () => {
+      await revoking.promise;
+      return new Response('');
+    };
+    const finished = finish();
+    await vi.waitFor(() => expect(revoked).toHaveLength(1));
+    release();
+    await renewal;
+    revoking.release();
+    await finished;
+    await expectTheSecond(auth);
+    expect(entry()).toBeNull();
+  });
+
+  it.each([
+    ['refused', refused],
+    ['not answered in the end', down],
+  ])('leaves the entry of the second alone when the first is %s late', async (_how, reply) => {
+    const { auth, finish, release, renewal } = await renewing(true, reply);
+    await finish();
+    auth.setKept(true);
+    release();
+    await renewal;
+    expect(entry()).toBe('{"v":1,"refreshToken":"refresh-2"}');
+    expect(auth.kept()).toBe(true);
+    await expectTheSecond(auth);
+  });
+
+  it('does not make signing in wait when it is never answered', async () => {
+    const { auth, finish } = await renewing(false, renews(1));
+    await finish();
+    await expectTheSecond(auth);
+  });
+
+  it('leaves nothing stored when the second signs out before it is answered', async () => {
+    const { auth, finish, release } = await renewing(false, renews(1));
+    await finish();
+    const signingOut = auth.signOut();
+    release();
+    await signingOut;
+    expect(allStored(sessionStorage)).not.toContain('refresh-');
+    expect(revoked).toEqual(['refresh-2']);
+    expect((await start()).accessToken()).toBeNull();
+  });
+});
