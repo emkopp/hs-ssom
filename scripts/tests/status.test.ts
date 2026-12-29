@@ -128,6 +128,7 @@ describe('the status file', () => {
     const config = JSON.parse(t.written.get(t.module.WEB_CONFIG) ?? '') as unknown;
     expect(runtimeConfigSchema.parse(config).clientId).toBe('example-client');
     expect(runtimeConfigSchema.parse(config).signUp).toBe('open');
+    expect(runtimeConfigSchema.parse(config).environment).toBe('dev');
     expect(t.status).toContain('`npm run dev` reads it');
     // Nothing is left to set by hand.
     expect(t.status).not.toContain('$env:AUTH_');

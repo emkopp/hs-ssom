@@ -31,8 +31,10 @@ interface PublishModule {
   /** Returns undefined while no sign-in outputs exist yet. */
   buildRuntimeConfig(
     outputs: Record<string, { value: unknown }>,
+    environment: 'dev' | 'prod',
   ): Record<string, string> | undefined;
   publishWeb(options: {
+    environment: 'dev' | 'prod';
     distDir: string;
     files: string[];
     outputs: Record<string, { value: unknown }>;
@@ -302,31 +304,39 @@ describe('web publishing', () => {
   };
 
   it('builds config.json from OpenTofu outputs, with public values only', async () => {
-    expect((await load()).buildRuntimeConfig(outputs)).toEqual({
+    expect((await load()).buildRuntimeConfig(outputs, 'dev')).toEqual({
       region: 'us-east-2',
       userPoolId: 'example-pool',
       clientId: 'example-client',
       authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
       signUp: 'open',
+      environment: 'dev',
     });
+  });
+
+  // The plan needs no new OpenTofu output: the release says which copy it is publishing.
+  it.each(['dev', 'prod'] as const)('says that the site is %s, from the argument', async (name) => {
+    expect((await load()).buildRuntimeConfig(outputs, name)).toMatchObject({ environment: name });
   });
 
   it('says that sign-up is closed where the environment says so', async () => {
     const { buildRuntimeConfig } = await load();
-    expect(buildRuntimeConfig({ ...outputs, sign_up: { value: 'closed' } })).toMatchObject({
+    expect(buildRuntimeConfig({ ...outputs, sign_up: { value: 'closed' } }, 'dev')).toMatchObject({
       signUp: 'closed',
     });
   });
 
   it('refuses a sign-up that is neither open nor closed', async () => {
     const { buildRuntimeConfig } = await load();
-    expect(() => buildRuntimeConfig({ ...outputs, sign_up: { value: 'invited' } })).toThrow();
+    expect(() =>
+      buildRuntimeConfig({ ...outputs, sign_up: { value: 'invited' } }, 'dev'),
+    ).toThrow();
   });
 
   it('refuses a sign-in address that is not HTTPS', async () => {
     const { buildRuntimeConfig } = await load();
     expect(() =>
-      buildRuntimeConfig({ ...outputs, auth_domain: { value: 'http://example.com' } }),
+      buildRuntimeConfig({ ...outputs, auth_domain: { value: 'http://example.com' } }, 'dev'),
     ).toThrow();
   });
 
@@ -334,8 +344,8 @@ describe('web publishing', () => {
   it('builds nothing while none of the sign-in outputs exist', async () => {
     const { buildRuntimeConfig } = await load();
     const { region, web_bucket } = outputs;
-    expect(buildRuntimeConfig({ region, web_bucket })).toBeUndefined();
-    expect(buildRuntimeConfig({})).toBeUndefined();
+    expect(buildRuntimeConfig({ region, web_bucket }, 'dev')).toBeUndefined();
+    expect(buildRuntimeConfig({}, 'prod')).toBeUndefined();
   });
 
   it.each(['user_pool_id', 'client_id', 'auth_domain', 'region', 'sign_up'] as const)(
@@ -344,7 +354,7 @@ describe('web publishing', () => {
       const { buildRuntimeConfig } = await load();
       const partial: Record<string, { value: unknown }> = { ...outputs };
       delete partial[name];
-      expect(() => buildRuntimeConfig(partial)).toThrow();
+      expect(() => buildRuntimeConfig(partial, 'dev')).toThrow();
     },
   );
 
@@ -367,6 +377,7 @@ describe('web publishing', () => {
   ])('uploads %s as %s', async (file, contentType, cacheControl) => {
     const commands: string[][] = [];
     (await load()).publishWeb({
+      environment: 'dev',
       distDir: '/build',
       files: ['index.html', file],
       outputs: { web_bucket: { value: 'example-web' }, distribution_id: { value: 'EXAMPLE' } },

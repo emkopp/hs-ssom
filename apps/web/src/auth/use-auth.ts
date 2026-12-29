@@ -1,6 +1,6 @@
 // Gives pages the one sign-in object for this page load. It needs the runtime
 // configuration, so it is not ready at once.
-import type { SignUp } from '@hs-ssom/shared';
+import type { Environment, SignUp } from '@hs-ssom/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useSyncExternalStore } from 'react';
 import { runtimeConfigQuery } from '../lib/config.ts';
@@ -20,6 +20,14 @@ export type AuthState =
  */
 export function useSignUp(): SignUp | undefined {
   return useQuery(runtimeConfigQuery).data?.signUp;
+}
+
+/**
+ * Which copy of the site this is. Undefined until the settings have loaded, and when they
+ * cannot: a page then says nothing that is true of only one.
+ */
+export function useEnvironment(): Environment | undefined {
+  return useQuery(runtimeConfigQuery).data?.environment;
 }
 
 /** Where the tab stands, following it. Null while there is no sign-in object. */

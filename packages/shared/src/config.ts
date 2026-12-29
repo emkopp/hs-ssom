@@ -11,12 +11,21 @@ export const signUpSchema = z.enum(['open', 'closed']);
 
 export type SignUp = z.infer<typeof signUpSchema>;
 
+/**
+ * Which copy of the site this is (docs/specs/015-open-sign-up/plan.md, D1). One build runs in
+ * both, so the pages learn it at run time. It changes only what they show.
+ */
+export const environmentSchema = z.enum(['dev', 'prod']);
+
+export type Environment = z.infer<typeof environmentSchema>;
+
 export const runtimeConfigSchema = z.strictObject({
   region: z.string().min(1),
   userPoolId: z.string().min(1),
   clientId: z.string().min(1),
   authDomain: z.url({ protocol: /^https$/ }),
   signUp: signUpSchema,
+  environment: environmentSchema,
 });
 
 export type RuntimeConfig = z.infer<typeof runtimeConfigSchema>;

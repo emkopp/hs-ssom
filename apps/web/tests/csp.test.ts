@@ -26,6 +26,7 @@ describe('Content Security Policy compatibility', () => {
         clientId: 'example-client',
         authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
         signUp: 'open',
+        environment: 'dev',
       }).success,
     ).toBe(true);
     expect(z.object({ name: z.string() }).safeParse({ name: 'x' }).success).toBe(true);

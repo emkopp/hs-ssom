@@ -5,8 +5,9 @@
 //
 // Its layout and new words are in docs/specs/008-bright-flame-branding/contracts/pages-and-text.md.
 // The three cards' words are from specs 003, 004, 006, and 011. What differs while sign-up is
-// closed is in docs/specs/014-production/contracts/sign-up.md "The pages". All were approved by the
-// owner: change them there first.
+// closed is in docs/specs/014-production/contracts/sign-up.md "The pages", and the sentence about
+// the code in docs/specs/015-open-sign-up/spec.md "Wording". All were approved by the owner: change
+// them there first.
 import type { Auth } from '../auth/auth.ts';
 import { useAuth } from '../auth/use-auth.ts';
 import dove from '../assets/dove.svg';
@@ -33,7 +34,7 @@ const CARDS = [
 
 /** The third card's words, by whether sign-up is open. */
 const GETTING_ACCESS = {
-  open: 'Anyone can choose Sign up and enter the code that is sent to them, or choose Continue with Amazon. Then give your name, and the school will review your request. Until it is approved you can see only the public pages.',
+  open: 'Anyone can choose Sign up and enter the code that is sent to them, or choose Continue with Amazon. If no code comes, look in your spam folder, or try again the next day. Then give your name, and the school will review your request. Until it is approved you can see only the public pages.',
   closed: 'Sign-up is not open yet. This page will tell you how to join when it opens.',
 };
 

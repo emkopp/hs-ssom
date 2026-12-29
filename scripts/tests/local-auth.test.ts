@@ -9,6 +9,7 @@ const config = JSON.stringify({
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
   signUp: 'open',
+  environment: 'dev',
 });
 
 describe('local sign-in settings', () => {

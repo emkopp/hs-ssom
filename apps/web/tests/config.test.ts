@@ -7,6 +7,7 @@ const valid = {
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
   signUp: 'open',
+  environment: 'dev',
 };
 
 const respond = (body: string, init: ResponseInit = {}) =>
@@ -28,6 +29,11 @@ describe('loadRuntimeConfig', () => {
 
   it.each(['open', 'closed'])('accepts sign-up that is %s', async (signUp) => {
     const config = { ...valid, signUp };
+    await expect(loadRuntimeConfig(respond(JSON.stringify(config)))).resolves.toEqual(config);
+  });
+
+  it.each(['dev', 'prod'])('accepts the environment %s', async (environment) => {
+    const config = { ...valid, environment };
     await expect(loadRuntimeConfig(respond(JSON.stringify(config)))).resolves.toEqual(config);
   });
 
@@ -58,6 +64,8 @@ describe('loadRuntimeConfig', () => {
     ['a missing field', { ...valid, clientId: undefined }],
     ['no word on sign-up', { ...valid, signUp: undefined }],
     ['a sign-up that is neither open nor closed', { ...valid, signUp: 'invited' }],
+    ['no word on the environment', { ...valid, environment: undefined }],
+    ['an environment that is neither dev nor prod', { ...valid, environment: 'test' }],
     ['an empty field', { ...valid, userPoolId: '' }],
     ['a sign-in address without HTTPS', { ...valid, authDomain: 'http://example.com' }],
     ['a sign-in address that is not a URL', { ...valid, authDomain: 'example.com' }],

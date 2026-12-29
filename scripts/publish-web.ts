@@ -4,11 +4,12 @@
 //
 // - Files are only added or replaced. Old hashed files stay, so open pages keep working.
 // - index.html goes last, after everything it refers to.
-// - config.json comes from OpenTofu outputs, once the sign-in outputs exist
-//   (docs/specs/001-walking-skeleton/contracts/web-and-auth.md, "Runtime configuration").
+// - config.json comes from OpenTofu outputs, once the sign-in outputs exist, and its
+//   "environment" from the argument (docs/specs/001-walking-skeleton/contracts/web-and-auth.md,
+//   "Runtime configuration").
 // - For production, nothing that names its bucket or distribution is printed, errors
 //   included, because the release logs are public (docs/specs/014-production, FR-033).
-import { runtimeConfigSchema, type RuntimeConfig } from '@hs-ssom/shared';
+import { runtimeConfigSchema, type Environment, type RuntimeConfig } from '@hs-ssom/shared';
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -44,7 +45,10 @@ export function planUploads(files: string[], options: { includeConfig: boolean }
 const SIGN_IN_OUTPUTS = ['user_pool_id', 'client_id', 'auth_domain'];
 
 /** Returns undefined while no sign-in outputs exist. Fails if only some do. */
-export function buildRuntimeConfig(outputs: Outputs): RuntimeConfig | undefined {
+export function buildRuntimeConfig(
+  outputs: Outputs,
+  environment: Environment,
+): RuntimeConfig | undefined {
   if (SIGN_IN_OUTPUTS.every((name) => outputs[name] === undefined)) return undefined;
   // The schema rejects any missing or invalid value.
   return runtimeConfigSchema.parse({
@@ -53,6 +57,7 @@ export function buildRuntimeConfig(outputs: Outputs): RuntimeConfig | undefined 
     clientId: outputs.client_id?.value,
     authDomain: outputs.auth_domain?.value,
     signUp: outputs.sign_up?.value,
+    environment,
   });
 }
 
@@ -78,6 +83,7 @@ const CONTENT_TYPES: Record<string, string> = {
 };
 
 export interface PublishOptions {
+  environment: Environment;
   distDir: string;
   /** Paths inside distDir, with forward slashes. */
   files: string[];
@@ -93,7 +99,7 @@ export function publishWeb(options: PublishOptions): void {
   // Everything is checked before the first upload.
   const bucket = requiredOutput(options.outputs, 'web_bucket');
   const distribution = requiredOutput(options.outputs, 'distribution_id');
-  const config = buildRuntimeConfig(options.outputs);
+  const config = buildRuntimeConfig(options.outputs, options.environment);
   const uploads = planUploads(options.files, { includeConfig: config !== undefined });
   const configPath = config ? options.writeConfig(JSON.stringify(config)) : undefined;
 
@@ -130,8 +136,6 @@ export function publishWeb(options: PublishOptions): void {
   ]);
   if (status !== 0) throw new Error('Could not invalidate the CloudFront cache.');
 }
-
-export type Environment = 'dev' | 'prod';
 
 export function parseEnvironment(args: string[]): Environment {
   const [name] = args;
@@ -199,6 +203,7 @@ function main(): void {
   const temporary = mkdtempSync(join(tmpdir(), 'hs-publish-'));
   try {
     publishWeb({
+      environment,
       distDir,
       files,
       outputs: parseOutputs(tofu.stdout),

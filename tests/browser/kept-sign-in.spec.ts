@@ -21,18 +21,18 @@ const PERSON = 'student';
 const base64Url = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
 
 /** What the sign-in service gives for a kept sign-in. No new refresh token comes with it. */
-function renewed() {
+function renewed(person = PERSON) {
   const now = Math.floor(Date.now() / 1000);
   const claims = {
     iss: 'https://cognito-idp.us-east-2.amazonaws.com/us-east-2_example',
     aud: 'example-client',
-    sub: PERSON,
+    sub: person,
     iat: now,
     exp: now + 3600,
     auth_time: now,
   };
   return {
-    access_token: PERSON,
+    access_token: person,
     id_token: `${base64Url({ alg: 'RS256' })}.${base64Url(claims)}.signature`,
     token_type: 'Bearer',
     expires_in: 3600,
@@ -43,11 +43,17 @@ function renewed() {
 type TokenAnswer = 'tokens' | 'refused' | 'unreachable' | Promise<void>;
 
 /**
- * Answers for the sign-in service. Set "token" to choose how a renewal is answered, and
- * "returns" for its sign-in page to send the person straight back, signed in.
+ * Answers for the sign-in service. Set "token" to choose how a renewal is answered,
+ * "person" for whom it is, and "returns" for its sign-in page to send the person straight back, signed in.
  */
 async function signInService(context: BrowserContext) {
-  const service = { token: 'tokens' as TokenAnswer, returns: false, renewals: 0, revoked: 0 };
+  const service = {
+    token: 'tokens' as TokenAnswer,
+    person: PERSON,
+    returns: false,
+    renewals: 0,
+    revoked: 0,
+  };
   const cors = { 'access-control-allow-origin': '*' };
   await context.route(`${SIGN_IN}/**`, async (route) => {
     const { pathname, searchParams } = new URL(route.request().url());
@@ -76,7 +82,7 @@ async function signInService(context: BrowserContext) {
       return route.fulfill({ status: 400, headers: cors, json: { error: 'invalid_grant' } });
     }
     if (answer !== 'tokens') await answer;
-    return route.fulfill({ headers: cors, json: renewed() });
+    return route.fulfill({ headers: cors, json: renewed(service.person) });
   });
   return service;
 }
@@ -144,6 +150,28 @@ test('signing out in one tab ends the kept sign-in in all of them', async ({ con
   const again = await context.newPage();
   await again.goto('/account');
   await again.waitForURL(`${SIGN_IN}/oauth2/authorize?**`);
+});
+
+// docs/specs/015-open-sign-up, FR-016: the home page is where someone who became staff may
+// next open the site.
+test('on production, a kept sign-in of someone who is staff stops being kept', async ({
+  context,
+  page,
+  request,
+}) => {
+  await request.post('/test/environment/prod');
+  const service = await signInService(context);
+  service.person = 'administrator';
+  await keepSignIn(page);
+  await page.goto('/');
+
+  await expect(page.getByRole('navigation', { name: 'Quick links' })).toBeVisible();
+  await expect.poll(() => isKept(page)).toBe(false);
+  // This tab stays signed in, and Your account offers nothing to keep it.
+  await page.goto('/account');
+  await expect(page.getByText(APPROVED)).toBeVisible();
+  await expect(box(page)).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Staying signed in' })).toHaveCount(0);
 });
 
 test('says "Loading…", and shows no visitor button, while Cognito is slow', async ({

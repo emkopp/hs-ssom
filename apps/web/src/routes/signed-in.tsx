@@ -4,6 +4,7 @@ import type { Me } from '@hs-ssom/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Auth } from '../auth/auth.ts';
 import { useAuth, useSignInState } from '../auth/use-auth.ts';
+import { useStaffRule } from '../features/account/staff-rule.ts';
 import { useMe } from '../features/account/use-me.ts';
 import { SignInRequiredError } from '../features/notes/api.ts';
 import { referenceOf } from '../features/notes/reference.ts';
@@ -86,6 +87,7 @@ function Session(props: PageProps & { auth: Auth }) {
   const state = useSignInState(auth);
   const signedIn = auth.accessToken() !== null;
   const account = useMe(auth, signedIn && !signingOut);
+  useStaffRule(auth, account.data);
   useFocusKept(state === 'expired' || state === 'elsewhere');
 
   useEffect(() => {

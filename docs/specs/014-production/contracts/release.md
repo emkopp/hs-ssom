@@ -90,8 +90,8 @@ Without signing in, with retries for up to about 5 minutes:
 | `http://app.hs-ssom.org/privacy` | Ends at `https://app.hs-ssom.org/privacy` |
 | The assigned address, `/privacy?check=1` | Ends at `https://app.hs-ssom.org/privacy?check=1`. The assigned address is not printed |
 | `https://app.hs-ssom.org/api/me` without a token | 401 |
-| `https://app.hs-ssom.org/config.json` | Valid, with `signUp` equal to `closed` |
-| The public sign-up call of Cognito, with a made-up name at `.invalid` | Refused |
+| `https://app.hs-ssom.org/config.json` | Valid, with `signUp` equal to OpenTofu's `sign_up` |
+| The public sign-up call of Cognito, with a made-up name at `.invalid` | Closed: refused. Open: refused for its 9-character password, with `InvalidPasswordException`, so that no account is made and no email sent ([spec 015](../../015-open-sign-up/plan.md#decisions), D5) |
 
 In the first release the `app` record cannot exist yet, because the address it points at is new. The same checks run
 at the assigned address, and the ones about `app.hs-ssom.org` are listed as "not yet". A test makes sure that this can

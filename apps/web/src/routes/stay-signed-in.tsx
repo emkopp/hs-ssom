@@ -7,12 +7,13 @@ import { Navigate, useNavigate } from '@tanstack/react-router';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import type { Auth } from '../auth/auth.ts';
 import '../features/account/account.css';
+import { useKeepingRefused } from '../features/account/staff-rule.ts';
 import { pageTitle } from '../ui/school.ts';
 import { arrivalFor } from './arrival.tsx';
 import { SignedInPage } from './signed-in.tsx';
 
 /**
- * Asks only someone with an ordinary sign-in of their own. Both answers replace this step in
+ * Asks only someone with an ordinary sign-in of their own, and on production not staff. Both answers replace this step in
  * the history, so Back does not return here.
  */
 function Question({ auth, account }: { auth: Auth; account: Me }) {
@@ -21,7 +22,8 @@ function Question({ auth, account }: { auth: Auth; account: Me }) {
   const [failed, setFailed] = useState(false);
   const title = useRef<HTMLHeadingElement>(null);
   const sentence = useId();
-  const asked = !kept && !account.session;
+  const refused = useKeepingRefused(account);
+  const asked = !kept && !account.session && !refused;
   // The keyboard starts on the title, so that no key press answers by accident.
   useEffect(() => {
     title.current?.focus();

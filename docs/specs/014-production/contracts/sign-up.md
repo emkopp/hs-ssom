@@ -35,7 +35,8 @@ permit is read.
 
 ## The pages
 
-`config.json` gets a required field, `signUp`: `open` or `closed`. It changes only what is shown.
+`config.json` gets a required field, `signUp`: `open` or `closed`. It changes only what is shown. (Spec 015 added
+`environment`: `dev` or `prod`, [D1](../../015-open-sign-up/plan.md#decisions).)
 
 **The owner must approve these words before they are built (FR-034).** Approved on: 2026-12-22.
 
@@ -43,7 +44,7 @@ permit is read.
 |-------|-------------------------|-------------------|
 | Header of the home page, and since [spec 022](../../022-header-and-footer/spec.md) of Privacy and Page not found | **Sign up** button | No button |
 | Home, top | **Sign up** button, then "The school reviews each new account before it can be used." | No button. "Sign-up is not open yet. If you already have an account, you can sign in." |
-| Home, card "Getting access" | "Anyone can choose Sign up ..." | "Sign-up is not open yet. This page will tell you how to join when it opens." |
+| Home, card "Getting access" | "Anyone can choose Sign up ..." With [spec 015](../../015-open-sign-up/spec.md#home-page), after "...or choose Continue with Amazon.": "If no code comes, look in your spam folder, or try again the next day." | "Sign-up is not open yet. This page will tell you how to join when it opens." |
 | Home, band "Ready to start?" | **Sign up** button | The band is not shown |
 | Return from Amazon, refused | "Sign-in did not finish." and **Try again** | "Sign-in did not finish. Sign-up is not open yet, so only people who already have an account can sign in. This site did not keep your name or email address." and **Go to the home page** |
 | Account page, Amazon shared no address | "... You can sign up with your email address instead." | "... " without that sentence |
@@ -51,7 +52,8 @@ permit is read.
 The last-but-one text shows for **any** failed sign-in while closed, because what AWS sends back is not documented.
 It is true in each case. The page never shows text that came in the address.
 
-The privacy page stays as it is, as the spec decided.
+The privacy page stays as it is, as the spec decided. [Spec 015](../../015-open-sign-up/spec.md#privacy-page-on-production)
+later changed it.
 
 ## Never kept
 

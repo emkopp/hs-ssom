@@ -29,12 +29,14 @@ const SECTIONS = [
   [
     'Getting access',
     'Anyone can choose Sign up and enter the code that is sent to them, or choose Continue ' +
-      'with Amazon. Then give your name, and the school will review your request. Until it ' +
-      'is approved you can see only the public pages.',
+      'with Amazon. If no code comes, look in your spam folder, or try again the next day. ' +
+      'Then give your name, and the school will review your request. Until it is approved you ' +
+      'can see only the public pages.',
   ],
 ] as const;
 const CLOSED_NOTE = 'Sign-up is not open yet. If you already have an account, you can sign in.';
 const CLOSED_ACCESS = 'Sign-up is not open yet. This page will tell you how to join when it opens.';
+const NO_CODE = 'If no code comes, look in your spam folder, or try again the next day.';
 
 let configReply: () => Response;
 let accountReply: () => Response;
@@ -364,6 +366,7 @@ describe('the home page while sign-up is closed', () => {
     await loaded();
     const access = screen.getByRole('heading', { level: 2, name: 'Getting access' });
     expect(textOf(access.nextElementSibling)).toBe(CLOSED_ACCESS);
+    expect(screen.getByRole('main').textContent).not.toContain(NO_CODE);
     expect(closingBand()).toBeNull();
     expect(within(screen.getByRole('main')).getAllByRole('heading').map(textOf)).toEqual([
       HEADLINE,

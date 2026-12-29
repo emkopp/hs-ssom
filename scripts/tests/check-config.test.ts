@@ -12,6 +12,7 @@ const valid = {
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
   signUp: 'open',
+  environment: 'dev',
 };
 
 const check = (input: string) => spawnSync(process.execPath, [script], { input, encoding: 'utf8' });
@@ -32,6 +33,7 @@ describe('checking the released config.json', () => {
     ['a web page', '<!doctype html><div id="root"></div>'],
     ['a missing value', JSON.stringify({ ...valid, clientId: undefined })],
     ['no word on sign-up', JSON.stringify({ ...valid, signUp: undefined })],
+    ['no word on the environment', JSON.stringify({ ...valid, environment: undefined })],
     ['a sign-up that is neither open nor closed', JSON.stringify({ ...valid, signUp: 'maybe' })],
     ['an empty value', JSON.stringify({ ...valid, userPoolId: '' })],
     ['an HTTP sign-in address', JSON.stringify({ ...valid, authDomain: 'http://example.com' })],

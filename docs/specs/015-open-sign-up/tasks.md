@@ -74,36 +74,36 @@ the decision records](contracts/decision-records.md)
 
 Can be built at the same time as Phase 1, from T002's commit. It is merged after pull request 1.
 
-- [ ] T012 `engineer` The field `environment` (D1): `packages/shared/src/config.ts`; `scripts/publish-web.ts` from its argument, and
+- [x] T012 `engineer` The field `environment` (D1): `packages/shared/src/config.ts`; `scripts/publish-web.ts` from its argument, and
   `scripts/status.ts`; `useEnvironment()` in `apps/web/src/auth/use-auth.ts`; the settings in the tests, and in
   `tests/browser/server.ts` a way to choose it, as `/test/sign-up/:setting` does. **Check**: `scripts/tests/delivery.test.ts` and
   `publish-web.test.ts`: `dev` and `prod` come from the argument; `apps/web/tests/config.test.ts`: without the field the file
   is not valid
-- [ ] T013 [P] [US3] `engineer` The staff rule (D3), in `apps/web/src/routes/stay-signed-in.tsx`, `routes/signed-in.tsx`,
+- [x] T013 [P] [US3] `engineer` The staff rule (D3), in `apps/web/src/routes/stay-signed-in.tsx`, `routes/signed-in.tsx`,
   `routes/public-header.tsx`, and `features/account/account-page.tsx`. Change nothing in `auth.ts` or `kept.ts`. Needs T002 and
   T012. Meets: FR-016, FR-020, SC-005. **Check**: `apps/web/tests/kept-sign-in.test.tsx` and `account.test.tsx`: five roles in
   both environments; teacher and administrator together; a support view; a kept sign-in of new staff is dropped at the home
   page and at an inner page, and the tab stays signed in. One test in `tests/browser/kept-sign-in.spec.ts`
-- [ ] T014 [P] [US1] [US2] `engineer` The words. Meets: FR-007, FR-008, FR-019. **Check**: `apps/web/tests/privacy.test.tsx`: the whole
+- [x] T014 [P] [US1] [US2] `engineer` The words. Meets: FR-007, FR-008, FR-019. **Check**: `apps/web/tests/privacy.test.tsx`: the whole
   text for dev, for production, and while the settings load or fail (D4); no placeholder. `home.test.tsx`: the sentence while
   open, and not while closed
   - `apps/web/src/routes/privacy.tsx`: only the first paragraph and the two sentences about notes differ between dev and
     production. **The first paragraph of "Your choices" stays as today**; the approved second paragraph comes after it
   - `apps/web/src/routes/home.tsx`: the sentence about the code
   - `docs/specs/006-amazon-sign-in/contracts/pages-and-text.md`, and the home page's words in 014's `contracts/sign-up.md`
-- [ ] T015 [P] [US1] `engineer` The live check for both settings (D5), in `scripts/live-check.ts`. Meets: FR-005, SC-007. **Check**:
+- [x] T015 [P] [US1] `engineer` The live check for both settings (D5), in `scripts/live-check.ts`. Meets: FR-005, SC-007. **Check**:
   `scripts/tests/live-check.test.ts`: every present case for `closed` stays as it is; with `open`, the only sign-up request
   has a password under 12 characters, `InvalidPasswordException` passes, and `NotAuthorizedException`, an accepted sign-up, and
   a `config.json` that says closed each fail; an unknown or missing setting fails
-- [ ] T016 [P] [US1] `engineer` The alarm follows the setting (D6), in `infra/envs/prod/main.tf`. **`sign_up` stays `closed`.** Meets:
+- [x] T016 [P] [US1] `engineer` The alarm follows the setting (D6), in `infra/envs/prod/main.tf`. **`sign_up` stays `closed`.** Meets:
   FR-004. **Check**: `infra/envs/prod/tests/prod.tftest.hcl` unchanged and passing, and the plan has no change
-- [ ] T017 [P] [US1] [US3] `engineer` The guide and records of this part. Meets: FR-003, FR-004, FR-017, FR-018. **Check**: every link works,
+- [x] T017 [P] [US1] [US3] `engineer` The guide and records of this part. Meets: FR-003, FR-004, FR-017, FR-018. **Check**: every link works,
   and nothing in it is only true once sign-up is open, unless it says so
   - `docs/production.md`: closing sign-up, both ways, and what closing does not do; what to do at a sign-up alarm, with the
     case that is no fault (plan, "Observability"); where people who wait are found, each school day by both administrators, and
     that nobody is told; how to add the second administrator while closed (`create-owner`, sign in, `make-admin`)
   - `docs/adr/0031-keeping-a-sign-in-on-a-device.md`: the approved text (**blocked by T001**); FR-028 in spec 021
-- [ ] T018 `engineer` Open pull request 2. High-risk, no marker. "Last updated" is the day of the pull request. If the owner has given
+- [x] T018 `engineer` Open pull request 2. High-risk, no marker. "Last updated" is the day of the pull request. If the owner has given
   the contact, T020 is part of it, and Phase 3 falls away. **Check**: `gate`
 - [ ] T019 `senior-engineer` One review: D3, D5, that dev's behavior is the same, and private details. Merge after pull request 1, and
   release to dev in full. Tell the owner to run `npm run status -- dev` once, for `npm run dev`. **Check**: "No changes" in the
@@ -111,12 +111,13 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
 
 ## Phase 3: Pull request 3, the contact
 
-- [ ] T020 [US2] `minion` **BLOCKED on the owner: the contact, and their clear yes that it may be public, in this repository too.** Then:
+- [x] T020 [US2] **Done in pull request 2**: the owner gave the contact and their clear yes on 2026-12-29
+  ([Open before the opening](spec.md#open-before-the-opening)), so there is no pull request 3. In it:
   the approved first paragraph of "Your choices" in `apps/web/src/routes/privacy.tsx`, the same in 006's contract, and "Last
   updated" as the day planned for the production release. Not high-risk, no marker. Meets: FR-008. **Check**:
   `apps/web/tests/privacy.test.tsx` with the whole paragraph
-- [ ] T021 `senior-engineer` Merge, and release to dev in full. Give the owner the full commit ID for T023. **Check**: the run is
-  complete, and the bundle is kept
+- T021 falls away: T019 merges and releases the contact too. It also gives the owner the full commit ID for T023, once the
+  run is complete and the bundle is kept
 
 ## Phase 4: The owner prepares production, still closed
 

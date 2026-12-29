@@ -91,7 +91,9 @@ export function writeStatus(deps: Deps, environment: Environment = 'dev'): void 
   const commit = deps.run('git', ['log', '-1', '--format=%h %s']);
   // The local web app signs in to dev only.
   const config =
-    environment === 'dev' && outputs.site_url ? buildRuntimeConfig(outputs) : undefined;
+    environment === 'dev' && outputs.site_url
+      ? buildRuntimeConfig(outputs, environment)
+      : undefined;
 
   const lines = [
     `# ${environment} status (private, local only)`,

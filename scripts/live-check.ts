@@ -4,13 +4,17 @@
 //
 //   node scripts/live-check.ts prod
 //
+// What it expects of sign-up is what OpenTofu's "sign_up" output says, "open" or "closed"
+// (docs/specs/015-open-sign-up, plan D5). Neither way makes an account or sends an email: while
+// sign-up is open, the one sign-up request has a password that the service must refuse.
+//
 // The assigned address and the IDs are private and the log is public, so only the names of
 // the checks and their results are printed, never an address or an error's text.
 //
 // Until the name is the site's address (domain_stage "attached", the first release), its
 // record cannot exist yet: the same checks run at the assigned address, and those about the
 // name are listed as "not yet" (decision 8).
-import { runtimeConfigSchema } from '@hs-ssom/shared';
+import { runtimeConfigSchema, signUpSchema } from '@hs-ssom/shared';
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { dirname, join, resolve } from 'node:path';
@@ -66,6 +70,9 @@ export async function checkLiveSite(outputs: Outputs, deps: Deps): Promise<boole
   const domain = read(outputs, 'domain_url');
   const clientId = read(outputs, 'client_id');
   const region = read(outputs, 'region');
+  const setting = signUpSchema.safeParse(read(outputs, 'sign_up'));
+  if (!setting.success) throw new Error('OpenTofu\'s "sign_up" output is not "open" or "closed".');
+  const open = setting.data === 'open';
   if (domain !== NAME || assigned === NAME || (site !== NAME && site !== assigned)) {
     throw new Error("OpenTofu's outputs do not give production's addresses.");
   }
@@ -114,12 +121,12 @@ export async function checkLiveSite(outputs: Outputs, deps: Deps): Promise<boole
       },
     },
     {
-      what: 'config.json is valid and sign-up is closed',
+      what: `config.json is valid and sign-up is ${setting.data}`,
       async run() {
         const response = await request(`${base}/config.json`);
         if (response.status !== 200) return 'retry';
         const config = runtimeConfigSchema.safeParse(JSON.parse(await response.text()));
-        return passIf(config.success && config.data.signUp === 'closed');
+        return passIf(config.success && config.data.signUp === setting.data);
       },
     },
   ];
@@ -127,8 +134,12 @@ export async function checkLiveSite(outputs: Outputs, deps: Deps): Promise<boole
     what: 'assigned address leads to the name',
     run: () => endsAt(`${assigned}/privacy?check=1`, `${NAME}/privacy?check=1`),
   };
+  // Closed, the service refuses any sign-up. Open, it refuses one whose password is shorter than
+  // its 12 characters, so no account can be made. A pool that is still closed would answer the
+  // other way, and fails.
+  const refusal = open ? 'InvalidPasswordException' : 'NotAuthorizedException';
   const signUp: Check = {
-    what: 'sign-up is refused',
+    what: open ? 'sign-up is open, and refuses a short password' : 'sign-up is refused',
     async run() {
       const address = `live-check-${randomUUID()}@example.invalid`;
       const response = await request(
@@ -141,14 +152,15 @@ export async function checkLiveSite(outputs: Outputs, deps: Deps): Promise<boole
         JSON.stringify({
           ClientId: clientId,
           Username: address,
-          Password: `Aa1!${randomUUID()}`,
+          // Open: 9 characters, which is too short.
+          Password: open ? `Aa1!${randomUUID().slice(0, 5)}` : `Aa1!${randomUUID()}`,
           UserAttributes: [{ Name: 'email', Value: address }],
         }),
       );
       // Accepted: an account now exists, and another try would make one more.
       if (response.status === 200) return 'no';
       const { __type: type } = JSON.parse(await response.text()) as { __type?: unknown };
-      return passIf(String(type).endsWith('NotAuthorizedException'));
+      return passIf(String(type).endsWith(refusal));
     },
   };
 

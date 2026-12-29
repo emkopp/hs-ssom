@@ -6,11 +6,13 @@ import { useState, type ReactNode } from 'react';
 import type { Auth } from '../auth/auth.ts';
 import { hasKept } from '../auth/kept.ts';
 import { useSignInState, useSignUp, type AuthState } from '../auth/use-auth.ts';
+import { useStaffRule } from '../features/account/staff-rule.ts';
 import { useMe } from '../features/account/use-me.ts';
 import { SiteMenu } from '../ui/site-menu.tsx';
 
 function MemberMenu({ auth, onSignOut }: { auth: Auth; onSignOut: () => void }) {
   const account = useMe(auth);
+  useStaffRule(auth, account.data);
   return <SiteMenu abilities={account.data?.abilities ?? []} onSignOut={onSignOut} />;
 }
 

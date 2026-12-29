@@ -2,25 +2,35 @@
 // Amazon requires its address before it allows signing in with Amazon. The wording is the
 // owner's: docs/specs/006-amazon-sign-in/contracts/pages-and-text.md "Privacy page". Change it
 // there too, and the date below.
-import { useAuth } from '../auth/use-auth.ts';
+//
+// Three sentences differ between dev and production (docs/specs/015-open-sign-up, FR-007). Each
+// is shown only once the settings say which this is, so that nothing untrue is shown while they
+// load, or if they cannot. The page waits for nothing (plan D4).
+import { useAuth, useEnvironment } from '../auth/use-auth.ts';
 import { PageFrame } from '../ui/page-frame.tsx';
 import { pageTitle, SCHOOL_NAME } from '../ui/school.ts';
 import { usePublicHeader } from './public-header.tsx';
 import './privacy.css';
 
-const UPDATED = '28 December 2026';
+const UPDATED = '29 December 2026';
+// The one address the owner allowed to be public, here and in the repository
+// (docs/specs/015-open-sign-up, FR-008). No other may be added.
+const CONTACT = 'info@hs-ssom.org';
 
 export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
   // Reads a sign-in kept in this tab, for the header and a support session's banner. The page
   // is shown without waiting for it.
   const { action } = usePublicHeader(useAuth(navigate));
+  const environment = useEnvironment();
   return (
     <PageFrame title={pageTitle('Privacy')} action={action}>
       <h1>Privacy</h1>
       <div className="privacy">
         <p>
-          This website belongs to {SCHOOL_NAME}. It is a trial site used by a small group of
-          testers.
+          This website belongs to {SCHOOL_NAME}.
+          {environment === 'dev' && ' It is a trial site used by a small group of testers.'}
+          {environment === 'prod' &&
+            " It is for the school's students and staff, and for people who ask to join."}
         </p>
 
         <h2>What we collect</h2>
@@ -36,17 +46,20 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
             Amazon password.
           </li>
           <li>If you teach, the course material you add.</li>
-          <li>
-            Notes you saved here before 2027, when the site still had notes. We keep them, but the
-            site no longer shows them.
-          </li>
+          {environment === 'dev' && (
+            <li>
+              Notes you saved here before 2027, when the site still had notes. We keep them, but the
+              site no longer shows them.
+            </li>
+          )}
           <li>
             What the school records about your account: whether it is approved, your role, your
             class and year, and who changed these and when.
           </li>
           <li>
             Technical records, such as when a request was made and whether it failed. They do not
-            include your name or email address, and are deleted within 30 days.
+            include your name or email address, and are deleted within 30 days. Amazon Web Services
+            also keeps its own record of sign-in requests, with a network address and browser type.
           </li>
         </ul>
 
@@ -67,7 +80,10 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
             School support staff can look at the site as you see it, to help with a problem. Each
             visit is recorded.
           </li>
-          <li>Other members cannot see your details. No one can see saved notes on the site.</li>
+          <li>
+            Other members cannot see your details.
+            {environment === 'dev' && ' No one can see saved notes on the site.'}
+          </li>
           <li>
             The site runs on Amazon Web Services in the United States, which stores the data for us.
           </li>
@@ -105,8 +121,15 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
 
         <h2>Your choices</h2>
         <p>
-          You can ask the school to correct or delete your details. Contact the school the way you
-          normally do.
+          You can ask the school to correct or delete your details, also if you were never approved.
+          Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. We may first write to the address of
+          your account, to check that the request is yours.
+        </p>
+        <p>
+          We then delete your account and what the school recorded about you within 30 days. Copies
+          that we keep to recover from mistakes are gone up to 35 days after that. Course material
+          you added stays with the school, unless you ask us to remove it. If your request to join
+          is declined, we keep it until you ask us to delete it.
         </p>
 
         <p className="muted">Last updated: {UPDATED}</p>
