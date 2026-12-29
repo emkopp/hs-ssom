@@ -63,11 +63,12 @@ If try 4 on a real phone shows something covered, stop and bring it back to this
 
 ### Ways back
 
-The app gets no back bar of its own. Every kind of page already has a way up and a way home:
+The app gets no back bar of its own. Every kind of page already has a way up and a way home. Under 1024 px,
+what stands "in the header" here is in its menu ([header-and-footer.md](header-and-footer.md)):
 
 | Page | To the page above | To the home page |
 |------|-------------------|------------------|
-| Course week, syllabus | **Courses** in the header; the list of weeks | On every page: the dove and "HS-SSOM" at the top, and **Home** in the footer |
+| Course week, syllabus | **Courses** in the header; the list of weeks | On every page: the dove and "HS-SSOM" at the top, always in sight. For someone signed in, also **Home** in the menu |
 | Text or document in a week | **← Week 1** | |
 | Teaching a week, syllabus, or document | **Teach** in the header; the list of weeks; **← Week 1** | |
 | Fast track | **Fast Tracks** in the header | |
@@ -200,8 +201,8 @@ On Your account only.
 ### Home page, signed out
 
 As [spec 008](../specs/008-bright-flame-branding/contracts/pages-and-text.md) has it: **Sign in** and **Sign up** in the
-header, **Sign up** and **Sign in** in the Deep flame panel, and **Sign up** at the end. No box. Only the states of a
-kept sign-in are new:
+header, **Sign up** and **Sign in** in the Deep flame panel, and **Sign up** at the end. No box. Under 360 px the
+header has **Sign in** only. Only the states of a kept sign-in are new:
 
 | State | The panel shows | The header |
 |-------|-----------------|------------|

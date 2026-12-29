@@ -6,7 +6,8 @@ publishes it. Change anything; the pages follow this file. The words about notes
 
 ## Footer (every page)
 
-The school's name, as now, and a link: **Privacy**
+The copyright with the school's name, and a link: **Privacy**. The words are in
+[spec 022](../../022-header-and-footer/spec.md#wording), which changed this on 2026-12-28.
 
 ## Privacy page (`/privacy`, public)
 

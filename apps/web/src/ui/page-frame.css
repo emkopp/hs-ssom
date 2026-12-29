@@ -5,14 +5,37 @@
 }
 
 .site-header {
+  position: relative;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: var(--space-related);
-  padding: var(--space-related) var(--space-page);
+  gap: 0 var(--space-related);
+  min-height: var(--height-header);
+  padding: 0 var(--space-page);
   border-bottom: 4px solid var(--color-flame);
   background: var(--color-white);
+}
+
+/* The header stays at the top, unless the window is so small that it would cover too much. */
+@media screen and (min-width: 16em) and (min-height: 16em) {
+  :root {
+    --height-cover: var(--height-header);
+  }
+
+  .page {
+    padding-top: var(--height-header);
+  }
+
+  .site-header {
+    position: fixed;
+    inset: 0 0 auto;
+  }
+}
+
+:root {
+  scroll-padding-top: var(--height-cover);
 }
 
 .site-mark,
@@ -25,17 +48,41 @@
   text-decoration: none;
 }
 
-/* The signed-in person's pages and the way out. */
-.header-links {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-related);
+/* The signed-in person's pages and the way out: a row. */
+.site-menu-button {
+  display: none;
 }
 
-.header-links a {
+.site-menu-list {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+}
+
+.site-menu-list a {
   display: inline-flex;
   align-items: center;
+  min-height: var(--height-target);
+}
+
+/* The name beside it leads home. */
+.site-menu-list .site-menu-home {
+  display: none;
+}
+
+.site-menu-list a[aria-current] {
+  color: var(--color-ink);
+  font-weight: 700;
+  text-decoration: underline 3px var(--color-flame);
+  text-underline-offset: 0.4em;
+}
+
+.header-visitor {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.header-visitor .button-primary {
   min-height: var(--height-target);
 }
 
@@ -121,44 +168,149 @@
 }
 
 .site-footer {
-  padding: var(--space-page);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-section);
+  padding: 0.25rem var(--space-page);
   background: var(--color-ink);
   font-size: var(--size-detail);
 }
 
-.site-footer-inner {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: var(--space-section) var(--space-page);
-  max-width: 68rem;
-  margin: 0 auto;
-}
-
-.site-footer-name {
-  flex: 1 1 14rem;
-  font-family: var(--font-heading);
-  font-size: var(--size-note);
-  font-weight: 800;
-}
-
-.site-footer-column {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 9rem;
-}
-
-.site-footer-heading {
-  color: var(--color-flame-light);
-  font-family: var(--font-heading);
-  font-weight: 800;
-}
-
-.site-footer-column a {
+.site-footer a {
   display: inline-flex;
   align-items: center;
   min-height: var(--height-target);
+}
+
+.footer-narrow {
+  display: none;
+}
+
+/* Under 1024 px: the member's pages fold into a menu. */
+@media (max-width: 63.9375em) {
+  :root {
+    --height-header: 3.5rem;
+  }
+
+  .site-mark img {
+    width: 36px;
+    height: 36px;
+  }
+
+  .site-menu-button {
+    display: inline-flex;
+    gap: 0.5rem;
+    padding: 0 0.75rem;
+  }
+
+  .site-menu-button,
+  .site-menu-button:hover {
+    border-color: transparent;
+    color: var(--color-ink);
+  }
+
+  .site-menu-button[aria-expanded='true'] {
+    background: var(--color-peach);
+  }
+
+  .site-menu-button svg {
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    fill: none;
+    stroke: currentcolor;
+    stroke-linecap: round;
+    stroke-width: 2.5;
+  }
+
+  .site-menu {
+    margin-right: -0.75rem;
+  }
+
+  .site-menu-list {
+    position: absolute;
+    top: calc(100% + 4px);
+    right: 0;
+    display: none;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    width: 20rem;
+    /* Also where the header does not stay, so that "Sign out" is seen when the list opens. */
+    max-height: calc(100vh - var(--height-header));
+    max-height: calc(100dvh - var(--height-header));
+    max-width: 100%;
+    padding: 0.5rem 0 0;
+    scroll-padding-bottom: 5rem;
+    border: 2px solid var(--color-ink);
+    border-top: 0;
+    border-right: 0;
+    border-radius: 0 0 0 var(--radius-card);
+    background: var(--color-white);
+  }
+
+  .site-menu[data-open='true'] .site-menu-list {
+    display: block;
+  }
+
+  .site-menu-list .site-menu-home {
+    display: flex;
+  }
+
+  .site-menu-list a {
+    display: flex;
+    min-height: var(--height-action);
+    padding: 0 1.5rem;
+    border-left: 6px solid transparent;
+    color: var(--color-ink);
+    font-size: var(--size-note);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .site-menu-list a:hover {
+    background: var(--color-peach);
+  }
+
+  .site-menu-list a[aria-current] {
+    border-left-color: var(--color-flame);
+    background: var(--color-peach);
+    text-decoration: none;
+  }
+
+  .site-menu :focus-visible {
+    outline-offset: -3px;
+  }
+
+  .site-menu-end {
+    position: sticky;
+    bottom: 0;
+    margin-top: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border-top: 1px solid var(--color-line);
+    background: var(--color-white);
+  }
+
+  .site-menu-end button {
+    width: 100%;
+  }
+}
+
+/* A phone on its side: two columns, so that every page shows. */
+@media (min-width: 37.5em) and (max-width: 63.9375em) and (max-height: 30em) {
+  .site-menu-list {
+    width: 30rem;
+  }
+
+  .site-menu[data-open='true'] .site-menu-list {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0;
+  }
+
+  .site-menu-end {
+    grid-column: 1 / -1;
+  }
 }
 
 /* Under 600 px at the usual text size. In "em", so larger text gets this layout too. */
@@ -177,19 +329,48 @@
     padding-inline: 1rem;
   }
 
-  .site-footer-inner {
-    flex-direction: column;
-  }
-
-  .site-footer-name {
-    flex-basis: auto;
-  }
-
   .site-name-wide {
     display: none;
   }
 
   .site-name-narrow {
     display: inline;
+  }
+
+  .site-menu-list {
+    width: 100%;
+    border-inline: 0;
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+  }
+
+  .site-menu-list a {
+    padding-inline: 0.625rem;
+  }
+
+  .site-menu-end {
+    padding-inline: 1rem;
+  }
+
+  .site-mark {
+    gap: 0.5rem;
+  }
+
+  .header-visitor button {
+    padding-inline: 0.875rem;
+  }
+
+  .footer-wide {
+    display: none;
+  }
+
+  .footer-narrow {
+    display: inline;
+  }
+}
+
+/* Under 360 px "Sign up" gives way: the pages it matters on have it. */
+@media (max-width: 22.4375em) {
+  .header-visitor .button-primary {
+    display: none;
   }
 }

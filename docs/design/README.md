@@ -14,6 +14,7 @@ explain them; if the two ever differ, that file is right.
 | [mockups/bright-flame.png](mockups/bright-flame.png) | A picture of that page |
 | [mockups/teach-and-weeks.html](mockups/teach-and-weeks.html) | Proposed design for [spec 010](../specs/010-teach-and-weeks/spec.md): teaching a class, and its weeks. Open it in a browser and click through |
 | [installable-app.md](installable-app.md) | The design for [spec 021](../specs/021-installable-app/spec.md): the app icons, the app on a phone, and "Keep me signed in on this device" |
+| [header-and-footer.md](header-and-footer.md) | The design for [spec 022](../specs/022-header-and-footer/spec.md): the header that stays at the top, the menu on phones, and the footer |
 | [assets/](assets/) | Logo files (SVG) and the original image |
 
 ## The chosen design
@@ -86,7 +87,7 @@ If the designer's original vector file turns up, it should replace these.
 | Flame | `#FF7F00` | Logo and thin lines. Never text |
 | Ink | `#1F1A17` | Text, quick-links bar, footer |
 | Peach | `#FFF1E3` | Card pictures, closing band, support banner |
-| Light flame | `#FF9A3C` | Footer headings, on Ink only |
+| Light flame | `#FF9A3C` | Small headings and marks in the fast tracks, on Ink only |
 | White | `#FFFFFF` | Page background, cards, text on Deep flame and Ink |
 | Stone | `#5C534D` | Dates, help text, quiet buttons |
 | Field line | `#8A817A` | Borders of text fields |
@@ -117,8 +118,8 @@ people typed are shown as typed.
 - Buttons have fully round ends. Fields have 8 px corners; cards and panels 20 px.
 - Buttons and fields: at least 44 px tall; main actions 48 px (52 px on the home page). The
   text editor's toolbar buttons are smaller (36 px), so that they fit one row.
-- Header: white, with a 4 px Flame line below.
-- Footer: Ink, with the school's name and links in headed columns that stack on phones.
+- Header: white, with a 4 px Flame line below. It stays at the top: 64 px high, 56 px under 1024 px.
+- Footer: one Ink row with the copyright and **Privacy**. Both are in [header-and-footer.md](header-and-footer.md).
 - Notes column: one column, at most 720 px wide.
 - Gaps: 12 px between related items, 24 px between sections.
 
@@ -132,6 +133,7 @@ people typed are shown as typed.
 | On Deep flame or Ink | Primary: white fill, Deep flame text. Secondary: white outline. Add the class `on-dark` to that part of the page |
 | Text field | Visible label above, 1 px Field line border |
 | Card | White, 1 px Line border |
+| Menu | Under 1024 px, a signed-in person's pages: three lines and the word "Menu", which open a white list with a 2 px Ink edge. The present page is on Peach with a Flame line |
 | Keyboard focus | 3 px Ink outline (white on Deep flame and Ink) |
 | Error | Alert color and a sentence saying what happened and what to do |
 
@@ -154,7 +156,7 @@ and cognitive load ideas, from general knowledge not checked against those sourc
 
 In order: the header (visitors get **Sign in** and **Sign up**); a Deep flame panel with the
 headline, one line of purpose, **Sign up** (primary), **Sign in**, a note, and the white dove;
-for members, in place of those buttons, an Ink bar of links to their pages; three cards, each
+for members, whose header has their pages or the menu, an Ink bar of the same links in place of those buttons; three cards, each
 with a Peach picture of the dove (a photo can replace it later); for visitors, a "Ready to
 start?" band; the footer. The words are fixed by the
 [approved text](../specs/008-bright-flame-branding/contracts/pages-and-text.md).

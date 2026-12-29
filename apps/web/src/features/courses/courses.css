@@ -413,9 +413,9 @@
 
 .week-list {
   position: sticky;
-  top: 1rem;
+  top: calc(var(--height-cover) + 1rem);
   /* A long list scrolls by itself beside the page. */
-  max-height: calc(100vh - 2rem);
+  max-height: calc(100vh - var(--height-cover) - 2rem);
   overflow-y: auto;
 }
 

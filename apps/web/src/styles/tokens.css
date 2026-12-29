@@ -11,7 +11,7 @@
   --color-deep-flame: #b33a06; /* the home panel, main buttons, and links */
   --color-deep-flame-dark: #8a2c04; /* hover */
   --color-peach: #fff1e3; /* card panels and the closing band */
-  --color-flame-light: #ff9a3c; /* footer headings, on Ink only */
+  --color-flame-light: #ff9a3c; /* accents on Ink only, as in the fast tracks */
   --color-ink: #1f1a17;
   --color-stone: #5c534d;
   --color-field-line: #8a817a;
@@ -43,6 +43,8 @@
   --height-target: 2.75rem; /* 44px */
   --height-action: 3rem; /* 48px */
   --height-welcome-action: 3.25rem; /* 52px */
+  --height-header: 4rem; /* 64px; smaller under 1024 px (ui/page-frame.css) */
+  --height-cover: 0rem; /* what the header covers, when it stays at the top */
   --width-column: 45rem; /* 720px */
   --space-related: 0.75rem;
   --space-section: 1.5rem;

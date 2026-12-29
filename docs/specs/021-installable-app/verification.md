@@ -103,7 +103,9 @@ Only for the header, as planned. None was removed or loosened.
 
 ## The question after signing in
 
-Built (T017, T018, and the engineer's part of T019). Not yet in a pull request, released, or tried on a phone.
+Built (T017 to T019), reviewed, and merged without a marker as pull request 116 (6f63ca5). Released to dev in full on
+2026-12-28, run 52446348545: every job passed, the plan showed "No changes", and 9 end-to-end tests passed, with 1 skipped
+because notes are hidden. The owner then wrote: "all of the devices worked".
 
 ### Proof on the developer's computer (Windows, 2026-12-28)
 
@@ -148,5 +150,5 @@ fix: `npm run check`, `npm test` (107 files, 4800 tests), `npm run build`, and `
 
 ### Not checked
 
-- The end-to-end tests: they need dev (T020).
-- Real phones, Safari, Firefox, and screen readers.
+- What happens 7 days after signing in (try 10), and whether a password reset ends a kept sign-in (try 11).
+- Safari on a computer, Firefox, and screen readers.

@@ -8,8 +8,7 @@
 // closed is in docs/specs/014-production/contracts/sign-up.md "The pages". All were approved by the
 // owner: change them there first.
 import type { Auth } from '../auth/auth.ts';
-import { hasKept } from '../auth/kept.ts';
-import { useAuth, useSignInState, useSignUp } from '../auth/use-auth.ts';
+import { useAuth } from '../auth/use-auth.ts';
 import dove from '../assets/dove.svg';
 import whiteDove from '../assets/dove-white.svg';
 import { useMe } from '../features/account/use-me.ts';
@@ -18,6 +17,7 @@ import { MemberLinks } from '../ui/member-links.tsx';
 import { PageFrame } from '../ui/page-frame.tsx';
 import { SCHOOL_NAME } from '../ui/school.ts';
 import { AuthStatus } from './auth-status.tsx';
+import { usePublicHeader } from './public-header.tsx';
 import '../styles/home.css';
 
 const CARDS = [
@@ -47,7 +47,7 @@ function MemberBands({ auth }: { auth: Auth }) {
   return (
     <>
       {abilities.includes('fasttracks.view') && <FastTrackBanner />}
-      <nav className="home-links on-dark" aria-label="Your pages">
+      <nav className="home-links on-dark" aria-label="Quick links">
         <div className="home-width">
           <MemberLinks abilities={abilities} />
         </div>
@@ -58,46 +58,11 @@ function MemberBands({ auth }: { auth: Auth }) {
 
 export function HomePage({ navigate }: { navigate: (url: string) => void }) {
   const state = useAuth(navigate);
-  const setting = useSignUp();
-  const auth = state.status === 'ready' ? state.auth : null;
-  const signInState = useSignInState(auth);
-  const signedIn = signInState === 'signed-in';
-  // A kept sign-in is being asked about, or will be as soon as sign-in is ready. Until the
-  // answer, a visitor's buttons never show.
-  const checking = signInState === 'checking' || (state.status === 'loading' && hasKept());
-  const unreachable = signInState === 'unreachable';
-  const visitor = !signedIn && !checking && !unreachable;
-  // The buttons are off until sign-in is ready. "Sign up" is there only once the settings say
-  // that sign-up is open.
-  const signUp = setting === 'open' && (
-    <button
-      type="button"
-      className="button-primary"
-      disabled={!auth}
-      onClick={() => auth?.signUp()}
-    >
-      Sign up
-    </button>
-  );
-  const signIn = (
-    <button type="button" disabled={!auth} onClick={() => auth?.signIn('button')}>
-      Sign in
-    </button>
-  );
+  const { action, auth, setting, signedIn, checking, unreachable, visitor, signIn, signUp } =
+    usePublicHeader(state);
 
   return (
-    <PageFrame
-      title={SCHOOL_NAME}
-      bands
-      action={
-        visitor ? (
-          <div className="home-header-actions">
-            {signIn}
-            {signUp}
-          </div>
-        ) : undefined
-      }
-    >
+    <PageFrame title={SCHOOL_NAME} bands action={action}>
       <section className="home-panel on-dark" aria-labelledby="home-headline">
         <div className="home-width home-panel-inside">
           <div className="home-intro">

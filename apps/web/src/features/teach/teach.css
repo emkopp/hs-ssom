@@ -259,7 +259,7 @@
 /* The toolbar stays in sight while a long text is written. */
 .text-tools {
   position: sticky;
-  top: 0;
+  top: var(--height-cover);
   z-index: 1;
   display: flex;
   flex-wrap: wrap;

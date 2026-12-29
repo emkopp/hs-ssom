@@ -168,7 +168,7 @@ test('says "Loading…", and shows no visitor button, while Cognito is slow', as
   await expect(panel(page).getByRole('status')).toHaveText('Loading…');
   await expect(visitorButtons(page)).toHaveCount(0);
   answer();
-  await expect(page.getByRole('navigation', { name: 'Your pages' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Quick links' })).toBeVisible();
   expect(await page.evaluate('window.visitorButton === true')).toBe(false);
 });
 
@@ -240,7 +240,7 @@ test.describe('on the narrowest screen, by keyboard', () => {
     service.token = 'tokens';
     await tabTo(page, page.getByRole('button', { name: 'Retry' }));
     await page.keyboard.press('Enter');
-    await expect(page.getByRole('navigation', { name: 'Your pages' })).toBeVisible();
+    await expect(page.getByRole('navigation', { name: 'Quick links' })).toBeVisible();
   });
 
   test('Your account keeps and forgets, and another tab says signed out', async ({

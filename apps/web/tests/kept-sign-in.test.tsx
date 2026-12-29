@@ -32,14 +32,15 @@ const AUTH_TIME = Date.UTC(2026, 11, 28, 12) / 1000;
 const base64Url = (value: unknown) =>
   btoa(JSON.stringify(value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
 
-const fakeJwt = (claims: Record<string, unknown>) => {
-  const now = Math.floor(Date.now() / 1000);
-  return [
+/** Read once, so that the same token made twice is the same text, whatever the second. */
+const NOW = Math.floor(Date.now() / 1000);
+
+const fakeJwt = (claims: Record<string, unknown>) =>
+  [
     base64Url({ alg: 'RS256', kid: 'test' }),
-    base64Url({ iss: ISSUER, sub: 'user-1', iat: now, exp: now + 3600, ...claims }),
+    base64Url({ iss: ISSUER, sub: 'user-1', iat: NOW, exp: NOW + 3600, ...claims }),
     'signature',
   ].join('.');
-};
 
 const tokens = (n: number, over: Record<string, unknown> = {}) => ({
   access_token: fakeJwt({ token_use: 'access', jti: `access-${n}` }),

@@ -177,7 +177,7 @@ describe('the landing page, signed in', () => {
     requests = [];
 
     await router.navigate({ to: '/' });
-    const links = await screen.findByRole('navigation', { name: 'Your pages' });
+    const links = await screen.findByRole('navigation', { name: 'Quick links' });
     expect((await within(links).findByRole('link', { name: 'Courses' })).getAttribute('href')).toBe(
       '/courses',
     );
