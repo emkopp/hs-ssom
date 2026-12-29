@@ -94,13 +94,14 @@ export function placementLimit(roles: readonly Role[]): number {
   return roles.includes('student') ? 1 : 0;
 }
 
-/** Whom support may impersonate: members who are not administrators or support. */
+/** Whether the roles make a person staff: an administrator or support, whatever else they are. */
+export function isStaff(roles: readonly Role[]): boolean {
+  return roles.includes('administrator') || roles.includes('support');
+}
+
+/** Whom support may impersonate: members who are not staff. */
 export function supportTarget(person: { status: Status; roles: readonly Role[] }): boolean {
-  return (
-    (person.status === 'approved' || person.status === 'suspended') &&
-    !person.roles.includes('administrator') &&
-    !person.roles.includes('support')
-  );
+  return (person.status === 'approved' || person.status === 'suspended') && !isStaff(person.roles);
 }
 
 export const SUPPORT_SESSION_MINUTES = 30;

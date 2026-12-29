@@ -29,7 +29,7 @@ the decision records](contracts/decision-records.md)
 
 ## Phase 1: Pull request 1, delete a person, and restores with real people
 
-- [ ] T002 `engineer` Add `isStaff(roles)` to `packages/shared/src/access.ts`, and use it in `supportTarget` (D2). Its own commit,
+- [x] T002 `engineer` Add `isStaff(roles)` to `packages/shared/src/access.ts`, and use it in `supportTarget` (D2). Its own commit,
   first on the branch: pull request 2 starts from it. **Check**: `apps/api/tests/unit/access.test.ts`, the five roles, and
   two roles together
 - [ ] T003 [US2] `engineer` In `apps/api/src/data/people.ts`: `allByEmail` keeps only `PROFILE` items (plan, "Data Model"), and
