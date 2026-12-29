@@ -63,9 +63,9 @@ the decision records](contracts/decision-records.md)
     `import` and `restore` in `contracts/commands.md`
 - [x] T009 `engineer` Open pull request 1, with everything in this folder. High-risk, `[fast ci]`, with the reasons from plan.md
   "Delivery". **Check**: `gate`
-- [ ] T010 `senior-engineer` One review: whom `delete` can reach, D10, stopping halfway, staff, what `restore` leaves out, and
+- [x] T010 `senior-engineer` One review: whom `delete` can reach, D10, stopping halfway, staff, what `restore` leaves out, and
   private details. Merge, and release to dev. **Check**: "No changes" but for the functions' code
-- [ ] T011 [US2] **OWNER** Try deletion on dev, with people made for it: one with a password, one with Amazon, one with both, and one who
+- [x] T011 [US2] **OWNER** Try deletion on dev, with people made for it: one with a password, one with Amazon, one with both, and one who
   never entered the code. For each: `show`, `delete`, `delete` again, look under **People**, and sign in. Sign up again with
   the one that had both, by Amazon. **This is the only proof of D11.** Meets: SC-003, story 2. **Check**: "Nothing is left"
   four times, and a new person who waits. `minion` records the results in `verification.md`, with no address
@@ -105,7 +105,7 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
   - `docs/adr/0031-keeping-a-sign-in-on-a-device.md`: the approved text (**blocked by T001**); FR-028 in spec 021
 - [x] T018 `engineer` Open pull request 2. High-risk, no marker. "Last updated" is the day of the pull request. If the owner has given
   the contact, T020 is part of it, and Phase 3 falls away. **Check**: `gate`
-- [ ] T019 `senior-engineer` One review: D3, D5, that dev's behavior is the same, and private details. Merge after pull request 1, and
+- [x] T019 `senior-engineer` One review: D3, D5, that dev's behavior is the same, and private details. Merge after pull request 1, and
   release to dev in full. Tell the owner to run `npm run status -- dev` once, for `npm run dev`. **Check**: "No changes" in the
   plan, and the end-to-end tests pass
 
