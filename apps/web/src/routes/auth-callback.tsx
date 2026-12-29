@@ -12,6 +12,7 @@ import type { Auth } from '../auth/auth.ts';
 import { useAuth, useSignUp } from '../auth/use-auth.ts';
 import { getMe } from '../features/account/api.ts';
 import { ME_KEY } from '../features/account/use-me.ts';
+import { SignInAgain } from '../ui/keep.tsx';
 import { PageFrame } from '../ui/page-frame.tsx';
 import { pageTitle } from '../ui/school.ts';
 import { arrivalFor } from './arrival.tsx';
@@ -76,9 +77,7 @@ function FinishSignIn({ auth, callbackUrl }: { auth: Auth; callbackUrl: string }
   return (
     <>
       <p role="alert">Sign-in did not finish.</p>
-      <button type="button" className="button-primary" onClick={() => auth.signIn()}>
-        Try again
-      </button>
+      <SignInAgain auth={auth} label="Try again" />
       {home}
     </>
   );
@@ -89,7 +88,8 @@ export function AuthCallbackRoute(props: {
   /** The full address the page was opened with. */
   callbackUrl: string;
 }) {
-  const state = useAuth(props.navigate);
+  // What the browser keeps is checked here only if finishing fails.
+  const state = useAuth(props.navigate, { returning: true });
   return (
     <PageFrame title={pageTitle('Signing in')}>
       <h1>Signing in</h1>

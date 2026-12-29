@@ -60,6 +60,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   sessionStorage.clear();
+  localStorage.clear();
 });
 
 function open() {
@@ -126,14 +127,10 @@ describe('the home page', () => {
     expect(signIn?.className).toBe('');
     expect(within(panel()).getByText(NOTE)).toBeTruthy();
     expect(within(closingBand()!).getByRole('button').textContent).toBe('Sign up');
-    expect(
-      within(screen.getByRole('banner'))
-        .getAllByRole('button')
-        .map((button) => button.textContent),
-    ).toEqual(['Sign in', 'Sign up']);
+    // Spec 021 took "Sign in" and "Sign up" out of the header.
+    expect(within(screen.getByRole('banner')).queryByRole('button')).toBeNull();
     // "Sign up" is the only main action, wherever it is repeated.
     expect([...document.querySelectorAll('.button-primary')].map(textOf)).toEqual([
-      'Sign up',
       'Sign up',
       'Sign up',
     ]);
@@ -341,8 +338,9 @@ describe('the home page while sign-up is closed', () => {
   it('offers a visitor only "Sign in", and says that sign-up is not open yet', async () => {
     open();
     await loaded();
-    expect(screen.getAllByRole('button').map(textOf)).toEqual(['Sign in', 'Sign in']);
-    expect(within(screen.getByRole('banner')).getByRole('button').textContent).toBe('Sign in');
+    // Spec 021 took "Sign in" out of the header.
+    expect(screen.getAllByRole('button').map(textOf)).toEqual(['Sign in']);
+    expect(within(screen.getByRole('banner')).queryByRole('button')).toBeNull();
     expect(textOf(within(panel()).getByRole('button').parentElement?.nextElementSibling)).toBe(
       CLOSED_NOTE,
     );
@@ -381,5 +379,154 @@ describe('the home page while sign-up is closed', () => {
     await vi.waitFor(() => expect(linkNames(links)).toEqual(['Courses', 'Account']));
     expect(screen.queryByText(CLOSED_NOTE)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull();
+  });
+});
+
+// The box and the states of a kept sign-in (docs/specs/021-installable-app, spec.md "Wording",
+// part 2, and docs/design/installable-app.md "Home page, signed out").
+describe('the home page and staying signed in', () => {
+  const ENTRY = 'hs-ssom.kept-sign-in';
+  const BOX = 'Keep me signed in on this device';
+  const UNDER = 'For up to 7 days. Leave this empty on a device you share.';
+  const box = () => screen.getByRole<HTMLInputElement>('checkbox', { name: BOX });
+  const tokens = () => json({ access_token: 'renewed', token_type: 'Bearer', expires_in: 3600 });
+  const refused = () => json({ error: 'invalid_grant' }, 400);
+  const down = () => Promise.reject<Response>(new TypeError('Failed to fetch'));
+
+  /** A browser with a kept sign-in, whose renewal gets this answer. */
+  function kept(reply: () => Response | Promise<Response>) {
+    localStorage.setItem(ENTRY, JSON.stringify({ v: 1, refreshToken: 'example-refresh' }));
+    const others = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      String(input instanceof Request ? input.url : input).endsWith('/oauth2/token')
+        ? Promise.resolve(reply())
+        : others(input, init),
+    );
+  }
+
+  /** Every "Sign in" or "Sign up" that was ever drawn, however briefly. */
+  function watchButtons() {
+    const seen = new Set<string>();
+    const look = () =>
+      document.querySelectorAll('button').forEach((button) => {
+        if (/^Sign (in|up)$/.test(button.textContent ?? '')) seen.add(button.textContent!);
+      });
+    const observer = new MutationObserver(look);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return { seen, stop: () => observer.disconnect() };
+  }
+
+  it('puts the empty box before the buttons, in the panel', async () => {
+    open();
+    await loaded();
+    expect(box().checked).toBe(false);
+    expect(panel().contains(box())).toBe(true);
+    expect(textOf(document.getElementById(box().getAttribute('aria-describedby')!))).toBe(UNDER);
+    const first = within(panel()).getAllByRole('button')[0]!;
+    expect(box().compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getAllByRole('checkbox')).toHaveLength(1);
+  });
+
+  it('has the box before "Sign in" while sign-up is closed', async () => {
+    configReply = () => json({ ...config, signUp: 'closed' });
+    open();
+    await loaded();
+    expect(box().checked).toBe(false);
+  });
+
+  it('works before sign-in is ready, and keeps the choice for every button', async () => {
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const others = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      await held;
+      return others(input, init);
+    });
+    open();
+    await screen.findByRole('heading', { level: 1, name: HEADLINE });
+    expect(within(panel()).getByRole<HTMLButtonElement>('button').disabled).toBe(true);
+    box().click();
+    release();
+    await loaded();
+    expect(box().checked).toBe(true);
+    const last = within(closingBand()!).getByRole<HTMLButtonElement>('button');
+    await vi.waitFor(() => expect(last.disabled).toBe(false));
+    last.click();
+    await vi.waitFor(() => expect(navigate).toHaveBeenCalledOnce());
+    // The tick waits in the tab, and is not in the address.
+    expect(String(navigate.mock.calls[0]?.[0])).not.toContain('keep');
+    expect(Object.values(sessionStorage).join()).toContain('"keep":true');
+  });
+
+  it('says "Loading…" from the first drawing until the answer, with no visitor button', async () => {
+    let answer: (response: Response) => void = () => {};
+    kept(() => new Promise<Response>((resolve) => (answer = resolve)));
+    const watch = watchButtons();
+    open();
+    await screen.findByRole('heading', { level: 1, name: HEADLINE });
+    expect(textOf(within(panel()).getByRole('status'))).toBe('Loading…');
+    await vi.waitFor(() => expect(requested).toContain('/config.json'));
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(textOf(within(panel()).getByRole('status'))).toBe('Loading…');
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(closingBand()).toBeNull();
+
+    answer(tokens());
+    await quickLinks();
+    expect(screen.queryByText('Loading…')).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    watch.stop();
+    expect([...watch.seen]).toEqual([]);
+  });
+
+  it('looks as for a visitor when the kept sign-in has ended, with no message', async () => {
+    kept(refused);
+    open();
+    await loaded();
+    await vi.waitFor(() => expect(box().checked).toBe(false));
+    expect(within(panel()).getAllByRole('button').map(textOf)).toEqual(['Sign up', 'Sign in']);
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByText(/signed out|expired/)).toBeNull();
+    expect(closingBand()).toBeTruthy();
+    expect(localStorage.getItem(ENTRY)).toBeNull();
+  });
+
+  it('offers "Retry", the box, and "Sign in again" when it cannot be checked', async () => {
+    kept(down);
+    const watch = watchButtons();
+    open();
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Your account could not be loaded.',
+    );
+    expect(within(panel()).getAllByRole('button').map(textOf)).toEqual(['Retry', 'Sign in again']);
+    const [retry, again] = within(panel()).getAllByRole('button');
+    const follows = (first: Element, second: Element) =>
+      first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(follows(retry!, box())).toBeTruthy();
+    expect(follows(box(), again!)).toBeTruthy();
+    expect(box().checked).toBe(false);
+    expect(document.querySelectorAll('.button-primary')).toHaveLength(0);
+    expect(closingBand()).toBeNull();
+    expect(screen.queryByRole('navigation', { name: 'Your pages' })).toBeNull();
+    watch.stop();
+    expect([...watch.seen]).toEqual([]);
+    expect(localStorage.getItem(ENTRY)).toContain('example-refresh');
+
+    kept(tokens);
+    retry!.click();
+    await quickLinks();
+  });
+
+  it('looks as for a visitor after another tab signed out', async () => {
+    kept(tokens);
+    open();
+    await quickLinks();
+    localStorage.removeItem(ENTRY);
+    window.dispatchEvent(new StorageEvent('storage', { key: ENTRY }));
+    await vi.waitFor(() => expect(box().checked).toBe(false));
+    expect(screen.queryByRole('navigation', { name: 'Your pages' })).toBeNull();
+    expect(within(panel()).getAllByRole('button').map(textOf)).toEqual(['Sign up', 'Sign in']);
+    expect(screen.queryByText(/signed out|expired/)).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
   });
 });

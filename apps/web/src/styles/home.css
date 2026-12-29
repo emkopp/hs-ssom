@@ -8,16 +8,6 @@
   padding-inline: var(--space-page);
 }
 
-.home-header-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-related);
-}
-
-.home-header-actions .button-primary {
-  min-height: var(--height-target);
-}
-
 .home-panel {
   background: var(--color-deep-flame);
 }

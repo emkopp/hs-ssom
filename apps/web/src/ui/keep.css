@@ -1,0 +1,76 @@
+/* A separate file, because the Content Security Policy allows no styles inside the page. */
+
+.keep {
+  display: flex;
+  flex-direction: column;
+  max-width: 28rem;
+}
+
+/* The words are part of the target. */
+.keep label {
+  display: flex;
+  align-items: center;
+  gap: var(--space-related);
+  min-height: var(--height-target);
+  cursor: pointer;
+}
+
+.keep input {
+  display: grid;
+  flex: none;
+  place-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 2px solid var(--color-stone);
+  border-radius: 6px;
+  background: var(--color-white);
+  appearance: none;
+  cursor: pointer;
+}
+
+.keep input:checked {
+  border-color: var(--color-deep-flame);
+  background: var(--color-deep-flame);
+}
+
+.keep input:checked::before {
+  width: 0.5rem;
+  height: 0.95rem;
+  margin-top: -0.2rem;
+  border: solid var(--color-white);
+  border-width: 0 3px 3px 0;
+  rotate: 45deg;
+  content: '';
+}
+
+.keep p {
+  padding-left: calc(1.75rem + var(--space-related));
+  color: var(--color-stone);
+}
+
+/* On the home panel: a white box with a Deep flame check. */
+.on-dark .keep input {
+  border-color: var(--color-white);
+}
+
+.on-dark .keep input:checked {
+  background: var(--color-white);
+}
+
+.on-dark .keep input:checked::before {
+  border-color: var(--color-deep-flame);
+}
+
+.on-dark .keep p {
+  color: var(--color-white);
+}
+
+/* High contrast settings draw their own box. */
+@media (forced-colors: active) {
+  .keep input {
+    appearance: auto;
+  }
+}

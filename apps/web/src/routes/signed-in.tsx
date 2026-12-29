@@ -3,10 +3,11 @@
 import type { Me } from '@hs-ssom/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Auth } from '../auth/auth.ts';
-import { useAuth } from '../auth/use-auth.ts';
+import { useAuth, useSignInState } from '../auth/use-auth.ts';
 import { useMe } from '../features/account/use-me.ts';
 import { SignInRequiredError } from '../features/notes/api.ts';
 import { referenceOf } from '../features/notes/reference.ts';
+import { SignInAgain } from '../ui/keep.tsx';
 import { MemberLinks } from '../ui/member-links.tsx';
 import { PageFrame } from '../ui/page-frame.tsx';
 import { AuthStatus } from './auth-status.tsx';
@@ -36,19 +37,56 @@ function Waiting(props: { heading: ReactNode; column: boolean; children: ReactNo
   return column ? <div className="page-column">{content}</div> : content;
 }
 
+/**
+ * When a page is replaced because its sign-in ended, the focus goes to its title if it was on
+ * something that is gone. Otherwise it stays.
+ */
+function useFocusKept(ended: boolean) {
+  const last = useRef<Element>(null);
+  useEffect(() => {
+    const note = (event: FocusEvent) => {
+      last.current = event.target as Element;
+    };
+    document.addEventListener('focusin', note);
+    return () => document.removeEventListener('focusin', note);
+  }, []);
+  useEffect(() => {
+    if (!ended || !last.current || last.current.isConnected) return;
+    const title = document.querySelector<HTMLElement>('main h1');
+    if (!title) return;
+    title.tabIndex = -1;
+    title.focus();
+  }, [ended]);
+}
+
+function Expired({ auth }: { auth: Auth }) {
+  return (
+    <>
+      <p role="alert">Your sign-in has expired.</p>
+      <SignInAgain auth={auth} />
+    </>
+  );
+}
+
 function Session(props: PageProps & { auth: Auth }) {
   const { auth, title, heading, wide, bands = false, children } = props;
   const [signingOut, setSigningOut] = useState(false);
   const startedSignIn = useRef(false);
+  const state = useSignInState(auth);
   const signedIn = auth.accessToken() !== null;
   const account = useMe(auth, signedIn && !signingOut);
+  useFocusKept(state === 'expired' || state === 'elsewhere');
 
   useEffect(() => {
+    if (state !== 'none') {
+      startedSignIn.current = false;
+      return;
+    }
     // The ref stops a second start when React runs effects twice in development.
-    if (signedIn || signingOut || startedSignIn.current) return;
+    if (signingOut || startedSignIn.current) return;
     startedSignIn.current = true;
     auth.signIn();
-  }, [auth, signedIn, signingOut]);
+  }, [auth, state, signingOut]);
 
   const actions = signedIn && !signingOut && (
     <nav className="header-links" aria-label="Your pages">
@@ -72,6 +110,28 @@ function Session(props: PageProps & { auth: Auth }) {
         <Waiting heading={heading} column={bands}>
           Signing out…
         </Waiting>
+      ) : state === 'checking' ? (
+        <Waiting heading={heading} column={bands}>
+          Loading…
+        </Waiting>
+      ) : state === 'unreachable' ? (
+        <Waiting heading={heading} column={bands}>
+          <p role="alert">Your account could not be loaded.</p>
+          <button type="button" onClick={() => auth.retry()}>
+            Retry
+          </button>
+          <SignInAgain auth={auth} primary={false} />
+        </Waiting>
+      ) : state === 'expired' ? (
+        <Waiting heading={heading} column={bands}>
+          <Expired auth={auth} />
+        </Waiting>
+      ) : state === 'elsewhere' ? (
+        <Waiting heading={heading} column={bands}>
+          {/* Not an alert: it is what the person asked for. */}
+          <p role="status">You are signed out.</p>
+          <SignInAgain auth={auth} />
+        </Waiting>
       ) : !signedIn ? (
         <Waiting heading={heading} column={bands}>
           Going to the sign-in page…
@@ -80,10 +140,7 @@ function Session(props: PageProps & { auth: Auth }) {
         children(auth, account.data)
       ) : account.error instanceof SignInRequiredError ? (
         <Waiting heading={heading} column={bands}>
-          <p role="alert">Your sign-in has expired.</p>
-          <button type="button" className="button-primary" onClick={() => auth.signIn()}>
-            Sign in again
-          </button>
+          <Expired auth={auth} />
         </Waiting>
       ) : account.error ? (
         // Nothing is shown when the account cannot be read.
