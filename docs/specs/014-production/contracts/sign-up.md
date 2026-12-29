@@ -41,7 +41,7 @@ permit is read.
 
 | Where | Open (today, unchanged) | Closed |
 |-------|-------------------------|-------------------|
-| Home, header | **Sign up** button | No button |
+| Home, header | No button: spec 021 moved **Sign in** and **Sign up** into the panel below | No button |
 | Home, top | **Sign up** button, then "The school reviews each new account before it can be used." | No button. "Sign-up is not open yet. If you already have an account, you can sign in." |
 | Home, card "Getting access" | "Anyone can choose Sign up ..." | "Sign-up is not open yet. This page will tell you how to join when it opens." |
 | Home, band "Ready to start?" | **Sign up** button | The band is not shown |

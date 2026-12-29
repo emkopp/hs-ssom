@@ -88,6 +88,18 @@ describe('the privacy page', () => {
     ]) {
       expect(main.textContent).toContain(words);
     }
+    // Keeping a sign-in on a device (spec 021, "Wording", part 2), last in "Who can see it".
+    const list = within(main).getByRole('heading', {
+      level: 2,
+      name: 'Who can see it',
+    }).nextElementSibling!;
+    expect(list.lastElementChild?.textContent?.replace(/\s+/g, ' ')).toBe(
+      'If you tick Keep me signed in on this device, this site keeps on your device a code that ' +
+        'signs you in. It stops working 7 days after you signed in. Until then, anyone who can ' +
+        'use that browser or app can use your account. Signing out removes it, and so does ' +
+        'clearing this site’s data. If you do not tick it, your sign-in is removed when you ' +
+        'close the tab.',
+    );
     expect(main.textContent).not.toMatch(/your notes/i);
     expect(main.textContent).toContain('Last updated: 28 December 2026');
   });

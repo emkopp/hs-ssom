@@ -1,0 +1,803 @@
+// "Keep me signed in on this device" (ADR 0031; docs/specs/021-installable-app, plan.md part 2).
+// The words are in spec.md "Wording", part 2, and how the states look in
+// docs/design/installable-app.md: a change here needs a change there first.
+//
+// Only the network and leaving the site are replaced, as in auth.test.tsx. A new tab is one
+// with an empty sessionStorage. Nothing here prints a token that could be real.
+import { QueryClient } from '@tanstack/react-query';
+import { createMemoryHistory } from '@tanstack/react-router';
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../src/app.tsx';
+import { createAuth, KEPT_DAYS, SignInUnreachableError } from '../src/auth/auth.ts';
+import { createAppRouter } from '../src/routes/router.tsx';
+import { config, json, me } from './support.ts';
+
+// The site hides notes (spec 011). Their page has its own "Sign in again".
+vi.mock('../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
+
+const terraform = import.meta.glob<string>('../../../infra/modules/auth/main.tf', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+const ENTRY = 'hs-ssom.kept-sign-in';
+const ISSUER = `https://cognito-idp.${config.region}.amazonaws.com/${config.userPoolId}`;
+const SITE = window.location.origin;
+/** 2026-12-28 at noon UTC, so that the date 7 days on is the same in any time zone. */
+const AUTH_TIME = Date.UTC(2026, 11, 28, 12) / 1000;
+
+const base64Url = (value: unknown) =>
+  btoa(JSON.stringify(value)).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '');
+
+const fakeJwt = (claims: Record<string, unknown>) => {
+  const now = Math.floor(Date.now() / 1000);
+  return [
+    base64Url({ alg: 'RS256', kid: 'test' }),
+    base64Url({ iss: ISSUER, sub: 'user-1', iat: now, exp: now + 3600, ...claims }),
+    'signature',
+  ].join('.');
+};
+
+const tokens = (n: number, over: Record<string, unknown> = {}) => ({
+  access_token: fakeJwt({ token_use: 'access', jti: `access-${n}` }),
+  id_token: fakeJwt({ token_use: 'id', aud: config.clientId, auth_time: AUTH_TIME }),
+  refresh_token: `refresh-${n}`,
+  token_type: 'Bearer',
+  expires_in: 3600,
+  scope: 'openid email',
+  ...over,
+});
+
+type Reply = () => Response | Promise<Response>;
+
+const answers =
+  (n: number): Reply =>
+  () =>
+    json(tokens(n));
+/** A renewal. With rotation off, Cognito sends no new refresh token (ADR 0031, 9 and 10). */
+const renews =
+  (n: number): Reply =>
+  () =>
+    json(tokens(n, { refresh_token: undefined }));
+const refused: Reply = () => json({ error: 'invalid_grant' }, 400);
+const down: Reply = () => Promise.reject(new TypeError('Failed to fetch'));
+
+/** Everything that is neither tokens nor a refusal. */
+const FAILURES: [string, Reply][] = [
+  ['times out', () => Promise.reject(new DOMException('Timed out', 'TimeoutError'))],
+  ['cannot connect', down],
+  ['says it is busy', () => json({ error: 'TooManyRequestsException' }, 429)],
+  ['fails', () => json({ error: 'server_error' }, 500)],
+  ['answers with a page', () => new Response('<html></html>', { status: 200 })],
+  ['gives another error', () => json({ error: 'invalid_client' }, 400)],
+];
+
+/** What happened, in order. */
+let events: string[];
+let tokenRequests: URLSearchParams[];
+let revoked: string[];
+let tokenReplies: Reply[];
+let revokeReply: Reply;
+let apiReply: (path: string) => Response;
+let signUp: string;
+const navigate = vi.fn<(url: string) => void>();
+
+beforeEach(() => {
+  events = [];
+  tokenRequests = [];
+  revoked = [];
+  tokenReplies = [];
+  revokeReply = () => new Response('', { status: 200 });
+  signUp = 'open';
+  apiReply = () => json(me({ roles: ['student'], abilities: ['courses.view'] }));
+  navigate.mockReset();
+  vi.stubGlobal(
+    'fetch',
+    vi.fn<typeof fetch>(async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input), SITE);
+      const form = () => new URLSearchParams(String(init?.body ?? ''));
+      if (url.pathname === '/config.json') return json({ ...config, signUp });
+      if (url.href === `${config.authDomain}/oauth2/token`) {
+        tokenRequests.push(form());
+        const reply = tokenReplies.shift();
+        if (!reply) throw new Error('Unexpected token request.');
+        return reply();
+      }
+      if (url.href === `${config.authDomain}/oauth2/revoke`) {
+        const token = String(form().get('token'));
+        revoked.push(token);
+        events.push(`revoke ${token}, entry ${localStorage.getItem(ENTRY) ? 'there' : 'gone'}`);
+        return revokeReply();
+      }
+      if (url.pathname.startsWith('/api/')) return apiReply(url.pathname);
+      throw new Error(`Unexpected request: ${url.href}`);
+    }),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+  localStorage.clear();
+});
+
+const entry = () => localStorage.getItem(ENTRY);
+const keep = (token: string) =>
+  localStorage.setItem(ENTRY, JSON.stringify({ v: 1, refreshToken: token }));
+const newTab = () => sessionStorage.clear();
+
+const allStored = (storage: Storage) =>
+  Array.from({ length: storage.length }, (_, i) => {
+    const key = storage.key(i) as string;
+    return `${key}=${storage.getItem(key)}`;
+  }).join('\n');
+
+async function start(queryClient = new QueryClient(), returning = false) {
+  const auth = createAuth({
+    config: { ...config, signUp: 'open' },
+    queryClient,
+    siteOrigin: SITE,
+    navigate,
+    returning,
+  });
+  await auth.load();
+  return auth;
+}
+
+async function destination() {
+  await vi.waitFor(() => expect(navigate).toHaveBeenCalled());
+  return new URL(String(navigate.mock.calls.at(-1)?.[0]));
+}
+
+const callbackFor = (authorizeUrl: URL) =>
+  `${SITE}/auth/callback?code=one-time-code&state=${encodeURIComponent(
+    authorizeUrl.searchParams.get('state') ?? '',
+  )}`;
+
+/** Goes to the sign-in page and back, with the box ticked or not. */
+async function signIn(n: number, ticked: boolean, queryClient = new QueryClient()) {
+  const auth = await start(queryClient);
+  auth.signIn({ keep: ticked });
+  const url = await destination();
+  tokenReplies.push(answers(n));
+  await (await start(queryClient, true)).completeSignIn(callbackFor(url));
+  navigate.mockReset();
+  tokenRequests = [];
+  revoked = [];
+  events = [];
+  // What the page Cognito returned to leaves behind, as the pages after it see it.
+  return start(queryClient);
+}
+
+const settled = (auth: { state(): string }, state: string) =>
+  vi.waitFor(() => expect(auth.state()).toBe(state));
+
+/** What another tab's change looks like from here. */
+const changedElsewhere = (key: string | null) =>
+  window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
+
+describe('what the browser keeps', () => {
+  it('is the refresh token alone, and only when the box was ticked', async () => {
+    const auth = await signIn(1, true);
+    expect(JSON.parse(entry()!)).toEqual({ v: 1, refreshToken: 'refresh-1' });
+    expect(localStorage.length).toBe(1);
+    expect(auth.kept()).toBe(true);
+    // The tab's mark holds no token.
+    const mark = Object.keys(sessionStorage).find((key) => key.startsWith('hs-ssom.kept'))!;
+    expect(sessionStorage.getItem(mark)).not.toContain('refresh-1');
+  });
+
+  it('is nothing when the box was empty', async () => {
+    const auth = await signIn(1, false);
+    expect(localStorage.length).toBe(0);
+    expect(auth.kept()).toBe(false);
+    expect(auth.state()).toBe('signed-in');
+  });
+
+  it('signs a new tab in after one renewal', async () => {
+    await signIn(1, true);
+    newTab();
+    tokenReplies.push(renews(2));
+    const auth = await start();
+    expect(auth.state()).toBe('checking');
+    expect(auth.accessToken()).toBeNull();
+    await settled(auth, 'signed-in');
+    expect(tokenRequests).toHaveLength(1);
+    expect(Object.fromEntries(tokenRequests[0]!)).toMatchObject({
+      grant_type: 'refresh_token',
+      refresh_token: 'refresh-1',
+    });
+    expect(auth.accountId()).toBe('user-1');
+    expect(auth.kept()).toBe(true);
+  });
+
+  it.each([true, false])('keeps the tick (%s) and tokens out of the address', async (ticked) => {
+    const auth = await start();
+    auth.signIn({ keep: ticked });
+    const url = await destination();
+    expect([...url.searchParams.keys()].sort()).toEqual([
+      'client_id',
+      'code_challenge',
+      'code_challenge_method',
+      'redirect_uri',
+      'response_type',
+      'scope',
+      'state',
+    ]);
+    expect(url.href).not.toContain('keep');
+    expect(url.href).not.toContain('refresh');
+  });
+
+  it('passes the tick to AWS’s sign-up page and back the same way', async () => {
+    const auth = await start();
+    auth.signUp({ keep: true });
+    const url = await destination();
+    expect(url.pathname).toBe('/signup');
+    tokenReplies.push(answers(1));
+    await (await start(new QueryClient(), true)).completeSignIn(callbackFor(url));
+    expect(entry()).toContain('refresh-1');
+  });
+
+  it('is 7 days, the time Cognito lets a refresh token work', () => {
+    const [source] = Object.values(terraform);
+    expect(source).toContain(`refresh_token_validity = ${KEPT_DAYS}\n`);
+    expect(source).toMatch(/refresh_token\s*=\s*"days"/);
+    expect(KEPT_DAYS).toBe(7);
+  });
+
+  it('ends 7 days after signing in, by the ID token', async () => {
+    const auth = await signIn(1, true);
+    expect(auth.keptUntil()).toEqual(new Date((AUTH_TIME + 7 * 86400) * 1000));
+  });
+});
+
+describe('when Cognito does not give tokens', () => {
+  it('removes a kept sign-in that it refuses as a new tab opens', async () => {
+    keep('refresh-1');
+    tokenReplies.push(refused);
+    const auth = await start();
+    await settled(auth, 'expired');
+    expect(entry()).toBeNull();
+    expect(revoked).toEqual([]);
+  });
+
+  it('removes a kept sign-in that it refuses at a later renewal', async () => {
+    const queryClient = new QueryClient();
+    const auth = await signIn(1, true, queryClient);
+    queryClient.setQueryData(['notes'], 'private note');
+    tokenReplies.push(refused);
+    expect(await auth.refresh()).toBe(false);
+    expect(auth.state()).toBe('expired');
+    expect(auth.accessToken()).toBeNull();
+    expect(entry()).toBeNull();
+    await vi.waitFor(() => expect(queryClient.getQueryData(['notes'])).toBeUndefined());
+    await vi.waitFor(() => expect(allStored(sessionStorage)).not.toContain('refresh-1'));
+  });
+
+  it.each(FAILURES)('keeps it when the sign-in service %s at opening', async (_how, reply) => {
+    keep('refresh-1');
+    tokenReplies.push(reply);
+    const auth = await start();
+    await settled(auth, 'unreachable');
+    expect(entry()).toContain('refresh-1');
+    expect(auth.accessToken()).toBeNull();
+
+    tokenReplies.push(renews(2));
+    auth.retry();
+    expect(auth.state()).toBe('checking');
+    await settled(auth, 'signed-in');
+  });
+
+  it.each(FAILURES)('keeps it when the sign-in service %s later', async (_how, reply) => {
+    const auth = await signIn(1, true);
+    const token = auth.accessToken();
+    tokenReplies.push(reply);
+    await expect(auth.refresh()).rejects.toBeInstanceOf(SignInUnreachableError);
+    expect(entry()).toContain('refresh-1');
+    expect(auth.state()).toBe('signed-in');
+    expect(auth.accessToken()).toBe(token);
+  });
+
+  it.each([refused, down])('answers false for an ordinary sign-in, as before', async (reply) => {
+    const auth = await signIn(1, false);
+    tokenReplies.push(reply);
+    expect(await auth.refresh()).toBe(false);
+    expect(auth.state()).toBe('signed-in');
+  });
+});
+
+describe('a kept sign-in that another tab removes or replaces', () => {
+  const changes: [string, () => string | null][] = [
+    ['removed', () => (localStorage.removeItem(ENTRY), ENTRY)],
+    ['replaced', () => (keep('refresh-9'), ENTRY)],
+    ['cleared with everything else', () => (localStorage.clear(), null)],
+  ];
+
+  it.each(changes)('ends a tab that used it, when it is %s', async (_how, change) => {
+    const queryClient = new QueryClient();
+    const auth = await signIn(1, true, queryClient);
+    auth.keepLinkToken('link-token');
+    queryClient.setQueryData(['notes'], 'private note');
+    const listener = vi.fn();
+    const unsubscribe = auth.subscribe(listener);
+
+    changedElsewhere(change());
+
+    expect(listener).toHaveBeenCalled();
+    expect(auth.state()).toBe('elsewhere');
+    expect(auth.accessToken()).toBeNull();
+    expect(auth.accountId()).toBeNull();
+    await vi.waitFor(() => expect(queryClient.getQueryData(['notes'])).toBeUndefined());
+    await vi.waitFor(() => expect(allStored(sessionStorage)).not.toContain('refresh-1'));
+    expect(auth.linkToken()).toBeNull();
+    expect(await auth.refresh()).toBe(false);
+    // Whoever changed it has revoked what needed revoking.
+    expect(revoked).toEqual([]);
+    expect(tokenRequests).toHaveLength(0);
+    unsubscribe();
+  });
+
+  it.each(changes)(
+    'is noticed without an event, at the next request (%s)',
+    async (_how, change) => {
+      const auth = await signIn(1, true);
+      change();
+      expect(auth.accessToken()).toBeNull();
+      await settled(auth, 'elsewhere');
+      expect(await auth.refresh()).toBe(false);
+      expect(tokenRequests).toHaveLength(0);
+    },
+  );
+
+  it('is noticed when the page is shown again', async () => {
+    const auth = await signIn(1, true);
+    const unsubscribe = auth.subscribe(() => {});
+    localStorage.removeItem(ENTRY);
+    window.dispatchEvent(new Event('pageshow'));
+    expect(auth.state()).toBe('elsewhere');
+    unsubscribe();
+  });
+
+  it.each([
+    ['tokens', renews(2)],
+    ['a refusal', refused],
+  ])('is not brought back by %s that come late', async (_what, reply) => {
+    const auth = await signIn(1, true);
+    const unsubscribe = auth.subscribe(() => {});
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    tokenReplies.push(async () => {
+      await held;
+      return reply();
+    });
+    const renewal = auth.refresh();
+    await vi.waitFor(() => expect(tokenRequests).toHaveLength(1));
+    localStorage.removeItem(ENTRY);
+    changedElsewhere(ENTRY);
+    release();
+
+    expect(await renewal).toBe(false);
+    expect(auth.accessToken()).toBeNull();
+    expect(auth.state()).toBe('elsewhere');
+    expect(entry()).toBeNull();
+    await vi.waitFor(() => expect(allStored(sessionStorage)).not.toContain('refresh-'));
+    unsubscribe();
+  });
+
+  it('is not brought back by a check that answers afterward', async () => {
+    keep('refresh-1');
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    tokenReplies.push(async () => {
+      await held;
+      return renews(2)();
+    });
+    const auth = await start();
+    await vi.waitFor(() => expect(tokenRequests).toHaveLength(1));
+    localStorage.removeItem(ENTRY);
+    release();
+    await settled(auth, 'none');
+    expect(auth.accessToken()).toBeNull();
+    expect(allStored(sessionStorage)).not.toContain('refresh-');
+  });
+
+  it('leaves a tab with an ordinary sign-in alone', async () => {
+    const auth = await signIn(1, false);
+    const unsubscribe = auth.subscribe(() => {});
+    keep('refresh-9');
+    changedElsewhere(ENTRY);
+    localStorage.clear();
+    changedElsewhere(null);
+    expect(auth.state()).toBe('signed-in');
+    expect(auth.accessToken()).not.toBeNull();
+    unsubscribe();
+  });
+
+  it('ends a tab that finds another entry when it is loaded again', async () => {
+    await signIn(1, true);
+    keep('refresh-9');
+    const auth = await start();
+    expect(auth.state()).toBe('elsewhere');
+    expect(tokenRequests).toHaveLength(0);
+  });
+});
+
+describe('signing out', () => {
+  it('removes the entry before it revokes, and leaves nothing', async () => {
+    const auth = await signIn(1, true);
+    await auth.signOut();
+    expect(events).toEqual(['revoke refresh-1, entry gone']);
+    expect(entry()).toBeNull();
+    expect(allStored(sessionStorage)).not.toContain('refresh-1');
+    expect((await destination()).pathname).toBe('/logout');
+  });
+
+  // An entry that this tab does not use goes too: nobody is to be signed in on the next page.
+  it('revokes both tokens when the entry holds another', async () => {
+    const auth = await signIn(1, false);
+    keep('refresh-9');
+    await auth.signOut();
+    expect(events).toEqual(['revoke refresh-1, entry gone', 'revoke refresh-9, entry gone']);
+    expect(entry()).toBeNull();
+  });
+
+  it.each(FAILURES)('works when revoking %s', async (_how, reply) => {
+    const auth = await signIn(1, false);
+    keep('refresh-9');
+    revokeReply = reply;
+    await auth.signOut();
+    expect(entry()).toBeNull();
+    expect(auth.accessToken()).toBeNull();
+    expect(allStored(sessionStorage)).not.toContain('refresh-1');
+    expect((await destination()).pathname).toBe('/logout');
+  });
+});
+
+describe('a new sign-in, and connecting Amazon', () => {
+  it.each([true, false])('revokes the kept sign-in it replaces, box %s', async (ticked) => {
+    keep('refresh-old');
+    const auth = await start(new QueryClient(), true);
+    auth.signIn({ keep: ticked });
+    tokenReplies.push(answers(2));
+    await auth.completeSignIn(callbackFor(await destination()));
+    expect(revoked).toEqual(['refresh-old']);
+    expect(entry()).toBe(ticked ? '{"v":1,"refreshToken":"refresh-2"}' : null);
+    expect(auth.accessToken()).not.toBeNull();
+  });
+
+  it.each([true, false])('carries the choice over to Amazon (%s)', async (ticked) => {
+    const auth = await signIn(1, ticked);
+    auth.signInWithPassword();
+    const url = await destination();
+    tokenReplies.push(answers(2));
+    await (await start(new QueryClient(), true)).completeSignIn(callbackFor(url));
+    expect(entry()).toBe(ticked ? '{"v":1,"refreshToken":"refresh-2"}' : null);
+  });
+});
+
+describe('a browser that cannot keep it', () => {
+  type Method = 'getItem' | 'setItem' | 'removeItem';
+
+  /** Changes what localStorage does, and leaves the tab's storage as it is. */
+  function broken(method: Method, how: () => null | undefined) {
+    const real = Storage.prototype[method] as (...args: string[]) => unknown;
+    vi.spyOn(Storage.prototype, method).mockImplementation(function (
+      this: Storage,
+      ...args: string[]
+    ) {
+      return (this === window.localStorage ? how() : real.apply(this, args)) as string;
+    });
+  }
+  const fail = () => {
+    throw new DOMException('No', 'QuotaExceededError');
+  };
+
+  it.each([
+    [
+      'blocks it',
+      () => (['getItem', 'setItem', 'removeItem'] as const).forEach((m) => broken(m, fail)),
+    ],
+    ['is full', () => broken('setItem', fail)],
+    ['forgets', () => broken('setItem', () => undefined)],
+  ])('gives an ordinary sign-in when the browser %s', async (_how, arrange) => {
+    arrange();
+    const auth = await signIn(1, true);
+    expect(auth.state()).toBe('signed-in');
+    expect(auth.kept()).toBe(false);
+    expect(auth.setKept(true)).toBe(false);
+    expect(auth.kept()).toBe(false);
+    await auth.signOut();
+    expect((await destination()).pathname).toBe('/logout');
+  });
+
+  it.each([
+    'refresh-1',
+    '{',
+    '{"v":2,"refreshToken":"refresh-1"}',
+    '{"v":1}',
+    '{"v":1,"refreshToken":""}',
+    'null',
+  ])('removes an entry that it cannot read: %s', async (stored) => {
+    localStorage.setItem(ENTRY, stored);
+    const auth = await start();
+    expect(auth.state()).toBe('none');
+    expect(entry()).toBeNull();
+    expect(tokenRequests).toHaveLength(0);
+  });
+
+  it('keeps and forgets on request', async () => {
+    const auth = await signIn(1, false);
+    expect(auth.setKept(true)).toBe(true);
+    expect(entry()).toContain('refresh-1');
+    expect(auth.kept()).toBe(true);
+    expect(auth.setKept(false)).toBe(true);
+    expect(entry()).toBeNull();
+    expect(auth.state()).toBe('signed-in');
+  });
+});
+
+describe('a sign-in started without a button', () => {
+  const nothingLeaves = async (auth: { signIn(): void }) => {
+    auth.signIn();
+    // Long enough for the library to have built an address.
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    expect(navigate).not.toHaveBeenCalled();
+  };
+
+  it('does nothing while a kept sign-in is checked', async () => {
+    keep('refresh-1');
+    tokenReplies.push(() => new Promise<Response>(() => {}));
+    const auth = await start();
+    expect(auth.state()).toBe('checking');
+    await nothingLeaves(auth);
+  });
+
+  it.each([
+    ['unreachable', down],
+    ['expired', refused],
+  ] as const)('does nothing when the state is "%s"', async (state, reply) => {
+    keep('refresh-1');
+    tokenReplies.push(reply);
+    const auth = await start();
+    await settled(auth, state);
+    await nothingLeaves(auth);
+  });
+
+  it('does nothing after another tab signed out', async () => {
+    const auth = await signIn(1, true);
+    localStorage.removeItem(ENTRY);
+    expect(auth.accessToken()).toBeNull();
+    await nothingLeaves(auth);
+  });
+
+  it('first checks an entry that another tab has kept since', async () => {
+    const auth = await start();
+    keep('refresh-1');
+    tokenReplies.push(renews(2));
+    await nothingLeaves(auth);
+    await settled(auth, 'signed-in');
+  });
+});
+
+describe('keeping the token to itself', () => {
+  const ways = ['log', 'info', 'warn', 'error', 'debug'] as const;
+
+  it.each([
+    ['is refused', refused],
+    ['cannot be reached', down],
+  ])('shows it nowhere when the sign-in service %s', async (_how, reply) => {
+    const spies = ways.map((way) => vi.spyOn(console, way).mockImplementation(() => {}));
+    const printed = () =>
+      spies.flatMap((spy) => spy.mock.calls).map((call) => call.map(String).join(' '));
+    const queryClient = new QueryClient();
+    const auth = await signIn(1, true, queryClient);
+    tokenReplies.push(reply);
+    const error: unknown = await auth.refresh().then(
+      () => undefined,
+      (thrown: unknown) => thrown,
+    );
+    newTab();
+    keep('refresh-1');
+    tokenReplies.push(reply);
+    open('/account', queryClient);
+    await screen.findByRole('alert');
+
+    const seen = [
+      printed().join('\n'),
+      String(error),
+      JSON.stringify(error ?? null),
+      document.body.innerHTML,
+      window.location.href,
+      navigate.mock.calls.join(' '),
+      JSON.stringify(
+        queryClient
+          .getQueryCache()
+          .getAll()
+          .map((query) => query.state),
+      ),
+      JSON.stringify(
+        queryClient
+          .getMutationCache()
+          .getAll()
+          .map((mutation) => mutation.state),
+      ),
+    ].join('\n');
+    expect(seen).not.toContain('refresh-1');
+  });
+});
+
+function open(
+  path: string,
+  queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+) {
+  const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }), { navigate });
+  render(<App router={router} queryClient={queryClient} />);
+}
+
+const box = () =>
+  screen.getByRole<HTMLInputElement>('checkbox', { name: 'Keep me signed in on this device' });
+const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
+const follows = (first: Element, second: Element) =>
+  first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING;
+
+/** The box says what it does, starts empty, and is passed before the button. */
+function expectBoxBefore(name: string) {
+  expect(box().checked).toBe(false);
+  expect(document.getElementById(box().getAttribute('aria-describedby')!)?.textContent).toBe(
+    'For up to 7 days. Leave this empty on a device you share.',
+  );
+  expect(follows(box(), button(name))).toBeTruthy();
+}
+
+/** A page that another tab then signs out. */
+async function signedOutElsewhere() {
+  await signIn(1, true);
+  open('/account');
+  await screen.findByRole('heading', { level: 2, name: 'Staying signed in' });
+}
+
+const signOutElsewhere = () =>
+  act(() => {
+    localStorage.removeItem(ENTRY);
+    changedElsewhere(ENTRY);
+  });
+
+describe('what an inner page says', () => {
+  it('says "Loading…" while a kept sign-in is checked, and offers nothing', async () => {
+    keep('refresh-1');
+    tokenReplies.push(() => new Promise<Response>(() => {}));
+    open('/account');
+    expect(await screen.findByText('Loading…')).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(within(screen.getByRole('main')).queryByRole('button')).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('offers "Retry", then the box and "Sign in again", when it cannot be checked', async () => {
+    keep('refresh-1');
+    tokenReplies.push(down);
+    open('/account');
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      'Your account could not be loaded.',
+    );
+    expectBoxBefore('Sign in again');
+    expect(follows(button('Retry'), box())).toBeTruthy();
+    expect(within(screen.getByRole('main')).getAllByRole('button')).toHaveLength(2);
+    expect(document.querySelectorAll('.button-primary')).toHaveLength(0);
+    expect(navigate).not.toHaveBeenCalled();
+
+    tokenReplies.push(renews(2));
+    fireEvent.click(button('Retry'));
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Staying signed in' }),
+    ).toBeTruthy();
+  });
+
+  it('says that the sign-in has expired, with the box', async () => {
+    keep('refresh-1');
+    tokenReplies.push(refused);
+    open('/account');
+    expect((await screen.findByRole('alert')).textContent).toBe('Your sign-in has expired.');
+    expectBoxBefore('Sign in again');
+    expect(button('Sign in again').className).toBe('button-primary');
+    expect(within(screen.getByRole('main')).getAllByRole('button')).toHaveLength(1);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('says "You are signed out." after another tab signed out, with no header links', async () => {
+    await signedOutElsewhere();
+    expect(within(screen.getByRole('banner')).getAllByRole('link').length).toBeGreaterThan(1);
+    signOutElsewhere();
+
+    expect((await screen.findByRole('status')).textContent).toBe('You are signed out.');
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Staying signed in' })).toBeNull();
+    expectBoxBefore('Sign in again');
+    expect(button('Sign in again').className).toBe('button-primary');
+    // Only the school's mark is left.
+    expect(within(screen.getByRole('banner')).getAllByRole('link')).toHaveLength(1);
+    expect(within(screen.getByRole('banner')).queryByRole('button')).toBeNull();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('moves the focus to the title when what had it is gone', async () => {
+    await signedOutElsewhere();
+    box().focus();
+    signOutElsewhere();
+    await screen.findByText('You are signed out.');
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(screen.getByRole('heading', { level: 1 })),
+    );
+  });
+
+  it('leaves the focus on what is still there', async () => {
+    await signedOutElsewhere();
+    const mark = within(screen.getByRole('banner')).getAllByRole('link')[0]!;
+    mark.focus();
+    signOutElsewhere();
+    await screen.findByText('You are signed out.');
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(document.activeElement).toBe(mark);
+  });
+
+  it('keeps the choice made with "Sign in again"', async () => {
+    keep('refresh-1');
+    tokenReplies.push(refused);
+    open('/account');
+    await screen.findByRole('alert');
+    fireEvent.click(box());
+    fireEvent.click(button('Sign in again'));
+    const url = await destination();
+    tokenReplies.push(answers(2));
+    await (await start(new QueryClient(), true)).completeSignIn(callbackFor(url));
+    expect(entry()).toContain('refresh-2');
+  });
+
+  it('gives the notes page’s own "Sign in again" the box', async () => {
+    await signIn(1, false);
+    apiReply = (path) => {
+      if (path === '/api/me') return json(me({ abilities: ['notes.own'] }));
+      return json({ error: { code: 'unauthorized', message: 'x' }, correlationId: 'ref-1' }, 401);
+    };
+    tokenReplies.push(refused);
+    open('/notes');
+    expect((await screen.findByText('Your sign-in has expired.')).textContent).toBeTruthy();
+    expectBoxBefore('Sign in again');
+    fireEvent.click(box());
+    fireEvent.click(button('Sign in again'));
+    const url = await destination();
+    tokenReplies.push(answers(2));
+    await (await start(new QueryClient(), true)).completeSignIn(callbackFor(url));
+    expect(entry()).toContain('refresh-2');
+  });
+});
+
+describe('the page Cognito returns to, when signing in fails', () => {
+  const failed = '/auth/callback?code=x&state=unknown';
+
+  it('offers the box above "Try again", and passes it on', async () => {
+    open(failed);
+    await screen.findByRole('button', { name: 'Try again' });
+    expectBoxBefore('Try again');
+    expect(button('Try again').className).toBe('button-primary');
+    fireEvent.click(box());
+    fireEvent.click(button('Try again'));
+    const url = await destination();
+    tokenReplies.push(answers(1));
+    await (await start(new QueryClient(), true)).completeSignIn(callbackFor(url));
+    expect(entry()).toContain('refresh-1');
+  });
+
+  it('offers neither while sign-up is closed', async () => {
+    signUp = 'closed';
+    open(failed);
+    expect(await screen.findByRole('alert')).toBeTruthy();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+  });
+});

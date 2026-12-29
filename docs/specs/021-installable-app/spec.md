@@ -5,11 +5,11 @@
 **Created**: 2026-12-28
 
 **Status**: All of this is for **dev only**; production is not approved. **Part 1, installing**: approved on 2026-12-28
-and released to dev (pull request 113). The owner's tries on real phones are open. **Part 2, staying signed in**: on
+and released to dev (pull request 113). The owner tried signing in and out inside the app on one phone. **Part 2, staying signed in**: on
 2026-12-28 the owner approved its decision record, [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md), the
 change of the home page's header, and one new message: "yes to all, add the iPhone sentence and approve ADR 0031"
-([Clarifications](#clarifications)). It is not planned or built until the tries on phones have shown that signing in
-works inside the app. Some of its words still need the owner's yes ([Open for Part 2](#open-for-part-2)).
+([Clarifications](#clarifications)). Its wording is approved too: "yes, approve the wording for part 2 on dev". Its start:
+"all three work on my phone, start part 2".
 
 **Input**: The owner, 2026-12-28: "i want to start transitioning this site to a Progressive Web App. What steps do i need
 to strart making for this to happen." They were shown three stages (installable, staying signed in, offline reading) and
@@ -84,6 +84,11 @@ approve ADR 0031".
 - Q: May Sign in and Sign up move from the header into the orange panel on the home page? → A: Yes, so that nobody
   passes them before the box (FR-011)
 - Q: May the message "This browser could not keep your sign-in." be added? → A: Yes (FR-015)
+
+Then the owner was shown the whole privacy point and every other new text of part 2, and asked: "Do you approve this
+wording for part 2 on dev?" They answered: "yes, approve the wording for part 2 on dev".
+
+- Q: Are the words of part 2 approved? → A: Yes, all of them, for dev ([Wording](#wording))
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -306,12 +311,12 @@ Part 1 needs no record: it adds no library, service, or AWS resource.
 
 ### Open for Part 2
 
-- **The owner's tries 1 to 6 on real phones.** Tries 2 and 3 decide: if signing in or out does not come back to the app,
-  part 2 waits, and the fallback in [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md) is looked at.
+- **The rest of the owner's tries 1 to 6 on real phones.** On 2026-12-28 they reported that signing in with a password,
+  signing out, and signing in with Amazon all end in the app on their phone, and started part 2. They did not say which
+  kind of phone. If one of these fails on the other kind, the fallback in
+  [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md) is looked at.
 
-What the design and the decision record raised is now in the requirements. **Some words still need the owner's yes before
-part 2 is released**: the privacy point after its first sentence, which they have not seen, and the rows without
-"Approved" in the [table for part 2](#on-the-site-part-2).
+What the design and the decision record raised is now in the requirements, and the owner has approved all the words.
 
 ### What This Changes in Earlier Specs
 
@@ -393,9 +398,8 @@ The school stores nothing new, and no table or index changes. Part 1 has no patt
 
 ## Wording
 
-**Part 1's words are approved by the owner for dev** (2026-12-28), and they may change them when they review it there.
-**Of part 2's words, some are approved and some are only proposed**, as marked below. Nothing else is reworded. The steps
-for phones have to be checked on both phones (try 1).
+**All of these words are approved by the owner for dev** (2026-12-28), and they may change them when they review them
+there. Nothing else is reworded. The steps for phones have to be checked on both phones (try 1).
 
 ### On the Site: Part 1
 
@@ -419,8 +423,8 @@ for phones have to be checked on both phones (try 1).
 >
 > **Android**: Open this site in Chrome. Choose the three dots, then Add to Home screen or Install app, and follow the steps.
 
-"Leave Open as Web App on" was approved by the owner on 2026-12-28, after the first release of part 1, which still says
-"then Add to Home Screen, then Add". The next release brings it. Since iOS 26 an iPhone shows this switch, and turned
+"Leave Open as Web App on" was approved by the owner on 2026-12-28, after the first release of part 1, which said
+"then Add to Home Screen, then Add". It is on dev since pull request 114. Since iOS 26 an iPhone shows this switch, and turned
 off, the icon only opens the browser.
 
 ### In the Fast Tracks: Part 1
@@ -431,16 +435,16 @@ One sentence at the end of "Your progress" (spec 020):
 
 ### On the Site: Part 2
 
-Two rows are approved by the owner (2026-12-28). The new words in the others are proposed.
+Approved by the owner on 2026-12-28.
 
 | Where | Text |
 |-------|------|
-| Tick box. **Approved**, with the first suggestion above | Keep me signed in on this device |
+| Tick box | Keep me signed in on this device |
 | Under it, before signing in | For up to 7 days. Leave this empty on a device you share. |
 | Your account, heading over the box | Staying signed in |
 | Under the box there, when empty | You are signed in until you close this tab or the app. |
 | Under the box there, when ticked | You stay signed in here until 4 January 2027, unless you sign out. |
-| Under the box there, when it emptied itself, before the sentence for empty. **Approved** | This browser could not keep your sign-in. |
+| Under the box there, when it emptied itself, before the sentence for empty | This browser could not keep your sign-in. |
 | Below that, always | If you lose this device, tell the school. An administrator can pause your access. |
 | A tab whose sign-in was ended in another tab | You are signed out. |
 | Button there, as today | Sign in again |
@@ -457,9 +461,7 @@ Two rows are approved by the owner (2026-12-28). The new words in the others are
 >   7 days after you signed in. Until then, anyone who can use that browser or app can use your account. Signing out removes
 >   it, and so does clearing this site's data. If you do not tick it, your sign-in is removed when you close the tab.
 
-The owner approved new privacy wording together with [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md) on
-2026-12-28. **They were shown only the first sentence. They have not seen the rest**, and have to before part 2 is
-released.
+The owner was shown this whole point and approved it on 2026-12-28.
 
 "Last updated" becomes the date it is published. The [page's source
 text](../006-amazon-sign-in/contracts/pages-and-text.md) changes with it.

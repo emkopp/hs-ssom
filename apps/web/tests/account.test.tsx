@@ -193,6 +193,114 @@ describe('the note about putting the site on a phone', () => {
   });
 });
 
+// docs/specs/021-installable-app, spec.md "Wording", part 2.
+describe('staying signed in, on Your account', () => {
+  const ISSUER = `https://cognito-idp.${config.region}.amazonaws.com/${config.userPoolId}`;
+  const ENTRY = 'hs-ssom.kept-sign-in';
+  const BOX = 'Keep me signed in on this device';
+  const UNTIL_CLOSED = 'You are signed in until you close this tab or the app.';
+  const LOST = 'If you lose this device, tell the school. An administrator can pause your access.';
+  // Noon, so that the date 7 days on is the same in any time zone.
+  const signedInOn = Date.UTC(2026, 11, 28, 12) / 1000;
+
+  /** A sign-in in the tab with what keeping it needs. */
+  function tab(claims: object = { auth_time: signedInOn }) {
+    sessionStorage.setItem(
+      `oidc.user:${ISSUER}:${config.clientId}`,
+      JSON.stringify({
+        access_token: 'example-access',
+        refresh_token: 'example-refresh',
+        id_token: `x.${btoa(JSON.stringify(claims))}.x`,
+        token_type: 'Bearer',
+        profile: { sub: 'user-1' },
+      }),
+    );
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    localStorage.clear();
+  });
+
+  const box = () => screen.findByRole<HTMLInputElement>('checkbox', { name: BOX });
+  const under = () => screen.getByRole('status').textContent;
+
+  it('has an empty box, after "Class and year" and before the help note', async () => {
+    account = me({
+      status: 'approved',
+      placements: [{ classId: 'c', yearId: 'y', className: 'Foundations', yearName: 'Year 1' }],
+    });
+    tab();
+    open('/account');
+    expect((await box()).checked).toBe(false);
+    expect(under()).toBe(UNTIL_CLOSED);
+    expect(screen.getByText(LOST)).toBeTruthy();
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual([expect.stringMatching(/class/i), 'Staying signed in', 'Put HS-SSOM on your phone']);
+  });
+
+  it('keeps the sign-in at once when ticked, and says until when', async () => {
+    tab();
+    open('/account');
+    const ticked = await box();
+    fireEvent.click(ticked);
+    expect(ticked.checked).toBe(true);
+    expect(under()).toBe('You stay signed in here until 4 January 2027, unless you sign out.');
+    expect(JSON.parse(localStorage.getItem(ENTRY)!)).toEqual({
+      v: 1,
+      refreshToken: 'example-refresh',
+    });
+
+    fireEvent.click(ticked);
+    expect(ticked.checked).toBe(false);
+    expect(under()).toBe(UNTIL_CLOSED);
+    expect(localStorage.getItem(ENTRY)).toBeNull();
+  });
+
+  it('goes back to empty and says so when the browser keeps nothing', async () => {
+    tab();
+    open('/account');
+    const empty = await box();
+    const real = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (this !== window.localStorage) real.call(this, key, value);
+    });
+    fireEvent.click(empty);
+    expect(empty.checked).toBe(false);
+    expect(under()).toBe(`This browser could not keep your sign-in. ${UNTIL_CLOSED}`);
+  });
+
+  it('leaves out the date when it cannot be read', async () => {
+    tab({});
+    open('/account');
+    const ticked = await box();
+    fireEvent.click(ticked);
+    expect(ticked.checked).toBe(true);
+    expect(under()).toBe('');
+    expect(screen.getByText(LOST)).toBeTruthy();
+  });
+
+  it('is not there in a support view, where the help note stays', async () => {
+    account = me({
+      session: {
+        userId: null,
+        name: null,
+        role: 'student',
+        expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+      },
+    });
+    tab();
+    open('/account');
+    expect(await screen.findByText(/^Viewing as/)).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 2, name: 'Staying signed in' })).toBeNull();
+    expect(screen.queryByRole('checkbox', { name: BOX })).toBeNull();
+    expect(
+      screen.getByRole('heading', { level: 2, name: 'Put HS-SSOM on your phone' }),
+    ).toBeTruthy();
+  });
+});
+
 describe('other pages', () => {
   it.each(['new', 'waiting', 'declined', 'suspended', 'none'] as const)(
     'sends a person who is %s from /notes to /account, asking for no notes',

@@ -11,6 +11,7 @@ import { referenceOf } from '../notes/reference.ts';
 import { setName } from './api.ts';
 import { ConnectQuestion, ConnectSteps } from './connect.tsx';
 import { InstallNote } from './install-note.tsx';
+import { StayingSignedIn } from './staying-signed-in.tsx';
 import { ME_KEY } from './use-me.ts';
 import './account.css';
 
@@ -106,6 +107,8 @@ export function AccountPage({ auth, account }: { auth: Auth; account: Me }) {
           <Link to="/notes">Go to your notes</Link>
         </p>
       )}
+      {/* A support view looks at someone else's account: the box is about this device. */}
+      {!account.session && <StayingSignedIn auth={auth} />}
       <InstallNote />
     </>
   );

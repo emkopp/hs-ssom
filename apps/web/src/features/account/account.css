@@ -32,3 +32,9 @@
   font-weight: 800;
   line-height: var(--line-height-heading);
 }
+
+.staying {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-related);
+}

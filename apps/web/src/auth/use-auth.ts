@@ -2,8 +2,9 @@
 // configuration, so it is not ready at once.
 import type { SignUp } from '@hs-ssom/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback, useSyncExternalStore } from 'react';
 import { runtimeConfigQuery } from '../lib/config.ts';
-import { createAuth, type Auth } from './auth.ts';
+import { createAuth, type Auth, type SignInState } from './auth.ts';
 
 export type AuthState =
   | { status: 'loading' }
@@ -21,7 +22,20 @@ export function useSignUp(): SignUp | undefined {
   return useQuery(runtimeConfigQuery).data?.signUp;
 }
 
-export function useAuth(navigate: (url: string) => void): AuthState {
+/** Where the tab stands, following it. Null while there is no sign-in object. */
+export function useSignInState(auth: Auth | null | undefined): SignInState | null {
+  const subscribe = useCallback(
+    (listener: () => void) => auth?.subscribe(listener) ?? (() => {}),
+    [auth],
+  );
+  return useSyncExternalStore(subscribe, () => auth?.state() ?? null);
+}
+
+export function useAuth(
+  navigate: (url: string) => void,
+  /** "returning" is for the page Cognito returns to: nothing kept is checked there. */
+  options: { returning?: boolean } = {},
+): AuthState {
   const queryClient = useQueryClient();
   const config = useQuery(runtimeConfigQuery);
 
@@ -34,6 +48,7 @@ export function useAuth(navigate: (url: string) => void): AuthState {
         queryClient,
         siteOrigin: window.location.origin,
         navigate,
+        returning: options.returning ?? false,
       });
       await created.load();
       return created;

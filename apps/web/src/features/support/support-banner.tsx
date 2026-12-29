@@ -3,6 +3,7 @@ import type { SupportSessionView } from '@hs-ssom/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useSyncExternalStore } from 'react';
 import type { Auth } from '../../auth/auth.ts';
+import { useSignInState } from '../../auth/use-auth.ts';
 import { useMe } from '../account/use-me.ts';
 import { ROLE_NAMES } from '../admin/names.ts';
 import { SignInRequiredError } from '../notes/api.ts';
@@ -57,6 +58,8 @@ export function SupportBanner() {
     (changed) => queryClient.getQueryCache().subscribe(changed),
     () => queryClient.getQueryData<Auth>(['auth']),
   );
+  // It goes with the rest when the sign-in ends.
+  const state = useSignInState(auth);
   // Signed out, there is nothing to ask the API.
-  return auth && auth.accessToken() !== null ? <Check auth={auth} /> : null;
+  return auth && state === 'signed-in' ? <Check auth={auth} /> : null;
 }

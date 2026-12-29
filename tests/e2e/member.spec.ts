@@ -2,11 +2,17 @@
 // stay signed in after a refresh, be refused what a guest or student may not use, and sign out.
 // It saves nothing. The test users are approved guests or students: guests arrive at their
 // account page, and students at Courses.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { NOTES_SHOWN } from '../../packages/shared/src/notes-shown.ts';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from './brand-checks.ts';
 import { emailField, signIn, statusFromPage, testUsers } from './sign-in.ts';
+
+/** "Sign in" on the home page, in its headline panel. */
+const panelSignIn = (page: Page) =>
+  page
+    .getByRole('region', { name: 'Come hungry. Leave on fire.' })
+    .getByRole('button', { name: 'Sign in' });
 
 test('a member signs in, reaches only what they may use, and signs out', async ({ page }) => {
   const [member] = testUsers();
@@ -88,10 +94,45 @@ test('a member signs in, reaches only what they may use, and signs out', async (
 
   await test.step('after sign-out, the account page needs a new sign-in', async () => {
     await signOut.click();
-    // In the header: the home page offers it again further down.
-    await expect(page.getByRole('banner').getByRole('button', { name: 'Sign in' })).toBeVisible();
+    // In the headline panel: spec 021 took it out of the header.
+    await expect(panelSignIn(page)).toBeVisible();
     await page.goto('/account');
     await expect(emailField(page)).toBeVisible();
     await expect(approved).toHaveCount(0);
+  });
+
+  // Spec 021. The kept value is moved about inside the page and never comes here: only "yes"
+  // or "no" does, so it cannot reach this test's public output.
+  await test.step('a kept sign-in opens a new tab, and signing out ends it', async () => {
+    const entry = 'hs-ssom.kept-sign-in';
+    await signIn(page, member);
+    await page.goto('/account');
+    await page.getByRole('checkbox', { name: 'Keep me signed in on this device' }).check();
+
+    const other = await page.context().newPage();
+    await other.goto('/account');
+    await expect(other.getByText('Your account is approved.')).toBeVisible();
+
+    const held = await page.evaluate((key) => {
+      const value = localStorage.getItem(key);
+      (globalThis as unknown as { held: string }).held = value ?? '';
+      return value !== null;
+    }, entry);
+    expect(held).toBe(true);
+    await other.getByRole('button', { name: 'Sign out' }).click();
+    await expect(panelSignIn(other)).toBeVisible();
+    await expect(page.getByText('You are signed out.')).toBeVisible();
+    await expect(approved).toHaveCount(0);
+
+    // Put back, as someone with a copy would: the sign-in service refuses it.
+    await page.evaluate((key) => {
+      localStorage.setItem(key, (globalThis as unknown as { held: string }).held);
+    }, entry);
+    await page.goto('/');
+    await expect(panelSignIn(page)).toBeVisible();
+    await expect
+      .poll(() => page.evaluate((key) => localStorage.getItem(key) === null, entry))
+      .toBe(true);
+    await other.close();
   });
 });
