@@ -91,7 +91,7 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
     production. **The first paragraph of "Your choices" stays as today**; the approved second paragraph comes after it
   - `apps/web/src/routes/home.tsx`: the sentence about the code
   - `docs/specs/006-amazon-sign-in/contracts/pages-and-text.md`, and the home page's words in 014's `contracts/sign-up.md`
-- [ ] T015 [P] [US1] `engineer` The live check for both settings (D5), in `scripts/live-check.ts`. Meets: FR-005, SC-007. **Check**:
+- [x] T015 [P] [US1] `engineer` The live check for both settings (D5), in `scripts/live-check.ts`. Meets: FR-005, SC-007. **Check**:
   `scripts/tests/live-check.test.ts`: every present case for `closed` stays as it is; with `open`, the only sign-up request
   has a password under 12 characters, `InvalidPasswordException` passes, and `NotAuthorizedException`, an accepted sign-up, and
   a `config.json` that says closed each fail; an unknown or missing setting fails
