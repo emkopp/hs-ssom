@@ -10,6 +10,7 @@ const valid = {
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
   signUp: 'open',
+  environment: 'dev',
 };
 
 function open(path: string, configResponse: () => Response) {

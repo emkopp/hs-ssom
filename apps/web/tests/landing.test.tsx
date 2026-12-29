@@ -16,6 +16,7 @@ const config = {
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
   signUp: 'open',
+  environment: 'dev',
 };
 const ISSUER = `https://cognito-idp.${config.region}.amazonaws.com/${config.userPoolId}`;
 const SITE = window.location.origin;

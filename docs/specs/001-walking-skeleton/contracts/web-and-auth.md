@@ -49,10 +49,11 @@ The build is the same for every environment. At release, `/config.json` is writt
 OpenTofu outputs and served without caching. It holds only public values:
 
 ```json
-{ "region": "…", "userPoolId": "…", "clientId": "…", "authDomain": "https://…", "signUp": "open" }
+{ "region": "…", "userPoolId": "…", "clientId": "…", "authDomain": "https://…", "signUp": "open", "environment": "dev" }
 ```
 
-All five values are required in the file. `signUp`, `open` or `closed`, was added by
+All six values are required in the file. `environment`, `dev` or `prod`, comes from the publishing command's argument,
+not from OpenTofu, and was added by [spec 015](../../015-open-sign-up/plan.md#decisions) (D1). `signUp`, `open` or `closed`, was added by
 [spec 014](../../014-production/contracts/sign-up.md#the-pages). Releases before the sign-in service exists handle
 it by what OpenTofu outputs:
 

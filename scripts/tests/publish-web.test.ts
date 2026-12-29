@@ -19,11 +19,13 @@ function run(
   outputs: Record<string, { value: unknown }>,
   failAt?: number,
   files = ['index.html', 'assets/app-1.js', 'config.json'],
+  environment: 'dev' | 'prod' = 'dev',
 ) {
   const commands: string[][] = [];
   const written: string[] = [];
   const publish = () =>
     publishWeb({
+      environment,
       distDir: '/build',
       files,
       outputs,
@@ -88,6 +90,12 @@ describe('publishWeb', () => {
     const t = run({ ...base, ...signIn, sign_up: { value: signUp } });
     t.publish();
     expect(JSON.parse(t.written[0]!)).toMatchObject({ signUp });
+  });
+
+  it.each(['dev', 'prod'] as const)('publishes that the site is %s', (environment) => {
+    const t = run({ ...base, ...signIn }, undefined, undefined, environment);
+    t.publish();
+    expect(JSON.parse(t.written[0]!)).toMatchObject({ environment });
   });
 
   it('uploads nothing when it is not said whether sign-up is open', () => {
@@ -165,6 +173,7 @@ describe('publishing production', () => {
     let thrown = '';
     try {
       publishWeb({
+        environment: 'prod',
         distDir: '/build',
         files: ['index.html', 'assets/app-1.js'],
         outputs,

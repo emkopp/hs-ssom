@@ -15,6 +15,7 @@ const config = {
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
   signUp: 'open',
+  environment: 'dev',
 };
 const SCHOOL = 'Holy Spirit Supernatural School of Ministry';
 
