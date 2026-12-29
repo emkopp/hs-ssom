@@ -105,9 +105,11 @@ test('a member signs in, reaches only what they may use, and signs out', async (
   // or "no" does, so it cannot reach this test's public output.
   await test.step('a kept sign-in opens a new tab, and signing out ends it', async () => {
     const entry = 'hs-ssom.kept-sign-in';
-    await signIn(page, member);
+    await signIn(page, member, 'Yes');
     await page.goto('/account');
-    await page.getByRole('checkbox', { name: 'Keep me signed in on this device' }).check();
+    await expect(
+      page.getByRole('checkbox', { name: 'Keep me signed in on this device' }),
+    ).toBeChecked();
 
     const other = await page.context().newPage();
     await other.goto('/account');
