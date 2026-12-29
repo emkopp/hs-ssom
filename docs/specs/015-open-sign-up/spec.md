@@ -68,7 +68,7 @@ None of these holds up the plan or the build. **Sign-up on production stays clos
 - [ ] **Who is the second administrator?** Not answered. The name and address never go into this repository.
 - [ ] **The owner confirms that the AWS plan suits production.** With it, they accept again that a spend limit or a stop of
   the AWS project affects both sites (row 5 of the same list), which they were not asked about.
-- [ ] One restore and one test alert practised on production.
+- [x] One restore and one test alert practised on production. Both on 2026-12-29 ([verification.md](verification.md)).
 - [ ] The four fast track items reviewed.
 
 **Open, and holding up nothing until it is sent**: the message to students and the note for the administrators.
