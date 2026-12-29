@@ -45,7 +45,7 @@ the decision records](contracts/decision-records.md)
   rules 2 and 3), remove the connection, delete, and ask again (D10, D11). Meets: FR-010. **Check**: new
   `scripts/tests/person-accounts.test.ts`: password, Amazon, both, and unfinished; more than one page of accounts; an account
   of someone else that shows this address from Amazon is named and not touched; "not found" counts as done
-- [ ] T006 [US2] `engineer` In `scripts/people.ts`: `delete` and `without-account` as in the contract, `import` on production as
+- [x] T006 [US2] `engineer` In `scripts/people.ts`: `delete` and `without-account` as in the contract, `import` on production as
   `new` (D7), the usage text, and the comment at the top. Needs T002, T004, T005. Meets: FR-006, FR-009 to FR-011, FR-014.
   **Check**: `scripts/tests/people.test.ts`: nothing is changed without the typed word, in CI, or without a terminal; staff
   are refused in both commands; what is left gives exit code 1; `without-account` never deletes an account. The present test
