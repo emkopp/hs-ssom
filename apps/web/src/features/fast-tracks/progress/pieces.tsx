@@ -145,7 +145,8 @@ export function AboutProgress() {
         The green checks show the chapters you said you have read. They are kept in this browser, on
         this device only, so they do not show on your other devices. Each person who signs in here
         sees only their own. Clearing this browser’s data removes them, and some browsers remove
-        them if you do not visit for a while.
+        them if you do not visit for a while. On an iPhone, the app on your home screen and Safari
+        each keep their own.
       </p>
     </section>
   );

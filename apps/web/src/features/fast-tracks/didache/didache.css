@@ -796,7 +796,7 @@
   max-height: 45vh;
   margin: 0 auto;
   overflow: auto;
-  padding: 1.125rem 1.375rem var(--space-related);
+  padding: 1.125rem 1.375rem calc(var(--space-related) + env(safe-area-inset-bottom, 0px));
   border: 2px solid var(--color-ink);
   border-bottom: 0;
   border-radius: var(--radius-card) var(--radius-card) 0 0;

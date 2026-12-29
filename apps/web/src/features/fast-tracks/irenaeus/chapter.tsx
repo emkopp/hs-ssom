@@ -2,6 +2,7 @@
 // its book is loading or after it failed. Its heading stays the same element through that, so
 // that the focus it holds is not lost.
 import type { ReactNode } from 'react';
+import { LoadAgain } from '../../../ui/load-again.tsx';
 import { Mark } from '../progress/pieces.tsx';
 import { chapterRefs } from './bible.ts';
 import { RefList } from './bible-link.tsx';
@@ -99,9 +100,12 @@ export function Chapter(props: Props) {
           <p role="alert">
             Book {ROMAN[b]} could not be loaded. If trying again does not help, load the page again.
           </p>
-          <button type="button" onClick={onRetry}>
-            Try again
-          </button>
+          <div className="ir-failed-actions">
+            <button type="button" onClick={onRetry}>
+              Try again
+            </button>
+            <LoadAgain />
+          </div>
         </div>
       )}
       {book && chapter && (

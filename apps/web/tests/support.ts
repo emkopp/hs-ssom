@@ -1,5 +1,8 @@
-// What the page tests share: settings, a signed-in tab, and account answers.
+// What the page tests share: settings, a signed-in tab, account answers, and "Load again".
 import type { Me } from '@hs-ssom/shared';
+import { fireEvent, screen } from '@testing-library/react';
+import { expect, vi } from 'vitest';
+import { pageLoad } from '../src/ui/page-load.ts';
 
 export const config = {
   region: 'us-east-2',
@@ -33,4 +36,12 @@ export function signedIn() {
       expires_at: Math.floor(Date.now() / 1000) + 3600,
     }),
   );
+}
+
+/** Presses the one "Load again" on the page, and checks that the page is loaded again once. */
+export function pressLoadAgain() {
+  const again = vi.spyOn(pageLoad, 'again').mockImplementation(() => {});
+  fireEvent.click(screen.getByRole('button', { name: 'Load again' }));
+  expect(again).toHaveBeenCalledOnce();
+  again.mockRestore();
 }

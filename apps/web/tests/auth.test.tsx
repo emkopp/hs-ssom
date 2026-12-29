@@ -17,7 +17,7 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app.tsx';
 import { createAppRouter, type AppRouter } from '../src/routes/router.tsx';
-import { me } from './support.ts';
+import { me, pressLoadAgain } from './support.ts';
 
 const config = {
   region: 'us-east-2',
@@ -586,6 +586,7 @@ describe('pages that need sign-in', () => {
     configReply = () => new Response('', { status: 404 });
     open('/courses');
     expect((await screen.findByRole('alert')).textContent).toMatch(/sign-in is not available/i);
+    pressLoadAgain();
     expect(navigate).not.toHaveBeenCalled();
     expect(classLink()).toBeNull();
     expect(apiRequests).toEqual([]);
@@ -625,6 +626,7 @@ describe('pages that need sign-in', () => {
       expect((await screen.findByRole('alert')).textContent).toBe(
         'Sign-in could not start. Reload the page.',
       );
+      pressLoadAgain();
       expectFrame(heading);
     });
 

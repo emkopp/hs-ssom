@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import dove from '../assets/dove.svg';
 import { SupportBanner } from '../features/support/support-banner.tsx';
 import { runtimeConfigQuery } from '../lib/config.ts';
+import { LoadAgain } from './load-again.tsx';
 import { SCHOOL_NAME } from './school.ts';
 import { usePageTitle } from './use-page-title.ts';
 import './page-frame.css';
@@ -44,7 +45,12 @@ export function PageFrame(props: {
       <SupportBanner />
       <main className={`site-main${width}`}>
         {/* Public pages still work without it; only sign-in needs the configuration. */}
-        {config.isError && <p role="alert">Sign-in is not available right now.</p>}
+        {config.isError && (
+          <div className="with-load-again">
+            <p role="alert">Sign-in is not available right now.</p>
+            <LoadAgain />
+          </div>
+        )}
         {props.children}
       </main>
       <footer className="site-footer on-dark">

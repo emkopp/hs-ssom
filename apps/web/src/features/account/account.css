@@ -17,3 +17,18 @@
   flex-wrap: wrap;
   gap: var(--space-related);
 }
+
+.install-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-related);
+}
+
+/* With the gap above it, twice the space between paragraphs. */
+.install-note h3 {
+  margin: var(--space-related) 0 0;
+  font-family: var(--font-heading);
+  font-size: var(--size-body);
+  font-weight: 800;
+  line-height: var(--line-height-heading);
+}

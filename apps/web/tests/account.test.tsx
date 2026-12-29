@@ -102,6 +102,97 @@ describe('/account', () => {
   });
 });
 
+// The words are in docs/specs/021-installable-app, spec.md "Wording".
+describe('the note about putting the site on a phone', () => {
+  const TITLE = 'Put HS-SSOM on your phone';
+  const NOTE = [
+    ['H2', TITLE],
+    [
+      'P',
+      'Add the school to your home screen, and it opens like an app. It needs an internet ' +
+        'connection.',
+    ],
+    ['H3', 'iPhone'],
+    [
+      'P',
+      'Open this site in Safari. Choose Share, then Add to Home Screen, then Add. If you do not ' +
+        'see Share, choose the three dots first.',
+    ],
+    [
+      'P',
+      'On an iPhone the app and Safari do not share anything. Sign in again in the app. Green ' +
+        'checks you made in Safari do not show in the app, and removing the app removes the ' +
+        'checks you made there.',
+    ],
+    ['H3', 'Android'],
+    [
+      'P',
+      'Open this site in Chrome. Choose the three dots, then Add to Home screen or Install app, ' +
+        'and follow the steps.',
+    ],
+  ];
+  const session = {
+    userId: null,
+    name: null,
+    role: 'student' as const,
+    expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+  };
+  const title = () => screen.queryByRole('heading', { level: 2, name: TITLE });
+  /** The note stands last in the page's content, with these words and headings. */
+  function expectNote() {
+    const note = screen.getByRole('main').lastElementChild!;
+    expect([...note.children].map((one) => [one.tagName, one.textContent])).toEqual(NOTE);
+  }
+
+  it.each([
+    ['new', 'Tell us your name to send your request to the school.'],
+    ['waiting', 'Your request is waiting for the school to review it.'],
+    ['declined', 'Your request was not approved.'],
+    ['suspended', 'Your access is paused. Contact the school.'],
+    ['none', 'Your account is not set up. Contact the school.'],
+    ['approved', 'Your account is approved.'],
+  ] as const)('is last on the page for a person who is %s', async (status, text) => {
+    account = me({
+      status,
+      abilities: status === 'approved' ? ['notes.own'] : [],
+      placements:
+        status === 'approved'
+          ? [{ classId: 'c', yearId: 'y', className: 'Foundations', yearName: 'Year 1' }]
+          : [],
+    });
+    open('/account');
+    expect(await screen.findByText(text)).toBeTruthy();
+    expectNote();
+  });
+
+  it('is there in a support view', async () => {
+    account = me({ session });
+    open('/account');
+    expect(await screen.findByText(/^Viewing as/)).toBeTruthy();
+    expectNote();
+  });
+
+  it('is there when the browser cannot say whether this is the app', async () => {
+    expect(window.matchMedia).toBeUndefined();
+    open('/account');
+    expect(await screen.findByRole('heading', { level: 2, name: TITLE })).toBeTruthy();
+  });
+
+  it.each([
+    ['is not there inside the app', true],
+    ['is there in a browser that says it is not the app', false],
+  ])('%s', async (_name, standalone) => {
+    const matchMedia = vi.fn((query: string) => ({
+      matches: standalone && query === '(display-mode: standalone)',
+    }));
+    vi.stubGlobal('matchMedia', matchMedia);
+    open('/account');
+    expect(await screen.findByText('Your account is approved.')).toBeTruthy();
+    expect(title() === null).toBe(standalone);
+    expect(matchMedia).toHaveBeenCalledWith('(display-mode: standalone)');
+  });
+});
+
 describe('other pages', () => {
   it.each(['new', 'waiting', 'declined', 'suspended', 'none'] as const)(
     'sends a person who is %s from /notes to /account, asking for no notes',

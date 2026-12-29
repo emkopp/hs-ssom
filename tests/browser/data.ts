@@ -12,7 +12,8 @@ export const WEEK_ONE = id('a1');
 /** A second class, with nobody in it. */
 export const OLD_CLASS = id('e');
 export const OLD_CLASS_NAME = 'Pilot';
-const NOTES = id('b1');
+/** The one text of the first week. */
+export const TEXT_ID = id('b1');
 
 const person = (
   end: string,
@@ -59,12 +60,12 @@ export const TABLE_ITEMS = [
     sk: 'OUTLINE',
     version: 1,
     sections: [
-      { id: WEEK_ONE, title: 'Week 1', items: [{ id: NOTES, kind: 'text', title: 'Welcome' }] },
+      { id: WEEK_ONE, title: 'Week 1', items: [{ id: TEXT_ID, kind: 'text', title: 'Welcome' }] },
     ],
   },
   {
     pk: `COURSE#${CLASS}#${YEAR}`,
-    sk: `TEXT#${NOTES}`,
+    sk: `TEXT#${TEXT_ID}`,
     version: 1,
     body: JSON.stringify({
       type: 'doc',

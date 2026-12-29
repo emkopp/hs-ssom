@@ -1,6 +1,7 @@
 // A page whose code and content are a file of their own, fetched only when it is opened.
 import { useQuery } from '@tanstack/react-query';
 import type { ComponentType } from 'react';
+import { LoadAgain } from '../ui/load-again.tsx';
 
 export function OnDemand(props: {
   queryKey: readonly string[];
@@ -27,7 +28,10 @@ export function OnDemand(props: {
     <>
       <h1>{props.heading}</h1>
       {page.isError ? (
-        <p role="alert">The page could not be loaded. Load it again.</p>
+        <div className="with-load-again">
+          <p role="alert">The page could not be loaded. Load it again.</p>
+          <LoadAgain />
+        </div>
       ) : (
         <p className="muted">Loading…</p>
       )}

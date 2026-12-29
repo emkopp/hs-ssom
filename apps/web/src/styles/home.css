@@ -137,14 +137,15 @@
 }
 
 /* The "sign-in is not available" notice, which has no band of its own. */
-.site-main-bands > [role='alert'] {
+.site-main-bands > .with-load-again {
   padding: var(--space-related) var(--space-page);
 }
 
 /* Under 600 px at the usual text size. In "em", so larger text gets this layout too. */
 @media (max-width: 37.4375em) {
   .home-width,
-  .home-band {
+  .home-band,
+  .site-main-bands > .with-load-again {
     padding-inline: 1rem;
   }
 

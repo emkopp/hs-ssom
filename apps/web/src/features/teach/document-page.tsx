@@ -24,7 +24,11 @@ export function TeachDocumentPage(props: CoursePlace & { itemId: string }) {
         return (
           <>
             <p>
-              <Link to="/teach/$classId/$yearId/weeks/$sectionId" params={params}>
+              <Link
+                className="way-back"
+                to="/teach/$classId/$yearId/weeks/$sectionId"
+                params={params}
+              >
                 ← {weekName(week)}
               </Link>
             </p>

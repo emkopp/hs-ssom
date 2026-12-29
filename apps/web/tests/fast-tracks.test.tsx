@@ -9,7 +9,7 @@ import { App } from '../src/app.tsx';
 import type { FastTrack } from '../src/features/fast-tracks/list.ts';
 import { useProgress } from '../src/features/fast-tracks/progress/context.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
-import { config, json, me, signedIn } from './support.ts';
+import { config, json, me, pressLoadAgain, signedIn } from './support.ts';
 
 /** What the list holds for one test. */
 const list = vi.hoisted(() => ({ tracks: [] as FastTrack[] }));
@@ -291,6 +291,7 @@ describe('a fast track whose code cannot be fetched', () => {
     expect((await screen.findByRole('alert')).textContent).toBe(
       'The page could not be loaded. Load it again.',
     );
+    pressLoadAgain();
     expect(await heading('The Didache')).toBeTruthy();
   });
 });

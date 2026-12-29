@@ -70,6 +70,7 @@ export function ItemPage(props: Props) {
     <ReadingLayout {...props} course={course} current={week.id}>
       <p>
         <Link
+          className="way-back"
           to="/courses/$classId/$yearId/weeks/$sectionId"
           params={{ classId, yearId, sectionId: week.id }}
           search={search}

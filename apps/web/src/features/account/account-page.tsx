@@ -10,6 +10,7 @@ import { SignInRequiredError, type NotesAuth } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
 import { setName } from './api.ts';
 import { ConnectQuestion, ConnectSteps } from './connect.tsx';
+import { InstallNote } from './install-note.tsx';
 import { ME_KEY } from './use-me.ts';
 import './account.css';
 
@@ -105,6 +106,7 @@ export function AccountPage({ auth, account }: { auth: Auth; account: Me }) {
           <Link to="/notes">Go to your notes</Link>
         </p>
       )}
+      <InstallNote />
     </>
   );
 }
