@@ -24,7 +24,7 @@ the decision records](contracts/decision-records.md)
 
 ## Phase 0: Before the build
 
-- [ ] T001 **OWNER** Approve the text in `contracts/decision-records.md`. It holds up the **merge** of pull requests 1, 2, and 4,
+- [x] T001 **OWNER** Approve the text in `contracts/decision-records.md`. It holds up the **merge** of pull requests 1, 2, and 4,
   not their building. **Check**: `minion` writes the date into that file, only after the owner's own words
 
 ## Phase 1: Pull request 1, delete a person, and restores with real people

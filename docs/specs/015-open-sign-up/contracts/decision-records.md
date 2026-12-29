@@ -1,9 +1,9 @@
 # Text for the Decision Records
 
-On 2026-12-29 the owner approved what these three records need. **The exact text below still waits for their approval.** Each
+On 2026-12-29 the owner approved what these three records need, and then the exact text below. Each
 is written into its record by the pull request named, and not before. The dates marked (date) are the days of approval.
 
-Approved on: *(open)*
+Approved on: 2026-12-29, in the owner's words: "yes, approve all three and build steps 1 and 2 to dev".
 
 ## ADR 0028, with pull request 1
 
