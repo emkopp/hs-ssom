@@ -7,10 +7,9 @@
 **Status**: All of this is for **dev only**; production is not approved. **Part 1, installing**: released to dev on
 2026-12-28 (pull request 113). The owner tried signing in and out inside the app on one phone; the other tries are open.
 **Part 2, staying signed in**: released to dev on 2026-12-28 (pull request 115), with its decision record,
-[ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md). **Changed the same day on the owner's instruction, and not
-built yet**: the box before signing in goes away, and a page after signing in asks instead
-([Clarifications](#clarifications)). One change of words on the privacy page waits for the owner
-([Open for Part 2](#open-for-part-2)).
+[ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md). **Changed the same day on the owner's instruction** (pull
+request 116): the box before signing in goes away, and a page after signing in asks instead
+([Clarifications](#clarifications)). The owner approved the change of words on the privacy page too.
 
 **Input**: The owner, 2026-12-28: "i want to start transitioning this site to a Progressive Web App. What steps do i need
 to strart making for this to happen." They were shown three stages (installable, staying signed in, offline reading) and
@@ -361,9 +360,6 @@ Part 1 needs no record: it adds no library, service, or AWS resource.
   signing out, and signing in with Amazon all end in the app on their phone, and started part 2. They did not say which
   kind of phone. If one of these fails on the other kind, the fallback in
   [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md) is looked at.
-- **The first and last words of the privacy point** ([Privacy Page](#privacy-page)). The approved ones speak only of
-  ticking, and would not be true for someone who answers Yes. **The change is not released before the owner approves
-  them.**
 
 ### What This Changes in Earlier Specs
 
@@ -515,20 +511,15 @@ One sentence at the end of "Your progress" (spec 020):
 
 **Part 1 changes nothing here**: the site keeps nothing on the device that it does not keep today.
 
-**Part 2.** One point at the end of "Who can see it", where the page lists what is kept on the device. This is on dev
-now, and was approved by the owner on 2026-12-28:
+**Part 2.** One point at the end of "Who can see it", where the page lists what is kept on the device. The owner was shown
+all of it and approved it on 2026-12-28:
 
-> - If you tick Keep me signed in on this device, this site keeps on your device a code that signs you in. It stops working
+> - If you choose to stay signed in on this device, this site keeps on your device a code that signs you in. It stops working
 >   7 days after you signed in. Until then, anyone who can use that browser or app can use your account. Signing out removes
->   it, and so does clearing this site's data. If you do not tick it, your sign-in is removed when you close the tab.
+>   it, and so does clearing this site's data. If you do not, your sign-in is removed when you close the tab.
 
-**Proposed, and needs the owner's yes**: two places change, so that it is true for Yes as well as for the box. The rest
-stays word for word.
-
-| Now | Proposed |
-|---|---|
-| If you tick Keep me signed in on this device, this site keeps … | If you choose to stay signed in on this device, this site keeps … |
-| If you do not tick it, your sign-in is removed when you close the tab. | If you do not, your sign-in is removed when you close the tab. |
+Pull request 115 had "If you tick Keep me signed in on this device" and "If you do not tick it". These words are true for
+Yes as well as for the box.
 
 "Last updated" becomes the date it is published. The [page's source
 text](../006-amazon-sign-in/contracts/pages-and-text.md) changes with it.

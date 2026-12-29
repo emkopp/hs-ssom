@@ -149,5 +149,4 @@ fix: `npm run check`, `npm test` (107 files, 4800 tests), `npm run build`, and `
 ### Not checked
 
 - The end-to-end tests: they need dev (T020).
-- The two changed phrases of the privacy point are not approved yet. The 006 contract still has the approved ones.
 - Real phones, Safari, Firefox, and screen readers.

@@ -415,8 +415,8 @@ there. **High-risk: yes, one review** (VII.8: sign-in code, and removed tests), 
 7. The words, letter for letter, and the owner's yes to the privacy point.
 8. No change to the security policy, `infra/`, `package.json`, or the lock file.
 
-**The merge waits for the owner's yes** to the two changed phrases of the
-[privacy point](spec.md#privacy-page). Building does not.
+**The merge waited for the owner's yes** to the two changed phrases of the
+[privacy point](spec.md#privacy-page), which they gave on 2026-12-28.
 
 **Cost**: USD 0. **Rollback**: revert the commit and release. The site is then as in pull request 115, with its words. An entry
 kept by **Yes** goes on working there, because its form is the same.

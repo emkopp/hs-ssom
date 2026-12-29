@@ -218,7 +218,7 @@ lists, and `apps/web/src/auth/kept.ts` is not touched.
     page; an account that cannot be loaded: the message and **Retry**
   - connecting Amazon: `/account`, not asked
   - a browser that keeps nothing: the message with `role="alert"`, the focus still on **Yes**, and both buttons working
-- [ ] T019 [US3] [US4] `engineer` Finish and open the pull request. Needs T018. Meets: FR-025, FR-026, SC-006, SC-011.
+- [X] T019 [US3] [US4] `engineer` Finish and open the pull request. Needs T018. Meets: FR-025, FR-026, SC-006, SC-011.
   - `tests/browser/kept-sign-in.spec.ts`: sign in through the made-up Cognito, and answer the question by keyboard at 320 px,
     with `axe`, 44 px to tap, and nothing blocked by the security rules; Back after **Yes** does not show it again
   - `tests/e2e/sign-in.ts` and the one step in `member.spec.ts`, as listed. Type checking is their check here; T020 runs them
@@ -231,12 +231,11 @@ lists, and `apps/web/src/auth/kept.ts` is not touched.
 
   **Check**: `gate` passes
 
-  **Engineer's part done, not ticked**: the tests, the privacy phrases, and the record are committed. The pull request and
-  `gate` are still to come, and the 006 contract waits for the owner's yes:
+  **Done**: pull request 116. The owner approved the privacy words on 2026-12-28, and the 006 contract has them:
   [verification.md](verification.md#the-question-after-signing-in)
 - [ ] T020 `senior-engineer` Review once, only the eight points in plan.md "Delivery of the change"; merge; and release to dev in
   full with `merge-and-release`. This is also the infrastructure, cost, and observability check (VIII.3). Needs T019.
-  **The merge is blocked on the owner**: their yes to the two phrases of the privacy point. Meets: FR-026, SC-006, SC-007,
+  The owner's yes to the two phrases of the privacy point was given on 2026-12-28. Meets: FR-026, SC-006, SC-007,
   SC-012. **Check**: the plan shows no change beyond what every release shows, the end-to-end tests pass, and the date on the
   privacy page is the day of the release
 
