@@ -144,6 +144,8 @@ one's tokens back into the tab, so a reload signed in as them. The late answer n
 finished sign-in writes its own again; nothing waits for the old renewal. Four of the new tests failed before. With the
 fix: `npm run check`, `npm test` (107 files, 4800 tests), `npm run build`, and `npm run test:browser` (130 tests) passed.
 
+**Also fixed**: connecting Amazon with a kept sign-in could clear the tab while the old token was being revoked. The revoke now comes after the tab has changed over (`npm test`: 107 files, 4803 tests; browser sign-in tests passed).
+
 ### Not checked
 
 - The end-to-end tests: they need dev (T020).

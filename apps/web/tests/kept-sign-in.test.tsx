@@ -24,6 +24,7 @@ const terraform = import.meta.glob<string>('../../../infra/modules/auth/main.tf'
 
 const ENTRY = 'hs-ssom.kept-sign-in';
 const ISSUER = `https://cognito-idp.${config.region}.amazonaws.com/${config.userPoolId}`;
+const TAB_USER = `oidc.user:${ISSUER}:${config.clientId}`;
 const SITE = window.location.origin;
 /** 2026-12-28 at noon UTC, so that the date 7 days on is the same in any time zone. */
 const AUTH_TIME = Date.UTC(2026, 11, 28, 12) / 1000;
@@ -1124,4 +1125,73 @@ describe('a renewal for the person signed in before', () => {
     expect(revoked).toEqual(['refresh-2']);
     expect((await start()).accessToken()).toBeNull();
   });
+});
+
+// The old sign-in is revoked as a new one finishes. The service can take a while to answer.
+describe('while the replaced sign-in is being revoked', () => {
+  /** The return from Cognito, stopped where the old token's revoking is unanswered. */
+  async function revoking(queryClient = new QueryClient()) {
+    const auth = await signIn(1, true);
+    auth.keepLinkToken('T'.repeat(43));
+    auth.signInWithPassword();
+    const url = await destination();
+    const returning = await start(queryClient, true);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    revokeReply = async () => {
+      await held;
+      return new Response('');
+    };
+    tokenReplies.push(answers(2));
+    const finished = returning.completeSignIn(callbackFor(url));
+    return { auth: returning, finished, release, waiting: () => expect(revoked).toHaveLength(1) };
+  }
+
+  it('leaves a tab that connects Amazon kept, with its connection', async () => {
+    const { auth, finished, release, waiting } = await revoking();
+    await vi.waitFor(waiting);
+    expect(auth.accessToken()).toBe(tokens(2).access_token);
+    // A tab that found itself replaced would clear itself just after.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(auth.kept()).toBe(true);
+    expect(auth.linkToken()).toBe('T'.repeat(43));
+    release();
+    await finished;
+    expect(auth.kept()).toBe(true);
+    expect(auth.linkToken()).toBe('T'.repeat(43));
+    expect(entry()).toBe('{"v":1,"refreshToken":"refresh-2"}');
+  });
+
+  it('has already dropped what was read for the sign-in before', async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(['me'], 'read before');
+    const { finished, release, waiting } = await revoking(queryClient);
+    await vi.waitFor(waiting);
+    expect(queryClient.getQueryData(['me'])).toBeUndefined();
+    release();
+    await finished;
+  });
+});
+
+// The library stores the new tokens a moment before the tab takes them over.
+it('writes the new tokens again over a renewal that got in between', async () => {
+  const auth = await signIn(1, false);
+  auth.signIn('button');
+  const url = await destination();
+  const returning = await start(new QueryClient(), true);
+  const old = sessionStorage.getItem(TAB_USER)!;
+  const real = Storage.prototype.setItem;
+  let written = false;
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+    real.call(this, key, value);
+    // Stands in for a late renewal of the first person, just after the library's write.
+    if (!written && key === TAB_USER && value.includes('refresh-2')) {
+      written = true;
+      real.call(this, key, old);
+    }
+  });
+  tokenReplies.push(answers(2));
+  await returning.completeSignIn(callbackFor(url));
+  expect(written).toBe(true);
+  expect((await start()).accessToken()).toBe(tokens(2).access_token);
 });

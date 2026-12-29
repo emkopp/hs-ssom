@@ -417,14 +417,18 @@ export function createAuth(options: AuthOptions): Auth {
     };
   }
 
-  /** A finished sign-in replaces what the browser kept (ADR 0031, 6). */
-  async function replaceKept(signedIn: User): Promise<void> {
+  /**
+   * A finished sign-in replaces what the browser kept (ADR 0031, 6). Gives the replaced token,
+   * to be revoked once the tab has changed over: waiting for that in between would leave the
+   * new mark beside the old tokens, and the tab would take itself for replaced.
+   */
+  function replaceKept(signedIn: User): string | null {
     const old = keptToken();
     unmark();
     if (old !== null) removeKeptToken();
     const token = signedIn.refresh_token;
     if (askedToKeep(signedIn.state) && token && !(keepToken(token) && mark())) removeKeptToken();
-    if (old !== null && old !== token) await revoke(old);
+    return old !== token ? old : null;
   }
 
   return {
@@ -522,13 +526,14 @@ export function createAuth(options: AuthOptions): Auth {
             without = 'none';
             signingOut = false;
             // Before the tab's new tokens are used, so that it is not compared with the old.
-            await replaceKept(signedIn);
+            const replaced = replaceKept(signedIn);
             user = signedIn;
             // A renewal for an earlier sign-in may have written over what the library stored.
             await manager.storeUser(signedIn);
             // Another person may have been signed in in this tab, and pages already read theirs.
             dropRead();
             changed();
+            if (replaced !== null) await revoke(replaced);
           },
           (error: unknown) => {
             // The next page is then right about what the browser keeps.
