@@ -136,6 +136,9 @@ its tick through a sign-in, both of which the owner had removed.
 | `tests/browser/kept-sign-in.spec.ts` | No box by a message | "offers the box before the buttons", replaced by the question by keyboard |
 | `tests/e2e/sign-in.ts`, `member.spec.ts` | Sign-in answers the question, **Not now** unless told **Yes**. The kept step answers **Yes** instead of ticking | None |
 
+**Found in the review and fixed**: a second person who finished signing in over a first one's working sign-in could be shown the
+first one's account. What was read is now dropped at that moment, with two tests that failed before.
+
 ### Not checked
 
 - The end-to-end tests: they need dev (T020).

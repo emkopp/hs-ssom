@@ -215,6 +215,13 @@ export function createAuth(options: AuthOptions): Auth {
    */
   const belongs = (tokens: User) => !isMarked() || keptToken() === tokens.refresh_token;
 
+  /**
+   * Drops what was read for whoever was signed in, so that it is not shown to the next one. A
+   * read that is still running is cancelled with it, and its answer goes nowhere.
+   */
+  const dropRead = () =>
+    queryClient.removeQueries({ predicate: (query) => !PUBLIC_QUERIES.has(query.queryKey[0]) });
+
   /** Forgets the sign-in in this tab, and everything read with it. */
   async function clearTab(): Promise<void> {
     user = null;
@@ -222,7 +229,7 @@ export function createAuth(options: AuthOptions): Auth {
     unmark();
     await manager.removeUser();
     window.sessionStorage.removeItem(LINK_TOKEN_KEY);
-    queryClient.removeQueries({ predicate: (query) => !PUBLIC_QUERIES.has(query.queryKey[0]) });
+    dropRead();
     queryClient.getMutationCache().clear();
   }
 
@@ -516,6 +523,8 @@ export function createAuth(options: AuthOptions): Auth {
             // Before the tab's new tokens are used, so that it is not compared with the old.
             await replaceKept(signedIn);
             user = signedIn;
+            // Another person may have been signed in in this tab, and pages already read theirs.
+            dropRead();
             changed();
           },
           (error: unknown) => {

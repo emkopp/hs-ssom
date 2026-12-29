@@ -760,6 +760,12 @@ describe('what an inner page says', () => {
 describe('the page Cognito returns to, when signing in fails', () => {
   const failed = '/auth/callback?code=x&state=unknown';
 
+  it('leaves for the sign-in page from "Try again"', async () => {
+    open(failed);
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect((await destination()).pathname).toBe('/oauth2/authorize');
+  });
+
   it('offers no "Try again" while sign-up is closed', async () => {
     signUp = 'closed';
     open(failed);
@@ -945,5 +951,77 @@ describe('the question after signing in', () => {
     expect(screen.getByRole('alert').textContent).toBe(COULD_NOT);
     fireEvent.click(button('Not now'));
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+  });
+});
+
+// A tab still holds one person's sign-in, and another finishes signing in there. Nothing read
+// for the first is theirs to see.
+describe('another person signing in over a working sign-in', () => {
+  const first = me({
+    status: 'approved',
+    abilities: ['courses.view'],
+    placements: [{ classId: 'c', yearId: 'y', className: 'Foundations', yearName: 'Year 1' }],
+  });
+  const COULD_NOT = 'Your account could not be loaded.';
+
+  /**
+   * The first person is signed in, and the second returns from Cognito in the same tab. The
+   * return page reads the first one's account before the code is swapped, and the second one's
+   * cannot be read. With "late", the first answer comes only when the caller lets it.
+   */
+  async function arriveOver({ late }: { late: boolean }) {
+    const auth = await signIn(1, false);
+    auth.signIn('button');
+    const back = new URL(callbackFor(await destination()));
+    let reads = 0;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const others = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.endsWith('/api/me')) return others(input, init);
+      reads += 1;
+      if (reads > 1) return json({}, 500);
+      if (late) await held;
+      return json(first);
+    });
+    tokenReplies.push(async () => {
+      await vi.waitFor(() => expect(reads).toBe(1));
+      // Long enough for that answer to be read, when it is not held.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return json(tokens(2));
+    });
+    const router = createAppRouter(
+      createMemoryHistory({ initialEntries: [back.pathname + back.search] }),
+      { navigate },
+    );
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<App router={router} queryClient={queryClient} />);
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/signed-in'));
+    return { router, release };
+  }
+
+  /** The page says it could not be read, and shows nothing of the first person. */
+  async function expectNothingOfTheFirst() {
+    await vi.waitFor(() => expect(screen.getByRole('alert').textContent).toContain(COULD_NOT));
+    expect(screen.queryByText(/Foundations/)).toBeNull();
+    expect(screen.queryByText('Your account is approved.')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Courses' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull();
+  }
+
+  it('shows nothing of the first, after signing in and on Your account', async () => {
+    const { router } = await arriveOver({ late: false });
+    await expectNothingOfTheFirst();
+    await act(() => router.navigate({ to: '/account' }));
+    await screen.findByRole('heading', { level: 1, name: 'Your account' });
+    await expectNothingOfTheFirst();
+  });
+
+  it('does not show an answer for the first that comes late', async () => {
+    const { release } = await arriveOver({ late: true });
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await expectNothingOfTheFirst();
   });
 });
