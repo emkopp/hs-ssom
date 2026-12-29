@@ -233,7 +233,7 @@ lists, and `apps/web/src/auth/kept.ts` is not touched.
 
   **Done**: pull request 116. The owner approved the privacy words on 2026-12-28, and the 006 contract has them:
   [verification.md](verification.md#the-question-after-signing-in)
-- [ ] T020 `senior-engineer` Review once, only the eight points in plan.md "Delivery of the change"; merge; and release to dev in
+- [X] T020 `senior-engineer` Review once, only the eight points in plan.md "Delivery of the change"; merge; and release to dev in
   full with `merge-and-release`. This is also the infrastructure, cost, and observability check (VIII.3). Needs T019.
   The owner's yes to the two phrases of the privacy point was given on 2026-12-28. Meets: FR-026, SC-006, SC-007,
   SC-012. **Check**: the plan shows no change beyond what every release shows, the end-to-end tests pass, and the date on the
@@ -246,6 +246,9 @@ lists, and `apps/web/src/auth/kept.ts` is not touched.
   Also look over the words and the box. Needs T020. Meets: SC-005, SC-008, SC-010, FR-014. **Check**: each result is as the
   list expects. **If try 10 says "Your account could not be loaded."**, Cognito refuses an old token in another way than a
   revoked one: it goes back to the senior-engineer, for plan.md "Cognito's three answers"
+
+  **Partly done, so not ticked.** After pull request 116 was on dev, the owner wrote: "all of the devices worked". They did
+  not name the devices or the tries. Try 10 needs 8 days, so it is still open, and the result of try 11 was not given
 
   **Waits**: the owner looked at the box on dev and asked for a page after signing in instead. The tries are now written
   for that page, so do them after its release
