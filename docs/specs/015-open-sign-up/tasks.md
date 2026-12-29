@@ -51,7 +51,7 @@ the decision records](contracts/decision-records.md)
   are refused in both commands; what is left gives exit code 1; `without-account` never deletes an account. The present test
   "adds accounts as waiting" changes to `new`. `apps/api/tests/integration/people-queue.test.ts`: a person with such a record
   gives a name and is in the queue
-- [ ] T007 [P] [US2] `engineer` In `scripts/restore.ts`: write back nothing about a person who gets no record (D13), and name the next
+- [x] T007 [P] [US2] `engineer` In `scripts/restore.ts`: write back nothing about a person who gets no record (D13), and name the next
   two commands at the end. Meets: FR-014, SC-004. **Check**: `scripts/tests/restore.test.ts`: after a "no", no history and no
   reserved address come back, and the counts and the comparison are right; after a "yes", all of it does
 - [ ] T008 [P] [US2] `engineer` The guides and records of this part. Meets: FR-006, FR-012 to FR-015. **Check**: `gate`; every command in them is in the usage text
