@@ -57,7 +57,9 @@ This release has the iPhone steps without "Leave Open as Web App on", which the 
 
 ## Part 2: staying signed in
 
-Built (T009 to T013, and the engineer's part of T014). Not yet in a pull request, released, or tried on a phone.
+Built and released to dev on 2026-12-28 (T009 to T015). Not accepted. The owner looked at it on dev and asked for a page
+after signing in instead of the box before it ([spec.md](spec.md#clarifications)). This record is about what was
+released, with the box. The owner's tries (T016) wait for the change.
 
 ### Proof on the developer's computer (Windows, 2026-12-28)
 
@@ -85,8 +87,16 @@ Only for the header, as planned. None was removed or loosened.
 | `home.test.tsx` | "offers a visitor "Sign up" first": no button in the banner, and two main buttons, not three. "offers a visitor only "Sign in"": one **Sign in**, none in the banner. After each test, `localStorage` is cleared too |
 | `tests/e2e/member.spec.ts`, `notes.spec.ts` | After signing out, **Sign in** is looked for in the headline panel. `member.spec.ts` has one new step |
 
+### Release to dev (T014, T015)
+
+| What | Result |
+|------|--------|
+| Pull request 115 | `gate` passed. Merged as `893f9bf76efa0b716f652919111b8a48156805b4` |
+| Release to dev | Run 52425284915, in full: success |
+| End-to-end tests | 9 passed, 1 skipped because notes are hidden. The new step in `member.spec.ts` shows that the real sign-in service refuses a revoked code |
+| Plan | "No changes", so no new resource, log, or alarm |
+
 ### Not checked
 
-- The end-to-end tests, the new step among them: they need dev (T015).
-- Real Cognito: its answer to a token that is too old (try 10), and to one that is revoked.
+- Real Cognito's answer to a token that is too old (try 10).
 - Real phones, Safari, Firefox, and screen readers: the browser tests use Chromium.

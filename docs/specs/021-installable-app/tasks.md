@@ -167,8 +167,8 @@ in this list.
   - `docs/design/README.md`: the header in the home page's order
 
   **Check**: `gate`, which checks the links. The senior-engineer compares the words in T014
-- [ ] T014 [US3] [US4] `engineer`, then `senior-engineer` Write the tests in real browsers, and open the pull request. Needs
-  T009 to T013. Meets: FR-025, SC-006, SC-007, SC-009, SC-010, SC-011.
+- [X] T014 [US3] [US4] `engineer`, then `senior-engineer` Write the tests in real browsers, and open the pull request.
+  Needs T009 to T013. Meets: FR-025, SC-006, SC-007, SC-009, SC-010, SC-011.
   - New `tests/browser/kept-sign-in.spec.ts`, with Cognito's addresses answered by the test: three tabs with one kept sign-in,
     signed out in one, and none shows anything private; a slow answer shows "Loading…" and no visitor's button; a refused and
     an unreachable answer; the home page, "You are signed out.", and Your account at 320 px, by keyboard, with `axe`, and with
@@ -185,20 +185,24 @@ in this list.
 
   **Check**: `gate` passes
 
-  **Engineer's part done, not ticked**: the browser and end-to-end tests are written. The pull request, the review, and
-  `gate` are still to come: [verification.md](verification.md#part-2-staying-signed-in)
+  **Done**: pull request 115, `gate` passed, merged as 893f9bf
 
 ## Phase 5: Release and try
 
-- [ ] T015 `senior-engineer` A **full** release to dev with `merge-and-release`. Needs T014. Meets: SC-006, SC-007. This is also
-  the infrastructure, cost, and observability check (VIII.3): the plan shows no change beyond what every release shows, and no
-  new resource, log, or alarm. **Check**: the release passes with its end-to-end tests, the new step among them. Record it in
-  [verification.md](verification.md)
+- [X] T015 `senior-engineer` A **full** release to dev with `merge-and-release`. Needs T014. Meets: SC-006, SC-007. This
+  is also the infrastructure, cost, and observability check (VIII.3): the plan shows no change beyond what every release
+  shows, and no new resource, log, or alarm. **Check**: the release passes with its end-to-end tests, the new step among
+  them. Record it in [verification.md](verification.md)
+
+  **Done**: [verification.md](verification.md#release-to-dev-t014-t015)
 - [ ] T016 **OWNER** On a phone, in the app on dev, do tries 7 to 11 of [the spec's
   list](spec.md#the-owners-try-on-real-phones). Try 10 takes 8 days. Try 11 is only to learn what happens: note the result.
   Also look over the words and the box. Needs T015. Meets: SC-005, SC-008, SC-010, FR-014. **Check**: each result is as the
   list expects. **If try 10 says "Your account could not be loaded."**, Cognito refuses an old token in another way than a
   revoked one: it goes back to the senior-engineer, for plan.md "Cognito's three answers"
+
+  **Waits**: the owner looked at the box on dev and asked for a page after signing in instead. The tries are now written
+  for that page, so do them after its release
 
 ## Order of part 2
 

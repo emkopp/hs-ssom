@@ -152,11 +152,9 @@ and cognitive load ideas, from general knowledge not checked against those sourc
 
 ### Home
 
-In order: the header, with no buttons for visitors; a Deep flame panel with the
-headline, one line of purpose, the box **Keep me signed in on this device**, **Sign up**
-(primary), **Sign in**, a note, and the white dove (spec 021 moved the buttons out of the header
-and added the box: [the installable app](installable-app.md#part-2-staying-signed-in)); for
-members, in place of those buttons, an Ink bar of links to their pages; three cards, each
+In order: the header (visitors get **Sign in** and **Sign up**); a Deep flame panel with the
+headline, one line of purpose, **Sign up** (primary), **Sign in**, a note, and the white dove;
+for members, in place of those buttons, an Ink bar of links to their pages; three cards, each
 with a Peach picture of the dove (a photo can replace it later); for visitors, a "Ready to
 start?" band; the footer. The words are fixed by the
 [approved text](../specs/008-bright-flame-branding/contracts/pages-and-text.md).

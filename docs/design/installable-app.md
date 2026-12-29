@@ -8,6 +8,10 @@ reviews it on dev instead of from pictures, so each choice stands here with its 
 change, and both suggested wordings. What the home page shows when the sign-in service cannot be reached now follows
 that record.
 
+**Changed on 2026-12-28, after the owner saw part 2 on dev**: a page after signing in asks whether to keep the sign-in
+([The question](#the-question)). The box is only on Your account now, and the home page has its header buttons again.
+The question has not been drawn: it uses the look of the present pages.
+
 It was drawn into the real pages on the local test site and looked at 320, 390, 820, and 1280 px wide. The home page and Your
 account were also checked at 200% text. Nothing scrolled sideways, and the automatic accessibility check found nothing in the
 new parts. Four things were not drawn: the taller **← Week 1**, the home page while a kept sign-in is checked and when that
@@ -101,14 +105,37 @@ The last part of the page, for everyone signed in, whatever their status. Not sh
 
 ## Part 2: staying signed in
 
+### The question
+
+A page of its own, after every finished sign-in, with the frame of every page for members: the header with their pages
+and **Sign out**, one column, white background. The browser tab says "Signing in", as on the page before it.
+
+| In order | Look |
+|----------|------|
+| "Keep me signed in on this device?" | The page title (h1) |
+| "For up to 7 days. Choose Not now on a device you share." | Body text |
+| **Yes**, **Not now** | Main button, then secondary button, side by side 12 px apart, wrapping when there is no room: the row that "Connect Amazon" and "Not now" use on Your account |
+
+- **Focus** goes to the title when the question appears. From there Tab reaches **Yes**, then **Not now**. The header's
+  links come before the title, as on every page. Nothing is chosen beforehand, and Enter on the title does nothing.
+- **Screen reader**: the title and the sentence, then the buttons by their words. The sentence describes both buttons.
+- **After an answer** the next page takes this one's place in the browser's history, so Back does not return here.
+- **If the browser cannot keep it**: "This browser could not keep your sign-in." appears between the sentence and the
+  buttons, in Alert, spoken at once (`role="alert"`). The focus stays on **Yes**, which tries again. **Not now** goes
+  on. No new button or words.
+- **While the account loads, or cannot be loaded**, and for someone signed out or with an expired sign-in: as on every
+  page for members.
+- No picture, card, or box to tick. The page has room below for messages from the school, which are a
+  [future idea](../future-ideas.md): leave no empty space for them now.
+
 ### The box
 
-One shared component, used everywhere the box appears.
+On Your account only.
 
 ```html
 <div class="keep">
   <label><input type="checkbox" aria-describedby="keep-help" /> Keep me signed in on this device</label>
-  <p id="keep-help">For up to 7 days. Leave this empty on a device you share.</p>
+  <p id="keep-help" role="status">You are signed in until you close this tab or the app.</p>
 </div>
 ```
 
@@ -157,19 +184,6 @@ One shared component, used everywhere the box appears.
   padding-left: calc(1.75rem + var(--space-related));
   color: var(--color-stone);
 }
-/* On the home panel: a white box with a Deep flame check. */
-.on-dark .keep input {
-  border-color: var(--color-white);
-}
-.on-dark .keep input:checked {
-  background: var(--color-white);
-}
-.on-dark .keep input:checked::before {
-  border-color: var(--color-deep-flame);
-}
-.on-dark .keep p {
-  color: var(--color-white);
-}
 /* High contrast settings draw their own box. */
 @media (forced-colors: active) {
   .keep input {
@@ -181,34 +195,28 @@ One shared component, used everywhere the box appears.
 - **Touch**: the words are part of the target, 44 px high. **Keyboard**: Tab reaches it, Space changes it. The focus outline
   is the site's own.
 - **Screen reader**: the name, "checkbox", ticked or not, then the sentence below.
-- **Contrast**: box and sentence are 7.50 to 1 on white, and 5.96 on Deep flame.
+- **Contrast**: box and sentence are 7.50 to 1 on white.
 
 ### Home page, signed out
 
-In the Deep flame panel: headline, purpose, **the box**, then **Sign up** and **Sign in**, then the note about new accounts.
-**The header's Sign in and Sign up are left out on this page.**
+As [spec 008](../specs/008-bright-flame-branding/contracts/pages-and-text.md) has it: **Sign in** and **Sign up** in the
+header, **Sign up** and **Sign in** in the Deep flame panel, and **Sign up** at the end. No box. Only the states of a
+kept sign-in are new:
 
-Why: the header's buttons come first for the keyboard and a screen reader, so people would meet Sign in before the box. On a
-phone the same two buttons stand twice on one screen. One box beside one pair of buttons cannot be missed. "Ready to
-start?" at the end keeps its **Sign up**, which follows the same box.
+| State | The panel shows | The header |
+|-------|-----------------|------------|
+| Signed out, or a kept sign-in has ended | The buttons | **Sign in**, **Sign up** |
+| Sign-in is getting ready | The buttons, off | The same, off |
+| Sign-up is closed | **Sign in** | **Sign in** |
+| A kept sign-in is being checked | "Loading…" where the buttons stand. Never the buttons first and the member's links after | No buttons |
+| The check could not reach the service | "Your account could not be loaded.", **Retry**, and **Sign in again**. Retry comes first, because the person is not signed out. No Sign up | No buttons |
 
-This changes what [spec 008](../specs/008-bright-flame-branding/contracts/pages-and-text.md) approved. The owner
-approved the change on 2026-12-28.
-
-| State | The panel shows |
-|-------|-----------------|
-| Signed out, or a kept sign-in has ended | The box, empty, and the buttons |
-| Sign-in is getting ready | The same, with the buttons off. The box already works, and keeps what was chosen |
-| Sign-up is closed | The box and **Sign in** |
-| A kept sign-in is being checked | "Loading…" where the box and buttons stand. Never the buttons first and the member's links after |
-| The check could not reach the service | "Your account could not be loaded." and **Retry**, as on other pages. Then the box, empty, and **Sign in again**. Retry comes first, because the person is not signed out. No Sign up |
-
-An inner page does the same when a kept sign-in cannot be checked: the message, **Retry**, the box, and **Sign in
-again** (ADR 0031, decision 7).
+An inner page does the same when a kept sign-in cannot be checked: the message, **Retry**, and **Sign in again** (ADR
+0031, decision 7).
 
 ### Sign in again, and signed out in another tab
 
-Both have the page's general title (such as "Courses"), a message, the box (empty), and **Sign in again** as the main button.
+Both have the page's general title (such as "Courses"), a message, and **Sign in again** as the main button.
 
 | | Sign-in expired | Signed out in another tab |
 |---|---|---|
@@ -219,7 +227,7 @@ Both have the page's general title (such as "Courses"), a message, the box (empt
 - When a page is replaced this way, the focus goes to its title if it was on something that is gone. Otherwise it stays.
 - Everything private goes in the same moment: the page, open boxes and notes, and the support banner.
 - The home page in another tab turns into the visitor's page, with no message.
-- **Signing in**, when it did not finish: the box stands above **Try again** too, empty.
+- **Signing in**, when it did not finish: the message and **Try again**, as before part 2.
 
 ### Your account
 
@@ -248,3 +256,4 @@ icon only opens the browser.
 - The names of the steps in the help note, which change with the phone's version.
 - What the sign-in service's pages show around them inside the app, and how someone who opened them by mistake gets back.
 - VoiceOver and TalkBack.
+- How the question looks and reads inside the app.

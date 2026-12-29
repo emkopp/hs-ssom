@@ -58,7 +58,8 @@ Title and heading: **Privacy**
 > - If you tick Keep me signed in on this device, this site keeps on your device a code that signs you in. It stops
 >   working 7 days after you signed in. Until then, anyone who can use that browser or app can use your account.
 >   Signing out removes it, and so does clearing this site's data. If you do not tick it, your sign-in is removed when
->   you close the tab. *(Added by spec 021.)*
+>   you close the tab. *(Added by spec 021, which [proposes other first and last
+>   words](../../021-installable-app/spec.md#privacy-page). They wait for the owner.)*
 >
 > ## Your choices
 >

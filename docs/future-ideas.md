@@ -19,6 +19,7 @@ To add one, write a row: the idea in a few words, why it would help, what has to
 | Idea | Why | What comes first | Added |
 |------|-----|------------------|-------|
 | **Open sign-up on production** (the number 015 is kept for this spec) | Students can join | Polish of the administration pages, which the owner wants first and as part of the same work. Privacy wording, account deletion, and an email sender ([spec 014](specs/014-production/spec.md)) | 2026-12-28 |
+| **A message center on the page after signing in**, where the school can show messages | People see news from the school each time they sign in | The page after signing in, which asks about staying signed in ([spec 021](specs/021-installable-app/spec.md)). A decision on who writes messages, who sees them, and how long they stay. A place to keep them | 2026-12-28 |
 
 ## Mobile app
 

@@ -31,9 +31,9 @@
 
 ## Notes
 
-- Checked again on 2026-12-28 for both parts, after the owner approved ADR 0031, the header change, the new message, and
-  the iPhone sentence. The ticks hold for both.
-- Open: the owner's tries on real phones, which part 2 waits for ("Open for Part 2" in the spec). All the wording is
-  approved for dev. Production is not approved.
+- Checked again on 2026-12-28, after the owner chose a page after signing in instead of the box before it. The ticks
+  hold for both parts.
+- Open: the owner's yes to the new first and last words of the privacy point, and the rest of their tries on real
+  phones. The spec lists both under "Open for Part 2". Production is not approved.
 - The icon sizes in FR-002 are what phones ask for, not a choice of technology. The spec names test files only so that
-  the plan of part 2 covers them.
+  the later plan covers them.
