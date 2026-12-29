@@ -4,8 +4,9 @@
 [installable-app.md](../../design/installable-app.md)
 
 **Scope**: Stories 1 and 2 only: FR-001 to FR-010, FR-025 for the note and buttons, and FR-027. The owner approved part 1
-for **dev** on 2026-12-28. Part 2 is not planned here: it waits for the owner's try on phones and their approval of ADR
-0031. Production is not included.
+for **dev** on 2026-12-28. Part 2 is not planned here: it waits for the owner's try on phones. [ADR
+0031](../../adr/0031-keeping-a-sign-in-on-a-device.md), which it needs, was approved after this plan was carried out.
+Production is not included.
 
 ## Summary
 
@@ -50,9 +51,9 @@ checks and browser tests cover it. What they cannot show is what CloudFront real
 test that either: T007 looks at it. The owner is changing the markers on another branch. `[fast ci]` stays right there,
 because the publishing script is not a UI file.
 
-**What the pull request leaves out**: `docs/adr/0031-keeping-a-sign-in-on-a-device.md`. It is Proposed, and the
-`senior-engineer` may not merge a new ADR that waits for the owner. It comes with part 2. Until then the documents name it
-in plain text, without a link.
+**What the pull request leaves out**: [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md). It was Proposed then,
+and the `senior-engineer` may not merge a new ADR that waits for the owner. It came to the repository after the owner
+approved it, later the same day.
 
 **After the merge**, no version with this work may go to production until the owner adds production to the spec
 ([Before Production](spec.md#before-production)).

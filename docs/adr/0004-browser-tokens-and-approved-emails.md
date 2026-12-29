@@ -1,6 +1,7 @@
 # ADR 0004: Browser tokens and approved-email enforcement
 
-- **Status**: Accepted (approved by the owner on 2026-11-28)
+- **Status**: Accepted (approved by the owner on 2026-11-28). Amended by
+  [ADR 0031](0031-keeping-a-sign-in-on-a-device.md) for a person who asks to stay signed in on a device
 - **Date**: 2026-11-28
 - **Detail**: research R3 and R7;
   [sign-in contract](../specs/001-walking-skeleton/contracts/web-and-auth.md)

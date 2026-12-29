@@ -63,18 +63,21 @@ in order.
 
 ## Phase 3: Release and try
 
-- [ ] T006 `engineer`, then `senior-engineer` The engineer commits and opens the pull request, and the senior-engineer reviews
+- [X] T006 `engineer`, then `senior-engineer` The engineer commits and opens the pull request, and the senior-engineer reviews
   it once, only the three parts in plan.md "Delivery", and merges it. **Leave `docs/adr/0031-…` out of the pull request, but
   do not delete it**: add files by name. The description says: high-risk and why, marker `[fast ci]` and why, cost about
   USD 0, no infrastructure change, nothing for the owner to do before the release. Needs T001 to T005. **Waits before the
   merge, not before building**: the owner's yes to "Leave Open as Web App on" in the note. Without it, the note uses the
   words approved before: "Choose Share, then Add to Home Screen, then Add." **Check**: `gate` passes
-- [ ] T007 `senior-engineer` Release to dev with `merge-and-release`. The plan must show no change to a resource beyond what
+  **Done**: pull request 113, merged as 5fb44f4. The iPhone sentence was not approved yet, so it was left out
+- [X] T007 `senior-engineer` Release to dev with `merge-and-release`. The plan must show no change to a resource beyond what
   every release shows. This is also the cost and observability check (VIII.3): no new resource, log, or alarm. Needs T006.
   Meets: FR-003, SC-004. **Check**: the release and its smoke test pass, and then, read only, at dev's address:
   - `curl -sI` gives 200 and `application/manifest+json` for `/manifest.webmanifest`, and 200 and `image/png` for the four
     icons, all with `cache-control: no-cache`
   - `/icons/none.png` gives an error, and not `text/html`
+
+  **Done**: [verification.md](verification.md#release-to-dev-t006-t007)
 - [ ] T008 **OWNER** On an iPhone and an Android phone, do tries 1 to 6 of [the spec's
   list](spec.md#the-owners-try-on-real-phones) on dev. In the app, also see that Your account does **not** show the note. Say
   whether you like the icon and the words. Needs T007. Meets: SC-001, SC-002, SC-003, FR-002, FR-005, FR-006, FR-008,
