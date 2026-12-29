@@ -461,6 +461,9 @@ describe('pages that need sign-in', () => {
   }
 
   const classLink = () => screen.queryByRole('link', { name: 'Foundations · Year 1' });
+  /** After signing in, the question about staying signed in (spec 021). */
+  const answerNotNow = async () =>
+    fireEvent.click(await screen.findByRole('button', { name: 'Not now' }));
 
   it('starts sign-in from /courses, showing no course and asking the API for none', async () => {
     open('/courses');
@@ -492,6 +495,8 @@ describe('pages that need sign-in', () => {
     const back = new URL(callbackFor(authorize));
     const router = open(back.pathname + back.search);
 
+    await answerNotNow();
+    await screen.findByRole('heading', { level: 1, name: 'Courses' });
     const signOut = await screen.findByRole('button', { name: /sign out/i });
     expect(router.state.location.pathname).toBe('/courses');
     // The one-time code does not stay in the address.
@@ -535,11 +540,13 @@ describe('pages that need sign-in', () => {
     const back = new URL(callbackFor(authorize));
     const router = open(back.pathname + back.search);
 
+    // Connecting Amazon is not asked about staying signed in.
+    if (sessionStorage.getItem('hs-ssom.link-token') === null) await answerNotNow();
     expect(await screen.findByRole('heading', { name: 'Your account' })).toBeTruthy();
     expect(router.state.location.pathname).toBe('/account');
   });
 
-  it('goes to /account, which says so, when the account cannot be read', async () => {
+  it('goes to /signed-in, which says so, when the account cannot be read', async () => {
     open('/courses');
     const authorize = await destination();
     cleanup();
@@ -552,7 +559,7 @@ describe('pages that need sign-in', () => {
     expect((await screen.findByRole('alert')).textContent).toContain(
       'Your account could not be loaded.',
     );
-    expect(router.state.location.pathname).toBe('/account');
+    expect(router.state.location.pathname).toBe('/signed-in');
     expect(screen.getByRole('button', { name: 'Retry' })).toBeTruthy();
   });
 
@@ -692,6 +699,8 @@ describe('pages that need sign-in', () => {
       revokeReply = never;
       const back = new URL(callbackFor(authorize));
       open(back.pathname + back.search);
+      await answerNotNow();
+      await screen.findByRole('heading', { level: 1, name: 'Courses' });
       fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
       expect(screen.getByText('Signing out…').classList.contains('muted')).toBe(true);
       expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();

@@ -7,7 +7,6 @@ import { useAuth, useSignInState } from '../auth/use-auth.ts';
 import { useMe } from '../features/account/use-me.ts';
 import { SignInRequiredError } from '../features/notes/api.ts';
 import { referenceOf } from '../features/notes/reference.ts';
-import { SignInAgain } from '../ui/keep.tsx';
 import { MemberLinks } from '../ui/member-links.tsx';
 import { PageFrame } from '../ui/page-frame.tsx';
 import { AuthStatus } from './auth-status.tsx';
@@ -57,6 +56,18 @@ function useFocusKept(ended: boolean) {
     title.tabIndex = -1;
     title.focus();
   }, [ended]);
+}
+
+function SignInAgain({ auth, primary = true }: { auth: Auth; primary?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={primary ? 'button-primary' : undefined}
+      onClick={() => auth.signIn('button')}
+    >
+      Sign in again
+    </button>
+  );
 }
 
 function Expired({ auth }: { auth: Auth }) {

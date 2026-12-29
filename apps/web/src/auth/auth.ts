@@ -58,11 +58,6 @@ const LINK_TOKEN_KEY = 'hs-ssom.link-token';
 export type SignInState =
   'none' | 'checking' | 'signed-in' | 'unreachable' | 'expired' | 'elsewhere';
 
-/** A button's choice: whether its box was ticked. */
-export interface SignInChoice {
-  keep: boolean;
-}
-
 /** A kept sign-in could not be renewed, and has not ended. It carries nothing. */
 export class SignInUnreachableError extends Error {
   override name = 'SignInUnreachableError';
@@ -90,12 +85,13 @@ export interface Auth {
    */
   refresh(): Promise<boolean>;
   /**
-   * Leaves for the sign-in page. Without a choice, as when a request was refused, it stays
-   * where the page says why, so that the message and the box are seen (plan D13).
+   * Leaves for the sign-in page. A button that a person presses says so. Without that, as
+   * when a request was refused, it stays where the page says why, so that the message is seen
+   * (plan D13).
    */
-  signIn(choice?: SignInChoice): void;
+  signIn(from?: 'button'): void;
   /** Leaves for the sign-up page. A new user comes back signed in. */
-  signUp(choice?: SignInChoice): void;
+  signUp(): void;
   /** Whether this tab's sign-in is the one the browser keeps. */
   kept(): boolean;
   /** When a sign-in ends if it is kept, or null when that cannot be read. */
@@ -134,7 +130,7 @@ export interface AuthOptions {
 const isRefusal = (error: unknown) =>
   error instanceof ErrorResponse && error.error === 'invalid_grant';
 
-/** Whether a sign-in was started with the box ticked. */
+/** Whether the sign-in that started this one was kept: only connecting Amazon says so. */
 const askedToKeep = (state: unknown) => (state as { keep?: unknown } | undefined)?.keep === true;
 
 /** The time of the sign-in, from the ID token, which the library leaves out of the profile. */
@@ -390,9 +386,6 @@ export function createAuth(options: AuthOptions): Auth {
     return user ? 'elsewhere' : without;
   }
 
-  /** Passed to Cognito's pages and back in the tab, only when the box was ticked. */
-  const carry = (keep: boolean | undefined) => (keep ? { state: { keep: true } } : {});
-
   const onStorage = (event: StorageEvent) => {
     if (isKeptChange(event.key)) compare();
   };
@@ -449,20 +442,20 @@ export function createAuth(options: AuthOptions): Auth {
 
     refresh,
 
-    signIn(choice) {
-      if (!choice) {
+    signIn(from) {
+      if (from !== 'button') {
         const now = state();
         if (now !== 'none' && now !== 'signed-in') return;
         // Another tab may have kept a sign-in since this one was opened.
         if (now === 'none' && !signingOut && keptToken() !== null) return look();
       }
       signingOut = false;
-      void manager.signinRedirect(carry(choice?.keep));
+      void manager.signinRedirect();
     },
 
-    signUp(choice) {
+    signUp() {
       signingOut = false;
-      void signUpManager.signinRedirect(carry(choice?.keep));
+      void signUpManager.signinRedirect();
     },
 
     kept: () => {
@@ -500,7 +493,8 @@ export function createAuth(options: AuthOptions): Auth {
       // Connecting Amazon signs in again: a kept sign-in stays kept.
       const keep = current() !== null && isMarked();
       void manager.signinRedirect({
-        ...carry(keep),
+        // Passed to Cognito's page and back in the tab, and never in the address.
+        ...(keep ? { state: { keep: true } } : {}),
         prompt: 'login',
         // "COGNITO" is the user pool's own passwords, not another provider.
         extraQueryParams: { identity_provider: 'COGNITO' },

@@ -29,7 +29,6 @@ export function StayingSignedIn({ auth }: { auth: Auth }) {
         checked={kept}
         onChange={(keep) => setFailed(!auth.setKept(keep) && keep)}
         note={note}
-        announced
       />
       <p>If you lose this device, tell the school. An administrator can pause your access.</p>
     </section>
