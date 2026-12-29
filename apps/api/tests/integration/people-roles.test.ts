@@ -363,3 +363,80 @@ describe('an account that was made again', () => {
     expect(await store.permitValid(email)).toBe(false);
   });
 });
+
+// Deleting a person (docs/specs/015-open-sign-up/contracts/deleting-a-person.md).
+describe('what the deletion command asks of the records', () => {
+  const address = () => `gone.${randomUUID()}@example.com`;
+
+  it('finds only records by address, not a link request for it', async () => {
+    const email = address();
+    const userId = randomUUID();
+    await store.startLink({
+      providerUserId: 'provider-id',
+      providerUsername: 'Provider_provider-id',
+      email,
+    });
+    expect(await store.allByEmail(email)).toEqual([]);
+    expect(await store.findByEmail(email)).toBeUndefined();
+
+    await store.createIfAbsent({ userId, email });
+    expect((await store.allByEmail(email)).map((one) => one.userId)).toEqual([userId]);
+    expect(await store.findByEmail(email)).toMatchObject({ userId, status: 'new' });
+  });
+
+  it.each(['administrator', 'support'] as const)(
+    'refuses to retire someone who is %s, whatever their status, and changes nothing',
+    async (role) => {
+      const userId = await member('Ada', [role]);
+      // A second administrator, so that this one may be suspended.
+      await member('Grace', ['administrator']);
+      for (const suspended of [false, true]) {
+        if (suspended) {
+          await store.changeStatus(
+            statusChange(userId, (await current(userId)).version, 'suspended'),
+          );
+        }
+        const before = await current(userId);
+        const history = await store.changes(userId);
+        await expect(store.retire(userId, 'owner', { refuseStaff: true })).rejects.toThrow(
+          'take the role away on the site first',
+        );
+        expect(await current(userId)).toEqual(before);
+        expect(await store.changes(userId)).toEqual(history);
+      }
+    },
+  );
+
+  it('retires anyone else, taking their roles and classes', async () => {
+    const userId = await member('Ada', ['teacher', 'student']);
+    expect(await store.retire(userId, 'owner', { refuseStaff: true })).toBe(true);
+    expect(await current(userId)).toMatchObject({
+      status: 'suspended',
+      roles: [],
+      placements: [],
+    });
+    expect(await store.retire(userId, 'owner', { refuseStaff: true })).toBe(false);
+  });
+
+  it('fails when a staff role is given between the read and the write', async () => {
+    const userId = await member('Ada');
+    let meanwhile = true;
+    const racing = createPeopleStore({
+      client: {
+        send: async (command: never) => {
+          const output = await client.send(command);
+          if (meanwhile && (command as object).constructor.name === 'GetCommand') {
+            meanwhile = false;
+            await store.changeRoles(roleChange(userId, 3, ['support']));
+          }
+          return output;
+        },
+      } as unknown as typeof client,
+      tableName: TABLE,
+    });
+    await expect(racing.retire(userId, 'owner', { refuseStaff: true })).rejects.toMatchObject({
+      code: 'conflict',
+    });
+    expect(await current(userId)).toMatchObject({ status: 'approved', roles: ['support'] });
+  });
+});

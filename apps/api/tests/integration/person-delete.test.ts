@@ -1,0 +1,294 @@
+// Deleting everything the tables hold about one person, against DynamoDB Local
+// (docs/specs/015-open-sign-up/contracts/deleting-a-person.md, places 4 to 9).
+import {
+  CreateTableCommand,
+  DeleteTableCommand,
+  DynamoDBClient,
+  waitUntilTableExists,
+  type CreateTableCommandInput,
+} from '@aws-sdk/client-dynamodb';
+import { DynamoDBDocumentClient, PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import type { Role } from '@hs-ssom/shared';
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createApprovedEmailsStore } from '../../src/data/approved-emails.ts';
+import { createNotesStore } from '../../src/data/notes.ts';
+import { createPeopleStore, reservationKey } from '../../src/data/people.ts';
+import { createPersonDeletion, type Target, type Traces } from '../../src/data/person-delete.ts';
+
+const RUN = randomUUID();
+const PEOPLE = `hs-ssom-test-people-${RUN}`;
+const NOTES = `hs-ssom-test-notes-${RUN}`;
+const APPROVED = `hs-ssom-test-approved-${RUN}`;
+const ENDPOINT = 'http://127.0.0.1:8000';
+
+// A local endpoint and made-up credentials: these tests cannot reach AWS.
+const raw = new DynamoDBClient({
+  endpoint: ENDPOINT,
+  region: 'us-east-2',
+  credentials: { accessKeyId: 'local', secretAccessKey: 'local' },
+});
+const client = DynamoDBDocumentClient.from(raw);
+
+beforeAll(async () => {
+  const modulePath = '../../../../scripts/local-tables.ts';
+  const { localTables } = (await import(/* @vite-ignore */ modulePath)) as {
+    localTables: CreateTableCommandInput[];
+  };
+  for (const [local, TableName] of [
+    ['hs-ssom-local-people', PEOPLE],
+    ['hs-ssom-local-notes', NOTES],
+    ['hs-ssom-local-approved-emails', APPROVED],
+  ] as const) {
+    const table = localTables.find((one) => one.TableName === local);
+    await raw.send(new CreateTableCommand({ ...table!, TableName }));
+    await waitUntilTableExists({ client: raw, maxWaitTime: 30 }, { TableName });
+  }
+});
+afterAll(async () => {
+  for (const TableName of [PEOPLE, NOTES, APPROVED]) {
+    await raw.send(new DeleteTableCommand({ TableName }));
+  }
+  raw.destroy();
+});
+
+const store = createPeopleStore({ client, tableName: PEOPLE });
+const notes = createNotesStore({ client, tableName: NOTES });
+const listed = createApprovedEmailsStore({ client, tableName: APPROVED });
+const tables = { peopleTable: PEOPLE, notesTable: NOTES, approvedEmailsTable: APPROVED };
+const deletion = createPersonDeletion({ client, ...tables });
+
+const NOTHING: Traces = {
+  records: 0,
+  history: 0,
+  views: 0,
+  requests: 0,
+  notes: 0,
+  reservations: 0,
+  permits: 0,
+  links: 0,
+  listed: 0,
+};
+
+const newAddress = () => `person.${randomUUID()}@example.com`;
+
+/** Someone with something in every place of the tables. */
+async function everywhere(email: string, roles: Role[] = ['support']): Promise<string> {
+  const userId = randomUUID();
+  // The record with its history and the mark on the address.
+  await store.joinWithProvider({ userId, email, name: 'Ada' });
+  await store.decide({
+    actorId: 'admin-1',
+    userId,
+    version: 1,
+    decision: 'approve',
+    role: roles[0]!,
+    idempotencyKey: randomUUID(),
+  });
+  // A request of their own, and a support view that they run.
+  await store.setName(userId, 'Ada Lovelace', randomUUID());
+  await store.startSession({ supportId: userId, target: { role: 'guest' }, idempotencyKey: 'k' });
+  await store.endSession(userId);
+  await store.startSession({ supportId: userId, target: { role: 'student' }, idempotencyKey: 'l' });
+  // The person is no longer staff, as the deletion needs.
+  const version = (await store.get(userId))!.version;
+  await store.changeRoles({
+    actorId: 'admin-1',
+    userId,
+    version,
+    roles: ['guest'],
+    idempotencyKey: randomUUID(),
+  });
+  await notes.create(userId, { idempotencyKey: randomUUID(), text: 'A note' });
+  await store.allowSignUp(email);
+  await store.startLink({
+    providerUserId: 'provider-id',
+    providerUsername: 'Provider_provider-id',
+    email,
+  });
+  await listed.add(email);
+  return userId;
+}
+
+/** Every item of the three tables, as text. */
+async function everything(): Promise<string[]> {
+  const found: string[] = [];
+  for (const TableName of [PEOPLE, NOTES, APPROVED]) {
+    const { Items = [] } = await client.send(new ScanCommand({ TableName, ConsistentRead: true }));
+    found.push(...Items.map((item) => `${TableName} ${JSON.stringify(item)}`));
+  }
+  return found.sort();
+}
+
+/** The items that name the person or their address. */
+const about = async (userId: string, email: string) =>
+  (await everything()).filter((item) => item.includes(userId) || item.includes(email));
+
+/** As the command does it, without the sign-in accounts. */
+async function remove(targets: Target[], email: string, using = deletion): Promise<void> {
+  for (const { userId, record } of targets) if (record) await using.close(userId);
+  await using.erase(targets, email);
+}
+
+const target = (userId: string): Target => ({ userId, record: true });
+
+describe('deleting a person', () => {
+  it('finds each place, and leaves every one empty', async () => {
+    const email = newAddress();
+    const userId = await everywhere(email);
+    expect(await deletion.look([userId], email)).toEqual({
+      records: 1,
+      history: expect.any(Number),
+      views: 1,
+      requests: expect.any(Number),
+      notes: 1,
+      reservations: 1,
+      permits: 1,
+      links: 1,
+      listed: 1,
+    });
+    const before = await deletion.look([userId], email);
+    expect(before.history).toBeGreaterThanOrEqual(5);
+    // Their name change and two views in "people", and the note's in "notes".
+    expect(before.requests).toBe(4);
+
+    await remove([target(userId)], email);
+    expect(await deletion.look([userId], email)).toEqual(NOTHING);
+    // Their own ID and address are nowhere, whatever a new look would know to ask for.
+    const left = await about(userId, email);
+    expect(left.filter((item) => item.includes(email))).toEqual([]);
+    expect(left.filter((item) => item.includes(`PERSON#${userId}`))).toEqual([]);
+    expect(await store.allByEmail(email)).toEqual([]);
+    expect(await store.reservedBy(email)).toBeUndefined();
+    expect(await store.permitValid(email)).toBe(false);
+  });
+
+  it('finishes when it is run again, wherever it stopped', async () => {
+    let stoppedAt = 0;
+    for (let writes = 0; ; writes += 1) {
+      const email = newAddress();
+      const userId = await everywhere(email);
+      let left = writes;
+      const stopping = createPersonDeletion({
+        client: {
+          send: async (command: never) => {
+            const name = (command as object).constructor.name;
+            if (/^(Put|Delete|TransactWrite)Command$/.test(name) && left-- === 0) {
+              throw new Error('stopped');
+            }
+            return client.send(command);
+          },
+        } as unknown as typeof client,
+        ...tables,
+      });
+      try {
+        await remove([target(userId)], email, stopping);
+        break;
+      } catch (error) {
+        expect((error as Error).message).toBe('stopped');
+        stoppedAt = writes + 1;
+      }
+      // The record is the last to go, so it still leads to the rest.
+      expect(await store.get(userId)).toBeDefined();
+      await remove([target(userId)], email);
+      expect(await deletion.look([userId], email), `stopped at write ${writes}`).toEqual(NOTHING);
+    }
+    // One closing, and at least one delete for each place.
+    expect(stoppedAt).toBeGreaterThan(10);
+  });
+
+  it('keeps another person, their mark, and other people histories', async () => {
+    const email = newAddress();
+    const userId = await everywhere(email);
+    const otherAddress = newAddress();
+    const other = await everywhere(otherAddress);
+    // Someone else's history that says this person acted.
+    await client.send(
+      new PutCommand({
+        TableName: PEOPLE,
+        Item: { pk: `PERSON#${other}`, sk: 'CHANGE#2026#x', actor: userId, action: 'roles' },
+      }),
+    );
+    const others = await about(other, otherAddress);
+
+    await remove([target(userId)], email);
+    expect(await about(other, otherAddress)).toEqual(others);
+    expect(await store.reservedBy(otherAddress)).toBe(other);
+  });
+
+  it('keeps what is under the address when another record has it', async () => {
+    const email = newAddress();
+    const userId = await everywhere(email);
+    // The same address, on the record of an account that is not part of this deletion.
+    const other = randomUUID();
+    await store.createIfAbsent({ userId: other, email });
+
+    await remove([target(userId)], email);
+    expect(await store.get(userId)).toBeUndefined();
+    expect(await store.get(other)).toBeDefined();
+    expect(await store.permitValid(email)).toBe(true);
+    expect(await listed.isApproved(email)).toBe(true);
+    expect(await deletion.look([userId], email)).toEqual(NOTHING);
+    // The mark named the person who is gone, so it went.
+    expect(await store.reservedBy(email)).toBeUndefined();
+  });
+
+  it('keeps a mark of someone else, and removes one that leads to no record', async () => {
+    const email = newAddress();
+    const holder = randomUUID();
+    await store.joinWithProvider({ userId: holder, email });
+    await deletion.erase([{ userId: randomUUID(), record: false }], email);
+    expect(await store.reservedBy(email)).toBe(holder);
+
+    const stray = newAddress();
+    await client.send(
+      new PutCommand({
+        TableName: PEOPLE,
+        Item: { ...reservationKey(stray), userId: 'gone' },
+      }),
+    );
+    expect((await deletion.look([], stray)).reservations).toBe(1);
+    await deletion.erase([], stray);
+    expect(await store.reservedBy(stray)).toBeUndefined();
+  });
+
+  it('refuses staff, and changes nothing', async () => {
+    const email = newAddress();
+    const userId = await everywhere(email);
+    await store.changeRoles({
+      actorId: 'admin-1',
+      userId,
+      version: (await store.get(userId))!.version,
+      roles: ['support'],
+      idempotencyKey: randomUUID(),
+    });
+    const before = await about(userId, email);
+    await expect(remove([target(userId)], email)).rejects.toThrow('take the role away');
+    expect(await about(userId, email)).toEqual(before);
+  });
+
+  it('does not delete a record that changed meanwhile', async () => {
+    const email = newAddress();
+    const userId = await everywhere(email);
+    await deletion.close(userId);
+    // An administrator lets the person in again before the record is deleted.
+    await store.changeStatus({
+      actorId: 'admin-1',
+      userId,
+      version: (await store.get(userId))!.version,
+      status: 'approved',
+      idempotencyKey: randomUUID(),
+    });
+    await expect(deletion.erase([target(userId)], email)).rejects.toThrow('changed meanwhile');
+    expect(await store.get(userId)).toMatchObject({ status: 'approved' });
+  });
+
+  it('does not delete a record that was not shown', async () => {
+    const email = newAddress();
+    const userId = randomUUID();
+    await store.createIfAbsent({ userId, email, status: 'waiting' });
+    await deletion.close(userId);
+    await deletion.erase([{ userId, record: false }], email);
+    expect(await store.get(userId)).toBeDefined();
+  });
+});

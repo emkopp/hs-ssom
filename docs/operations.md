@@ -331,8 +331,16 @@ someone verifies their address. With `AWS_PROFILE` set:
 npm run people -- dev import
 npm run people -- dev make-admin <address>
 npm run people -- dev show <address>
+npm run people -- dev delete <address>
+npm run people -- dev without-account
 ```
 
+- `delete` removes everything kept about one person, after you type `delete`
+  ([what it removes and what stays](specs/015-open-sign-up/contracts/deleting-a-person.md)). Take
+  an administrator or support role away on the site first. The [daily copies](#analytics) still
+  hold a deleted person, with name and address, for up to 31 days.
+- `without-account` shows each record whose sign-in account is gone, and deletes those that you
+  answer `yes` to.
 - `import` gives every confirmed account that has no record one, as an approved guest. Run it
   once after the release that adds records. Running it again changes nothing.
 - `make-admin` approves the person and adds the administrator role. Use it for the first

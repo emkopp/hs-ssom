@@ -16,6 +16,7 @@ import {
   type PutCommandInput,
 } from '@aws-sdk/lib-dynamodb';
 import {
+  isStaff,
   MEMBER_PAGE_SIZE,
   placementLimit,
   QUEUE_PAGE_SIZE,
@@ -171,10 +172,12 @@ export interface OwnerPeopleStore extends PeopleStore {
   /** Every record with the address. There is more than one after an account was made again. */
   allByEmail(email: string): Promise<Person[]>;
   /**
-   * For a record whose account is gone: suspends it and takes its roles and placements.
-   * Returns false when that is done already. It may take the last administrator.
+   * For a record whose account is gone, or that is about to be deleted: suspends it and takes
+   * its roles and placements. Returns false when that is done already. It may take the last
+   * administrator, unless it is told to refuse staff. That is decided on the same read as the
+   * write, so a role given meanwhile makes the write fail.
    */
-  retire(userId: string, actor: string): Promise<boolean>;
+  retire(userId: string, actor: string, options?: { refuseStaff?: boolean }): Promise<boolean>;
   /** Whether there is a permit for the address that is unused and still in time. */
   permitValid(email: string): Promise<boolean>;
 }
@@ -185,19 +188,19 @@ export interface PeopleStoreOptions {
   now?: () => Date;
 }
 
-const key = (userId: string) => ({ pk: `PERSON#${userId}`, sk: 'PROFILE' });
+export const key = (userId: string) => ({ pk: `PERSON#${userId}`, sk: 'PROFILE' });
 export const LIST_KEYS: Record<ListKind, string> = { class: 'LIST#CLASS', year: 'LIST#YEAR' };
 const ADMIN_COUNT = { pk: 'COUNT#ADMIN', sk: 'COUNT' };
 const CHANGE_PREFIX = 'CHANGE#';
 const sessionKey = (supportId: string) => ({ pk: `PERSON#${supportId}`, sk: 'SESSION' });
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 // Hashed, so that no address or token can be read from a key.
-const reservationKey = (email: string) => ({
+export const reservationKey = (email: string) => ({
   pk: `ADDRESS#${sha256(normalizeEmail(email))}`,
   sk: 'RESERVED',
 });
 const linkKey = (token: string) => ({ pk: `LINK#${sha256(token)}`, sk: 'LINK' });
-const permitKey = (email: string) => ({
+export const permitKey = (email: string) => ({
   pk: `PERMIT#${sha256(normalizeEmail(email))}`,
   sk: 'PERMIT',
 });
@@ -220,6 +223,9 @@ const keyReused = () =>
 const badCursor = () => new AppError(400, 'invalid_request', 'The request is not valid.');
 const lastAdministrator = () =>
   new AppError(409, 'last_administrator', 'The last administrator cannot be removed or suspended.');
+
+const staffRefused = () =>
+  new AppError(409, 'conflict', 'Refused: take the role away on the site first.');
 
 const isAdministrator = (item: Item) =>
   item.status === 'approved' && (item.roles as Role[]).includes('administrator');
@@ -473,7 +479,8 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
           ExclusiveStartKey: from,
         }),
       );
-      people.push(...(page.Items ?? []).map(toPerson));
+      // The index also holds link requests, which have the address too but are no record.
+      people.push(...(page.Items ?? []).filter((item) => item.sk === 'PROFILE').map(toPerson));
       from = page.LastEvaluatedKey;
     } while (from);
     return people;
@@ -506,9 +513,10 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
     reservedBy,
     allByEmail,
 
-    async retire(userId, actor) {
+    async retire(userId, actor, { refuseStaff = false } = {}) {
       const item = await read(userId);
       if (!item) throw noSuchPerson();
+      if (refuseStaff && isStaff(item.roles as Role[])) throw staffRefused();
       if (item.status === 'suspended' && (item.roles as Role[]).length === 0) return false;
       const next: Item = {
         ...item,

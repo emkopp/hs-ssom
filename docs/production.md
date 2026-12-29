@@ -337,8 +337,17 @@ more". So release 1 cannot be put back after release 2.
 last 30 days, and not before release 1. It does not restore sign-in accounts. It changes
 production's data with your own sign-in.
 
-**Nobody should use the site while it runs.** A save made meanwhile is not overwritten, and is
-reported.
+**Nobody should use the site while it runs**, and nothing stops them. A save made meanwhile is not
+overwritten, and is reported. A restore also brings back people whom you deleted, so it has steps
+before and after. Do them in this order:
+
+1. Choose a quiet hour, and tell the administrators and teachers.
+2. [Restore](#run-the-restore).
+3. [Delete the records that have no account](#after-a-restore).
+4. Bring back those who joined since the chosen time, in the same place.
+5. Tell people that the site can be used again.
+
+### Run the restore
 
 ```powershell
 aws login --profile hs-ssom
@@ -355,7 +364,8 @@ Give the time **in UTC**, in that form. It then:
 3. **Asks about each person who would gain access**: someone approved then and not now, or with a
    role or class then that is missing now. It shows both states. Only `yes` gives it back;
    anything else gives the lesser of the two: the present status and class, and only the roles
-   held at both times. Check each one: you may have removed that access on purpose.
+   held at both times. Check each one: you may have removed that access on purpose. Someone who
+   has no record now, and gets no `yes`, gets nothing back.
 4. Asks you to type `prod`, writes, and compares the result.
 5. Ends with "Matches the chosen time", or each difference with its count, and the time to use as
    the way back.
@@ -370,6 +380,67 @@ Remove-Item Env:AWS_PROFILE
 
 A class that was deleted can be brought back this way while the history lasts, but it returns
 **everything** to that time, not one class.
+
+### After a restore
+
+With `AWS_PROFILE` still set, or set again:
+
+```powershell
+npm run people -- prod without-account
+npm run people -- prod import
+```
+
+- `without-account` shows each record whose sign-in account is gone: people whom you deleted, or
+  whose account is gone for another reason. No list of deleted people is kept, so check each one.
+  It asks you to type `prod`, then about each record. Only `yes` deletes it. It deletes by the
+  account's ID, so someone who signed up again with the same address is not touched. Run again,
+  it finds what is left.
+- A record with the role administrator or support is shown and not deleted. Take the role away on
+  the site first. If it is the only administrator, run `make-admin` for a real one before that.
+- `import` gives a record to each person who joined since the chosen time and has a password:
+  new, with no role. They sign in, give their name, and are then in **Approval requests**. Someone
+  who joined with Amazon needs no `import`: they choose **Continue with Amazon** again and get a
+  new code.
+
+## Deleting a person
+
+For someone who asks to be deleted. **Answer within 30 days.** No name or address of theirs goes
+into this repository: not in a file, an issue, a pull request, or a commit message. Your shell
+history may keep the address that you type.
+
+1. **Check that the request is their own.** Write to the address of the account, and go on only
+   when they confirm from it. A request from another address proves nothing.
+2. If they are an administrator or support, take the role away on the site first. The only
+   administrator cannot be deleted.
+3. Run it:
+
+   ```powershell
+   aws login --profile hs-ssom
+   $env:AWS_PROFILE = 'hs-ssom'
+   npm run people -- prod delete <address>
+   Remove-Item Env:AWS_PROFILE
+   ```
+
+   It first shows the sign-in accounts, the record, and how much history there is, and changes
+   nothing until you type `prod`. It removes the accounts with their Amazon connection, the
+   record, the person's own history, the reserved address, and saved notes. An account of someone
+   else that shows this address from Amazon is named and not touched.
+4. It ends with "Nothing is left". If it names what is left, or stopped part way, run it again.
+5. Answer the person. Ask whether there is course material of theirs to delete too: a teacher or
+   administrator does that on the site.
+
+**What stays:**
+
+- Course material. It does not say who wrote it.
+- The account's ID, with no name or address: in other people's history, in a support person's
+  running view, and for a day or so in records of courses being saved.
+- Kept history: the tables' backups for up to 31 days, and the exports of a restore until
+  `confirm`, or for a day.
+- Technical records without a name or address, for up to 30 days, and AWS's own record of
+  sign-in requests.
+- What their own browser keeps, such as reading progress.
+
+Afterwards the address can sign up again, as a new person.
 
 ## Test alerts
 

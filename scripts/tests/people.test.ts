@@ -2,8 +2,10 @@
 // touches is faked: these tests reach neither AWS nor a database.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
+import type { Traces } from '../../apps/api/src/data/person-delete.ts';
 import type { Person } from '../../apps/api/src/data/people.ts';
 import { createOwnerAccounts, parseCommand, runPeople, type Deps } from '../people.ts';
+import { amazonAccount, connectedTo, fakeAccounts, passwordAccount } from './fake-accounts.ts';
 
 const person = (over: Partial<Person> = {}): Person => ({
   userId: 'user-1',
@@ -26,9 +28,22 @@ const account = (over: Partial<FoundAccount> = {}): FoundAccount => ({
   ...over,
 });
 
+const NOTHING: Traces = {
+  records: 0,
+  history: 0,
+  views: 0,
+  requests: 0,
+  notes: 0,
+  reservations: 0,
+  permits: 0,
+  links: 0,
+  listed: 0,
+};
+
 function setup(over: Partial<Deps> = {}) {
   const store = {
     createIfAbsent: vi.fn(async ({ userId }: { userId: string }) => userId !== 'has-record'),
+    get: vi.fn<(userId: string) => Promise<Person | undefined>>(async () => undefined),
     findByEmail: vi.fn(async (): Promise<Person | undefined> => person()),
     makeAdministrator: vi.fn(async () => true),
     listByStatus: vi.fn<(status: string) => Promise<Person[]>>(async () => []),
@@ -44,11 +59,21 @@ function setup(over: Partial<Deps> = {}) {
     verify: vi.fn(async () => undefined),
     exists: vi.fn<(userId: string) => Promise<boolean>>(async () => false),
   };
+  const pool = fakeAccounts([passwordAccount('user-1', 'someone@example.com')]);
+  const deletion = {
+    look: vi.fn<(userIds: string[], email: string) => Promise<Traces>>(async () => ({
+      ...NOTHING,
+    })),
+    close: vi.fn<(userId: string) => Promise<void>>(async () => undefined),
+    erase: vi.fn(async () => undefined),
+  };
   const deps: Deps = {
     env: { AWS_PROFILE: 'a-profile' },
     isTTY: true,
     ask: vi.fn(async () => 'prod'),
     ownerAccounts: vi.fn(async () => accounts),
+    openDeletion: vi.fn(() => deletion),
+    personAccounts: vi.fn(async () => pool.accounts),
     openStore: vi.fn(() => store),
     confirmedAccounts: vi.fn(async () => [
       { userId: 'has-record', email: 'a@example.com' },
@@ -57,7 +82,7 @@ function setup(over: Partial<Deps> = {}) {
     log: (line) => lines.push(line),
     ...over,
   };
-  return { deps, store, accounts, lines };
+  return { deps, store, accounts, lines, pool, deletion };
 }
 
 describe('the command line', () => {
@@ -70,6 +95,10 @@ describe('the command line', () => {
     [['dev', 'show', 'a@b.co'], { target: 'dev', action: 'show', email: 'a@b.co' }],
     [['local', 'make-admin'], { target: 'local', action: 'make-admin' }],
     [['prod', 'import'], { target: 'prod', action: 'import' }],
+    [['dev', 'delete', ' A@B.co '], { target: 'dev', action: 'delete', email: 'a@b.co' }],
+    [['prod', 'delete', 'a@b.co'], { target: 'prod', action: 'delete', email: 'a@b.co' }],
+    [['dev', 'without-account'], { target: 'dev', action: 'without-account' }],
+    [['prod', 'without-account'], { target: 'prod', action: 'without-account' }],
     [['prod', 'show', 'a@b.co'], { target: 'prod', action: 'show', email: 'a@b.co' }],
     [['prod', 'make-admin', 'a@b.co'], { target: 'prod', action: 'make-admin', email: 'a@b.co' }],
     [
@@ -97,6 +126,10 @@ describe('the command line', () => {
     [['dev', 'make-admin']],
     [['dev', 'make-admin', 'not-an-address']],
     [['dev', 'show', 'a@b.co', 'extra']],
+    [['dev', 'delete']],
+    [['local', 'delete', 'a@b.co']],
+    [['local', 'without-account']],
+    [['prod', 'without-account', 'a@b.co']],
     [['local', 'import']],
   ])('refuses %j', (args) => {
     expect(() => parseCommand(args)).toThrow(/Usage|email/);
@@ -203,6 +236,7 @@ const CHANGES: [string, string[]][] = [
   ['make-admin', ['prod', 'make-admin', ADDRESS]],
   ['allow-amazon', ['prod', 'allow-amazon', ADDRESS]],
   ['import', ['prod', 'import']],
+  ['delete', ['prod', 'delete', ADDRESS]],
 ];
 type Setup = ReturnType<typeof setup>;
 const wrote = (t: Setup) =>
@@ -213,7 +247,9 @@ const wrote = (t: Setup) =>
     t.store.makeAdministrator,
     t.store.retire,
     t.store.allowSignUp,
-  ].some((one) => one.mock.calls.length > 0);
+    t.deletion.close,
+    t.deletion.erase,
+  ].some((one) => one.mock.calls.length > 0) || t.pool.changes.length > 0;
 
 describe.each(CHANGES)('prod %s changes production', (_name, args) => {
   it('asks for "prod" once, after saying what it will do', async () => {
@@ -253,14 +289,14 @@ describe.each(CHANGES)('prod %s changes production', (_name, args) => {
 });
 
 describe('prod import', () => {
-  it('adds accounts as waiting, with no role', async () => {
+  it('adds accounts as new, with no role, so that the site asks for a name', async () => {
     const t = setup();
     await runPeople(['prod', 'import'], t.deps);
     expect(t.deps.openStore).toHaveBeenCalledWith('prod');
     expect(t.deps.confirmedAccounts).toHaveBeenCalledWith('prod');
     expect(t.store.createIfAbsent).toHaveBeenCalledTimes(2);
     for (const [added] of t.store.createIfAbsent.mock.calls) {
-      expect(added).toMatchObject({ status: 'waiting', roles: [] });
+      expect(added).toMatchObject({ status: 'new', roles: [] });
     }
   });
 });
@@ -477,5 +513,298 @@ describe('files', () => {
   it('the command has no way to write one', () => {
     const source = readFileSync(new URL('../people.ts', import.meta.url), 'utf8');
     expect(source).not.toMatch(/node:fs|writeFile|appendFile|createWriteStream/);
+  });
+});
+
+// docs/specs/015-open-sign-up/contracts/deleting-a-person.md.
+const HERS = 'ada@example.com';
+
+/** A stand-in for the tables and the user pool, which remembers what was done to them. */
+function deletionWorld(records: Person[], accounts: Parameters<typeof fakeAccounts>[0]) {
+  const t = setup();
+  const people = new Map(records.map((one) => [one.userId, one]));
+  const pool = fakeAccounts(accounts);
+  const done: string[] = [];
+  t.deps.personAccounts = vi.fn(async () => pool.accounts);
+  t.store.get.mockImplementation(async (userId) => people.get(userId));
+  t.store.allByEmail.mockImplementation(async (...args: unknown[]) =>
+    [...people.values()].filter((one) => one.email === args[0]),
+  );
+  t.store.listByStatus.mockImplementation(async (status) =>
+    [...people.values()].filter((one) => one.status === status),
+  );
+  t.deletion.look.mockImplementation(async (userIds) => {
+    const held = userIds.filter((id) => people.has(id)).length;
+    return { ...NOTHING, records: held, history: held, notes: held };
+  });
+  t.deletion.close.mockImplementation(async (userId) => {
+    done.push(`close ${userId}`);
+    people.set(userId, { ...people.get(userId)!, status: 'suspended', roles: [] });
+  });
+  t.deletion.erase.mockImplementation((async (targets: { userId: string; record: boolean }[]) => {
+    done.push(`erase ${targets.map((one) => one.userId).join(' ')}`);
+    for (const { userId, record } of targets) if (record) people.delete(userId);
+  }) as never);
+  for (const change of ['disconnect', 'delete'] as const) {
+    const real = pool.accounts[change].bind(pool.accounts);
+    pool.accounts[change] = async (which: never) => {
+      done.push(change);
+      await real(which);
+    };
+  }
+  return { ...t, people, pool, done };
+}
+
+const hers = (over: Partial<Person> = {}) =>
+  person({ userId: 'hers', email: HERS, name: 'Ada', ...over });
+const connected = () => passwordAccount('hers', HERS, { identities: connectedTo('amzn-hers') });
+
+describe.each([
+  ['dev', 'delete'],
+  ['prod', 'prod'],
+])('%s delete', (target, word) => {
+  const args = [target, 'delete', HERS];
+
+  it('shows everything, asks, and removes it in the order that can be run again', async () => {
+    const t = deletionWorld([hers()], [connected()]);
+    t.deps.ask = vi.fn(async (question) => {
+      expect(question).toContain(`"${word}"`);
+      expect(t.done).toEqual([]);
+      return word;
+    });
+    await runPeople(args, t.deps);
+    expect(t.done).toEqual(['close hers', 'disconnect', 'delete', 'erase hers']);
+    expect(t.people.size).toBe(0);
+    expect(t.pool.left()).toEqual([]);
+    const said = t.lines.join('\n');
+    expect(said).toContain(`Account: password and Amazon; ${HERS}`);
+    expect(said).toContain('name: Ada; status: approved; roles: guest; classes: 0');
+    expect(said).toContain('History entries: 1. Notes: 1.');
+    expect(said).toContain('Removed: 1 sign-in account, 1 record, 1 history entry, 1 note.');
+    expect(t.lines.at(-1)).toBe('Nothing is left.');
+  });
+
+  it.each(['', 'yes', 'no', word === 'prod' ? 'delete' : 'prod'])(
+    'changes nothing when "%s" is typed',
+    async (typed) => {
+      const t = deletionWorld([hers()], [connected()]);
+      t.deps.ask = vi.fn(async () => typed);
+      await expect(runPeople(args, t.deps)).rejects.toThrow(/Nothing was changed/);
+      expect(t.done).toEqual([]);
+    },
+  );
+
+  it.each<[string, Partial<Deps>]>([
+    ['in CI', { env: { AWS_PROFILE: 'p', CI: 'true' } }],
+    ['without a terminal', { isTTY: false }],
+  ])('reaches nothing %s', async (_case, over) => {
+    const t = deletionWorld([hers()], [connected()]);
+    await expect(runPeople(args, { ...t.deps, ...over })).rejects.toThrow();
+    expect(t.deps.openStore).not.toHaveBeenCalled();
+    expect(t.deps.personAccounts).not.toHaveBeenCalled();
+    expect(t.done).toEqual([]);
+  });
+
+  it.each([
+    ['administrator', 'approved'],
+    ['support', 'approved'],
+    ['administrator', 'suspended'],
+  ] as const)('refuses someone who is %s and %s, and asks nothing', async (role, status) => {
+    const t = deletionWorld([hers({ roles: [role], status })], [connected()]);
+    await expect(runPeople(args, t.deps)).rejects.toThrow(
+      `Refused: take the role ${role} away on the site first.`,
+    );
+    expect(t.deps.ask).not.toHaveBeenCalled();
+    expect(t.done).toEqual([]);
+  });
+
+  it('says when there is nothing, and asks nothing', async () => {
+    const t = deletionWorld([], []);
+    await runPeople(args, t.deps);
+    expect(t.lines).toEqual([`Nothing is kept about ${HERS}.`]);
+    expect(t.deps.ask).not.toHaveBeenCalled();
+  });
+});
+
+describe('delete', () => {
+  const args = ['dev', 'delete', HERS];
+  const agreed = (t: ReturnType<typeof deletionWorld>) => {
+    t.deps.ask = vi.fn(async () => 'delete');
+    return t;
+  };
+
+  it('names the account of someone else that shows the address, and leaves it', async () => {
+    const t = agreed(
+      deletionWorld(
+        [hers(), person({ userId: 'other', email: 'grace@example.com' })],
+        [
+          passwordAccount('hers', HERS),
+          passwordAccount('other', 'grace@example.com', { providerEmail: HERS }),
+        ],
+      ),
+    );
+    await runPeople(args, t.deps);
+    expect(t.lines.join('\n')).toContain('Not touched: the account of grace@example.com');
+    expect(t.pool.left()).toEqual(['other']);
+    expect([...t.people.keys()]).toEqual(['other']);
+  });
+
+  it('takes an Amazon account, and one that was never finished', async () => {
+    const t = agreed(
+      deletionWorld(
+        [hers()],
+        [amazonAccount('hers', HERS), passwordAccount('new', HERS, { status: 'unconfirmed' })],
+      ),
+    );
+    await runPeople(args, t.deps);
+    expect(t.pool.left()).toEqual([]);
+    expect(t.lines.join('\n')).toContain(`Account: unfinished; ${HERS}`);
+    // First what only an account leads to, then, after the accounts, everything.
+    expect(t.deletion.erase.mock.calls).toEqual([
+      [[{ userId: 'new', record: false }], HERS],
+      [
+        [
+          { userId: 'hers', record: true },
+          { userId: 'new', record: false },
+        ],
+        HERS,
+      ],
+    ]);
+    expect(t.done).toEqual(['close hers', 'erase new', 'delete', 'delete', 'erase hers new']);
+    expect(t.lines.at(-1)).toBe('Nothing is left.');
+  });
+
+  it.each([
+    [
+      'an account with no record',
+      [],
+      passwordAccount('new', HERS, { status: 'unconfirmed' }),
+      [{ userId: 'new', record: false }],
+    ],
+    [
+      'an account whose record has another address',
+      [person({ userId: 'moved', email: 'other@example.com' })],
+      passwordAccount('moved', HERS),
+      [{ userId: 'moved', record: true }],
+    ],
+  ])('erases what only %s leads to before it deletes it', async (_what, records, account, only) => {
+    const t = agreed(deletionWorld(records, [account]));
+    const remove = t.pool.accounts.delete;
+    t.pool.accounts.delete = async () => {
+      throw new Error('stopped');
+    };
+    await expect(runPeople(args, t.deps)).rejects.toThrow('stopped');
+    expect(t.deletion.erase).toHaveBeenCalledExactlyOnceWith(only, HERS);
+    expect(t.pool.left()).toEqual([account.username]);
+
+    // A new run finds the account, and finishes.
+    t.pool.accounts.delete = remove;
+    await runPeople(args, t.deps);
+    expect(t.pool.left()).toEqual([]);
+    expect(t.people.size).toBe(0);
+    expect(t.lines.at(-1)).toBe('Nothing is left.');
+  });
+
+  it('says what is left, and fails, when a record stays', async () => {
+    const t = agreed(deletionWorld([hers()], [passwordAccount('hers', HERS)]));
+    t.deletion.erase.mockResolvedValue(undefined);
+    await expect(runPeople(args, t.deps)).rejects.toThrow(/Still there: 1 record, 1 history/);
+    expect(t.lines.join('\n')).not.toContain('Nothing is left.');
+  });
+
+  it('reports an account that was made with the address meanwhile, and keeps it', async () => {
+    const t = agreed(deletionWorld([hers()], [passwordAccount('hers', HERS)]));
+    const erase = t.deletion.erase.getMockImplementation()!;
+    t.deletion.erase.mockImplementation((async (...given: []) => {
+      await erase(...given);
+      t.pool.accounts.list = async () => [passwordAccount('later', HERS)];
+      t.pool.accounts.get = async (name) =>
+        name === 'later' ? passwordAccount('later', HERS) : undefined;
+    }) as never);
+    await expect(runPeople(args, t.deps)).rejects.toThrow(/Still there: 1 sign-in account/);
+    expect(t.pool.changes).toEqual(['delete hers']);
+  });
+
+  it('is finished by running it again after the accounts are gone', async () => {
+    const t = agreed(deletionWorld([hers({ status: 'suspended', roles: [] })], []));
+    await runPeople(args, t.deps);
+    expect(t.people.size).toBe(0);
+    expect(t.lines.at(-1)).toBe('Nothing is left.');
+  });
+});
+
+describe.each(['dev', 'prod'])('%s without-account', (target) => {
+  const args = [target, 'without-account'];
+  const gone = (over: Partial<Person> = {}) => hers({ userId: 'gone', ...over });
+  /** A record whose account is gone, and someone else who now has the same address. */
+  const world = (records: Person[] = [gone()]) =>
+    deletionWorld(
+      [...records, person({ userId: 'here', email: HERS, status: 'new', roles: [] })],
+      [passwordAccount('here', HERS)],
+    );
+  const answering = (t: ReturnType<typeof world>, answer: string) => {
+    t.deps.ask = vi.fn(async (question) => (question.includes('"prod"') ? 'prod' : answer));
+    return t;
+  };
+
+  it('deletes by ID what is confirmed, and no account', async () => {
+    const t = answering(world(), 'yes');
+    await runPeople(args, t.deps);
+    expect(t.done).toEqual(['close gone', 'erase gone']);
+    expect(t.deletion.erase).toHaveBeenCalledWith([{ userId: 'gone', record: true }], HERS);
+    expect([...t.people.keys()]).toEqual(['here']);
+    expect(t.pool.changes).toEqual([]);
+    expect(t.lines.at(-1)).toBe('Records with no account that are left: 0.');
+    // Production is named once, before the question about each record.
+    expect(t.deps.ask).toHaveBeenCalledTimes(target === 'prod' ? 2 : 1);
+  });
+
+  it.each(['', 'no', 'y', 'prod'])('keeps a record when "%s" is answered', async (answer) => {
+    const t = answering(world(), answer);
+    await runPeople(args, t.deps);
+    expect(t.done).toEqual([]);
+    expect(t.lines.at(-1)).toBe('Records with no account that are left: 1.');
+  });
+
+  it('shows staff, and does not delete them', async () => {
+    const t = answering(world([gone({ roles: ['support'] })]), 'yes');
+    await runPeople(args, t.deps);
+    expect(t.lines.join('\n')).toContain('Take the role away on the site first.');
+    expect(t.done).toEqual([]);
+    expect(t.lines.at(-1)).toBe('Records with no account that are left: 1.');
+  });
+
+  it.each(['new', 'waiting', 'approved', 'declined', 'suspended'] as const)(
+    'looks at records that are %s',
+    async (status) => {
+      const t = answering(world([gone({ status })]), 'yes');
+      await runPeople(args, t.deps);
+      expect(t.people.has('gone')).toBe(false);
+    },
+  );
+
+  it('asks for an account by itself when the list does not have it', async () => {
+    const t = answering(world([]), 'yes');
+    t.pool.accounts.list = async () => [];
+    await runPeople(args, t.deps);
+    expect(t.lines).toEqual(['Every record has an account.']);
+    expect(t.deps.ask).not.toHaveBeenCalled();
+  });
+
+  it('fails when a deletion leaves something', async () => {
+    const t = answering(world(), 'yes');
+    t.deletion.erase.mockResolvedValue(undefined);
+    await expect(runPeople(args, t.deps)).rejects.toThrow(/did not finish/);
+  });
+});
+
+describe('prod without-account, not confirmed', () => {
+  it('changes nothing when production is not named', async () => {
+    const t = deletionWorld([hers({ userId: 'gone' })], []);
+    t.deps.ask = vi.fn(async () => 'yes');
+    await expect(runPeople(['prod', 'without-account'], t.deps)).rejects.toThrow(
+      /Nothing was changed/,
+    );
+    expect(t.done).toEqual([]);
   });
 });

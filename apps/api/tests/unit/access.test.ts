@@ -1,6 +1,15 @@
 // Who may do what (docs/specs/004-roles-and-admin/contracts/access.md). Every role and status is
 // listed, so a change to the rules cannot pass unnoticed.
-import { abilitiesOf, ABILITIES, ROLES, STATUSES, type Ability, type Role } from '@hs-ssom/shared';
+import {
+  abilitiesOf,
+  ABILITIES,
+  isStaff,
+  ROLES,
+  STATUSES,
+  supportTarget,
+  type Ability,
+  type Role,
+} from '@hs-ssom/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 // Replaces the switch that hides notes, so that both of its states are tested (spec 011).
@@ -79,5 +88,29 @@ describe.each([
 
   it('gives nothing without a record', () => {
     expect(abilitiesOf(undefined)).toEqual([]);
+  });
+});
+
+// Staff (spec 015): administrators and support, whatever other roles they have.
+describe('isStaff', () => {
+  it.each<[Role, boolean]>([
+    ['guest', false],
+    ['student', false],
+    ['teacher', false],
+    ['administrator', true],
+    ['support', true],
+  ])('for %s is %s', (role, staff) => {
+    expect(isStaff([role])).toBe(staff);
+  });
+
+  it.each<[Role[], boolean]>([
+    [['teacher', 'administrator'], true],
+    [['student', 'support'], true],
+    [['student', 'teacher'], false],
+    [[], false],
+  ])('for %j is %s', (roles, staff) => {
+    expect(isStaff(roles)).toBe(staff);
+    // Support may view as members who are not staff, and as no one else.
+    expect(supportTarget({ status: 'approved', roles })).toBe(!staff);
   });
 });

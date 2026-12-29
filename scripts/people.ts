@@ -5,14 +5,18 @@
 //   npm run people -- dev import                every confirmed account gets a record
 //   npm run people -- dev make-admin <address>
 //   npm run people -- dev show <address>
+//   npm run people -- dev delete <address>      everything kept about one person
+//   npm run people -- dev without-account       records whose sign-in account is gone
 //   npm run people -- local make-admin          for "npm run dev", with no AWS sign-in
 //
-// On prod, "import", "make-admin", and "show" work too, and:
+// On prod, "import", "make-admin", "show", "delete", and "without-account" work too, and:
 //
 //   npm run people -- prod create-owner <address>   your account, while sign-up is closed
 //   npm run people -- prod allow-amazon <address>   one new Amazon account, for 15 minutes
 //
-// Each command that changes prod first makes you type "prod". Set AWS_PROFILE first.
+// Each command that changes prod first makes you type "prod", and a deletion on dev makes
+// you type "delete". Set AWS_PROFILE first.
+// What a deletion removes and what stays: docs/specs/015-open-sign-up/contracts/.
 // Addresses are personal data: they are shown in your terminal and written to no file.
 import {
   AdminCreateUserCommand,
@@ -25,15 +29,30 @@ import {
 } from '@aws-sdk/client-cognito-identity-provider';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
+import { isStaff, STATUSES } from '@hs-ssom/shared';
 import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
 import { normalizeEmail } from '../apps/api/src/data/approved-emails.ts';
-import { createPeopleStore, type OwnerPeopleStore } from '../apps/api/src/data/people.ts';
-import { confirmProduction, toEnvironment, type Environment } from './owner.ts';
+import {
+  createPeopleStore,
+  type OwnerPeopleStore,
+  type Person,
+} from '../apps/api/src/data/people.ts';
+import { createPersonDeletion, type Traces } from '../apps/api/src/data/person-delete.ts';
+import { confirm, confirmProduction, toEnvironment, type Environment } from './owner.ts';
+import {
+  chooseAccounts,
+  createPersonAccounts,
+  kindOfAccount,
+  removeAccounts,
+  type PersonAccounts,
+  type SignInAccount,
+} from './person-accounts.ts';
 
 export type Command =
   | { target: Environment; action: 'import' }
-  | { target: Environment; action: 'make-admin' | 'show'; email: string }
+  | { target: Environment; action: 'without-account' }
+  | { target: Environment; action: 'make-admin' | 'show' | 'delete'; email: string }
   | { target: 'prod'; action: 'create-owner' | 'allow-amazon'; email: string }
   | { target: 'local'; action: 'make-admin' };
 
@@ -57,16 +76,20 @@ export interface OwnerAccounts {
   exists(userId: string): Promise<boolean>;
 }
 
+/** What the deletion does to the tables. */
+export type PersonDeletion = ReturnType<typeof createPersonDeletion>;
+
 export interface Deps {
   env: Record<string, string | undefined>;
   isTTY: boolean;
-  /** Asks for production's name. */
+  /** Asks for production's name, or for the word that a deletion needs. */
   ask(question: string): Promise<string>;
   openStore(
     target: Target,
   ): Pick<
     OwnerPeopleStore,
     | 'createIfAbsent'
+    | 'get'
     | 'findByEmail'
     | 'makeAdministrator'
     | 'listByStatus'
@@ -79,11 +102,15 @@ export interface Deps {
   confirmedAccounts(environment: Environment): Promise<Account[]>;
   /** Production's user pool. */
   ownerAccounts(): Promise<OwnerAccounts>;
+  openDeletion(environment: Environment): PersonDeletion;
+  /** The environment's user pool, as a deletion needs it. */
+  personAccounts(environment: Environment): Promise<PersonAccounts>;
   log(line: string): void;
 }
 
 const USAGE =
-  'Usage: npm run people -- dev|prod import|make-admin <address>|show <address>, ' +
+  'Usage: npm run people -- dev|prod import|make-admin <address>|show <address>|' +
+  'delete <address>|without-account, ' +
   'or: npm run people -- prod create-owner <address>|allow-amazon <address>, ' +
   'or: npm run people -- local make-admin';
 const EMAIL = /^[^\s@,;<>"]+@[^\s@,;<>"]+\.[^\s@,;<>"]+$/;
@@ -96,7 +123,9 @@ export function parseCommand(args: string[]): Command {
 
   const environment = toEnvironment(target);
   if (address === undefined) {
-    if (environment && action === 'import') return { target: environment, action };
+    if (environment && (action === 'import' || action === 'without-account')) {
+      return { target: environment, action };
+    }
     if (target === 'local' && action === 'make-admin') return { target, action };
     throw new Error(USAGE);
   }
@@ -105,7 +134,7 @@ export function parseCommand(args: string[]): Command {
     if (!EMAIL.test(normalized)) throw new Error(`That is not an email address.\n${USAGE}`);
     return normalized;
   };
-  if (environment && (action === 'make-admin' || action === 'show')) {
+  if (environment && (action === 'make-admin' || action === 'show' || action === 'delete')) {
     return { target: environment, action, email: email() };
   }
   if (environment === 'prod' && (action === 'create-owner' || action === 'allow-amazon')) {
@@ -164,16 +193,18 @@ async function run(args: string[], deps: Deps): Promise<void> {
 
   if (command.action === 'import') {
     const accounts = await deps.confirmedAccounts(command.target);
-    // On dev they could already use the site, so they keep that. On prod they wait.
+    // On dev they could already use the site, so they keep that. On prod they are new: the
+    // site then asks for their name, which puts them in the approval queue.
     const standing =
       command.target === 'prod'
-        ? ({ status: 'waiting', roles: [] } as const)
+        ? ({ status: 'new', roles: [] } as const)
         : ({ status: 'approved', roles: ['guest'] } as const);
     if (command.target === 'prod') {
       await confirmProduction(
         deps,
-        `This adds a record, waiting and with no role, for each of the ${accounts.length} ` +
-          'confirmed accounts that has none.',
+        `This adds a record, new and with no role, for each of the ${accounts.length} ` +
+          'confirmed accounts that has none. Each person then signs in, gives their name, ' +
+          'and waits for approval.',
       );
     }
     let added = 0;
@@ -191,6 +222,15 @@ async function run(args: string[], deps: Deps): Promise<void> {
   }
   if (command.action === 'allow-amazon') {
     await allowAmazon(command.email, store, deps);
+    return;
+  }
+
+  if (command.action === 'delete') {
+    await deletePerson(command.target, command.email, store, deps);
+    return;
+  }
+  if (command.action === 'without-account') {
+    await withoutAccount(command.target, store, deps);
     return;
   }
 
@@ -281,6 +321,200 @@ async function allowAmazon(email: string, store: Store, deps: Deps): Promise<voi
   );
   await store.allowSignUp(email);
   deps.log('Allowed for 15 minutes. Choose Continue with Amazon now, then connect it.');
+}
+
+/** What each kind is called, for one and for several. */
+const NAMES: Record<keyof Traces | 'accounts', [string, string]> = {
+  accounts: ['sign-in account', 'sign-in accounts'],
+  records: ['record', 'records'],
+  history: ['history entry', 'history entries'],
+  views: ['support view', 'support views'],
+  requests: ['remembered request', 'remembered requests'],
+  notes: ['note', 'notes'],
+  reservations: ['reserved address', 'reserved addresses'],
+  permits: ['permit to sign up', 'permits to sign up'],
+  links: ['request to connect Amazon', 'requests to connect Amazon'],
+  listed: ['entry on the old address list', 'entries on the old address list'],
+};
+
+type Counted = Partial<Record<keyof typeof NAMES, number>>;
+
+const counted = (counts: Counted) =>
+  Object.entries(counts)
+    .filter(([, number]) => number > 0)
+    .map(([kind, number]) => `${number} ${NAMES[kind as keyof typeof NAMES][number === 1 ? 0 : 1]}`)
+    .join(', ');
+
+const describeRecord = (person: Person) =>
+  `${person.email}; name: ${person.name ?? '(none)'}; status: ${person.status}; ` +
+  `roles: ${person.roles.join(', ') || '(none)'}; classes: ${person.placements.length}; ` +
+  `since ${person.createdAt.slice(0, 10)}`;
+
+const staffRole = (person: Person) => person.roles.filter((role) => isStaff([role])).join(', ');
+
+/** The order of docs/specs/015-open-sign-up/contracts/deleting-a-person.md. */
+async function deletePerson(
+  target: Environment,
+  email: string,
+  store: Store,
+  deps: Deps,
+): Promise<void> {
+  const pool = await deps.personAccounts(target);
+  const deletion = deps.openDeletion(target);
+  const hasRecord = async (userId: string) => Boolean(await store.get(userId));
+  const find = async () => {
+    const records = await store.allByEmail(email);
+    const byAddress = new Set(records.map((one) => one.userId));
+    const accounts = await chooseAccounts(
+      pool,
+      email,
+      records.map((one) => one.userId),
+      hasRecord,
+    );
+    // The record of a chosen account goes too, whatever address it has.
+    for (const { userId } of accounts.belong) {
+      if (records.some((one) => one.userId === userId)) continue;
+      const record = await store.get(userId);
+      if (record) records.push(record);
+    }
+    return { records, byAddress, ...accounts };
+  };
+
+  const { records, byAddress, belong, others } = await find();
+  for (const other of others) {
+    const owner = await store.get(other.userId);
+    deps.log(
+      `Not touched: the account of ${owner?.email ?? other.email ?? other.username}, ` +
+        'which shows this address from Amazon and belongs to someone else.',
+    );
+  }
+  const staff = records.find((one) => isStaff(one.roles));
+  if (staff) {
+    throw new Error(`Refused: take the role ${staffRole(staff)} away on the site first.`);
+  }
+
+  const userIds = [...new Set([...records, ...belong].map((one) => one.userId))];
+  const found = await deletion.look(userIds, email);
+  if (belong.length === 0 && records.length === 0 && !counted({ ...found })) {
+    deps.log(`Nothing is kept about ${email}.`);
+    return;
+  }
+  for (const account of belong) deps.log(`Account: ${describeAccount(account)}`);
+  for (const person of records) deps.log(`Record: ${describeRecord(person)}`);
+  deps.log(`History entries: ${found.history}. Notes: ${found.notes}.`);
+  const rest = counted({ ...found, records: 0, history: 0, notes: 0 });
+  if (rest) deps.log(`Also: ${rest}.`);
+
+  const what = `This deletes all of it for good. It cannot be undone.`;
+  if (target === 'prod') await confirmProduction(deps, what);
+  else {
+    deps.log(what);
+    await confirm(
+      deps,
+      'This changes dev.',
+      'delete',
+      'Stopped: "delete" was not typed. Nothing was changed.',
+    );
+  }
+
+  const targets = userIds.map((userId) => ({
+    userId,
+    record: records.some((one) => one.userId === userId),
+  }));
+  // 1: refused from here on.
+  for (const { userId, record } of targets) if (record) await deletion.close(userId);
+  const closed = await deletion.look(userIds, email);
+  // What only an account leads to goes before the accounts do, or a run that stopped after
+  // them would not find it again. With nothing of that kind, nothing is erased here, because
+  // an erasure also takes what is kept under the address.
+  const throughAccounts = targets.filter((one) => !byAddress.has(one.userId));
+  if (throughAccounts.length > 0) await deletion.erase(throughAccounts, email);
+  // 2: the sign-in.
+  await removeAccounts(pool, belong);
+  // 3 and 4: what the tables hold, and the record last.
+  await deletion.erase(targets, email);
+  // 5: everything is looked for again.
+  const after = await deletion.look(userIds, email);
+  const again = await find();
+  // Each account that was to go is asked for by itself.
+  const stayed = (await Promise.all(belong.map((one) => pool.get(one.username)))).filter(
+    (one) => one !== undefined,
+  );
+  const accountsLeft = new Set([...stayed, ...again.belong].map((one) => one.username)).size;
+  const newRecords = again.records.filter((one) => !userIds.includes(one.userId)).length;
+
+  const removed: Counted = { accounts: belong.length - stayed.length };
+  for (const kind of Object.keys(closed) as (keyof Traces)[]) {
+    removed[kind] = closed[kind] - after[kind];
+  }
+  deps.log(`Removed: ${counted(removed) || 'nothing'}.`);
+  const left = counted({
+    ...after,
+    accounts: accountsLeft,
+    records: after.records + newRecords,
+  });
+  if (left) {
+    throw new Error(
+      `Still there: ${left}. Someone may have signed up with the address meanwhile. ` +
+        'Run this again to see what it is.',
+    );
+  }
+  deps.log('Nothing is left.');
+}
+
+const describeAccount = (account: SignInAccount) =>
+  `${kindOfAccount(account)}; ${account.email ?? account.providerEmail ?? account.username}`;
+
+/**
+ * After a restore: records of people who were deleted, or whose account is gone for another
+ * reason. No list of deleted people is kept, so the accounts decide.
+ */
+async function withoutAccount(target: Environment, store: Store, deps: Deps): Promise<void> {
+  const pool = await deps.personAccounts(target);
+  const deletion = deps.openDeletion(target);
+  const records = (await Promise.all(STATUSES.map((status) => store.listByStatus(status)))).flat();
+  const ids = new Set((await pool.list()).map((one) => one.userId));
+  const gone: Person[] = [];
+  for (const person of records) {
+    // The list can be behind, so a record that is not in it is asked for by itself.
+    if (!ids.has(person.userId) && !(await pool.hasId(person.userId))) gone.push(person);
+  }
+  if (gone.length === 0) {
+    deps.log('Every record has an account.');
+    return;
+  }
+  deps.log(`Records with no sign-in account: ${gone.length}.`);
+  for (const person of gone) deps.log(`  ${describeRecord(person)}`);
+  if (target === 'prod') {
+    await confirmProduction(deps, 'This asks about each of them, and deletes those you confirm.');
+  }
+
+  let left = 0;
+  let unfinished = 0;
+  for (const person of gone) {
+    const { userId, email } = person;
+    if (isStaff(person.roles)) {
+      deps.log(`Not deleted: ${email}. Take the role away on the site first.`);
+      left += 1;
+      continue;
+    }
+    const answer = await deps.ask(`Delete ${describeRecord(person)}\n(yes/no) `);
+    if (answer.trim() !== 'yes') {
+      left += 1;
+      continue;
+    }
+    // By ID, so that an account, record, or mark of someone else with the address stays.
+    await deletion.close(userId);
+    await deletion.erase([{ userId, record: true }], email);
+    const after = await deletion.look([userId], email);
+    if (counted({ ...after })) {
+      deps.log(`Still there for ${email}: ${counted({ ...after })}.`);
+      left += 1;
+      unfinished += 1;
+    } else deps.log(`Deleted ${email}.`);
+  }
+  deps.log(`Records with no account that are left: ${left}.`);
+  if (unfinished > 0) throw new Error('A deletion did not finish. Run this again.');
 }
 
 async function userPoolId(
@@ -411,6 +645,19 @@ async function main(): Promise<void> {
       async ownerAccounts() {
         cognito = new CognitoIdentityProviderClient({});
         return createOwnerAccounts(cognito, await userPoolId(cognito, 'prod'));
+      },
+      openDeletion(environment) {
+        client ??= new DynamoDBClient({});
+        return createPersonDeletion({
+          client: DynamoDBDocumentClient.from(client),
+          peopleTable: `hs-ssom-${environment}-people`,
+          notesTable: `hs-ssom-${environment}-notes`,
+          approvedEmailsTable: `hs-ssom-${environment}-approved-emails`,
+        });
+      },
+      async personAccounts(environment) {
+        cognito ??= new CognitoIdentityProviderClient({});
+        return createPersonAccounts(cognito, await userPoolId(cognito, environment));
       },
       log: (line) => console.log(line),
     });

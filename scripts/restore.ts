@@ -5,6 +5,9 @@
 //   npm run restore -- prod 2027-01-15T18:30Z    the time is in UTC
 //   npm run restore -- prod confirm              ends a restore: deletes its exports
 //
+// A person who was deleted comes back with a restore to a time before. So a restore is
+// followed by "npm run people -- prod without-account" (docs/specs/015-open-sign-up).
+//
 // It writes into the tables and bucket that are there and creates no resource. Both states of
 // the tables come from DynamoDB's exports, so nothing is scanned. Items are read and written
 // in DynamoDB's own form ({"S": "text"}), which needs no library. Each step first looks at
@@ -153,6 +156,31 @@ const fromExportItem = (item: Record<string, unknown>): Item =>
   Object.fromEntries(
     Object.entries(item).map(([name, one]) => [name, fromExport(one as Record<string, unknown>)]),
   );
+
+/**
+ * A person who gets no record, because there was none then or because the owner did not
+ * answer "yes", keeps nothing: no history, and no mark that reserves their address, whether
+ * it was there then or is there now. No list would show those, and the person could not
+ * sign up again.
+ */
+function leaveOutThoseWithNoRecord(entries: Entry[]): void {
+  const people = entries.filter(({ table }) => table === PEOPLE);
+  const withRecord = new Set(
+    people
+      .filter(({ key, target }) => key.sk?.S === 'PROFILE' && target)
+      .map(({ key }) => key.pk?.S),
+  );
+  const gone = (mark: Item) => !withRecord.has(`PERSON#${mark.userId?.S}`);
+  for (const entry of people) {
+    const { pk, sk } = entry.key;
+    if (sk?.S?.startsWith('CHANGE#')) {
+      if (!withRecord.has(pk?.S)) entry.target = undefined;
+    } else if (sk?.S === 'RESERVED' && entry.target && gone(entry.target)) {
+      // Whoever has the address now keeps it, if they keep a record.
+      entry.target = entry.now && !gone(entry.now) ? entry.now : undefined;
+    }
+  }
+}
 
 /** Sessions, tokens, permits, uploads, and request records must not come back to life. */
 const shortLived = (...items: (Item | undefined)[]) =>
@@ -525,6 +553,28 @@ async function waitForBackup(deps: Deps): Promise<Date> {
   return noted;
 }
 
+/** What would be written: what is there now against what the restore is to leave. */
+function countChanges(entries: Entry[], fileChanges: { kind: 'add' | 'change' | 'remove' }[]) {
+  const counts: Counts = {};
+  const count = (kind: string, what: 'added' | 'changed' | 'removed') => {
+    (counts[kind] ??= { added: 0, changed: 0, removed: 0 })[what] += 1;
+  };
+  for (const { kind, now, target } of entries) {
+    if (!same(target, now)) count(kind, !now ? 'added' : !target ? 'removed' : 'changed');
+  }
+  for (const { kind } of fileChanges) {
+    count('files', kind === 'add' ? 'added' : kind === 'remove' ? 'removed' : 'changed');
+  }
+  return counts;
+}
+
+function showCounts(deps: Deps, counts: Counts): void {
+  for (const kind of [...KINDS, 'files']) {
+    const { added = 0, changed = 0, removed = 0 } = counts[kind] ?? {};
+    deps.log(`  ${kind}: ${added} to add, ${changed} to change, ${removed} to remove`);
+  }
+}
+
 async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
   const started = deps.now();
   const thisMinute = Math.floor(started.getTime() / MINUTE) * MINUTE;
@@ -581,21 +631,11 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
     .map(({ key, change }) => ({ key, ...change! }));
 
   // What would change.
-  const counts: Counts = {};
-  const count = (kind: string, what: 'added' | 'changed' | 'removed') => {
-    (counts[kind] ??= { added: 0, changed: 0, removed: 0 })[what] += 1;
-  };
-  for (const { kind, then, now } of entries) {
-    if (!same(then, now)) count(kind, !now ? 'added' : !then ? 'removed' : 'changed');
-  }
-  for (const { kind } of fileChanges) {
-    count('files', kind === 'add' ? 'added' : kind === 'remove' ? 'removed' : 'changed');
-  }
+  leaveOutThoseWithNoRecord(entries);
+  const counted = () => countChanges(entries, fileChanges);
+  let counts = counted();
   deps.log('\nThe restore would make these changes:');
-  for (const kind of [...KINDS, 'files']) {
-    const { added = 0, changed = 0, removed = 0 } = counts[kind] ?? {};
-    deps.log(`  ${kind}: ${added} to add, ${changed} to change, ${removed} to remove`);
-  }
+  showCounts(deps, counts);
 
   // Who would gain access.
   const gaining = entries.filter(
@@ -620,6 +660,8 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
   }
 
   if (withheld > 0) {
+    // A "no" can leave someone with no record.
+    leaveOutThoseWithNoRecord(entries);
     // The number of administrators must match the records that are written.
     const total = entries.filter(
       ({ kind, target }) => kind === 'people' && administrator(target),
@@ -631,6 +673,10 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
       entries.push(counter);
     }
     if (counter) counter.target = { ...key, total: { N: String(total) } };
+
+    counts = counted();
+    deps.log('\nWith your answers, the restore makes these changes:');
+    showCounts(deps, counts);
   }
 
   const writes = entries.filter(({ now, target }) => !same(now, target));
@@ -723,6 +769,7 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
         'When you are content: npm run restore -- prod confirm',
     );
   }
+  deps.log('\nNext: npm run people -- prod without-account, then: npm run people -- prod import');
 }
 
 export async function runRestore(args: string[], deps: Deps): Promise<void> {

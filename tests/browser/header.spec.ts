@@ -114,6 +114,12 @@ test('a wider window has the row in place of the open menu', async ({ page }) =>
   await page.setViewportSize(DESKTOP);
   await expect(menu(page)).toHaveCount(0);
   await expect(links(page)).toHaveText(['Fast Tracks', 'Courses', 'Account']);
+  // The style file answers at once. Narrowing again before the page has heard of the wide
+  // window would leave the menu rightly open.
+  await expect(page.getByRole('navigation', { name: 'Your pages' })).toHaveAttribute(
+    'data-open',
+    'false',
+  );
   await page.setViewportSize(PHONE);
   await expect(menu(page)).toHaveAttribute('aria-expanded', 'false');
 });

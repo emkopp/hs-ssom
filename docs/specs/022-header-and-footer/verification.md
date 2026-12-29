@@ -1,6 +1,6 @@
 # Verification: Header, Menu and Footer
 
-Built on 2026-12-28. Not released, and not accepted: the [owner's check on dev](spec.md#the-owners-check-on-dev) is open.
+Built on 2026-12-28 and released to dev on 2026-12-29. Not accepted: the [owner's check on dev](spec.md#the-owners-check-on-dev) is open.
 
 ## Proof on the developer's computer (Windows, 2026-12-28)
 
@@ -14,6 +14,15 @@ Built on 2026-12-28. Not released, and not accepted: the [owner's check on dev](
 The home page (visitor and member), Your account, Privacy, a course week, the text editor, a support view, and both fast
 tracks were looked at on the local test site at 320, 390, 820, 1024, and 1280 px wide and at 844 × 390, with the menu open
 and closed, in Chromium. No picture was kept.
+
+## Release to dev, 2026-12-29 (T006)
+
+| What | Result |
+|------|--------|
+| Pull request 117 | Merged without a marker as `7c724623e4006b55cf7d406529d1b32d3b9561d0` |
+| Release to dev | Run 52461002348, in full: every job passed |
+| Plan | "No changes", so no new resource, log, or alarm |
+| End-to-end tests | 9 passed, 1 skipped |
 
 ## Success criteria
 
@@ -46,8 +55,8 @@ None was removed or skipped.
 | `kept-sign-in.spec.ts`, `weeks.spec.ts` | The dark bar is "Quick links" | The landmark's name |
 | `irenaeus.spec.ts` | "At the top" is measured from the header's lower edge. The low window went from 370 to 434 px high, and a new test covers 370 | The header takes 64 px |
 
-`tests/e2e/member.spec.ts`, `sign-in.ts`, and the other tests that run only on dev were read, not run: they use a 1280 px
-window, where the links stand in a row, and need no change.
+`tests/e2e/member.spec.ts`, `sign-in.ts`, and the other tests that run only on dev were read before the release: they use a 1280 px
+window, where the links stand in a row, and need no change. They passed on dev.
 
 ## Where the design was changed
 
@@ -61,4 +70,3 @@ window, where the links stand in a row, and need no change.
   installed app, or screen reader was used.
 - On the home page, Privacy, and Page not found, someone signed in without "Keep me signed in" sees the visitor's buttons,
   off, on a full load until the settings arrive, as the home page has done since spec 021.
-- The e2e tests on dev.

@@ -263,7 +263,7 @@ changes data only, as `people` does today, so no amendment is needed.
 
 **Limits**: an export is not exact to the second (AWS: up to a minute), and a save that was being made at that
 moment can be half in it. The owner picks a quiet moment, and step 5 finds a mismatch. Nobody may use the site
-meanwhile. Today only the owner can. **Spec 015 must add a way to close the site**, before others use it. Sign-in
+meanwhile, and nothing stops them: [spec 015](../015-open-sign-up/spec.md) builds no way to close the site. Sign-in
 accounts are not restored, as the spec says.
 
 **Alternatives considered**: restore to a new table and import it into OpenTofu (needs amendment 3, and briefly

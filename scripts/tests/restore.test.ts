@@ -534,3 +534,100 @@ describe('confirm', () => {
     expect(t.cloud.held('exports/')).toHaveLength(before);
   });
 });
+
+// docs/specs/015-open-sign-up, research: a person who was deleted must not come back in part.
+describe('a person who gets no record', () => {
+  const change = (id: string, at: string): Item => ({
+    pk: s(`PERSON#${id}`),
+    sk: s(`CHANGE#${at}#1`),
+    actor: s(id),
+  });
+  const mark = (hash: string, userId: string): Item => ({
+    pk: s(`ADDRESS#${hash}`),
+    sk: s('RESERVED'),
+    userId: s(userId),
+  });
+  const history = change('p', '2027-01-01T00:00:00.000Z');
+  const then = { people: [person('p'), history, mark('h', 'p')] };
+  const lines = (t: ReturnType<typeof world>) =>
+    t.said().split('With your answers, the restore makes these changes:')[1];
+
+  it('brings back no history and no reserved address after a "no"', async () => {
+    const t = world(then, {});
+    await t.run();
+    expect([...(await t.items(PEOPLE)).keys()]).toEqual([]);
+    expect(lines(t)).toMatch(/people: 0 to add, 0 to change, 0 to remove/);
+    expect(lines(t)).toMatch(/other records: 0 to add, 0 to change, 0 to remove/);
+    // Only the person is reported: nothing is said to differ.
+    expect(t.said()).toMatch(/less access.*1/);
+    expect(t.said()).not.toMatch(/differ$/m);
+    const record = JSON.parse(t.cloud.held('records/')[0]!.text) as {
+      changes: Record<string, unknown>;
+    };
+    expect(record.changes).toEqual({});
+  });
+
+  it('brings all of it back after a "yes"', async () => {
+    const t = world(then, {});
+    t.answers.give = 'yes';
+    await t.run();
+    expect([...(await t.items(PEOPLE)).keys()].sort()).toEqual([
+      'ADDRESS#h RESERVED',
+      'PERSON#p CHANGE#2027-01-01T00:00:00.000Z#1',
+      'PERSON#p PROFILE',
+    ]);
+    expect(t.said()).toMatch(/people: 1 to add/);
+    expect(t.said()).toMatch(/other records: 2 to add/);
+    expect(t.said()).toContain('Matches the chosen time');
+  });
+
+  it('removes the record, history, and mark of a person who joined since', async () => {
+    const t = world(
+      {},
+      {
+        people: [person('later'), change('later', '2027-01-20T00:00:00.000Z'), mark('h', 'later')],
+      },
+    );
+    await t.run();
+    expect([...(await t.items(PEOPLE)).keys()]).toEqual([]);
+    expect(t.said()).toContain('Matches the chosen time');
+  });
+
+  it('removes the mark when neither holder of it gets a record', async () => {
+    const t = world(then, { people: [person('later'), mark('h', 'later')] });
+    await t.run();
+    expect([...(await t.items(PEOPLE)).keys()]).toEqual([]);
+  });
+
+  it('leaves the mark of a holder now who has a record then too', async () => {
+    const t = world(
+      { people: [...then.people, person('later')] },
+      { people: [person('later'), mark('h', 'later')] },
+    );
+    await t.run();
+    expect((await t.items(PEOPLE)).get('ADDRESS#h RESERVED')).toEqual(mark('h', 'later'));
+    expect((await t.items(PEOPLE)).has('PERSON#p PROFILE')).toBe(false);
+  });
+
+  it('brings back nothing kept for someone who had no record then', async () => {
+    const t = world({ people: [history, mark('h', 'p')] }, {});
+    await t.run();
+    expect(t.writes()).toEqual([]);
+    expect(t.said()).toContain('Matches the chosen time');
+  });
+
+  it('keeps the history of a person who gets less, but still a record', async () => {
+    const t = world(then, { people: [person('p', { status: 'suspended' })] });
+    await t.run();
+    expect((await t.items(PEOPLE)).has('PERSON#p CHANGE#2027-01-01T00:00:00.000Z#1')).toBe(true);
+    expect((await t.items(PEOPLE)).has('ADDRESS#h RESERVED')).toBe(true);
+  });
+
+  it('says what to run next', async () => {
+    const t = world({}, {});
+    await t.run();
+    expect(t.lines.at(-1)).toContain(
+      'Next: npm run people -- prod without-account, then: npm run people -- prod import',
+    );
+  });
+});

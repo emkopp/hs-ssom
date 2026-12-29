@@ -85,6 +85,19 @@ describe('the queue', () => {
   it('refuses a made-up cursor', async () => {
     await expect(store.queue({ cursor: 'nonsense' })).rejects.toMatchObject({ status: 400 });
   });
+
+  // docs/specs/015-open-sign-up: what "people import" adds on production.
+  it('takes a person added as new once they give their name', async () => {
+    const userId = randomUUID();
+    const email = `person.${userId}@example.com`;
+    await store.createIfAbsent({ userId, email, status: 'new', roles: [] });
+    expect(await everyoneWaiting()).not.toContain(userId);
+    expect(await store.setName(userId, 'Ada', randomUUID())).toMatchObject({
+      status: 'waiting',
+      name: 'Ada',
+    });
+    expect(await everyoneWaiting()).toContain(userId);
+  });
 });
 
 describe('a decision', () => {

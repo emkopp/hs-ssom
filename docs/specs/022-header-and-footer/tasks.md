@@ -11,5 +11,5 @@ There is no separate plan: the [design](../../design/header-and-footer.md) is ex
   page's dark bar is "Quick links"
 - [x] T005 Tests: the header's table and the menu (`apps/web/tests/header.test.tsx`, `tests/browser/header.spec.ts`),
   and the present tests that the footer, the landmark name, and "top of the page" changed
-- [ ] T006 Release to dev
+- [x] T006 Release to dev
 - [ ] T007 The owner's check on dev: the five tries in [the spec](spec.md#the-owners-check-on-dev)

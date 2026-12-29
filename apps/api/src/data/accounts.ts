@@ -111,6 +111,34 @@ function identitiesIn(text: string | undefined): Account['identities'] {
   return all.map((one) => ({ provider: String(one.providerName), userId: String(one.userId) }));
 }
 
+/** An account as Cognito describes it, when asked for or in its list. */
+export function accountFrom(
+  username: string | undefined,
+  userStatus: string | undefined,
+  userAttributes: { Name?: string | undefined; Value?: string | undefined }[] | undefined,
+): Account {
+  const attributes = new Map(userAttributes?.map((one) => [one.Name, one.Value]));
+  const userId = attributes.get('sub');
+  if (!username || !userId) throw new Error('Cognito returned an account with no ID.');
+  const email = attributes.get('email');
+  const providerEmail = attributes.get('custom:provider_email');
+  const name = attributes.get('name');
+  return {
+    username,
+    userId,
+    status:
+      userStatus === 'EXTERNAL_PROVIDER'
+        ? 'external'
+        : userStatus === 'UNCONFIRMED'
+          ? 'unconfirmed'
+          : 'confirmed',
+    ...(email ? { email } : {}),
+    ...(providerEmail ? { providerEmail } : {}),
+    ...(name ? { name } : {}),
+    identities: identitiesIn(attributes.get('identities')),
+  };
+}
+
 export function createCognitoAccounts(options: {
   client: CognitoIdentityProviderClient;
   userPoolId: string;
@@ -127,26 +155,7 @@ export function createCognitoAccounts(options: {
         if (nameOf(error) === 'UserNotFoundException') return undefined;
         throw error;
       }
-      const attributes = new Map(user.UserAttributes?.map((one) => [one.Name, one.Value]));
-      const userId = attributes.get('sub');
-      if (!user.Username || !userId) throw new Error('Cognito returned an account with no ID.');
-      const email = attributes.get('email');
-      const providerEmail = attributes.get('custom:provider_email');
-      const name = attributes.get('name');
-      return {
-        username: user.Username,
-        userId,
-        status:
-          user.UserStatus === 'EXTERNAL_PROVIDER'
-            ? 'external'
-            : user.UserStatus === 'UNCONFIRMED'
-              ? 'unconfirmed'
-              : 'confirmed',
-        ...(email ? { email } : {}),
-        ...(providerEmail ? { providerEmail } : {}),
-        ...(name ? { name } : {}),
-        identities: identitiesIn(attributes.get('identities')),
-      };
+      return accountFrom(user.Username, user.UserStatus, user.UserAttributes);
     },
 
     async hasPasswordAccount(email) {
