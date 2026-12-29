@@ -43,7 +43,7 @@ const NOTHING: Traces = {
 function setup(over: Partial<Deps> = {}) {
   const store = {
     createIfAbsent: vi.fn(async ({ userId }: { userId: string }) => userId !== 'has-record'),
-    get: vi.fn(async (_userId: string): Promise<Person | undefined> => undefined),
+    get: vi.fn<(userId: string) => Promise<Person | undefined>>(async () => undefined),
     findByEmail: vi.fn(async (): Promise<Person | undefined> => person()),
     makeAdministrator: vi.fn(async () => true),
     listByStatus: vi.fn<(status: string) => Promise<Person[]>>(async () => []),
@@ -61,8 +61,10 @@ function setup(over: Partial<Deps> = {}) {
   };
   const pool = fakeAccounts([passwordAccount('user-1', 'someone@example.com')]);
   const deletion = {
-    look: vi.fn(async (_userIds: string[], _email: string): Promise<Traces> => ({ ...NOTHING })),
-    close: vi.fn(async (_userId: string) => undefined),
+    look: vi.fn<(userIds: string[], email: string) => Promise<Traces>>(async () => ({
+      ...NOTHING,
+    })),
+    close: vi.fn<(userId: string) => Promise<void>>(async () => undefined),
     erase: vi.fn(async () => undefined),
   };
   const deps: Deps = {
