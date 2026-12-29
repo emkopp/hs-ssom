@@ -4,7 +4,8 @@
 
 **Created**: 2026-12-28
 
-**Status**: All of this is for **dev only**; production is not approved. **Part 1, installing**: released to dev on
+**Status**: **Approved for production** by the owner on 2026-12-29 ([Before Production](#before-production)),
+after dev. **Part 1, installing**: released to dev on
 2026-12-28 (pull request 113). The owner tried signing in and out inside the app on one phone; the other tries are open.
 **Part 2, staying signed in**: released to dev on 2026-12-28 (pull request 115), with its decision record,
 [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md). **Changed the same day on the owner's instruction** (pull
@@ -423,7 +424,6 @@ sign-in (FR-028).
 - Saving progress to the site, or moving it from Safari to the app.
 - Opening the app where the person left off; a share or copy-link button.
 - Computers and tablets as installed apps: it may work there, but is not designed or checked.
-- Production ([below](#before-production)).
 
 ### Access Patterns
 
@@ -581,14 +581,15 @@ load. The app stores' fees do not apply.
 
 ## Before Production
 
-This spec covers dev only (constitution IX.6). A production release takes a whole version of the site, and part 1 is on
-`main`, so **no version from pull request 113 on can go to production until this is settled**. Specs 019 and 020 are not
-held back: the version that contains both, the last one before this work, was released to production on 2026-12-28.
+This spec covered dev only until 2026-12-29. That day the owner was asked to approve specs 021 and 022 for production, so
+that version `7c724623e4006b55cf7d406529d1b32d3b9561d0` can be released with sign-up still closed. They answered:
+"yes, approve specs 021 and 022 for production".
 
-- [ ] The owner adds production to this spec, or not, after the try on real phones.
-- [ ] Before part 2 goes there, the owner decides again about administrators and support staff
-  ([Clarifications](#clarifications)).
-- [ ] Dev's and production's icons can be told apart, if both are on one phone.
+- [x] The owner adds production to this spec, or not, after the try on real phones. Added on 2026-12-29. They were told that
+  the 7-day limit has not been seen working yet.
+- [ ] The owner decides again about administrators and support staff ([Clarifications](#clarifications)). This does not hold
+  this release: only the owner has an account on production. It is decided in spec 015, before sign-up opens there.
+- [ ] Dev's and production's icons can be told apart, if both are on one phone. Not done, and it does not hold this release.
 
 ## Assumptions
 

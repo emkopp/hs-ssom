@@ -34,6 +34,6 @@
 - Checked again on 2026-12-28, after the owner chose a page after signing in instead of the box before it. The ticks
   hold for both parts.
 - Open: the rest of the owner's tries on real phones ("Open for Part 2" in the spec). All the wording is approved for
-  dev. Production is not approved.
+  dev. Production was approved on 2026-12-29.
 - The icon sizes in FR-002 are what phones ask for, not a choice of technology. The spec names test files only so that
   the later plan covers them.
