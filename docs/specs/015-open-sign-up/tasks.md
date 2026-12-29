@@ -32,11 +32,11 @@ the decision records](contracts/decision-records.md)
 - [x] T002 `engineer` Add `isStaff(roles)` to `packages/shared/src/access.ts`, and use it in `supportTarget` (D2). Its own commit,
   first on the branch: pull request 2 starts from it. **Check**: `apps/api/tests/unit/access.test.ts`, the five roles, and
   two roles together
-- [ ] T003 [US2] `engineer` In `apps/api/src/data/people.ts`: `allByEmail` keeps only `PROFILE` items (plan, "Data Model"), and
+- [x] T003 [US2] `engineer` In `apps/api/src/data/people.ts`: `allByEmail` keeps only `PROFILE` items (plan, "Data Model"), and
   `retire` can be told to refuse staff, by the same read as its write. Meets: FR-011. **Check**:
   `apps/api/tests/integration/people-roles.test.ts`: with a link request for the same address, `findByEmail` finds the person;
   a staff record is refused and unchanged; `create-owner`'s use of `retire` is as before
-- [ ] T004 [US2] `engineer` Write `apps/api/src/data/person-delete.ts` (D8, D9): look, then the contract's steps 1, 3, 4, and the
+- [x] T004 [US2] `engineer` Write `apps/api/src/data/person-delete.ts` (D8, D9): look, then the contract's steps 1, 3, 4, and the
   tables' part of 5, for places 4 to 9. Needs T003. Meets: FR-010, FR-012. **Check**: new
   `apps/api/tests/integration/person-delete.test.ts`: every place is empty after it; stopped after each step and run again, it
   finishes; another person with the same address, their mark, and other people's history stay; a record changed meanwhile is
