@@ -443,6 +443,7 @@ For the owner. They do not block dev.
 - The banner stays for as long as there is a fast track, and cannot be dismissed. It does not say "new", because
   it may feature the same one for months.
 - The header of the home page shows no member links today. That stays: the quick links do that work there.
+  *Changed by [spec 022](../022-header-and-footer/spec.md): it shows them too.*
 - The mockup's "About" wording and its choice of Bible site sit in its header and footer, which are left out.
   They move into the page.
 - The mockup's "From class study" labels, such as "Week 2, Old Testament survey", are kept. They name no file.

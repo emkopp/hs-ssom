@@ -305,6 +305,7 @@ one.
   say so, and leave both buttons working.
 - **FR-031**: On the home page, a visitor MUST find **Sign in** and **Sign up** in the header and in the page, as spec
   008 has it. While a kept sign-in is checked, and when it could not be checked, the header MUST have neither.
+  *Changed by [spec 022](../022-header-and-footer/spec.md): under 360 pixels wide, Sign up is only in the page.*
 - **FR-014**: A kept sign-in MUST end 7 days after the person signed in. Use MUST NOT extend it. The service, not the
   device, MUST enforce this. What was opened just before the end may work for up to one hour more, as today.
 - **FR-015**: Ticking the box on Your account MUST keep the present sign-in, with its first end date, which is shown.

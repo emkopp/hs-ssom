@@ -118,8 +118,13 @@ The sign-in, sign-up, and password pages use the new colors and shapes.
 - **FR-005**: The header MUST be white with a Flame line below it, and show the dove, "HS-SSOM", and
   the school's full name; on narrow screens, the dove and "HS-SSOM". Members keep the links they
   have today. Visitors get **Sign in** and **Sign up** on the home page.
+  *Changed by [spec 022](../022-header-and-footer/spec.md): the header stays at the top, members have
+  their links on every page, behind **Menu** on narrow screens, and visitors get the two buttons on
+  Privacy and Page not found too.*
 - **FR-006**: The footer MUST be Ink, with the school's name and its links grouped in headed
   columns that stack on narrow screens. It links only to pages that exist, always including Privacy.
+  *Replaced by [spec 022](../022-header-and-footer/spec.md): one Ink row with the copyright and
+  Privacy, and no columns or headings.*
 
 **Home page**
 
