@@ -4,10 +4,12 @@
 
 **Created**: 2026-12-28
 
-**Status**: **Part 1, installing, is approved by the owner for dev**, with its [wording](#wording), on 2026-12-28:
-"release part 1 to dev when ready" ([Clarifications](#clarifications)). **Part 2, staying signed in, is not approved.**
-It waits for the owner's try of part 1 on real phones, their approval of ADR 0031 (proposed, comes with part 2),
-and the [open points](#open-for-part-2). **Production is not approved** for either part.
+**Status**: All of this is for **dev only**; production is not approved. **Part 1, installing**: approved on 2026-12-28
+and released to dev (pull request 113). The owner's tries on real phones are open. **Part 2, staying signed in**: on
+2026-12-28 the owner approved its decision record, [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md), the
+change of the home page's header, and one new message: "yes to all, add the iPhone sentence and approve ADR 0031"
+([Clarifications](#clarifications)). It is not planned or built until the tries on phones have shown that signing in
+works inside the app. Some of its words still need the owner's yes ([Open for Part 2](#open-for-part-2)).
 
 **Input**: The owner, 2026-12-28: "i want to start transitioning this site to a Progressive Web App. What steps do i need
 to strart making for this to happen." They were shown three stages (installable, staying signed in, offline reading) and
@@ -38,7 +40,7 @@ needs. Nothing in part 1 depends on part 2.
 | Stories | 1 and 2 | 3 and 4 |
 | Requirements | FR-001 to FR-010, FR-025 for the note and buttons, FR-027 | FR-011 to FR-024, FR-025 for the box, FR-026, FR-028 |
 | Success criteria | SC-001 to SC-004, SC-011 | SC-005 to SC-010, SC-011 |
-| Tries on phones | 1 to 6 | 7 to 10 |
+| Tries on phones | 1 to 6 | 7 to 11 |
 
 With part 1 alone, signing in is as today: it ends when the person closes the app, as it does with a tab.
 
@@ -70,6 +72,18 @@ production. They answered: "release part 1 to dev when ready".
 
 - Q: What is approved? → A: Part 1, with its wording, for dev. Not part 2, ADR 0031, or production
 - Q: How does the owner review the design? → A: On dev, not from pictures. They may change the icon and the words then
+
+After part 1 was released, the owner was asked the four questions below. They were told that part 2 still waits for
+their results on phones, and that all of this is for dev only. They answered: "yes to all, add the iPhone sentence and
+approve ADR 0031".
+
+- Q: May "Leave Open as Web App on" be added to the iPhone steps? → A: Yes ([the note](#the-note-on-your-account-part-1))
+- Q: Is [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md) approved, with its rule for signing out and new
+  words on the privacy page? → A: Yes. Signing out in any tab also ends a kept sign-in that this tab does not use
+  (FR-019). The browser keeps only a code that renews the sign-in (FR-023)
+- Q: May Sign in and Sign up move from the header into the orange panel on the home page? → A: Yes, so that nobody
+  passes them before the box (FR-011)
+- Q: May the message "This browser could not keep your sign-in." be added? → A: Yes (FR-015)
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -141,8 +155,11 @@ later. Do the same without the tick.
    new tab asks again.
 5. **Given** a person who signed in from a link and saw no box, **When** they tick it on Your account, **Then** that
    sign-in is kept until 7 days after they signed in. If they clear it, the sign-in is ordinary again.
-6. **Given** a kept sign-in and no connection, **When** they open a page that needs the service, **Then** they are told
-   it could not be loaded and can try again. They are not told that the sign-in expired, and it is not lost.
+6. **Given** a kept sign-in and a sign-in service that cannot be reached, **When** they open any page that asks who they
+   are, the home page included, **Then** they are told that it could not be loaded, and can try again or sign in again.
+   They are not told that the sign-in expired, and it is not lost.
+7. **Given** a browser that cannot keep the sign-in, **When** they tick the box on Your account, **Then** it goes back
+   to empty and says so.
 
 ---
 
@@ -153,7 +170,8 @@ A person signs out, or loses their phone, and nobody goes on using their account
 **Why this priority**: Keeping people signed in is safe to offer only with this.
 
 **Independent Test**: With a kept sign-in in three tabs, sign out in one. Sign in again, suspend the person from another
-device, and use the app. Change their role, and look again.
+device, and use the app. Change their role, and look again. Sign out in a tab with an ordinary sign-in, beside a kept
+one.
 
 **Acceptance Scenarios**:
 
@@ -163,23 +181,33 @@ device, and use the app. Change their role, and look again.
    holds from the next request, on every device, as today.
 3. **Given** a support person with a kept sign-in who is viewing the site as someone else, **When** they close and reopen
    it, **Then** the view still ends 30 minutes after it began, and its banner shows until then.
-4. **Given** a shared browser where one person signed out, **When** another signs in, **Then** no tab shows or sends
+4. **Given** a kept sign-in, and a tab with an ordinary one, **When** the person signs out in that tab, **Then** both
+   have ended.
+5. **Given** a shared browser where one person signed out, **When** another signs in, **Then** no tab shows or sends
    anything as the first person.
 
 ### Edge Cases
 
 - **The phone closes the app in the background**: a kept sign-in survives. An ordinary one may not, as with a tab.
-- **The browser removes what it kept, or keeps nothing**: the person is signed out sooner, or the sign-in is ordinary and
-  the box on Your account is empty. No error.
+- **The browser removes what it kept**: the person is signed out sooner. No error.
+- **The browser keeps nothing**: the sign-in is ordinary, and the box on Your account is empty. If the person ticks it
+  there, it empties again and says why.
 - **The device's clock is wrong**: the sign-in service decides when the 7 days are over, not the device.
 - **The 7 days end while the page is open**: at the next request, "Your sign-in has expired" shows as today, with the box
   by **Sign in again**.
-- **A kept sign-in has ended and the app opens**: the home page looks as it does for a visitor. Today it would treat an
-  expired sign-in as signed in, and offer no Sign in.
-- **Signing out without a connection**: this device forgets the sign-in at once, as today.
+- **A kept sign-in is being checked as the app opens**: the home page says "Loading…" where the box and buttons stand.
+  It never shows the buttons first and the member's links after.
+- **It has ended**: the home page looks as it does for a visitor. Today it would treat an expired sign-in as signed in,
+  and offer no Sign in.
+- **The sign-in service cannot be reached, is busy, or fails**: the kept sign-in stays. The page says that the account
+  could not be loaded, with **Retry**, and **Sign in again** with the empty box.
+- **Signing out without a connection**: this device forgets the sign-in at once, as today ([Honest
+  Limits](#honest-limits)).
 - **Several tabs renew a kept sign-in at the same moment**: none of them is signed out by it.
-- **An ordinary sign-in in one tab, a kept one in another**: each tab goes on as its own. A new tab uses the kept one.
-- **A new sign-in replaces an ended or different kept one**: the earlier one is gone from the browser.
+- **An ordinary sign-in in one tab, and a kept one made later in another**: each tab goes on as its own. A new tab uses
+  the kept one. Signing out in either ends the kept one.
+- **A new sign-in in a browser that has a kept one**: it takes its place. With the box ticked, the new one is kept; with
+  the box empty, none is. Tabs that used the earlier one say "You are signed out".
 - **A person connects Amazon to a password account**, which signs them in again: the sign-in stays kept or ordinary, as
   it was.
 - **A person waiting for approval, or declined**: the box and the note work for them too. They see no more than today.
@@ -202,7 +230,7 @@ device, and use the app. Change their role, and look again.
   iPhone, and an Android version with margins, so that no part of the dove is cut whatever shape the phone gives the
   icon.
 - **FR-003**: Each release MUST publish the icons and the app's description by itself, in the form that phones accept,
-  and so that a later change reaches new installs. (The release script does not know the file types of either today.)
+  and so that a later change reaches new installs.
 - **FR-004**: The app MUST open at the home page, signed in or not.
 - **FR-005**: On every page, nothing to read or tap may be under a notch, rounded corner, or home bar, in both
   directions of the screen. This includes what stays fixed to the bottom, such as the fast tracks' note boxes. Zoom,
@@ -224,33 +252,40 @@ device, and use the app. Change their role, and look again.
 
 **Keeping the sign-in**
 
-- **FR-011**: The box MUST stand by Sign in on the home page and by **Sign in again**, and on Your account. On the home
-  page it applies to every Sign in and Sign up button there, and MUST be met before or beside each by eye, keyboard, and
-  screen reader.
+- **FR-011**: The box MUST stand on the home page, on Your account, by **Sign in again**, and by **Try again** wherever
+  a sign-in ended or did not finish. On the home page, a visitor MUST find one box in the orange panel, before **Sign
+  up** and **Sign in**, and neither button in the header. The **Sign up** at the end of the page follows the same box.
+  By eye, keyboard, and screen reader, the box MUST come before every one of these buttons.
 - **FR-012**: Before signing in, the box MUST always start empty. On Your account it MUST show how things are.
 - **FR-013**: A sign-in MUST be kept only if the person ticked the box, whichever way they signed in.
 - **FR-014**: A kept sign-in MUST end 7 days after the person signed in. Use MUST NOT extend it. The service, not the
   device, MUST enforce this. What was opened just before the end may work for up to one hour more, as today.
 - **FR-015**: Ticking the box on Your account MUST keep the present sign-in, with its first end date, which is shown.
-  Clearing it MUST make the sign-in ordinary in that tab, and end it in the others.
-- **FR-016**: When a kept sign-in has ended, the home page MUST look as for a visitor, and an inner page MUST ask the
-  person to sign in again. Nothing private may show first.
-- **FR-017**: Failing to reach the service MUST NOT end a kept sign-in or be reported as an expired one.
+  Clearing it MUST make the sign-in ordinary in that tab, and end it in the others. If the browser cannot keep it, the
+  box MUST go back to empty and say so.
+- **FR-016**: When the app or a tab opens with a kept sign-in, the site MUST ask the sign-in service about it before it
+  shows who is signed in. Until the answer, it MUST show neither anything private nor the visitor's buttons. If the
+  sign-in has ended, the home page MUST look as for a visitor, and an inner page MUST say that it expired and offer
+  signing in again.
+- **FR-017**: If the service cannot be reached, is busy, or fails, the kept sign-in MUST stay, and MUST NOT be reported
+  as expired. The page MUST say that it could not be loaded, and offer another try and signing in again.
 - **FR-018**: With the box empty, signing in, staying signed in, tabs, and closing MUST work exactly as today, and
   nothing about the sign-in may stay in the browser after the tab closes.
 
 **Keeping it safe**
 
-- **FR-019**: Signing out MUST end the sign-in in that browser: in all tabs that share it, and so that a copy cannot
-  renew it. It does not sign out the person's other devices, as today.
+- **FR-019**: Signing out in any tab MUST end that tab's sign-in, and also any sign-in the browser keeps, even one that
+  the tab does not use, so that nobody is signed in on the next page. All tabs that use the kept one end. With a
+  connection, no copy of either may renew it afterward. The person's other devices stay signed in, as today.
 - **FR-020**: When a kept sign-in ends or is replaced, no tab may go on showing or sending anything as the earlier
   person.
 - **FR-021**: What a person may see and do MUST be decided by the service at each request, as today, never by what is
   kept.
 - **FR-022**: Support views MUST keep their own 30-minute limit and banner. The box MUST NOT show on Your account in a
   support view.
-- **FR-023**: The browser MUST keep no more than staying signed in needs, never a password, and MUST remove it at
-  sign-out, and when the site is next opened after the end.
+- **FR-023**: Of a kept sign-in, the browser MUST keep only the code that renews it: no name, email address, account ID,
+  or password. The site MUST remove it at sign-out, when the box is cleared, when a new sign-in takes its place, and
+  when the site is next opened after the end.
 - **FR-024**: Keeping the sign-in MUST NOT loosen any present protection of the site against foreign code in its pages.
 - **FR-028**: On dev, people in every role MUST be able to keep their sign-in, administrators and support staff included.
 
@@ -264,36 +299,43 @@ device, and use the app. Change their role, and look again.
 
 ### The Decision Record for Part 2
 
-**ADR 0031, on keeping the sign-in in the browser, is proposed and not approved.** It comes with part 2. Only the owner approves it. It would change [ADR
-0004](../../adr/0004-browser-tokens-and-approved-emails.md), whose rule is that closing the tab clears the sign-in. Part
-2 is not planned before that. Part 1 needs no record: it adds no library, service, or AWS resource, and leaves ADR 0004
-as it stands.
+**[ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md), on keeping the sign-in in the browser, was approved by
+the owner on 2026-12-28, for dev only.** It amends [ADR 0004](../../adr/0004-browser-tokens-and-approved-emails.md),
+whose rule that closing the tab clears the sign-in now holds only with the box empty. How it is done is there, not here.
+Part 1 needs no record: it adds no library, service, or AWS resource.
 
 ### Open for Part 2
 
-The design and the proposed record raise these points. **They are not applied to this spec**, whose part 2 still reads
-as it did before them, until the owner answers. None of them touches part 1.
+- **The owner's tries 1 to 6 on real phones.** Tries 2 and 3 decide: if signing in or out does not come back to the app,
+  part 2 waits, and the fallback in [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md) is looked at.
 
-| Point | What it would change here |
-|---|---|
-| ADR 0031 itself, and the result of the tries on phones | Whether part 2 is built, and how |
-| Signing out in any tab would also end a kept sign-in that the tab does not use | FR-019 and an edge case on mixed tabs |
-| Signing out without a connection: a copy made earlier could still be used until the 7 days end | FR-019 cannot hold there |
-| The browser would keep only what renews the sign-in: no ID and no email address | FR-023, and the first sentence of the [privacy point](#privacy-page) |
-| While a kept sign-in is checked, and when the service cannot be reached, the home page needs a look of its own. The record offers signing in again there, and the design does not | FR-016 and FR-017 |
-| On the home page, Sign in and Sign up would leave the header, so that nobody passes them before the box | FR-011, and the approved pages of [spec 008](../008-bright-flame-branding/contracts/pages-and-text.md) |
-| New words when the box empties itself: "This browser could not keep your sign-in." | [Wording](#wording), and an edge case that says "No error" |
-| A password reset must be assumed not to end a kept sign-in | [Honest Limits](#honest-limits) |
+What the design and the decision record raised is now in the requirements. **Some words still need the owner's yes before
+part 2 is released**: the privacy point after its first sentence, which they have not seen, and the rows without
+"Approved" in the [table for part 2](#on-the-site-part-2).
 
 ### What This Changes in Earlier Specs
 
 | Where | What it says | Now |
 |---|---|---|
 | [ADR 0004](../../adr/0004-browser-tokens-and-approved-emails.md) and the [sign-in contract](../001-walking-skeleton/contracts/web-and-auth.md) of 001 | The sign-in is held for one tab | True for an ordinary sign-in only |
+| [008](../008-bright-flame-branding/contracts/pages-and-text.md), the header | A visitor on the home page has **Sign in** and **Sign up** in the header | They are only in the page, in the orange panel and at its end (FR-011) |
 | [019](../019-irenaeus-place/spec.md#clarifications), Clarifications | "each new browser tab asks for sign-in" | Not with a kept sign-in |
 | [020](../020-reading-progress/spec.md#wording), "Your progress" | How the checks are kept | One sentence is added for the iPhone ([Wording](#wording)), with part 1 |
 
-The first two rows come with part 2.
+The first three rows come with part 2, which also changes the texts of 001 and 008 that they name.
+
+**Tests that the header change affects**, for the plan of part 2. They look for the buttons in the header of the home
+page:
+
+| File | Test | What it expects today |
+|---|---|---|
+| `tests/e2e/member.spec.ts` | the step "after sign-out, the account page needs a new sign-in" | **Sign in** in the header |
+| `tests/e2e/notes.spec.ts` | the step "after sign-out, notes need a new sign-in" | The same. Skipped while notes are hidden |
+| `apps/web/tests/home.test.tsx` | "offers a visitor "Sign up" first, then "Sign in", with the note" | Both in the header, and three main buttons on the page |
+| `apps/web/tests/home.test.tsx` | "offers a visitor only "Sign in", and says that sign-up is not open yet" | **Sign in** twice, once in the header |
+
+The two end-to-end files run only against dev, after a full release, so a pull request's checks do not show that they
+broke. `tests/e2e/landing.spec.ts` looks in the panel, and should go on passing.
 
 ### Access
 
@@ -306,7 +348,15 @@ box (FR-028).
   green checks made in Safari do not show there until progress is saved to the site, which is a
   [future idea](../../future-ideas.md). Removing the app removes the checks made in it. The note says so before they
   install.
-- **Whoever can unlock the phone can use the account**, for up to 7 days, unless the person signs out or is suspended.
+- **Whoever can unlock the phone can use the account**, for up to 7 days, unless the person signs out or is suspended. A
+  suspension shuts the person out on all their devices, until it is lifted.
+- **Resetting the password may not help with a lost phone.** We have to assume that it does not end a kept sign-in, or
+  one of today's. Try 11 shows it.
+- **Signing out without a connection reaches only this device.** If someone copied the kept code before, the copy works
+  until the 7 days end. With a connection, signing out ends every copy; what was already open may work for up to an
+  hour, as today.
+- **Foreign code in a page would have more chances.** It could copy the kept code at any visit in the 7 days, not only
+  in a tab where the person signed in. The present protections stay (FR-024).
 - **Signing out covers one device.** There is no "sign out everywhere".
 - **7 days is the most, not a promise.** A browser may clear what it keeps sooner.
 - **Until part 2, the app asks for a sign-in after it was closed**, also when the phone closed it by itself.
@@ -330,22 +380,22 @@ The school stores nothing new, and no table or index changes. Part 1 has no patt
 
 | # | Who | Operation | How often | Where |
 |---|-----|-----------|-----------|-------|
-| AP-1 | Person with a kept sign-in | Reads it | At each opening of the app or a tab | Their browser |
-| AP-2 | The same | Renews it at the sign-in service | At most about once an hour of use, and at most openings | The sign-in service, as today |
+| AP-1 | Person with a kept sign-in | Reads it | At each opening of the app or a tab, and before each request | Their browser |
+| AP-2 | The same | Renews it at the sign-in service | At each opening of the app or a new tab, and about once an hour of use | The sign-in service, as today |
 | AP-3 | The same | Reads their own account by their ID | At each opening, as today | The service, no new pattern |
-| AP-4 | The same | Removes it | At sign-out, or after the end | Their browser |
+| AP-4 | The same | Removes it | At sign-out, when the box is cleared, when another sign-in takes its place, or after the end | Their browser |
 
 ### Key Entities
 
-- **Kept sign-in**: the account it belongs to and when it ends. It is in one browser, never in the school's data.
+- **Kept sign-in**: a code that renews one person's sign-in. It does not say whose it is or when it ends, which only the
+  sign-in service knows. It is in one browser, never in the school's data.
 - **App description**: the name, colors, icons, and first page that a phone reads when it installs the site.
 
 ## Wording
 
 **Part 1's words are approved by the owner for dev** (2026-12-28), and they may change them when they review it there.
-One sentence of the note was proposed after that: it is [noted below](#the-note-on-your-account-part-1) and is not used.
-**Part 2's words are proposed and not approved.** Nothing else
-is reworded. The steps for phones have to be checked on both phones (try 1).
+**Of part 2's words, some are approved and some are only proposed**, as marked below. Nothing else is reworded. The steps
+for phones have to be checked on both phones (try 1).
 
 ### On the Site: Part 1
 
@@ -361,18 +411,17 @@ is reworded. The steps for phones have to be checked on both phones (try 1).
 >
 > Add the school to your home screen, and it opens like an app. It needs an internet connection.
 >
-> **iPhone**: Open this site in Safari. Choose Share, then Add to Home Screen, then Add. If you do not see Share, choose
-> the three dots first.
+> **iPhone**: Open this site in Safari. Choose Share, then Add to Home Screen. Leave Open as Web App on, then choose Add.
+> If you do not see Share, choose the three dots first.
 >
 > On an iPhone the app and Safari do not share anything. Sign in again in the app. Green checks you made in Safari do not
 > show in the app, and removing the app removes the checks you made there.
 >
 > **Android**: Open this site in Chrome. Choose the three dots, then Add to Home screen or Install app, and follow the steps.
 
-**Proposed after the owner's go-ahead, not approved and not used**: for the iPhone, "Open this site in Safari. Choose
-Share, then Add to Home Screen. Leave Open as Web App on, then choose Add. If you do not see Share, choose the three
-dots first." Since iOS 26 an iPhone shows this switch, and turned off, the icon only opens the browser. It is a one-line
-change in the site.
+"Leave Open as Web App on" was approved by the owner on 2026-12-28, after the first release of part 1, which still says
+"then Add to Home Screen, then Add". The next release brings it. Since iOS 26 an iPhone shows this switch, and turned
+off, the icon only opens the browser.
 
 ### In the Fast Tracks: Part 1
 
@@ -380,30 +429,37 @@ One sentence at the end of "Your progress" (spec 020):
 
 > On an iPhone, the app on your home screen and Safari each keep their own.
 
-### On the Site: Part 2, Not Approved
+### On the Site: Part 2
+
+Two rows are approved by the owner (2026-12-28). The new words in the others are proposed.
 
 | Where | Text |
 |-------|------|
-| Tick box | Keep me signed in on this device |
+| Tick box. **Approved**, with the first suggestion above | Keep me signed in on this device |
 | Under it, before signing in | For up to 7 days. Leave this empty on a device you share. |
 | Your account, heading over the box | Staying signed in |
 | Under the box there, when empty | You are signed in until you close this tab or the app. |
 | Under the box there, when ticked | You stay signed in here until 4 January 2027, unless you sign out. |
+| Under the box there, when it emptied itself, before the sentence for empty. **Approved** | This browser could not keep your sign-in. |
 | Below that, always | If you lose this device, tell the school. An administrator can pause your access. |
 | A tab whose sign-in was ended in another tab | You are signed out. |
 | Button there, as today | Sign in again |
+| When the service cannot be reached, as today | Your account could not be loaded. |
+| Buttons there, as today | Retry · Sign in again |
 
 ### Privacy Page
 
 **Part 1 changes nothing here**: the site keeps nothing on the device that it does not keep today.
 
-**Part 2, not approved.** One new point at the end of "Who can see it", where the page lists what is kept on the device.
-Its first sentence is [open](#open-for-part-2):
+**Part 2.** One new point at the end of "Who can see it", where the page lists what is kept on the device:
 
-> - If you tick Keep me signed in on this device, this site keeps on your device what it needs to recognize you, including
->   your account's ID and email address. It stops working 7 days after you signed in. Until then, anyone who can use that
->   browser or app can use your account. Signing out removes it, and so does clearing this site's data. If you do not tick
->   it, this is removed when you close the tab.
+> - If you tick Keep me signed in on this device, this site keeps on your device a code that signs you in. It stops working
+>   7 days after you signed in. Until then, anyone who can use that browser or app can use your account. Signing out removes
+>   it, and so does clearing this site's data. If you do not tick it, your sign-in is removed when you close the tab.
+
+The owner approved new privacy wording together with [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md) on
+2026-12-28. **They were shown only the first sentence. They have not seen the rest**, and have to before part 2 is
+released.
 
 "Last updated" becomes the date it is published. The [page's source
 text](../006-amazon-sign-in/contracts/pages-and-text.md) changes with it.
@@ -419,12 +475,14 @@ text](../006-amazon-sign-in/contracts/pages-and-text.md) changes with it.
 - **SC-004**: After a release, 100% of the icons and the app's description load from dev as the right kind of file.
 - **SC-005**: With the box ticked, reopening after 1 hour and after 6 days needs 0 sign-ins. After 7 days and 1 hour, 0
   requests succeed without a new sign-in, however much it was used.
-- **SC-006**: With the box empty, all present tests of signing in, tabs, and signing out pass unchanged, and after the
-  tab closes 0 items about the sign-in are left in the browser.
-- **SC-007**: After signing out in one of three tabs, 0 of 3 show anything private when looked at, and 0 can renew the
-  sign-in.
+- **SC-006**: With the box empty, all present tests of signing in, tabs, and signing out pass, changed only where they
+  look for the buttons in the home page's header, and after the tab closes 0 items about the sign-in are left in the
+  browser.
+- **SC-007**: After signing out in one of three tabs with a kept sign-in, 0 of 3 show anything private when looked at,
+  and 0 can renew the sign-in. After signing out in a tab with an ordinary one, 0 kept sign-ins are left in the browser.
 - **SC-008**: After a person is suspended, 0 later requests from a kept sign-in succeed.
-- **SC-009**: With the service unreachable, 0 kept sign-ins are lost or reported as expired.
+- **SC-009**: With the service unreachable, busy, or failing, 0 kept sign-ins are lost or reported as expired, and 2 of
+  2 ways on are offered: another try, and signing in again.
 - **SC-010**: From where the app opens, a person can sign out in at most 2 choices.
 - **SC-011**: Everything new can be done with only a keyboard, no page scrolls sideways at 320 pixels, and the automatic
   accessibility check finds 0 problems.
@@ -446,6 +504,7 @@ dev. A result that differs from the third column goes back to the spec.
 | 8 | 2 | The same with the box empty | Asked to sign in |
 | 9 | 2 | Sign out in the app, and reopen it | Signed out |
 | 10 | 2 | Open the app after 8 days | Asked to sign in, with an empty box |
+| 11 | 2 | With a kept sign-in on the phone, reset the password on another device. Open the app more than an hour later | Not known. Note whether it is still signed in, because it matters for a lost phone |
 
 If try 2 or 3 fails, the person sees "Sign-in did not finish", and nobody is signed in in the wrong place. The site in
 the phone's browser goes on working.
@@ -459,9 +518,9 @@ load. The app stores' fees do not apply.
 
 ## Before Production
 
-This spec covers dev only (constitution IX.6). A production release takes a whole version of the site, so **once part 1
-is on `main`, no version that contains it can go to production until this is settled**. Specs 019 and 020 are not held
-back: the version that contains both, the last one before this work, was released to production on 2026-12-28.
+This spec covers dev only (constitution IX.6). A production release takes a whole version of the site, and part 1 is on
+`main`, so **no version from pull request 113 on can go to production until this is settled**. Specs 019 and 020 are not
+held back: the version that contains both, the last one before this work, was released to production on 2026-12-28.
 
 - [ ] The owner adds production to this spec, or not, after the try on real phones.
 - [ ] Before part 2 goes there, the owner decides again about administrators and support staff
@@ -471,8 +530,8 @@ back: the version that contains both, the last one before this work, was release
 ## Assumptions
 
 - On an iPhone, a site on the home screen has its data apart from Safari's, and both kinds of phone install a site
-  without offline support. Documented by Apple, WebKit, and Chrome; ADR 0031 (proposed, comes with part 2) has the
-  sources. These are facts, so part 1 does not wait for that record's approval. Tries 1 and 6 show both.
+  without offline support. Documented by Apple, WebKit, and Chrome; [ADR
+  0031](../../adr/0031-keeping-a-sign-in-on-a-device.md) has the sources. Tries 1 and 6 show both.
 - Signing in and out through other sites' pages, Amazon's among them, returns to the app on both phones. Only partly
   documented. Tries 2 and 3 test it before part 2 is built.
 - People use a current version of the phone's system, with Safari or Chrome.
@@ -481,11 +540,10 @@ back: the version that contains both, the last one before this work, was release
 
 ## Dependencies
 
-- **For part 1: [the design](../../design/installable-app.md)**, finished on 2026-12-28. The owner confirms the icon and
-  the look on dev, not from pictures. The design lists four messages for **Load again**; the fifth, "Sign-in is not
-  available right now.", has its button directly below it, like the others.
-- **For part 2: [ADR 0031](#the-decision-record-for-part-2)**, approved by the owner, the tries on phones, and the
-  [open points](#open-for-part-2).
+- **[The design](../../design/installable-app.md)**, finished on 2026-12-28, for both parts. The owner confirms the icon
+  and the look on dev, not from pictures.
+- **For part 2: [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md)**, approved on 2026-12-28, and the [tries on
+  phones](#open-for-part-2).
 - **Specs [019](../019-irenaeus-place/spec.md) and [020](../020-reading-progress/spec.md)**, whose pages this touches.
 - **Real phones**, an iPhone and an Android phone, which only the owner has.
 

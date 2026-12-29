@@ -31,10 +31,9 @@
 
 ## Notes
 
-- Checked again on 2026-12-28 after the design. The ticks hold for part 1, which the owner approved for dev with its
-  wording.
-- Not approved: part 2, its wording, ADR 0031, and production. Part 2 has open points, listed in the spec under "Open
-  for Part 2", and this list is gone through again for it once they are settled.
-- For the owner's review on dev: the icon, and whether to add "Leave Open as Web App on" to the help note. That sentence
-  was proposed after the approval, so the note does not have it.
-- The icon sizes in FR-002 are what phones ask for, not a choice of technology.
+- Checked again on 2026-12-28 for both parts, after the owner approved ADR 0031, the header change, the new message, and
+  the iPhone sentence. The ticks hold for both.
+- Open: the owner's tries on real phones, which part 2 waits for, and the words of part 2 that the owner has not seen.
+  The spec lists both under "Open for Part 2". Production is not approved.
+- The icon sizes in FR-002 are what phones ask for, not a choice of technology. The spec names test files only so that
+  the plan of part 2 covers them.

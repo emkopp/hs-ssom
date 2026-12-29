@@ -2,7 +2,7 @@
 
 ## Part 1: installing
 
-Built on 2026-12-28 (T001 to T005). Not released or accepted.
+Built and released to dev on 2026-12-28 (T001 to T007). Not accepted: the owner's tries on real phones (T008) are open.
 
 ### Proof on the developer's computer (Windows, 2026-12-28)
 
@@ -38,9 +38,19 @@ One check was narrowed, as planned. None was removed.
 
 `auth`, `fast-tracks`, `irenaeus`, and `account.test.tsx` only gained checks, with a helper in `support.ts`.
 
+### Release to dev (T006, T007)
+
+| What | Result |
+|------|--------|
+| Pull request 113 | `gate` passed. Merged as `5fb44f43e0cfc913c31813903619dd5a92495ea3` |
+| Release to dev | Run 52415020604, with the fast marker: success |
+| Plan | "No changes", so no new resource, log, or alarm |
+| File types that dev serves | All correct, as reported after the release (SC-004) |
+
+This release has the iPhone steps without "Leave Open as Web App on", which the owner approved afterward.
+
 ### Not checked
 
-- The pull request's `gate` check.
-- What CloudFront really sends on dev (T007).
+- The end-to-end tests: the fast marker skips them.
 - Real phones: the icon, the bars, the notch and home bar, signing in inside the app, and the steps in the note (T008).
 - Safari, Firefox, and screen readers: the browser tests use Chromium.

@@ -2,8 +2,11 @@
 
 The design for [spec 021](../specs/021-installable-app/spec.md), in the order it is built. Made on 2026-12-28. The owner
 reviews it on dev instead of from pictures, so each choice stands here with its reason. The words are the spec's
-[proposed wording](../specs/021-installable-app/spec.md#wording). Changes to them are only
-[suggested](#suggested-wording), at the end.
+[wording](../specs/021-installable-app/spec.md#wording), which says what the owner has approved.
+
+**Updated on 2026-12-28**, after the owner approved [ADR 0031](../adr/0031-keeping-a-sign-in-on-a-device.md), the header
+change, and both suggested wordings. What the home page shows when the sign-in service cannot be reached now follows
+that record.
 
 It was drawn into the real pages on the local test site and looked at 320, 390, 820, and 1280 px wide. The home page and Your
 account were also checked at 200% text. Nothing scrolled sideways, and the automatic accessibility check found nothing in the
@@ -52,7 +55,7 @@ plain white strip by the home bar, and at the sides when the phone is turned.
 One precaution, for what is fixed to the bottom: in `.notebox` and `.ir-notebox`, the bottom padding becomes
 `calc(var(--space-related) + env(safe-area-inset-bottom, 0px))`. It adds nothing where the phone reports no inset.
 
-If try 3 on a real phone shows something covered, stop and bring it back to this design.
+If try 4 on a real phone shows something covered, stop and bring it back to this design.
 
 ### Ways back
 
@@ -78,6 +81,7 @@ returns to the same chapter. It shows in the browser too.
 
 | Message | Where the button stands |
 |---------|-------------------------|
+| "Sign-in is not available right now." | Below it, on every page. On the home page both get the page's usual margins |
 | "Sign-in could not start. Reload the page." | Below it: white outline on the home panel, Deep flame outline elsewhere |
 | "The page could not be loaded. Load it again." | Below it |
 | "Book I could not be loaded…" and "The search needs all five books…" | To the right of **Try again**, 12 px apart, wrapping below it when there is no room. Try again stays first, because it keeps everything on the page |
@@ -188,9 +192,8 @@ Why: the header's buttons come first for the keyboard and a screen reader, so pe
 phone the same two buttons stand twice on one screen. One box beside one pair of buttons cannot be missed. "Ready to
 start?" at the end keeps its **Sign up**, which follows the same box.
 
-This changes what [spec 008](../specs/008-bright-flame-branding/contracts/pages-and-text.md) approved, so **it needs the
-owner's yes before part 2 is built**. If the answer is no: put the box in the header, before the two buttons, and leave the
-panel as today. That also works at 390 and 1280 px, but the box is far from the large buttons and easily overlooked.
+This changes what [spec 008](../specs/008-bright-flame-branding/contracts/pages-and-text.md) approved. The owner
+approved the change on 2026-12-28.
 
 | State | The panel shows |
 |-------|-----------------|
@@ -198,7 +201,10 @@ panel as today. That also works at 390 and 1280 px, but the box is far from the 
 | Sign-in is getting ready | The same, with the buttons off. The box already works, and keeps what was chosen |
 | Sign-up is closed | The box and **Sign in** |
 | A kept sign-in is being checked | "Loading…" where the box and buttons stand. Never the buttons first and the member's links after |
-| The check could not reach the service | "Your account could not be loaded." and **Retry**, as on other pages. No box and no Sign in: the person is not signed out |
+| The check could not reach the service | "Your account could not be loaded." and **Retry**, as on other pages. Then the box, empty, and **Sign in again**. Retry comes first, because the person is not signed out. No Sign up |
+
+An inner page does the same when a kept sign-in cannot be checked: the message, **Retry**, the box, and **Sign in
+again** (ADR 0031, decision 7).
 
 ### Sign in again, and signed out in another tab
 
@@ -224,19 +230,16 @@ device. 12 px between them.
 |-------|---------------|
 | Empty | "You are signed in until you close this tab or the app." |
 | Ticked | "You stay signed in here until 4 January 2027, unless you sign out." The date is written as on the privacy page |
+| It emptied itself, because the browser keeps nothing | "This browser could not keep your sign-in.", then the sentence for empty |
 
 - It works at once, with no Save button. The sentence below changes and is spoken once (`role="status"`). The focus stays.
-- If the browser keeps nothing, the box goes back to empty.
 - Not shown in a support view. The help note is.
 
-## Suggested wording
+## Sources for the wording
 
-Not used above. Each needs the owner's approval.
-
-| Where | Suggestion | Why |
-|-------|------------|-----|
-| Help note, iPhone | "Open this site in Safari. Choose Share, then Add to Home Screen. Leave Open as Web App on, then choose Add. If you do not see Share, choose the three dots first." | Since iOS 26 the iPhone [shows this switch](https://www.macrumors.com/how-to/save-safari-bookmark-web-app-iphone-home-screen/). Turned off, the icon only opens the browser |
-| Your account, when the box goes back to empty | "This browser could not keep your sign-in." | A box that empties itself without a word looks broken |
+"Leave Open as Web App on" is in the iPhone steps because an iPhone [shows this
+switch](https://www.macrumors.com/how-to/save-safari-bookmark-web-app-iphone-home-screen/) since iOS 26. Turned off, the
+icon only opens the browser.
 
 ## Not checked without a real phone
 
