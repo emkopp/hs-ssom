@@ -129,7 +129,7 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
   sentence (SC-006)
 - [ ] T024 [US3] **OWNER** Set up the second administrator, and check that they open `/admin`. Neither of you is asked about staying
   signed in. Meets: FR-017
-- [ ] T025 **OWNER** Get one [test alert](../../production.md#test-alerts) from production (014, T069)
+- [x] T025 **OWNER** Get one [test alert](../../production.md#test-alerts) from production (014, T069)
 - [ ] T026 [US2] **OWNER** Practise one restore on production (014, T070), with the new steps: `without-account` and `import` after it.
   Before it, make a practice account with `create-owner`, and delete it with `delete`, so that the restore brings it back. If it
   asks about that account, answer `yes`.

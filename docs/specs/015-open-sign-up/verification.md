@@ -20,3 +20,10 @@ Tried by the owner with accounts made for it, reported on 2026-12-29: "all four 
 | With Amazon only | Worked |
 | With both | Worked |
 | Signing up again by Amazon after the deletion of the one with both | Worked: the Amazon connection is really removed (D11) |
+
+## Production, still closed
+
+| Step | Date | Result |
+|---|---|---|
+| Release of `ece6e402d887fc2bdfefa7fe053287c7c2d520fa` (T023) | 2026-12-29 | Run 52601344154 passed. 0 to add, 6 to change, 0 to destroy. "sign-up is closed: ok" and "sign-up is refused: ok" |
+| Test alert from production (T025; the production half of 014, T069) | 2026-12-29 | The owner: "the test alert email came through" |
