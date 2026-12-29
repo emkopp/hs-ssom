@@ -79,7 +79,7 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
   `tests/browser/server.ts` a way to choose it, as `/test/sign-up/:setting` does. **Check**: `scripts/tests/delivery.test.ts` and
   `publish-web.test.ts`: `dev` and `prod` come from the argument; `apps/web/tests/config.test.ts`: without the field the file
   is not valid
-- [ ] T013 [P] [US3] `engineer` The staff rule (D3), in `apps/web/src/routes/stay-signed-in.tsx`, `routes/signed-in.tsx`,
+- [x] T013 [P] [US3] `engineer` The staff rule (D3), in `apps/web/src/routes/stay-signed-in.tsx`, `routes/signed-in.tsx`,
   `routes/public-header.tsx`, and `features/account/account-page.tsx`. Change nothing in `auth.ts` or `kept.ts`. Needs T002 and
   T012. Meets: FR-016, FR-020, SC-005. **Check**: `apps/web/tests/kept-sign-in.test.tsx` and `account.test.tsx`: five roles in
   both environments; teacher and administrator together; a support view; a kept sign-in of new staff is dropped at the home

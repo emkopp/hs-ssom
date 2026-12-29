@@ -1,6 +1,6 @@
 // The account page, and who may see the notes and admin pages
 // (docs/specs/004-roles-and-admin/contracts/pages-and-text.md).
-import type { Me } from '@hs-ssom/shared';
+import { ROLES, type Environment, type Me, type Role } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -12,18 +12,20 @@ import { config, json, me, signedIn } from './support.ts';
 vi.mock('../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
 
 let account: Me;
+let environment: Environment;
 let requests: { method: string; path: string; key: string | null; body: unknown }[];
 const navigate = vi.fn<(url: string) => void>();
 
 beforeEach(() => {
   account = me();
+  environment = 'dev';
   requests = [];
   signedIn();
   vi.stubGlobal(
     'fetch',
     vi.fn<typeof fetch>(async (input, init) => {
       const path = new URL(String(input), 'https://site.example').pathname;
-      if (path === '/config.json') return json(config);
+      if (path === '/config.json') return json({ ...config, environment });
       const method = init?.method ?? 'GET';
       const body = init?.body ? (JSON.parse(String(init.body)) as unknown) : undefined;
       requests.push({
@@ -279,6 +281,35 @@ describe('staying signed in, on Your account', () => {
     expect(ticked.checked).toBe(true);
     expect(under()).toBe('');
     expect(screen.getByText(LOST)).toBeTruthy();
+  });
+
+  // docs/specs/015-open-sign-up, FR-016 and SC-005: the five roles, on each copy of the site.
+  const STAFF: Role[] = ['administrator', 'support'];
+  const offered = async (roles: Role[], shown: boolean) => {
+    account = me({ roles });
+    tab();
+    open('/account');
+    // The last thing on the page, so the account has been read.
+    await screen.findByRole('heading', { level: 2, name: 'Put HS-SSOM on your phone' });
+    expect(screen.queryByRole('checkbox', { name: BOX }) !== null).toBe(shown);
+    expect(screen.queryByRole('heading', { level: 2, name: 'Staying signed in' }) !== null).toBe(
+      shown,
+    );
+    expect(screen.queryByText(LOST) !== null).toBe(shown);
+  };
+
+  it.each(ROLES)('is offered on dev to the role %s', async (role) => {
+    await offered([role], true);
+  });
+
+  it.each(ROLES)('is offered on production to the role %s only if not staff', async (role) => {
+    environment = 'prod';
+    await offered([role], !STAFF.includes(role));
+  });
+
+  it('is not offered on production to a teacher who is also an administrator', async () => {
+    environment = 'prod';
+    await offered(['teacher', 'administrator'], false);
   });
 
   it('is not there in a support view, where the help note stays', async () => {

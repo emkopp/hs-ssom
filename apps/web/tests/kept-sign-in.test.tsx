@@ -8,6 +8,7 @@ import { QueryClient } from '@tanstack/react-query';
 import { createMemoryHistory } from '@tanstack/react-router';
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ROLES } from '@hs-ssom/shared';
 import { App } from '../src/app.tsx';
 import { createAuth, KEPT_DAYS, SignInUnreachableError } from '../src/auth/auth.ts';
 import { createAppRouter } from '../src/routes/router.tsx';
@@ -84,6 +85,7 @@ let tokenReplies: Reply[];
 let revokeReply: Reply;
 let apiReply: (path: string) => Response;
 let signUp: string;
+let environment: 'dev' | 'prod';
 const navigate = vi.fn<(url: string) => void>();
 
 beforeEach(() => {
@@ -93,6 +95,7 @@ beforeEach(() => {
   tokenReplies = [];
   revokeReply = () => new Response('', { status: 200 });
   signUp = 'open';
+  environment = 'dev';
   apiReply = () => json(me({ roles: ['student'], abilities: ['courses.view'] }));
   navigate.mockReset();
   vi.stubGlobal(
@@ -100,7 +103,7 @@ beforeEach(() => {
     vi.fn<typeof fetch>(async (input, init) => {
       const url = new URL(input instanceof Request ? input.url : String(input), SITE);
       const form = () => new URLSearchParams(String(init?.body ?? ''));
-      if (url.pathname === '/config.json') return json({ ...config, signUp });
+      if (url.pathname === '/config.json') return json({ ...config, signUp, environment });
       if (url.href === `${config.authDomain}/oauth2/token`) {
         tokenRequests.push(form());
         const reply = tokenReplies.shift();
@@ -953,6 +956,99 @@ describe('the question after signing in', () => {
     expect(screen.getByRole('alert').textContent).toBe(COULD_NOT);
     fireEvent.click(button('Not now'));
     await vi.waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+  });
+});
+
+// docs/specs/015-open-sign-up, FR-016: staff on production.
+describe('staff, and staying signed in', () => {
+  const QUESTION = 'Keep me signed in on this device?';
+  const view = {
+    userId: null,
+    name: null,
+    role: 'student' as const,
+    expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+  };
+  const STAFF = ['administrator', 'support'];
+  const account = (over: Parameters<typeof me>[0]) => {
+    apiReply = (path) => (path === '/api/courses' ? json({ courses: [] }) : json(me(over)));
+  };
+
+  function visit(path: string) {
+    const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }), { navigate });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<App router={router} queryClient={queryClient} />);
+    return router;
+  }
+
+  async function question(over: Parameters<typeof me>[0], asked: boolean) {
+    account(over);
+    await signIn(1, false);
+    const router = visit('/signed-in');
+    if (asked) {
+      expect(await screen.findByRole('heading', { level: 1, name: QUESTION })).toBeTruthy();
+    } else {
+      await vi.waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+      expect(screen.queryByRole('heading', { level: 1, name: QUESTION })).toBeNull();
+    }
+    expect(entry()).toBeNull();
+  }
+
+  it.each(ROLES)('asks the role %s on dev', async (role) => {
+    await question({ roles: [role] }, true);
+  });
+
+  it.each(ROLES)('asks the role %s on production only if not staff', async (role) => {
+    environment = 'prod';
+    await question({ roles: [role] }, !STAFF.includes(role));
+  });
+
+  it('asks no teacher who is also an administrator on production', async () => {
+    environment = 'prod';
+    await question({ roles: ['teacher', 'administrator'] }, false);
+  });
+
+  it('asks nobody in a support view on production', async () => {
+    environment = 'prod';
+    await question({ session: view }, false);
+  });
+
+  it.each<[string, string, Parameters<typeof me>[0]]>([
+    ['the home page', '/', { roles: ['administrator'] }],
+    ['an inner page', '/account', { roles: ['administrator'] }],
+    ['the home page', '/', { roles: ['support'] }],
+    ['an inner page', '/account', { roles: ['student'], session: view }],
+  ])(
+    'stops keeping the sign-in of new staff at %s, on production (%s, %j)',
+    async (_where, path, over) => {
+      environment = 'prod';
+      account(over);
+      keep('refresh-1');
+      tokenReplies.push(renews(2));
+      visit(path);
+
+      await vi.waitFor(() => expect(entry()).toBeNull());
+      // This tab stays signed in until it closes.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      expect(screen.queryByText('You are signed out.')).toBeNull();
+      expect(screen.getByRole('banner').querySelector('button[aria-expanded]')).not.toBeNull();
+      expect(screen.queryByRole('checkbox')).toBeNull();
+      expect(revoked).toEqual([]);
+      expect(tokenRequests).toHaveLength(1);
+    },
+  );
+
+  it.each([
+    ['dev', ['administrator']],
+    ['prod', ['teacher']],
+  ] as const)('leaves it kept on %s for %j', async (name, roles) => {
+    environment = name;
+    account({ roles: [...roles] });
+    keep('refresh-1');
+    tokenReplies.push(renews(2));
+    visit('/account');
+    expect((await screen.findByRole<HTMLInputElement>('checkbox')).checked).toBe(true);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(entry()).toContain('refresh-1');
   });
 });
 
