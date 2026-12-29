@@ -4,9 +4,9 @@
 
 **Created**: 2026-12-28
 
-**Status**: Approved in advance by the owner on 2026-12-28, for **dev only**: this spec, [its
-design](../../design/header-and-footer.md), and its few [words](#wording). They have not seen them, and check the result on
-dev. Production is not approved. Not built yet.
+**Status**: Approved in advance by the owner on 2026-12-28, for dev: this spec, [its
+design](../../design/header-and-footer.md), and its few [words](#wording). Built and released to dev (pull request 117).
+**Approved for production** by the owner on 2026-12-29: "yes, approve specs 021 and 022 for production".
 
 **Input**: The owner, 2026-12-28: "all of the devices worked . i would like to create another change. the footer is too
 chunky and has too much in it. make it only have a copywrite and the privacy link. also make the headder alwasy stay on
@@ -202,7 +202,6 @@ Nothing is stored.
 - New pages, or other names or another order for the present links.
 - A menu for visitors, a search, a bar of buttons at the lower edge of the phone, or a "back to the top" button.
 - The sign-in service's own pages, whose header and footer cannot be set.
-- Production.
 
 ## Wording
 
@@ -266,8 +265,8 @@ for a member.
 
 - **[The design](../../design/header-and-footer.md)**, finished on 2026-12-28. The architect is not needed: there is no new
   service, library, or element.
-- **[Spec 021](../021-installable-app/spec.md)**: the installed app, the header while a kept sign-in is checked, and what has
-  to be settled [before production](../021-installable-app/spec.md#before-production), which holds for this spec too.
+- **[Spec 021](../021-installable-app/spec.md)**: the installed app, the header while a kept sign-in is checked, and what was
+  settled [before production](../021-installable-app/spec.md#before-production), which holds for this spec too.
 
 ## Done When
 

@@ -1,6 +1,6 @@
 # ADR 0031: Keeping a sign-in on a device for up to 7 days
 
-- **Status**: Accepted (approved by the owner on 2026-12-28), for dev only. It amends
+- **Status**: Accepted (approved by the owner on 2026-12-28 for dev, and on 2026-12-29 for production). It amends
   [ADR 0004](0004-browser-tokens-and-approved-emails.md), whose rule that closing the tab clears the tokens now holds only
   for a sign-in that is not kept. It is built after the owner's tries of part 1 on real phones. **Changed on 2026-12-28,
   on the owner's instruction, after they saw it on dev**: "set it up as B. i dont like it at the top level i will take
@@ -8,7 +8,7 @@
   chooses after signing in, not before. Decisions 4 and 6 changed, and a few words of 7. What is kept, for how long, and
   how it ends did not
 - **Date**: 2026-12-28
-- **Detail**: [spec 021](../specs/021-installable-app/spec.md), Stories 3 and 4. Dev only
+- **Detail**: [spec 021](../specs/021-installable-app/spec.md), Stories 3 and 4
 
 ## Context
 
@@ -152,7 +152,8 @@ built.
 
 ## Before Production
 
-This record covers dev. With the decision about administrators and support staff, the owner also decides on:
+The owner approved production on 2026-12-29, while sign-up is closed there and only they have an account. The decision about
+administrators and support staff is made in spec 015, before sign-up opens. With it, the owner also decides on:
 
 - a server-held sign-in (the cookie below), which is the stronger choice if staff may keep theirs;
 - an owner command that ends all of one person's sign-ins, for a lost phone, without suspending them;
