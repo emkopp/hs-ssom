@@ -61,7 +61,7 @@ the decision records](contracts/decision-records.md)
   - `docs/adr/0028-recovery-by-export-and-file-versions.md`: the approved text. **Blocked by T001**
   - `docs/specs/014-production/`: the sentence about closing the site in `plan.md` and `research.md` (R12), and the rows of
     `import` and `restore` in `contracts/commands.md`
-- [ ] T009 `engineer` Open pull request 1, with everything in this folder. High-risk, `[fast ci]`, with the reasons from plan.md
+- [x] T009 `engineer` Open pull request 1, with everything in this folder. High-risk, `[fast ci]`, with the reasons from plan.md
   "Delivery". **Check**: `gate`
 - [ ] T010 `senior-engineer` One review: whom `delete` can reach, D10, stopping halfway, staff, what `restore` leaves out, and
   private details. Merge, and release to dev. **Check**: "No changes" but for the functions' code
