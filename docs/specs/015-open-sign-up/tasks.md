@@ -120,8 +120,8 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
 
 ## Phase 4: The owner prepares production, still closed
 
-- [ ] T022 **OWNER** Settle [what is open before the opening](spec.md#open-before-the-opening): whether all students are adults, the
-  contact, who the second administrator is, that the AWS plan suits production together with row 5, and the four fast track
+- [ ] T022 **OWNER** Settle [what is open before the opening](spec.md#open-before-the-opening): whether all students are adults (answered
+  on 2026-12-29: yes), the contact, who the second administrator is, that the AWS plan suits production together with row 5, and the four fast track
   reviews. A review that changes words is a pull request of its own, before T023
 - [ ] T023 **OWNER** [Release](../../production.md#releasing) the version of T021, or of T019 with the contact in it. Expect sign-up still
   closed, and only changed function code in the plan. **Check**: `product-expert` reads production's privacy page sentence by

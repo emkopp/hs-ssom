@@ -59,8 +59,8 @@ Earlier the same day they approved specs 021 and 022 for production
 
 None of these holds up the plan or the build. **Sign-up on production stays closed until all are settled.**
 
-- [ ] **Are all students adults?** Not answered. If not, or not surely, the owner gets advice first: the privacy words were
-  not written for children.
+- [x] **Are all students adults?** Yes. The owner, 2026-12-29: "yes, all of the students are adults". (The privacy words
+  were not written for children.)
 - [ ] **Which contact goes on the privacy page?** Not answered. A school mailbox was suggested, one that may be public, in
   this repository too. That needs the owner's clear yes, because spec 014 (FR-033) keeps production's addresses out of it.
   **No page is released with a placeholder** (FR-008).
