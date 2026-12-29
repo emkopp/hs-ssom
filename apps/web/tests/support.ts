@@ -10,7 +10,7 @@ export const config = {
   clientId: 'example-client',
   authDomain: 'https://example.auth.us-east-2.amazoncognito.com',
   signUp: 'open',
-  environment: 'dev',
+  environment: 'dev' as const,
 };
 
 export const json = (body: unknown, status = 200) =>

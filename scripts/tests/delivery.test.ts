@@ -377,6 +377,7 @@ describe('web publishing', () => {
   ])('uploads %s as %s', async (file, contentType, cacheControl) => {
     const commands: string[][] = [];
     (await load()).publishWeb({
+      environment: 'dev',
       distDir: '/build',
       files: ['index.html', file],
       outputs: { web_bucket: { value: 'example-web' }, distribution_id: { value: 'EXAMPLE' } },
