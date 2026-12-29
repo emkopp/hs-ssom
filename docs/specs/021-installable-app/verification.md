@@ -54,3 +54,39 @@ This release has the iPhone steps without "Leave Open as Web App on", which the 
 - The end-to-end tests: the fast marker skips them.
 - Real phones: the icon, the bars, the notch and home bar, signing in inside the app, and the steps in the note (T008).
 - Safari, Firefox, and screen readers: the browser tests use Chromium.
+
+## Part 2: staying signed in
+
+Built (T009 to T013, and the engineer's part of T014). Not yet in a pull request, released, or tried on a phone.
+
+### Proof on the developer's computer (Windows, 2026-12-28)
+
+| Command | Result |
+|---------|--------|
+| `npm run check` | Passed: formatting, lint, and types, the end-to-end tests among them |
+| `npm test` | 107 files, 4778 tests passed. `auth.test.tsx` is not edited |
+| `npm run build` | Passed |
+| `npm run test:browser` | 130 tests passed. The 6 new ones also passed 5 times in a row |
+
+New tests are in `kept-sign-in.test.tsx` and `tests/browser/kept-sign-in.spec.ts`, with additions to `home`, `account`,
+and `privacy.test.tsx`. The home page, its two states of a kept sign-in, the expired and signed-out pages, and Your account
+were looked at on the local test site at 320, 390, and 1280 px wide. No picture was kept.
+
+### Cost
+
+Nothing under `infra/` changed, nor the security policy, `package.json`, or the lock file. About USD 0.
+
+### Existing tests that changed
+
+Only for the header, as planned. None was removed or loosened.
+
+| Test file | Change to what was there |
+|-----------|--------------------------|
+| `home.test.tsx` | "offers a visitor "Sign up" first": no button in the banner, and two main buttons, not three. "offers a visitor only "Sign in"": one **Sign in**, none in the banner. After each test, `localStorage` is cleared too |
+| `tests/e2e/member.spec.ts`, `notes.spec.ts` | After signing out, **Sign in** is looked for in the headline panel. `member.spec.ts` has one new step |
+
+### Not checked
+
+- The end-to-end tests, the new step among them: they need dev (T015).
+- Real Cognito: its answer to a token that is too old (try 10), and to one that is revoked.
+- Real phones, Safari, Firefox, and screen readers: the browser tests use Chromium.

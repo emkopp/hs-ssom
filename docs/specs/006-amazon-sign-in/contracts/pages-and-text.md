@@ -55,13 +55,17 @@ Title and heading: **Privacy**
 >   read or unmarked, and when. It is kept with your account's ID, not your name, even after you sign out. It is not sent
 >   to the school. Someone else who uses the same browser could find it with some technical skill. Clearing this site's
 >   data in your browser removes it. *(Added by spec 020.)*
+> - If you tick Keep me signed in on this device, this site keeps on your device a code that signs you in. It stops
+>   working 7 days after you signed in. Until then, anyone who can use that browser or app can use your account.
+>   Signing out removes it, and so does clearing this site's data. If you do not tick it, your sign-in is removed when
+>   you close the tab. *(Added by spec 021.)*
 >
 > ## Your choices
 >
 > You can ask the school to correct or delete your details. Contact the school the way you
 > normally do.
 >
-> Last updated: *(the date it is published)*
+> Last updated: *(the date it is published; spec 021's release to dev is 28 December 2026)*
 
 **For the owner**: "Contact the school the way you normally do" is there because the
 repository is public. Give an address or form instead if you want one published.

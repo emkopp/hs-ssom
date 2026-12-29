@@ -36,11 +36,12 @@ until it succeeds or the text changes. The add button is disabled while saving.
 | Sign-out return | `https://<site>/`; dev pool also `http://localhost:5173/` |
 | Sign-up | Managed login sign-up page, opened at `/signup` with the sign-in settings; requires an approved email |
 | Forgot password | Managed login "Forgot password" link |
-| Token storage | `sessionStorage` |
+| Token storage | `sessionStorage`. For someone who ticked **Keep me signed in on this device**, the refresh token also in `localStorage` *(changed by spec 021, [ADR 0031](../../../adr/0031-keeping-a-sign-in-on-a-device.md))* |
 | Lifetimes | Access and ID 60 minutes; refresh 7 days |
 
-Sign-out revokes the refresh token, clears local sign-in data and cached notes, then calls
-Cognito's `/logout`.
+Sign-out removes a kept sign-in, revokes the refresh token and the kept one if it is another,
+clears local sign-in data and cached notes, then calls Cognito's `/logout`. *(Changed by spec
+021.)*
 
 ## Runtime configuration
 

@@ -119,7 +119,7 @@ in this list.
 
 ## Phase 4: Build
 
-- [ ] T009 [US3] [US4] `engineer` Write `apps/web/src/auth/kept.ts`, and change `auth.ts`, `use-auth.ts`, and `send()` in
+- [X] T009 [US3] [US4] `engineer` Write `apps/web/src/auth/kept.ts`, and change `auth.ts`, `use-auth.ts`, and `send()` in
   `features/notes/api.ts` (D8 to D15, "The states", "Cognito's three answers", "Several tabs, and the other cases"). `Auth`
   gets: the state with a way to subscribe, `retry()`, `signIn({ keep })`, `signUp({ keep })`, `kept()`, `keptUntil()`, and
   `setKept()`. Meets: FR-013 to FR-021, FR-023, FR-024, FR-028. **Check**: `auth.test.tsx` passes unedited, and new
@@ -137,21 +137,21 @@ in this list.
   - `signIn()` without a choice does nothing in the four states of D13, and first checks an entry that has appeared
   - after a refusal and after a failure, the token is not in the console, the document, the address, or the query cache
   - the 7 days equal `refresh_token_validity` in `infra/modules/auth/main.tf`
-- [ ] T010 [US3] [US4] `engineer` Write the box, `apps/web/src/ui/keep.tsx` and `keep.css`, from the design's "The box". Use it
+- [X] T010 [US3] [US4] `engineer` Write the box, `apps/web/src/ui/keep.tsx` and `keep.css`, from the design's "The box". Use it
   in `routes/signed-in.tsx` for the states of an inner page, in `features/notes/notes-page.tsx`, and in
   `routes/auth-callback.tsx` above **Try again**. While sign-up is closed, that page has no **Try again**, so it gets no box.
   Messages, roles, and focus: the design's "Sign in again, and signed out in another tab". Needs T009. Meets: FR-011,
   FR-012, FR-016, FR-017, FR-020, FR-025. **Check**: `kept-sign-in.test.tsx`: each state's message, role, and buttons; the box
   is empty and comes before the button; ticking it reaches the sign-in; in "You are signed out." the header has no links; the
   focus goes to the title only if what had it is gone
-- [ ] T011 [US3] `engineer` Change `routes/home.tsx`: the box in the panel, no buttons in the header, and the states, in the
+- [X] T011 [US3] `engineer` Change `routes/home.tsx`: the box in the panel, no buttons in the header, and the states, in the
   design's order. The last **Sign up** follows the same box. Needs T010. Meets: FR-011, FR-012, FR-016, FR-017. **Check**:
   `home.test.tsx`: with an entry, "Loading…" is there from the first drawing until the answer, and never a visitor's button;
   every state; the box works while sign-in gets ready, and keeps what was chosen. **Two present tests change**, only for the
   header: "offers a visitor "Sign up" first, then "Sign in", with the note" expects both buttons in the panel, none in the
   banner, and two main buttons; "offers a visitor only "Sign in", and says that sign-up is not open yet" expects one **Sign
   in**, in the panel
-- [ ] T012 [US3] [US4] `engineer` Your account and Privacy. Needs T009. Meets: FR-012, FR-015, FR-022, FR-026.
+- [X] T012 [US3] [US4] `engineer` Your account and Privacy. Needs T009. Meets: FR-012, FR-015, FR-022, FR-026.
   - `features/account/staying-signed-in.tsx`, in `account-page.tsx` after "Class and year" and before the help note, as the
     design's "Your account" gives it; not in a support view
   - `routes/privacy.tsx`: the new point, last in "Who can see it", and `UPDATED` as the date of the release to dev. If that
@@ -159,7 +159,7 @@ in this list.
 
   **Check**: `account.test.tsx`: empty, ticked with the date, clearing, the browser that keeps nothing, a date that cannot be
   read, and not in a support view, where the help note stays. `privacy.test.tsx`: the whole point and the date
-- [ ] T013 `engineer` Change the texts that part 2 makes wrong (D16). Say in each that spec 021 changed it. Needs T011, T012.
+- [X] T013 `engineer` Change the texts that part 2 makes wrong (D16). Say in each that spec 021 changed it. Needs T011, T012.
   - `docs/specs/001-walking-skeleton/contracts/web-and-auth.md`: the "Token storage" row, and the sentence on signing out
   - `docs/specs/008-bright-flame-branding/contracts/pages-and-text.md`: the header's visitor row, and the headline panel
   - `docs/specs/006-amazon-sign-in/contracts/pages-and-text.md`: the new point in "Who can see it", and the date
@@ -184,6 +184,9 @@ in this list.
   - The senior-engineer reviews once, only the eight points in plan.md "Delivery (part 2)", and merges it
 
   **Check**: `gate` passes
+
+  **Engineer's part done, not ticked**: the browser and end-to-end tests are written. The pull request, the review, and
+  `gate` are still to come: [verification.md](verification.md#part-2-staying-signed-in)
 
 ## Phase 5: Release and try
 
