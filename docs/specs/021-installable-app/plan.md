@@ -1,10 +1,14 @@
-# Implementation Plan: Installable App, Part 1 (Installing)
+# Implementation Plan: Installable App
+
+**Part 1, installing**, is first: it is built and on dev. [Part 2, staying signed in](#part-2-staying-signed-in), follows it.
+
+# Part 1: Installing
 
 **Branch**: `021-installable-app` | **Date**: 2026-12-28 | **Spec**: [spec.md](spec.md) | **Design**:
 [installable-app.md](../../design/installable-app.md)
 
 **Scope**: Stories 1 and 2 only: FR-001 to FR-010, FR-025 for the note and buttons, and FR-027. The owner approved part 1
-for **dev** on 2026-12-28. Part 2 is not planned here: it waits for the owner's try on phones. [ADR
+for **dev** on 2026-12-28. Part 2 has [its own plan below](#part-2-staying-signed-in). [ADR
 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md), which it needs, was approved after this plan was carried out.
 Production is not included.
 
@@ -192,5 +196,208 @@ scripts/publish-web.ts                  # two file types
 **Structure Decision**: the present layout. What several pages use goes in `ui/` or `lib/`.
 
 ## Complexity Tracking
+
+No violations to justify.
+
+---
+
+# Part 2: Staying Signed In
+
+**Branch**: `021-part-2` | **Date**: 2026-12-28 | **Design**: [part 2](../../design/installable-app.md#part-2-staying-signed-in)
+| **Decision record**: [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md)
+
+**Scope**: Stories 3 and 4: FR-011 to FR-026, and FR-028. **For dev only.**
+
+**Why it may start.** The owner wrote on 2026-12-28: "all three work on my phone, start part 2". The three were: signing in
+with a password, signing out, and signing in with Amazon, each ending back in the app. That is one phone, and they did not
+say which kind. **Not reported**: the other kind of phone, Amazon with and without its own app, and tries 1, 4, 5, and 6
+(T008). The owner has also accepted ADR 0031 and approved all the words of part 2, both for dev, and wants to review the
+result on dev.
+
+## Summary (part 2)
+
+With the box ticked, the browser keeps the refresh token in one `localStorage` entry. A new tab, or the app when it opens,
+asks Cognito about it before it shows who is signed in. The change is in the web app only: one new small file for the entry,
+a wider `auth.ts`, one box component, and the pages that offer signing in. No API, table, infrastructure, or library changes.
+
+## Constitution Check (part 2)
+
+| Rule | Result |
+|------|--------|
+| I Cost | Pass: USD 0. See [Cost impact](#cost-impact-part-2) |
+| II, III, IV | Pass: no resource, library, table, or index. The architect's design is ADR 0031, and this plan changes none of it |
+| V, VI | Pass: the API still decides at each request. The token's rules are in [Keeping the token private](#keeping-the-token-private) |
+| VII | Pass: tests are below. **High-risk**: sign-in code (VII.8) |
+| VIII, IX | Pass: one slice, checked on dev by T015. IX.6: dev only |
+
+## Delivery (part 2)
+
+One pull request: the box is of no use without the entry, and the privacy text must come with it (FR-026).
+
+**Marker: none.** The changed end-to-end tests run only in a full release, and only there does real Cognito answer. So the
+pull request's checks do not cover the risk, and VII.6 says that such a change should get neither marker.
+
+**High-risk: yes, one review**, of these points:
+
+1. The refresh token is only in the entry, the tab's `sessionStorage`, and memory. The library's error object never leaves
+   `auth.ts`.
+2. With the box empty, the path is today's: same requests, same storage, same answers. `auth.test.tsx` is not edited.
+3. Only `invalid_grant` ends a kept sign-in. Every other failure leaves the entry.
+4. Signing out: the entry goes first, then the revoking, then Cognito's page. An entry the tab does not use goes too.
+5. A tab whose entry was removed or replaced sends nothing more, and a late renewal does not bring its tokens back.
+6. An automatic start of sign-in does not leave the page in the four states of D13.
+7. The tests that are changed: only those in [the spec's list](spec.md#what-this-changes-in-earlier-specs), and no weaker.
+8. No change to the Content Security Policy, `infra/`, `package.json`, or the lock file.
+
+## Decisions (part 2)
+
+| # | Decision | Why |
+|---|----------|-----|
+| D8 | **`apps/web/src/auth/kept.ts` is the only file that touches the entry** `hs-ssom.kept-sign-in`: read, write, remove. Every access is in `try`. A write is read back, and counts only if it is the same. An entry that cannot be read as `{"v":1,"refreshToken":"…"}` is removed and counts as none | Storage can be blocked, full, or silent about failing. All three then mean an ordinary sign-in |
+| D9 | **The tab's mark** is its own `sessionStorage` key, with no token in it. A marked tab belongs to the entry while the entry's token is the tab's own | ADR 0031, 2. A tab with no mark never compares, so it behaves as today |
+| D10 | **The check at opening uses a second `UserManager`**, with the library's `InMemoryWebStorage`. Its `User` holds only the refresh token and the scope. When tokens come, and the entry is still the same, the user is stored in the tab with the mark | Nothing half-checked is ever in the tab. Without the scope, the library would not check the ID token |
+| D11 | **The check does not hold up `load()`.** `Auth` gets a state that pages can subscribe to (`useSyncExternalStore`): see [The states](#the-states) | Public pages such as Privacy must not wait up to the request timeout for Cognito |
+| D12 | **The tick travels as the library's `state`**, passed only when ticked: `signinRedirect({ state: { keep: true } })`. It comes back as `user.state`. An empty box passes nothing | ADR 0031, 4. The library keeps it in the tab, and puts only the attempt's ID in the address. The request for an empty box stays as today, letter for letter |
+| D13 | **Buttons call `signIn({ keep })`; automatic callers go on calling `signIn()`.** With no choice given, it does nothing while the state is `checking`, `unreachable`, `expired`, or `elsewhere`. If the state is `none` and there is now an entry, it checks that first | About 15 places call `signIn()` by themselves when a request is refused. They would leave the page before the message and the box are seen, or, in a tab with no sign-in, replace the one that another tab keeps. They need no edit |
+| D14 | **For a kept sign-in, a renewal that is neither tokens nor a refusal throws `SignInUnreachableError`**, and the tab keeps its tokens. `send()` in `features/notes/api.ts` turns it into its own `ApiError`, as for no connection | A page then says "could not be loaded" or "was not saved", not "expired", and typed text stays. For an ordinary sign-in the answer stays `false`, as today |
+| D15 | **The date** is the `auth_time` in the tab's raw ID token plus 7 days, in the browser's time zone. If it cannot be read, the box is ticked and the sentence with the date is left out | By default the library leaves `auth_time` out of `profile` (checked in version 3.5.0). The date decides nothing (ADR 0031, 8). A test compares the 7 with `refresh_token_validity` in `infra/modules/auth/main.tf` |
+| D16 | **Texts of earlier specs** change in the same pull request: see T013 | Two of them are not in the spec's list: the "Home, header" row in 014's `sign-up.md`, and the home page in `docs/design/README.md` |
+
+### The states
+
+| State | When | Home page | Inner page |
+|-------|------|-----------|------------|
+| `none` | No sign-in and no entry | The visitor's | Goes to the sign-in page, as today |
+| `checking` | An entry is being asked about | "Loading…" where the box and buttons stand | "Loading…" |
+| `signed-in` | Tokens in this tab | The member's | The page |
+| `unreachable` | The check at opening got neither tokens nor a refusal | "Your account could not be loaded.", **Retry**, the box, **Sign in again** | The same |
+| `expired` | Cognito refused a kept sign-in, at opening or later | The visitor's | "Your sign-in has expired.", the box, **Sign in again** |
+| `elsewhere` | The entry of a marked tab is gone or another one | The visitor's, with no message | "You are signed out.", the box, **Sign in again** |
+
+An ordinary sign-in that ends keeps today's way: the API's refusal, then "Your sign-in has expired.", now with the box.
+
+**No flash.** `load()` looks at the entry in the same step in which it reads the tab, before the sign-in object is given to
+any page. So the first thing a page can show is already "Loading…", and never the visitor's buttons.
+
+**On the way back from sign-in** (`/auth/callback`) no check starts. If finishing fails, the check starts then, so that the
+next page is right.
+
+### Cognito's three answers
+
+| What comes back | How it is recognized | Then |
+|---|---|---|
+| Tokens | The library returns a user | Compare with the entry again. Same: `signed-in`. Different: drop the tokens, and look at the entry anew |
+| A refusal | `ErrorResponse` with `error === 'invalid_grant'` | Remove the entry, only if it is still the one that was asked about. State `expired` |
+| **Anything else** | Every other result: a time-out, no connection, 429, 5xx, a page that is not JSON, another `error` such as `invalid_client`, or tokens that the library does not accept | The entry stays. At opening: `unreachable`. Later: D14 |
+
+Anything unknown counts as "could not be loaded", because a wrong "expired" would throw a good sign-in away. AWS documents
+`invalid_grant` for a revoked token, not for one that is too old. **If Cognito answers something else after 7 days, the app
+would say "could not be loaded" and offer Sign in again, which works.** Try 10 shows it.
+
+### Several tabs, and the other cases
+
+| Case | What happens |
+|------|--------------|
+| A tab learns of a change | It compares on `storage` (also when everything was cleared), when it is shown again (`visibilitychange`, `pageshow`), at each `accessToken()`, and after each renewal. `accessToken()` gives `null` at once; the rest is cleared just after, not while React draws |
+| They differ | Clear the tab's user, mark, and link token, and everything read, as signing out does today. State `elsewhere`. **Nothing is revoked**: the tab that made the change has done it |
+| Two tabs renew at once | Harmless: the refresh token does not change (ADR 0031, 9). Within a tab, one renewal is shared, as today |
+| Signing out, in any tab | Remove the entry; wait for a renewal that is under way; revoke the tab's token; revoke the entry's token if it was another; clear the tab; go to Cognito's sign-out page. A failure to revoke stops nothing |
+| A new sign-in, box ticked | Write the new entry, then revoke the one it replaced |
+| A new sign-in, box empty | Remove the entry, then revoke it. Its other tabs show "You are signed out." |
+| Ticked, but the browser cannot keep it | The old entry is removed and revoked, and the new sign-in is ordinary. Your account shows the box empty |
+| Ticking on Your account | Write this tab's token and the mark. If the browser kept another sign-in, revoke that one. If writing fails, the box goes back to empty with "This browser could not keep your sign-in." |
+| Clearing on Your account | Remove the entry and the mark. **Not revoked**, because this tab goes on with the same token |
+| Connecting Amazon | `signInWithPassword()` passes the tab's present choice as `state`, only if it is kept |
+| A support view | The box and its heading are not on Your account while `account.session` exists. The banner and the 30 minutes come from the API, as today. A sign-in that is kept stays kept |
+| A tab with its own ordinary sign-in beside an entry | It goes on as today, until it signs out, which ends both (FR-019). If its sign-in ends, it goes to the sign-in page as today, and finishing there with no tick replaces the entry (ADR 0031, 6). It does not switch to the entry by itself, which may be another person's |
+
+### Keeping the token private
+
+- **The library's `ErrorResponse` holds the form it sent, with the refresh token in it.** `auth.ts` looks at `error` and drops
+  the object. It is never thrown on, logged, given as a `cause`, or left in the query cache. `SignInUnreachableError` carries
+  nothing.
+- The library's log stays off, as today. Our code writes nothing about a sign-in to the console.
+- The token goes only to Cognito's token and revoke addresses, in the request's body. It is never in an address.
+- `Auth` gives pages no refresh token: only the state, whether it is kept, and the date.
+- Tests use made-up tokens. The end-to-end tests record no trace, picture, or video, as today, and ask the page for yes or
+  no, never for the value: a failed comparison would print it in a public log.
+
+## Access patterns (part 2)
+
+The four in [the spec](spec.md#access-patterns), all in the browser or at Cognito. AP-3 is the present `GET /api/me`. No table
+or index is read in a new way.
+
+## Data model (part 2)
+
+Nothing in the school's data. In the browser: the entry (D8) and the mark (D9). There is no migration: an entry with another
+`v` is removed.
+
+## API contract (part 2)
+
+None: no route or field changes. Cognito's `/oauth2/token` and `/oauth2/revoke` are used as today.
+
+## Infra changes (part 2)
+
+None. Already there: refresh tokens of 7 days, no rotation, revoking switched on, and the sign-in address in `connect-src`.
+Dev's plan should show no change beyond what every release shows.
+
+## IAM changes (part 2)
+
+None: nothing runs in AWS.
+
+## Observability (part 2)
+
+No new log, metric, or alarm. A renewal goes from the browser to Cognito, so no alarm of ours sees one fail, as today
+(ADR 0031). A log of failures from the browser is not added: it would be a new route, and it could carry private details.
+
+## Cost impact (part 2)
+
+| Dimension | Idle | Light load (50 people, each opens the app twice a day) |
+|-----------|------|------------|
+| Cognito | 0 | USD 0: a renewal has no charge of its own, and 50 active users are far below the 10,000 free ones (ADR 0031) |
+| API, Lambda, DynamoDB | 0 | About 0: one `GET /api/me` at each opening, as after each sign-in today |
+| CloudFront, S3 | 0 | About 0: a few KB more script |
+| **Total added** | **USD 0** | **About USD 0** |
+
+## Scaling limits and failure modes (part 2)
+
+| Case | Handling |
+|------|----------|
+| Everyone opens the app at the same moment | One renewal each. If Cognito answers 429, the entry stays and the page offers **Retry**. There is no automatic repeat, which would add to the load |
+| Cognito is down | Nobody loses a kept sign-in. Tabs that are open work until their access token ends, at most 60 minutes |
+| Signing out without a connection | This device forgets the sign-in. A copy made before would work until its 7 days end (ADR 0031) |
+| The browser clears its storage | The person signs in again |
+| Rotation is switched on later | Tabs would end each other's sign-in. ADR 0031 forbids it, and T009 leaves a comment beside the comparison |
+| No Lambda, concurrency, or cold start is involved | |
+
+## Test strategy (part 2)
+
+| What | Where |
+|------|-------|
+| **The empty box changes nothing** (FR-018, SC-006) | `apps/web/tests/auth.test.tsx`, **not edited**. It already checks the requests, the storage, and that `localStorage` stays empty |
+| The entry, Cognito's three answers, the cases of several tabs, the order at sign-out, late answers, blocked and full storage, automatic starts, and the token staying out of the console, the page, the address, and the query cache | New `apps/web/tests/kept-sign-in.test.tsx` |
+| The box, messages, and focus on the home page, inner pages, the callback page, and Your account | `kept-sign-in`, `home`, and `account.test.tsx` |
+| The privacy point and date | `apps/web/tests/privacy.test.tsx` |
+| Real tabs, no flash while Cognito is slow, 320 px, keyboard, `axe`, and the real security rules | New `tests/browser/kept-sign-in.spec.ts`, with made-up answers for Cognito |
+| Real Cognito keeps, refuses after sign-out, and ends the other tab | `tests/e2e/member.spec.ts`, only in the full release |
+| Closing the app, 7 days, and a password reset | The owner, T016 |
+
+## Rollback (part 2)
+
+Revert the commit and release. People with a kept sign-in then sign in as before. The old version ignores the entry, which is
+useless after its 7 days (ADR 0031). The privacy page would then no longer mention an entry that some browsers still hold for
+up to 7 days. If the reason is a leak of tokens, ending the sign-ins at Cognito is the owner's step.
+
+## Project Structure (part 2)
+
+```text
+apps/web/src/auth/kept.ts               # new: the entry and the mark
+apps/web/src/auth/auth.ts, use-auth.ts  # the states, the check, the comparison
+apps/web/src/features/notes/api.ts      # SignInUnreachableError becomes an ApiError
+apps/web/src/ui/keep.tsx, keep.css      # new: the box
+apps/web/src/routes/                    # signed-in, auth-callback, home, privacy
+apps/web/src/features/account/          # account-page, staying-signed-in.tsx (new), account.css
+apps/web/src/features/notes/notes-page.tsx   # the box by its own Sign in again
+```
 
 No violations to justify.

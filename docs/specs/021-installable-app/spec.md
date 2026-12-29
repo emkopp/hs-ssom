@@ -5,11 +5,11 @@
 **Created**: 2026-12-28
 
 **Status**: All of this is for **dev only**; production is not approved. **Part 1, installing**: approved on 2026-12-28
-and released to dev (pull request 113). The owner's tries on real phones are open. **Part 2, staying signed in**: on
+and released to dev (pull request 113). The owner tried signing in and out inside the app on one phone. **Part 2, staying signed in**: on
 2026-12-28 the owner approved its decision record, [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md), the
 change of the home page's header, and one new message: "yes to all, add the iPhone sentence and approve ADR 0031"
-([Clarifications](#clarifications)). It is not planned or built until the tries on phones have shown that signing in
-works inside the app. Its wording is approved too: "yes, approve the wording for part 2 on dev".
+([Clarifications](#clarifications)). Its wording is approved too: "yes, approve the wording for part 2 on dev". Its start:
+"all three work on my phone, start part 2".
 
 **Input**: The owner, 2026-12-28: "i want to start transitioning this site to a Progressive Web App. What steps do i need
 to strart making for this to happen." They were shown three stages (installable, staying signed in, offline reading) and
@@ -311,8 +311,10 @@ Part 1 needs no record: it adds no library, service, or AWS resource.
 
 ### Open for Part 2
 
-- **The owner's tries 1 to 6 on real phones.** Tries 2 and 3 decide: if signing in or out does not come back to the app,
-  part 2 waits, and the fallback in [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md) is looked at.
+- **The rest of the owner's tries 1 to 6 on real phones.** On 2026-12-28 they reported that signing in with a password,
+  signing out, and signing in with Amazon all end in the app on their phone, and started part 2. They did not say which
+  kind of phone. If one of these fails on the other kind, the fallback in
+  [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md) is looked at.
 
 What the design and the decision record raised is now in the requirements, and the owner has approved all the words.
 
