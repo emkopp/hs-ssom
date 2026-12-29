@@ -3,7 +3,8 @@
 import { insideApp } from '../../lib/installed.ts';
 
 const IPHONE =
-  'Open this site in Safari. Choose Share, then Add to Home Screen, then Add. ' +
+  'Open this site in Safari. Choose Share, then Add to Home Screen. ' +
+  'Leave Open as Web App on, then choose Add. ' +
   'If you do not see Share, choose the three dots first.';
 
 export function InstallNote() {

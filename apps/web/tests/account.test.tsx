@@ -115,8 +115,8 @@ describe('the note about putting the site on a phone', () => {
     ['H3', 'iPhone'],
     [
       'P',
-      'Open this site in Safari. Choose Share, then Add to Home Screen, then Add. If you do not ' +
-        'see Share, choose the three dots first.',
+      'Open this site in Safari. Choose Share, then Add to Home Screen. Leave Open as Web App ' +
+        'on, then choose Add. If you do not see Share, choose the three dots first.',
     ],
     [
       'P',
