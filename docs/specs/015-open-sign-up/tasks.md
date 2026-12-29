@@ -41,7 +41,7 @@ the decision records](contracts/decision-records.md)
   `apps/api/tests/integration/person-delete.test.ts`: every place is empty after it; stopped after each step and run again, it
   finishes; another person with the same address, their mark, and other people's history stay; a record changed meanwhile is
   not deleted
-- [ ] T005 [P] [US2] `engineer` Write `scripts/person-accounts.ts`: read all accounts, choose those of one person (the contract's
+- [x] T005 [P] [US2] `engineer` Write `scripts/person-accounts.ts`: read all accounts, choose those of one person (the contract's
   rules 2 and 3), remove the connection, delete, and ask again (D10, D11). Meets: FR-010. **Check**: new
   `scripts/tests/person-accounts.test.ts`: password, Amazon, both, and unfinished; more than one page of accounts; an account
   of someone else that shows this address from Amazon is named and not touched; "not found" counts as done
