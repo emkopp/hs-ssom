@@ -24,17 +24,20 @@ the dove and "HS-SSOM".
 | Who | Right side |
 |-----|-----------|
 | Signed in, on member pages | As today |
-| Visitor, on the home page | Nothing: **Sign in** and **Sign up** are in the headline panel only *(changed by spec 021)* |
+| Visitor, on the home page | **Sign in**, **Sign up** |
 | Anyone else | Nothing |
 
 ## Home page, in order
 
 | Part | Who | Contents |
 |------|-----|----------|
-| Headline panel (Deep flame) | All | Headline; "The online home for students of HS-SSOM."; for visitors, the box **Keep me signed in on this device** *(added by spec 021, which also gives what shows while a kept sign-in is checked)*, then **Sign up** (main) and **Sign in**, then "The school reviews each new account before it can be used."; the white dove |
+| Headline panel (Deep flame) | All | Headline; "The online home for students of HS-SSOM."; for visitors, **Sign up** (main) and **Sign in**, then "The school reviews each new account before it can be used."; the white dove |
 | Quick-links bar (Ink) | Members | The links they may use: Notes, Courses, Account, Admin, Support. If their account cannot be read: Account |
 | Three cards | All | A Peach panel with the dove, then "About the school", "For students", "Getting access" and today's text |
 | Closing band (Peach) | Visitors | "Ready to start?" and **Sign up** |
+
+While a kept sign-in is checked, or cannot be, the header and the panel have none of these
+buttons: [spec 021](../../021-installable-app/spec.md) says what shows.
 
 The full logo leaves the home page; the dove and name are in the header.
 

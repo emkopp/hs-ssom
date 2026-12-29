@@ -106,6 +106,10 @@ async function destination() {
   return new URL(String(navigate.mock.calls[0]?.[0]));
 }
 
+/** After signing in, the question about staying signed in (spec 021). */
+const answerNotNow = async () =>
+  fireEvent.click(await screen.findByRole('button', { name: 'Not now' }));
+
 const apiRequests = () => requests.filter((url) => url.pathname.startsWith('/api/'));
 
 describe('the landing page, signed out', () => {
@@ -153,6 +157,7 @@ describe('the landing page, signed out', () => {
     cleanup();
 
     open(`/auth/callback?code=one-time-code&state=${left.searchParams.get('state')}`);
+    await answerNotNow();
     expect(await screen.findByRole('heading', { level: 1, name: 'Courses' })).toBeTruthy();
     expect(screen.queryByRole('alert')).toBeNull();
   });
@@ -167,6 +172,7 @@ describe('the landing page, signed in', () => {
     const router = open(
       `/auth/callback?code=one-time-code&state=${left.searchParams.get('state')}`,
     );
+    await answerNotNow();
     await screen.findByRole('heading', { level: 1, name: 'Courses' });
     requests = [];
 

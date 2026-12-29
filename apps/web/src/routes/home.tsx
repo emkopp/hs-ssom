@@ -1,14 +1,12 @@
 // The public home page. It needs no sign-in: it reads the sign-in already in this tab, or
 // kept in this browser, to decide what to offer. Only when there is one does it ask the API
 // who that is. What it shows while a kept sign-in is checked is in
-// docs/design/installable-app.md "Home page, signed out" (spec 021), which also took "Sign in"
-// and "Sign up" out of the header.
+// docs/design/installable-app.md "Home page, signed out" (spec 021).
 //
 // Its layout and new words are in docs/specs/008-bright-flame-branding/contracts/pages-and-text.md.
 // The three cards' words are from specs 003, 004, 006, and 011. What differs while sign-up is
 // closed is in docs/specs/014-production/contracts/sign-up.md "The pages". All were approved by the
 // owner: change them there first.
-import { useEffect, useState } from 'react';
 import type { Auth } from '../auth/auth.ts';
 import { hasKept } from '../auth/kept.ts';
 import { useAuth, useSignInState, useSignUp } from '../auth/use-auth.ts';
@@ -16,7 +14,6 @@ import dove from '../assets/dove.svg';
 import whiteDove from '../assets/dove-white.svg';
 import { useMe } from '../features/account/use-me.ts';
 import { FastTrackBanner } from '../features/fast-tracks/banner.tsx';
-import { Keep } from '../ui/keep.tsx';
 import { MemberLinks } from '../ui/member-links.tsx';
 import { PageFrame } from '../ui/page-frame.tsx';
 import { SCHOOL_NAME } from '../ui/school.ts';
@@ -70,12 +67,6 @@ export function HomePage({ navigate }: { navigate: (url: string) => void }) {
   const checking = signInState === 'checking' || (state.status === 'loading' && hasKept());
   const unreachable = signInState === 'unreachable';
   const visitor = !signedIn && !checking && !unreachable;
-  // One box, for every button of the page that signs in or up.
-  const [keep, setKeep] = useState(false);
-  useEffect(() => {
-    if (signedIn) setKeep(false);
-  }, [signedIn]);
-
   // The buttons are off until sign-in is ready. "Sign up" is there only once the settings say
   // that sign-up is open.
   const signUp = setting === 'open' && (
@@ -83,20 +74,30 @@ export function HomePage({ navigate }: { navigate: (url: string) => void }) {
       type="button"
       className="button-primary"
       disabled={!auth}
-      onClick={() => auth?.signUp({ keep })}
+      onClick={() => auth?.signUp()}
     >
       Sign up
     </button>
   );
   const signIn = (
-    <button type="button" disabled={!auth} onClick={() => auth?.signIn({ keep })}>
+    <button type="button" disabled={!auth} onClick={() => auth?.signIn('button')}>
       Sign in
     </button>
   );
-  const box = <Keep checked={keep} onChange={setKeep} />;
 
   return (
-    <PageFrame title={SCHOOL_NAME} bands>
+    <PageFrame
+      title={SCHOOL_NAME}
+      bands
+      action={
+        visitor ? (
+          <div className="home-header-actions">
+            {signIn}
+            {signUp}
+          </div>
+        ) : undefined
+      }
+    >
       <section className="home-panel on-dark" aria-labelledby="home-headline">
         <div className="home-width home-panel-inside">
           <div className="home-intro">
@@ -111,9 +112,8 @@ export function HomePage({ navigate }: { navigate: (url: string) => void }) {
                     Retry
                   </button>
                 </div>
-                {box}
                 <div className="home-actions">
-                  <button type="button" onClick={() => auth.signIn({ keep })}>
+                  <button type="button" onClick={() => auth.signIn('button')}>
                     Sign in again
                   </button>
                 </div>
@@ -121,7 +121,6 @@ export function HomePage({ navigate }: { navigate: (url: string) => void }) {
             )}
             {visitor && (
               <>
-                {box}
                 <div className="home-actions">
                   {signUp}
                   {signIn}

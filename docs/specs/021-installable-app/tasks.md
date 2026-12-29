@@ -4,7 +4,7 @@ description: "Task list for the installable app: part 1 (installing) and part 2 
 
 # Tasks: Installable App
 
-Part 1 is T001 to T008. [Part 2](#part-2-staying-signed-in) is T009 to T016.
+Part 1 is T001 to T008. [Part 2](#part-2-staying-signed-in) is T009 to T020.
 
 # Part 1: Installing
 
@@ -167,8 +167,8 @@ in this list.
   - `docs/design/README.md`: the header in the home page's order
 
   **Check**: `gate`, which checks the links. The senior-engineer compares the words in T014
-- [ ] T014 [US3] [US4] `engineer`, then `senior-engineer` Write the tests in real browsers, and open the pull request. Needs
-  T009 to T013. Meets: FR-025, SC-006, SC-007, SC-009, SC-010, SC-011.
+- [X] T014 [US3] [US4] `engineer`, then `senior-engineer` Write the tests in real browsers, and open the pull request.
+  Needs T009 to T013. Meets: FR-025, SC-006, SC-007, SC-009, SC-010, SC-011.
   - New `tests/browser/kept-sign-in.spec.ts`, with Cognito's addresses answered by the test: three tabs with one kept sign-in,
     signed out in one, and none shows anything private; a slow answer shows "Loading…" and no visitor's button; a refused and
     an unreachable answer; the home page, "You are signed out.", and Your account at 320 px, by keyboard, with `axe`, and with
@@ -185,22 +185,72 @@ in this list.
 
   **Check**: `gate` passes
 
-  **Engineer's part done, not ticked**: the browser and end-to-end tests are written. The pull request, the review, and
-  `gate` are still to come: [verification.md](verification.md#part-2-staying-signed-in)
+  **Done**: pull request 115, `gate` passed, merged as 893f9bf
 
 ## Phase 5: Release and try
 
-- [ ] T015 `senior-engineer` A **full** release to dev with `merge-and-release`. Needs T014. Meets: SC-006, SC-007. This is also
-  the infrastructure, cost, and observability check (VIII.3): the plan shows no change beyond what every release shows, and no
-  new resource, log, or alarm. **Check**: the release passes with its end-to-end tests, the new step among them. Record it in
-  [verification.md](verification.md)
+- [X] T015 `senior-engineer` A **full** release to dev with `merge-and-release`. Needs T014. Meets: SC-006, SC-007. This
+  is also the infrastructure, cost, and observability check (VIII.3): the plan shows no change beyond what every release
+  shows, and no new resource, log, or alarm. **Check**: the release passes with its end-to-end tests, the new step among
+  them. Record it in [verification.md](verification.md)
+
+  **Done**: [verification.md](verification.md#release-to-dev-t014-t015)
+
+## Phase 6: Ask after signing in
+
+The change the owner chose after seeing T015 on dev. One pull request, T017 to T019, by one engineer, in order. The rules for
+part 2 hold, with two differences: `auth.test.tsx` and other present tests may change **only** as plan.md "Tests that change"
+lists, and `apps/web/src/auth/kept.ts` is not touched.
+
+- [X] T017 [US3] `engineer` Take the box out from before signing in, as plan.md "What goes away" lists it: `auth/auth.ts` (D12,
+  D13), `ui/keep.tsx` and `keep.css`, `routes/home.tsx` with the header's buttons and `styles/home.css`, `routes/signed-in.tsx`,
+  `routes/auth-callback.tsx` (only its box), and `features/notes/`. Meets: FR-011 (its last sentence), FR-016, FR-017, FR-018,
+  FR-031. **Check**: `home.test.tsx` and `kept-sign-in.test.tsx`, changed as listed; **Sign in again** leaves for the sign-in
+  page in each of the three states; `auth.test.tsx` passes without an edit up to here
+- [X] T018 [US3] [US4] `engineer` Write the question: `routes/stay-signed-in.tsx` at `/signed-in`, its route in `router.tsx`, and
+  the simpler way on in `auth-callback.tsx` (plan.md "Where it lives", and the design's "The question"). Needs T017. Meets:
+  FR-011, FR-012, FR-013, FR-022, FR-025, FR-029, FR-030, SC-012. **Check**: `auth.test.tsx` and `landing.test.tsx`, changed as
+  listed; a row for `/signed-in` in `frame.test.tsx`; and in `kept-sign-in.test.tsx`:
+  - after signing in and after a new account: the words, the focus on the title, no entry yet, and nothing chosen
+  - **Yes** writes the entry and leads on; **Not now** writes nothing and leads on; each to Courses or Your account, as the
+    account has it, and Back does not lead to the question
+  - loaded again: asked again; with a kept sign-in and in a support view: led on without the question; signed out: the sign-in
+    page; an account that cannot be loaded: the message and **Retry**
+  - connecting Amazon: `/account`, not asked
+  - a browser that keeps nothing: the message with `role="alert"`, the focus still on **Yes**, and both buttons working
+- [X] T019 [US3] [US4] `engineer` Finish and open the pull request. Needs T018. Meets: FR-025, FR-026, SC-006, SC-011.
+  - `tests/browser/kept-sign-in.spec.ts`: sign in through the made-up Cognito, and answer the question by keyboard at 320 px,
+    with `axe`, 44 px to tap, and nothing blocked by the security rules; Back after **Yes** does not show it again
+  - `tests/e2e/sign-in.ts` and the one step in `member.spec.ts`, as listed. Type checking is their check here; T020 runs them
+  - `routes/privacy.tsx` and `privacy.test.tsx`: the two proposed phrases, and `UPDATED` as the day of the release. **After the
+    owner's yes**, take the words "They wait for the owner" out of
+    `docs/specs/006-amazon-sign-in/contracts/pages-and-text.md`
+  - `verification.md`: the proof, and the list of changed and removed tests
+  - The description says: high-risk and why, the removed tests and why, **no marker** and why, USD 0, no infrastructure change,
+    and that the merge waits for the owner's yes to the privacy words
+
+  **Check**: `gate` passes
+
+  **Done**: pull request 116. The owner approved the privacy words on 2026-12-28, and the 006 contract has them:
+  [verification.md](verification.md#the-question-after-signing-in)
+- [ ] T020 `senior-engineer` Review once, only the eight points in plan.md "Delivery of the change"; merge; and release to dev in
+  full with `merge-and-release`. This is also the infrastructure, cost, and observability check (VIII.3). Needs T019.
+  The owner's yes to the two phrases of the privacy point was given on 2026-12-28. Meets: FR-026, SC-006, SC-007,
+  SC-012. **Check**: the plan shows no change beyond what every release shows, the end-to-end tests pass, and the date on the
+  privacy page is the day of the release
+
+## Phase 7: The owner's tries
+
 - [ ] T016 **OWNER** On a phone, in the app on dev, do tries 7 to 11 of [the spec's
   list](spec.md#the-owners-try-on-real-phones). Try 10 takes 8 days. Try 11 is only to learn what happens: note the result.
-  Also look over the words and the box. Needs T015. Meets: SC-005, SC-008, SC-010, FR-014. **Check**: each result is as the
+  Also look over the words and the box. Needs T020. Meets: SC-005, SC-008, SC-010, FR-014. **Check**: each result is as the
   list expects. **If try 10 says "Your account could not be loaded."**, Cognito refuses an old token in another way than a
   revoked one: it goes back to the senior-engineer, for plan.md "Cognito's three answers"
 
+  **Waits**: the owner looked at the box on dev and asked for a page after signing in instead. The tries are now written
+  for that page, so do them after its release
+
 ## Order of part 2
 
-T009 → T010 → T011 → T012 → T013 → T014 → T015 → T016. T012 needs only T009. Nothing here waits for the open tries of T008.
-Production is not in this list.
+T009 → T010 → T011 → T012 → T013 → T014 → T015 → T017 → T018 → T019 → T020 → T016. T012 needs only T009.
+Nothing here waits for the open tries of T008. Production is not in this list.

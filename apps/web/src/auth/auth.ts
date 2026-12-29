@@ -58,11 +58,6 @@ const LINK_TOKEN_KEY = 'hs-ssom.link-token';
 export type SignInState =
   'none' | 'checking' | 'signed-in' | 'unreachable' | 'expired' | 'elsewhere';
 
-/** A button's choice: whether its box was ticked. */
-export interface SignInChoice {
-  keep: boolean;
-}
-
 /** A kept sign-in could not be renewed, and has not ended. It carries nothing. */
 export class SignInUnreachableError extends Error {
   override name = 'SignInUnreachableError';
@@ -90,12 +85,13 @@ export interface Auth {
    */
   refresh(): Promise<boolean>;
   /**
-   * Leaves for the sign-in page. Without a choice, as when a request was refused, it stays
-   * where the page says why, so that the message and the box are seen (plan D13).
+   * Leaves for the sign-in page. A button that a person presses says so. Without that, as
+   * when a request was refused, it stays where the page says why, so that the message is seen
+   * (plan D13).
    */
-  signIn(choice?: SignInChoice): void;
+  signIn(from?: 'button'): void;
   /** Leaves for the sign-up page. A new user comes back signed in. */
-  signUp(choice?: SignInChoice): void;
+  signUp(): void;
   /** Whether this tab's sign-in is the one the browser keeps. */
   kept(): boolean;
   /** When a sign-in ends if it is kept, or null when that cannot be read. */
@@ -134,7 +130,7 @@ export interface AuthOptions {
 const isRefusal = (error: unknown) =>
   error instanceof ErrorResponse && error.error === 'invalid_grant';
 
-/** Whether a sign-in was started with the box ticked. */
+/** Whether the sign-in that started this one was kept: only connecting Amazon says so. */
 const askedToKeep = (state: unknown) => (state as { keep?: unknown } | undefined)?.keep === true;
 
 /** The time of the sign-in, from the ID token, which the library leaves out of the profile. */
@@ -219,6 +215,13 @@ export function createAuth(options: AuthOptions): Auth {
    */
   const belongs = (tokens: User) => !isMarked() || keptToken() === tokens.refresh_token;
 
+  /**
+   * Drops what was read for whoever was signed in, so that it is not shown to the next one. A
+   * read that is still running is cancelled with it, and its answer goes nowhere.
+   */
+  const dropRead = () =>
+    queryClient.removeQueries({ predicate: (query) => !PUBLIC_QUERIES.has(query.queryKey[0]) });
+
   /** Forgets the sign-in in this tab, and everything read with it. */
   async function clearTab(): Promise<void> {
     user = null;
@@ -226,7 +229,7 @@ export function createAuth(options: AuthOptions): Auth {
     unmark();
     await manager.removeUser();
     window.sessionStorage.removeItem(LINK_TOKEN_KEY);
-    queryClient.removeQueries({ predicate: (query) => !PUBLIC_QUERIES.has(query.queryKey[0]) });
+    dropRead();
     queryClient.getMutationCache().clear();
   }
 
@@ -334,8 +337,9 @@ export function createAuth(options: AuthOptions): Auth {
     try {
       const refreshed = await manager.signinSilent();
       if (asked !== generation) {
-        // The library has already stored the late answer.
-        if (!user) await manager.removeUser();
+        // The library has already stored the late answer: put back what the tab has now, which
+        // may be another person's sign-in.
+        await (user ? manager.storeUser(user) : manager.removeUser());
         return false;
       }
       if (refreshed && !belongs(refreshed)) {
@@ -390,9 +394,6 @@ export function createAuth(options: AuthOptions): Auth {
     return user ? 'elsewhere' : without;
   }
 
-  /** Passed to Cognito's pages and back in the tab, only when the box was ticked. */
-  const carry = (keep: boolean | undefined) => (keep ? { state: { keep: true } } : {});
-
   const onStorage = (event: StorageEvent) => {
     if (isKeptChange(event.key)) compare();
   };
@@ -416,14 +417,18 @@ export function createAuth(options: AuthOptions): Auth {
     };
   }
 
-  /** A finished sign-in replaces what the browser kept (ADR 0031, 6). */
-  async function replaceKept(signedIn: User): Promise<void> {
+  /**
+   * A finished sign-in replaces what the browser kept (ADR 0031, 6). Gives the replaced token,
+   * to be revoked once the tab has changed over: waiting for that in between would leave the
+   * new mark beside the old tokens, and the tab would take itself for replaced.
+   */
+  function replaceKept(signedIn: User): string | null {
     const old = keptToken();
     unmark();
     if (old !== null) removeKeptToken();
     const token = signedIn.refresh_token;
     if (askedToKeep(signedIn.state) && token && !(keepToken(token) && mark())) removeKeptToken();
-    if (old !== null && old !== token) await revoke(old);
+    return old !== token ? old : null;
   }
 
   return {
@@ -449,20 +454,20 @@ export function createAuth(options: AuthOptions): Auth {
 
     refresh,
 
-    signIn(choice) {
-      if (!choice) {
+    signIn(from) {
+      if (from !== 'button') {
         const now = state();
         if (now !== 'none' && now !== 'signed-in') return;
         // Another tab may have kept a sign-in since this one was opened.
         if (now === 'none' && !signingOut && keptToken() !== null) return look();
       }
       signingOut = false;
-      void manager.signinRedirect(carry(choice?.keep));
+      void manager.signinRedirect();
     },
 
-    signUp(choice) {
+    signUp() {
       signingOut = false;
-      void signUpManager.signinRedirect(carry(choice?.keep));
+      void signUpManager.signinRedirect();
     },
 
     kept: () => {
@@ -500,7 +505,8 @@ export function createAuth(options: AuthOptions): Auth {
       // Connecting Amazon signs in again: a kept sign-in stays kept.
       const keep = current() !== null && isMarked();
       void manager.signinRedirect({
-        ...carry(keep),
+        // Passed to Cognito's page and back in the tab, and never in the address.
+        ...(keep ? { state: { keep: true } } : {}),
         prompt: 'login',
         // "COGNITO" is the user pool's own passwords, not another provider.
         extraQueryParams: { identity_provider: 'COGNITO' },
@@ -520,9 +526,14 @@ export function createAuth(options: AuthOptions): Auth {
             without = 'none';
             signingOut = false;
             // Before the tab's new tokens are used, so that it is not compared with the old.
-            await replaceKept(signedIn);
+            const replaced = replaceKept(signedIn);
             user = signedIn;
+            // A renewal for an earlier sign-in may have written over what the library stored.
+            await manager.storeUser(signedIn);
+            // Another person may have been signed in in this tab, and pages already read theirs.
+            dropRead();
             changed();
+            if (replaced !== null) await revoke(replaced);
           },
           (error: unknown) => {
             // The next page is then right about what the browser keeps.

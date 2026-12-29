@@ -20,6 +20,7 @@ import { NotesRoute } from './notes.tsx';
 import { NotFoundPage } from './not-found.tsx';
 import { PrivacyPage } from './privacy.tsx';
 import { RootLayout } from './root.tsx';
+import { StaySignedInRoute } from './stay-signed-in.tsx';
 import { SupportRoute } from './support.tsx';
 import { TeachDocumentRoute, TeachRoute, TeachSyllabusRoute, TeachWeekRoute } from './teach.tsx';
 
@@ -70,6 +71,12 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     getParentRoute: () => rootRoute,
     path: '/account',
     component: () => <AccountRoute navigate={navigate} />,
+  });
+
+  const staySignedInRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/signed-in',
+    component: () => <StaySignedInRoute navigate={navigate} />,
   });
 
   const fastTracksRoute = createRoute({
@@ -222,6 +229,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     privacyRoute,
     notesRoute,
     accountRoute,
+    staySignedInRoute,
     fastTracksRoute,
     fastTrackRoute,
     adminRoute,

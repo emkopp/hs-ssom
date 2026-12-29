@@ -16,8 +16,8 @@ export interface NotesAuth {
   accessToken(): string | null;
   /** Tries once to get a new token. */
   refresh(): Promise<boolean>;
-  /** Starts sign-in again. A button passes whether its box was ticked. */
-  signIn(choice?: { keep: boolean }): void;
+  /** Starts sign-in again. A button that a person presses says so. */
+  signIn(from?: 'button'): void;
 }
 
 /** The API refused the sign-in, and one refresh did not help. */

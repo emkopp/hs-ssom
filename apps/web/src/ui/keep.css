@@ -51,23 +51,6 @@
   color: var(--color-stone);
 }
 
-/* On the home panel: a white box with a Deep flame check. */
-.on-dark .keep input {
-  border-color: var(--color-white);
-}
-
-.on-dark .keep input:checked {
-  background: var(--color-white);
-}
-
-.on-dark .keep input:checked::before {
-  border-color: var(--color-deep-flame);
-}
-
-.on-dark .keep p {
-  color: var(--color-white);
-}
-
 /* High contrast settings draw their own box. */
 @media (forced-colors: active) {
   .keep input {

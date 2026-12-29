@@ -44,6 +44,7 @@ describe.each([
   ['/', SCHOOL, 'Come hungry. Leave on fire.'],
   ['/notes', 'Your notes · HS-SSOM', 'Your notes'],
   ['/account', 'Your account · HS-SSOM', 'Your account'],
+  ['/signed-in', 'Signing in · HS-SSOM', 'Signing in'],
   ['/auth/callback', 'Signing in · HS-SSOM', 'Signing in'],
   ['/no-such-page', 'Page not found · HS-SSOM', 'Page not found'],
 ])('the page frame on %s', (path, tabTitle, heading) => {

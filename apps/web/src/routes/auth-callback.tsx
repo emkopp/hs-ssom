@@ -1,58 +1,38 @@
 // /auth/callback: where Cognito returns after sign-in. It swaps the one-time code for
-// tokens and goes to the person's first page (arrival.tsx), replacing this history entry so
-// the code leaves the address. A connection to Amazon that this tab started is finished on
-// /account first.
+// tokens and goes to the question about staying signed in (stay-signed-in.tsx), replacing this
+// history entry so the code leaves the address. A connection to Amazon that this tab started is
+// finished on /account instead, with no question (spec 021 FR-029).
 //
 // The words for a failure while sign-up is closed are in
 // docs/specs/014-production/contracts/sign-up.md "The pages". Nothing from the address is shown.
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import type { Auth } from '../auth/auth.ts';
 import { useAuth, useSignUp } from '../auth/use-auth.ts';
-import { getMe } from '../features/account/api.ts';
-import { ME_KEY } from '../features/account/use-me.ts';
-import { SignInAgain } from '../ui/keep.tsx';
 import { PageFrame } from '../ui/page-frame.tsx';
 import { pageTitle } from '../ui/school.ts';
-import { arrivalFor } from './arrival.tsx';
 import { AuthStatus } from './auth-status.tsx';
-
-async function destinationAfterSignIn(auth: Auth, queryClient: QueryClient) {
-  if (auth.linkToken() !== null) return '/account';
-  try {
-    return arrivalFor(
-      await queryClient.fetchQuery({ queryKey: ME_KEY, queryFn: () => getMe(auth) }),
-    );
-  } catch {
-    // That page reads the account again, and says if it cannot.
-    return '/account';
-  }
-}
 
 function FinishSignIn({ auth, callbackUrl }: { auth: Auth; callbackUrl: string }) {
   const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const signUp = useSignUp();
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
     let current = true;
-    auth
-      .completeSignIn(callbackUrl)
-      .then(() => destinationAfterSignIn(auth, queryClient))
-      .then(
-        (to) => {
-          if (current) void navigate({ to, replace: true });
-        },
-        () => {
-          if (current) setFailed(true);
-        },
-      );
+    auth.completeSignIn(callbackUrl).then(
+      () => {
+        const to = auth.linkToken() === null ? '/signed-in' : '/account';
+        if (current) void navigate({ to, replace: true });
+      },
+      () => {
+        if (current) setFailed(true);
+      },
+    );
     return () => {
       current = false;
     };
-  }, [auth, callbackUrl, navigate, queryClient]);
+  }, [auth, callbackUrl, navigate]);
 
   if (!failed) return <p className="muted">Signing in…</p>;
   // Nothing starts again by itself, which could repeat without end.
@@ -77,7 +57,9 @@ function FinishSignIn({ auth, callbackUrl }: { auth: Auth; callbackUrl: string }
   return (
     <>
       <p role="alert">Sign-in did not finish.</p>
-      <SignInAgain auth={auth} label="Try again" />
+      <button type="button" className="button-primary" onClick={() => auth.signIn('button')}>
+        Try again
+      </button>
       {home}
     </>
   );

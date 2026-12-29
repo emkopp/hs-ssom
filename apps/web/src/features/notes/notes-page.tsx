@@ -6,7 +6,6 @@ import { AddNoteForm } from './add-note-form.tsx';
 import { SignInRequiredError, type NotesAuth } from './api.ts';
 import { NotesTitle } from './notes-title.tsx';
 import { referenceOf } from './reference.ts';
-import { SignInAgain } from '../../ui/keep.tsx';
 import { useDeleteNote, useNoteList } from './use-notes.ts';
 import './notes.css';
 
@@ -67,7 +66,9 @@ export function NotesPage({ auth }: { auth: NotesAuth }) {
       {signInRequired && (
         <div className="notes-problem">
           <p role="alert">Your sign-in has expired.</p>
-          <SignInAgain auth={auth} />
+          <button type="button" className="button-primary" onClick={() => auth.signIn('button')}>
+            Sign in again
+          </button>
         </div>
       )}
 

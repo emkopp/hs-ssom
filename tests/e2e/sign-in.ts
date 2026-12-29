@@ -32,11 +32,16 @@ async function fillSecret(field: Locator, value: string, name: string) {
 const ARRIVAL = /^\/(courses|account)$/;
 
 /**
- * Opens the account page, which sends a signed-out visitor to sign in, and signs in. Returns
- * where signing in led. The test users may be guests, who arrive at their account page, or
- * students, who arrive at Courses (apps/web/src/routes/arrival.tsx).
+ * Opens the account page, which sends a signed-out visitor to sign in, signs in, and answers
+ * the question about staying signed in (spec 021). Returns where signing in led. The test
+ * users may be guests, who arrive at their account page, or students, who arrive at Courses
+ * (apps/web/src/routes/arrival.tsx).
  */
-export async function signIn(page: Page, user: TestUser): Promise<string> {
+export async function signIn(
+  page: Page,
+  user: TestUser,
+  stay: 'Yes' | 'Not now' = 'Not now',
+): Promise<string> {
   await page.goto('/account');
   await expect(emailField(page), 'the sign-in page shows an email field').toBeVisible();
   await fillSecret(emailField(page), user.email, 'email address');
@@ -47,6 +52,12 @@ export async function signIn(page: Page, user: TestUser): Promise<string> {
   }
   await fillSecret(passwordField(page), user.password, 'password');
   await passwordField(page).press('Enter');
+
+  await expect(
+    page.getByRole('heading', { name: 'Keep me signed in on this device?' }),
+    'sign-in asks whether to stay signed in',
+  ).toBeVisible();
+  await page.getByRole('button', { name: stay }).click();
 
   await expect
     .poll(() => new URL(page.url()).pathname, {

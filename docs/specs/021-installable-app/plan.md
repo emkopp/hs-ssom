@@ -206,7 +206,12 @@ No violations to justify.
 **Branch**: `021-part-2` | **Date**: 2026-12-28 | **Design**: [part 2](../../design/installable-app.md#part-2-staying-signed-in)
 | **Decision record**: [ADR 0031](../../adr/0031-keeping-a-sign-in-on-a-device.md)
 
-**Scope**: Stories 3 and 4: FR-011 to FR-026, and FR-028. **For dev only.**
+**Scope**: Stories 3 and 4: FR-011 to FR-026, and FR-028 to FR-031. **For dev only.**
+
+**Changed on 2026-12-28.** Pull request 115 released part 2 to dev with a box before signing in, on the home page and by the
+messages. The owner then chose a page after signing in: "set it up as B. i dont like it at the top level i will take the
+extra hop on the periodic sign-in operations", and "push this all the way to dev". The text below is now about that page.
+What pull request 115 had, and what changes, is in [The question after signing in](#the-question-after-signing-in).
 
 **Why it may start.** The owner wrote on 2026-12-28: "all three work on my phone, start part 2". The three were: signing in
 with a password, signing out, and signing in with Amazon, each ending back in the app. That is one phone, and they did not
@@ -216,9 +221,9 @@ result on dev.
 
 ## Summary (part 2)
 
-With the box ticked, the browser keeps the refresh token in one `localStorage` entry. A new tab, or the app when it opens,
-asks Cognito about it before it shows who is signed in. The change is in the web app only: one new small file for the entry,
-a wider `auth.ts`, one box component, and the pages that offer signing in. No API, table, infrastructure, or library changes.
+When the person answers Yes after signing in, or ticks the box on Your account, the browser keeps
+the refresh token in one `localStorage` entry. A new tab, or the app when it opens, asks Cognito about it before it shows who
+is signed in. The change is in the web app only: one new small file for the entry, a wider `auth.ts`, the question's page, and the box on Your account. No API, table, infrastructure, or library changes.
 
 ## Constitution Check (part 2)
 
@@ -232,12 +237,13 @@ a wider `auth.ts`, one box component, and the pages that offer signing in. No AP
 
 ## Delivery (part 2)
 
-One pull request: the box is of no use without the entry, and the privacy text must come with it (FR-026).
+Pull request 115 brought all of it, with the box before signing in. **The change is a second pull request**, with its own
+review points [below](#delivery-of-the-change). What follows here is the record of the first.
 
 **Marker: none.** The changed end-to-end tests run only in a full release, and only there does real Cognito answer. So the
 pull request's checks do not cover the risk, and VII.6 says that such a change should get neither marker.
 
-**High-risk: yes, one review**, of these points:
+**High-risk: yes, one review**, done, of these points:
 
 1. The refresh token is only in the entry, the tab's `sessionStorage`, and memory. The library's error object never leaves
    `auth.ts`.
@@ -257,8 +263,8 @@ pull request's checks do not cover the risk, and VII.6 says that such a change s
 | D9 | **The tab's mark** is its own `sessionStorage` key, with no token in it. A marked tab belongs to the entry while the entry's token is the tab's own | ADR 0031, 2. A tab with no mark never compares, so it behaves as today |
 | D10 | **The check at opening uses a second `UserManager`**, with the library's `InMemoryWebStorage`. Its `User` holds only the refresh token and the scope. When tokens come, and the entry is still the same, the user is stored in the tab with the mark | Nothing half-checked is ever in the tab. Without the scope, the library would not check the ID token |
 | D11 | **The check does not hold up `load()`.** `Auth` gets a state that pages can subscribe to (`useSyncExternalStore`): see [The states](#the-states) | Public pages such as Privacy must not wait up to the request timeout for Cognito |
-| D12 | **The tick travels as the library's `state`**, passed only when ticked: `signinRedirect({ state: { keep: true } })`. It comes back as `user.state`. An empty box passes nothing | ADR 0031, 4. The library keeps it in the tab, and puts only the attempt's ID in the address. The request for an empty box stays as today, letter for letter |
-| D13 | **Buttons call `signIn({ keep })`; automatic callers go on calling `signIn()`.** With no choice given, it does nothing while the state is `checking`, `unreachable`, `expired`, or `elsewhere`. If the state is `none` and there is now an entry, it checks that first | About 15 places call `signIn()` by themselves when a request is refused. They would leave the page before the message and the box are seen, or, in a tab with no sign-in, replace the one that another tab keeps. They need no edit |
+| D12 | **Only connecting Amazon passes a choice through the sign-in**, as the library's `state`: `signinRedirect({ state: { keep: true } })`, and only if the tab's sign-in is kept. It comes back as `user.state`. Every other sign-in passes nothing | ADR 0031, 4. The library keeps it in the tab, and puts only the attempt's ID in the address. *Pull request 115 passed the box's tick this way too* |
+| D13 | **Buttons call `signIn('button')`; automatic callers go on calling `signIn()`.** Without `'button'`, it does nothing while the state is `checking`, `unreachable`, `expired`, or `elsewhere`. If the state is `none` and there is now an entry, it checks that first | About 15 places call `signIn()` by themselves when a request is refused. They would leave the page before the message is seen, or, in a tab with no sign-in, replace the one that another tab keeps. They need no edit. The buttons still have to say who asks, or **Sign in again** would do nothing. *Pull request 115 had `signIn({ keep })`* |
 | D14 | **For a kept sign-in, a renewal that is neither tokens nor a refusal throws `SignInUnreachableError`**, and the tab keeps its tokens. `send()` in `features/notes/api.ts` turns it into its own `ApiError`, as for no connection | A page then says "could not be loaded" or "was not saved", not "expired", and typed text stays. For an ordinary sign-in the answer stays `false`, as today |
 | D15 | **The date** is the `auth_time` in the tab's raw ID token plus 7 days, in the browser's time zone. If it cannot be read, the box is ticked and the sentence with the date is left out | By default the library leaves `auth_time` out of `profile` (checked in version 3.5.0). The date decides nothing (ADR 0031, 8). A test compares the 7 with `refresh_token_validity` in `infra/modules/auth/main.tf` |
 | D16 | **Texts of earlier specs** change in the same pull request: see T013 | Two of them are not in the spec's list: the "Home, header" row in 014's `sign-up.md`, and the home page in `docs/design/README.md` |
@@ -268,13 +274,13 @@ pull request's checks do not cover the risk, and VII.6 says that such a change s
 | State | When | Home page | Inner page |
 |-------|------|-----------|------------|
 | `none` | No sign-in and no entry | The visitor's | Goes to the sign-in page, as today |
-| `checking` | An entry is being asked about | "Loading…" where the box and buttons stand | "Loading…" |
+| `checking` | An entry is being asked about | "Loading…" where the buttons stand, and none in the header | "Loading…" |
 | `signed-in` | Tokens in this tab | The member's | The page |
-| `unreachable` | The check at opening got neither tokens nor a refusal | "Your account could not be loaded.", **Retry**, the box, **Sign in again** | The same |
-| `expired` | Cognito refused a kept sign-in, at opening or later | The visitor's | "Your sign-in has expired.", the box, **Sign in again** |
-| `elsewhere` | The entry of a marked tab is gone or another one | The visitor's, with no message | "You are signed out.", the box, **Sign in again** |
+| `unreachable` | The check at opening got neither tokens nor a refusal | "Your account could not be loaded.", **Retry**, **Sign in again**; no buttons in the header | The same |
+| `expired` | Cognito refused a kept sign-in, at opening or later | The visitor's | "Your sign-in has expired.", **Sign in again** |
+| `elsewhere` | The entry of a marked tab is gone or another one | The visitor's, with no message | "You are signed out.", **Sign in again** |
 
-An ordinary sign-in that ends keeps today's way: the API's refusal, then "Your sign-in has expired.", now with the box.
+An ordinary sign-in that ends keeps today's way: the API's refusal, then "Your sign-in has expired."
 
 **No flash.** `load()` looks at the entry in the same step in which it reads the tab, before the sign-in object is given to
 any page. So the first thing a page can show is already "Loading…", and never the visitor's buttons.
@@ -302,13 +308,13 @@ would say "could not be loaded" and offer Sign in again, which works.** Try 10 s
 | They differ | Clear the tab's user, mark, and link token, and everything read, as signing out does today. State `elsewhere`. **Nothing is revoked**: the tab that made the change has done it |
 | Two tabs renew at once | Harmless: the refresh token does not change (ADR 0031, 9). Within a tab, one renewal is shared, as today |
 | Signing out, in any tab | Remove the entry; wait for a renewal that is under way; revoke the tab's token; revoke the entry's token if it was another; clear the tab; go to Cognito's sign-out page. A failure to revoke stops nothing |
-| A new sign-in, box ticked | Write the new entry, then revoke the one it replaced |
-| A new sign-in, box empty | Remove the entry, then revoke it. Its other tabs show "You are signed out." |
-| Ticked, but the browser cannot keep it | The old entry is removed and revoked, and the new sign-in is ordinary. Your account shows the box empty |
+| A new sign-in | It first removes the entry and revokes it. Its other tabs show "You are signed out." The new one is ordinary until Yes |
+| **Yes** | The same as ticking on Your account |
+| Yes, but the browser cannot keep it | The question stays and says so. The sign-in is ordinary |
 | Ticking on Your account | Write this tab's token and the mark. If the browser kept another sign-in, revoke that one. If writing fails, the box goes back to empty with "This browser could not keep your sign-in." |
 | Clearing on Your account | Remove the entry and the mark. **Not revoked**, because this tab goes on with the same token |
-| Connecting Amazon | `signInWithPassword()` passes the tab's present choice as `state`, only if it is kept |
-| A support view | The box and its heading are not on Your account while `account.session` exists. The banner and the 30 minutes come from the API, as today. A sign-in that is kept stays kept |
+| Connecting Amazon | `signInWithPassword()` passes the tab's present choice as `state`, only if it is kept (D12). The entry it replaces is revoked, and the new one is written at once |
+| A support view | Neither the question nor the box shows while `account.session` exists. The banner and the 30 minutes come from the API, as today. A sign-in that is kept stays kept |
 | A tab with its own ordinary sign-in beside an entry | It goes on as today, until it signs out, which ends both (FR-019). If its sign-in ends, it goes to the sign-in page as today, and finishing there with no tick replaces the entry (ADR 0031, 6). It does not switch to the entry by itself, which may be another person's |
 
 ### Keeping the token private
@@ -321,6 +327,99 @@ would say "could not be loaded" and offer Sign in again, which works.** Try 10 s
 - `Auth` gives pages no refresh token: only the state, whether it is kept, and the date.
 - Tests use made-up tokens. The end-to-end tests record no trace, picture, or video, as today, and ask the page for yes or
   no, never for the value: a failed comparison would print it in a public log.
+
+## The question after signing in
+
+The change to what pull request 115 released. It removes more than it adds. **`kept.ts`, Cognito's three answers, the tab
+rules, and signing out do not change**, and there is no new table, route in the API, library, or AWS resource.
+
+### Where it lives
+
+**A page with its own address, `/signed-in`**, in the new `routes/stay-signed-in.tsx`, inside the present `SignedInPage`. Not
+inside `/auth/callback`: the code in that address works once, so a refresh there would say that signing in failed, and the
+code would stay in the address while the question waits.
+
+One rule decides what the page does, each time it is drawn:
+
+| Who | What happens |
+|-----|--------------|
+| Signed in, with an ordinary sign-in | Asked |
+| The sign-in is kept, or `account.session` exists | On to `arrivalFor(account)`, replacing this step in the history |
+| Signed out, expired, still loading, or an account that cannot be loaded | What `SignedInPage` shows everywhere |
+
+So the cases of FR-029 and FR-030 need no code of their own:
+
+- **Yes** calls `auth.setKept(true)`. The sign-in is then kept, and the rule leads on. If it answers `false`, the message shows
+  and both buttons go on working.
+- **Not now** goes to `arrivalFor(account)`, also replacing. It stores nothing.
+- **A refresh** asks again, because the tab is still signed in. **Back after an answer** cannot meet it: the callback page
+  replaces itself with the question, and the question with the next page. **Back on the question** stores nothing.
+- **Opened directly** by someone signed out: they sign in, and are then asked as usual.
+- **A new tab or the opened app** does not come here: nobody returned from Cognito.
+
+**The callback page gets simpler.** When signing in is finished, it goes to `/account` if this tab is connecting Amazon
+(`linkToken()`), and otherwise to `/signed-in`. It no longer reads the account: `SignedInPage` does that, with its own
+**Retry**. So if the account cannot be read, the person sees the same message and button as before, but at `/signed-in`.
+
+**Messages later** can be more content in this same page. Nothing is built for them: no empty space, component, or setting.
+The rule above would then need a new decision, because people with a kept sign-in go past the page.
+
+**Focus and words**: the design's [The question](../../design/installable-app.md#the-question). The row of buttons is the
+present `connect-actions` class.
+
+### What goes away
+
+| Where | Removed |
+|-------|---------|
+| `auth.ts` | `SignInChoice`, and the choice in `signIn` and `signUp`. `carry` and `askedToKeep` stay for connecting Amazon only (D12) |
+| `ui/keep.tsx`, `keep.css` | `SignInAgain`, the sentence for before signing in, and the styles for the orange panel |
+| `routes/home.tsx` | The box. The header's **Sign in** and **Sign up** come back, with their style in `home.css` as before pull request 115, but not while a kept sign-in is checked or could not be (FR-031) |
+| `signed-in.tsx`, `notes-page.tsx`, `auth-callback.tsx` | The box. Their plain button stays, and calls `signIn('button')` |
+
+### Tests that change
+
+Every check that goes away tests behavior that the owner had removed. Nothing else is loosened.
+
+| File | Test | Change |
+|------|------|--------|
+| `auth.test.tsx` | "finishes sign-in at /auth/callback, goes to /courses, and can sign out"; "says it is signing out, quietly"; "goes to /account after sign-in when …", the three rows without the connection | Answer **Not now** first. Their other checks stay |
+| `auth.test.tsx` | "goes to /account, which says so, when the account cannot be read" | The address is `/signed-in`, and the name says so. The message and **Retry** stay |
+| `landing.test.tsx` | "finishes a sign-up that returns from the sign-up page …"; "links to the member's pages …" | Answer **Not now** first |
+| `home.test.tsx` | "offers a visitor "Sign up" first …"; "offers a visitor only "Sign in" …" | Back to their text before pull request 115: buttons in the header too |
+| `home.test.tsx` | "puts the empty box before the buttons, in the panel"; "has the box before "Sign in" while sign-up is closed"; "works before sign-in is ready, and keeps the choice for every button" | **Removed**: there is no box. One new check says so |
+| `home.test.tsx` | The other tests of a kept sign-in | Without the box. While checking and when unreachable, also no button in the header |
+| `kept-sign-in.test.tsx` | The helper `signIn(n, ticked)` | It signs in, and then calls `setKept(true)` if it is to be kept |
+| `kept-sign-in.test.tsx` | "keeps the tick out of the address" | Kept for the one sign-in that still carries a choice, connecting Amazon |
+| `kept-sign-in.test.tsx` | "passes the tick to AWS's sign-up page and back the same way"; "keeps the choice made with "Sign in again""; "gives the notes page's own "Sign in again" the box"; "offers the box above "Try again", and passes it on" | **Removed**: no choice travels. New: **Sign in again** leaves for the sign-in page in each of the states `unreachable`, `expired`, and `elsewhere`, and there is no box by any message |
+| `kept-sign-in.test.tsx` | "revokes the kept sign-in it replaces, box …" | One case instead of two: whatever comes later, the old one is removed and revoked, and no entry is there |
+| `tests/browser/kept-sign-in.spec.ts` | "the home page offers the box before the buttons" | **Removed**, and replaced by the question by keyboard. The others lose only their lines about the box by a message |
+| `tests/e2e/sign-in.ts` | `signIn()`, which `member.spec.ts` uses twice, and `notes.spec.ts` through `openNotes` | It waits for the question and answers it, **Not now** unless told **Yes**, and then waits for the same two places as today |
+| `tests/e2e/member.spec.ts` | "a kept sign-in opens a new tab, and signing out ends it" | It answers **Yes** instead of ticking the box, and sees the box ticked on Your account |
+
+**No edit** in the other end-to-end steps: they look for **Sign in** in the panel, where it still stands. `landing.spec.ts` and
+`brand.spec.ts` do not sign in.
+
+### Delivery of the change
+
+One pull request. **Marker: none**, and a full release: every end-to-end sign-in meets the question, and those tests run only
+there. **High-risk: yes, one review** (VII.8: sign-in code, and removed tests), of these points:
+
+1. No entry is written before **Yes**, or a tick on Your account. The one exception is connecting Amazon, and only if the tab's
+   sign-in was kept.
+2. A finished sign-in still ends the entry it finds, before the question is answered.
+3. `/signed-in` holds nothing in its address, asks nobody with a kept sign-in or in a support view, and cannot send anyone
+   around in a circle.
+4. `signIn('button')` is only in buttons that a person presses, and the automatic callers are untouched (D13).
+5. In `auth.ts`, only the travelling choice is removed. `kept.ts` is untouched.
+6. The changed and removed tests are those in the list above, and no others.
+7. The words, letter for letter, and the owner's yes to the privacy point.
+8. No change to the security policy, `infra/`, `package.json`, or the lock file.
+
+**The merge waited for the owner's yes** to the two changed phrases of the
+[privacy point](spec.md#privacy-page), which they gave on 2026-12-28.
+
+**Cost**: USD 0. **Rollback**: revert the commit and release. The site is then as in pull request 115, with its words. An entry
+kept by **Yes** goes on working there, because its form is the same.
 
 ## Access patterns (part 2)
 
@@ -374,9 +473,9 @@ No new log, metric, or alarm. A renewal goes from the browser to Cognito, so no 
 
 | What | Where |
 |------|-------|
-| **The empty box changes nothing** (FR-018, SC-006) | `apps/web/tests/auth.test.tsx`, **not edited**. It already checks the requests, the storage, and that `localStorage` stays empty |
+| **An ordinary sign-in is as before** (FR-018, SC-006) | `apps/web/tests/auth.test.tsx`. Its tests of tokens, storage, renewing, and signing out are **not edited**. Those that arrive on a page answer the question first: [the list](#tests-that-change) |
 | The entry, Cognito's three answers, the cases of several tabs, the order at sign-out, late answers, blocked and full storage, automatic starts, and the token staying out of the console, the page, the address, and the query cache | New `apps/web/tests/kept-sign-in.test.tsx` |
-| The box, messages, and focus on the home page, inner pages, the callback page, and Your account | `kept-sign-in`, `home`, and `account.test.tsx` |
+| The question, the messages, focus, and the box on Your account | `kept-sign-in`, `home`, and `account.test.tsx` |
 | The privacy point and date | `apps/web/tests/privacy.test.tsx` |
 | Real tabs, no flash while Cognito is slow, 320 px, keyboard, `axe`, and the real security rules | New `tests/browser/kept-sign-in.spec.ts`, with made-up answers for Cognito |
 | Real Cognito keeps, refuses after sign-out, and ends the other tab | `tests/e2e/member.spec.ts`, only in the full release |
@@ -394,10 +493,10 @@ up to 7 days. If the reason is a leak of tokens, ending the sign-ins at Cognito 
 apps/web/src/auth/kept.ts               # new: the entry and the mark
 apps/web/src/auth/auth.ts, use-auth.ts  # the states, the check, the comparison
 apps/web/src/features/notes/api.ts      # SignInUnreachableError becomes an ApiError
-apps/web/src/ui/keep.tsx, keep.css      # new: the box
-apps/web/src/routes/                    # signed-in, auth-callback, home, privacy
+apps/web/src/ui/keep.tsx, keep.css      # the box, on Your account only
+apps/web/src/routes/                    # stay-signed-in.tsx (the question); router, signed-in, auth-callback, home, privacy
 apps/web/src/features/account/          # account-page, staying-signed-in.tsx (new), account.css
-apps/web/src/features/notes/notes-page.tsx   # the box by its own Sign in again
+apps/web/src/features/notes/notes-page.tsx   # its own Sign in again
 ```
 
 No violations to justify.

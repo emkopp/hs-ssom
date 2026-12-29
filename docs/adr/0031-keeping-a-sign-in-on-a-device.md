@@ -2,15 +2,19 @@
 
 - **Status**: Accepted (approved by the owner on 2026-12-28), for dev only. It amends
   [ADR 0004](0004-browser-tokens-and-approved-emails.md), whose rule that closing the tab clears the tokens now holds only
-  for a sign-in without the tick. It is built after the owner's tries of part 1 on real phones
+  for a sign-in that is not kept. It is built after the owner's tries of part 1 on real phones. **Changed on 2026-12-28,
+  on the owner's instruction, after they saw it on dev**: "set it up as B. i dont like it at the top level i will take
+  the extra hop on the periodic sign-in operations." B was "a small screen right after signing in". So the person
+  chooses after signing in, not before. Decisions 4 and 6 changed, and a few words of 7. What is kept, for how long, and
+  how it ends did not
 - **Date**: 2026-12-28
 - **Detail**: [spec 021](../specs/021-installable-app/spec.md), Stories 3 and 4. Dev only
 
 ## Context
 
 An app on the home screen would ask for a sign-in at almost every opening, because the tokens are in `sessionStorage`, which
-ends with the tab. The owner agreed on a box, "Keep me signed in on this device": always empty at first, for 7 days from
-signing in, for every role on dev. With the box empty, everything must stay as it is.
+ends with the tab. The owner agreed that a person may choose "Keep me signed in on this device": never chosen
+beforehand, for 7 days from signing in, for every role on dev. Without that choice, everything must stay as it is.
 
 What a sign-in consists of today:
 
@@ -33,15 +37,18 @@ days. The security policy allows scripts only from the site itself, which is the
 3. An entry that cannot be read, or has another `v`, is removed and counts as none. If the browser keeps nothing, the
    sign-in is ordinary, and the box on Your account shows empty.
 
-### The box
+### The choice
 
-4. **Across Cognito's or Amazon's pages**, the tick travels in the record that the sign-in library already keeps in the tab
-   for each attempt, beside the one-time secret. It is not sent to anyone, belongs to that attempt only, and is gone after
-   it. The entry is written when the sign-in finishes.
+4. **After a finished sign-in, a page of the site asks.** Yes does what ticking on Your account does (5); any other way
+   off the page leaves an ordinary sign-in. The choice does not travel through Cognito's or Amazon's pages, and until
+   Yes there is no entry. **One exception**: signing in again to connect Amazon is not asked about. The tab's present
+   choice then travels in the record that the sign-in library already keeps in the tab for each attempt, beside the
+   one-time secret. It is not sent to anyone, belongs to that attempt only, and is gone after it.
 5. **On Your account**, ticking writes this tab's refresh token to the entry, so the first end date stays. Clearing removes
    the entry and the mark. That tab goes on as an ordinary one, and the others end.
-6. **Every finished sign-in replaces what the browser kept**: with the box ticked by the new one, with it empty by nothing.
-   The replaced token is revoked. Signing in again to connect Amazon carries over the tab's present choice.
+6. **Every finished sign-in first ends what the browser kept**: the entry is removed and its token revoked, whatever the
+   person answers afterward. The new sign-in is ordinary until Yes. Only the one that connects Amazon is kept at once,
+   if the tab's sign-in was.
 
 ### Opening, renewing, and ending
 
@@ -51,7 +58,7 @@ days. The security policy allows scripts only from the site itself, which is the
    | Cognito | Then |
    |---|---|
    | Gives tokens | Signed in |
-   | Refuses the token (`invalid_grant`) | It has ended. The entry is removed. Home looks as for a visitor; an inner page says the sign-in has expired, with the box |
+   | Refuses the token (`invalid_grant`) | It has ended. The entry is removed. Home looks as for a visitor; an inner page says the sign-in has expired |
    | Cannot be reached, is busy, or fails | The entry stays. The page says it could not be loaded, and offers another try and signing in again |
 
 8. **Cognito alone enforces the 7 days**. The refresh token's life is fixed when the person signs in, and using it does not
@@ -100,7 +107,7 @@ documents the refusal in the table for a revoked token, not for an expired one, 
 **Rollback**: an
 earlier version ignores the entry, which then stays in the browser, useless after the 7 days.
 
-**Local development**: every project served at `localhost:5173` shares one storage. Do not tick the box there.
+**Local development**: every project served at `localhost:5173` shares one storage. Do not keep a sign-in there.
 
 ### Refresh token rotation
 
@@ -164,5 +171,5 @@ This record covers dev. With the decision about administrators and support staff
 - **A cookie set by the page's own code.** Scripts can read it, and it would be sent with every request for no use.
 - **A longer sign-in at Cognito's pages**, with its newer
   [session tracking](https://docs.aws.amazon.com/cognito/latest/developerguide/managing-user-sessions.html). It could last 7 days
-  with nothing kept by the site, but it is one setting for everyone, so an empty box would no longer mean today's behavior. The
-  same feature can list a person's devices, and may help with the lost phone later.
+  with nothing kept by the site, but it is one setting for everyone, so a person who does not choose it would no longer
+  have today's behavior. The same feature can list a person's devices, and may help with the lost phone later.

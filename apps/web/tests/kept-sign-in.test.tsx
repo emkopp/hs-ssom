@@ -1,4 +1,4 @@
-// "Keep me signed in on this device" (ADR 0031; docs/specs/021-installable-app, plan.md part 2).
+// Staying signed in, by the question after signing in or the box on Your account (ADR 0031; docs/specs/021-installable-app, plan.md part 2).
 // The words are in spec.md "Wording", part 2, and how the states look in
 // docs/design/installable-app.md: a change here needs a change there first.
 //
@@ -24,6 +24,7 @@ const terraform = import.meta.glob<string>('../../../infra/modules/auth/main.tf'
 
 const ENTRY = 'hs-ssom.kept-sign-in';
 const ISSUER = `https://cognito-idp.${config.region}.amazonaws.com/${config.userPoolId}`;
+const TAB_USER = `oidc.user:${ISSUER}:${config.clientId}`;
 const SITE = window.location.origin;
 /** 2026-12-28 at noon UTC, so that the date 7 days on is the same in any time zone. */
 const AUTH_TIME = Date.UTC(2026, 11, 28, 12) / 1000;
@@ -158,19 +159,21 @@ const callbackFor = (authorizeUrl: URL) =>
     authorizeUrl.searchParams.get('state') ?? '',
   )}`;
 
-/** Goes to the sign-in page and back, with the box ticked or not. */
+/** Goes to the sign-in page and back, and then keeps the sign-in or does not. */
 async function signIn(n: number, ticked: boolean, queryClient = new QueryClient()) {
   const auth = await start(queryClient);
-  auth.signIn({ keep: ticked });
+  auth.signIn('button');
   const url = await destination();
   tokenReplies.push(answers(n));
   await (await start(queryClient, true)).completeSignIn(callbackFor(url));
+  // What the page Cognito returned to leaves behind, as the pages after it see it.
+  const after = await start(queryClient);
+  if (ticked) after.setKept(true);
   navigate.mockReset();
   tokenRequests = [];
   revoked = [];
   events = [];
-  // What the page Cognito returned to leaves behind, as the pages after it see it.
-  return start(queryClient);
+  return after;
 }
 
 const settled = (auth: { state(): string }, state: string) =>
@@ -181,7 +184,7 @@ const changedElsewhere = (key: string | null) =>
   window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
 
 describe('what the browser keeps', () => {
-  it('is the refresh token alone, and only when the box was ticked', async () => {
+  it('is the refresh token alone, and only when it was asked to', async () => {
     const auth = await signIn(1, true);
     expect(JSON.parse(entry()!)).toEqual({ v: 1, refreshToken: 'refresh-1' });
     expect(localStorage.length).toBe(1);
@@ -191,7 +194,7 @@ describe('what the browser keeps', () => {
     expect(sessionStorage.getItem(mark)).not.toContain('refresh-1');
   });
 
-  it('is nothing when the box was empty', async () => {
+  it('is nothing when it was not asked to', async () => {
     const auth = await signIn(1, false);
     expect(localStorage.length).toBe(0);
     expect(auth.kept()).toBe(false);
@@ -215,32 +218,28 @@ describe('what the browser keeps', () => {
     expect(auth.kept()).toBe(true);
   });
 
-  it.each([true, false])('keeps the tick (%s) and tokens out of the address', async (ticked) => {
-    const auth = await start();
-    auth.signIn({ keep: ticked });
-    const url = await destination();
-    expect([...url.searchParams.keys()].sort()).toEqual([
-      'client_id',
-      'code_challenge',
-      'code_challenge_method',
-      'redirect_uri',
-      'response_type',
-      'scope',
-      'state',
-    ]);
-    expect(url.href).not.toContain('keep');
-    expect(url.href).not.toContain('refresh');
-  });
-
-  it('passes the tick to AWS’s sign-up page and back the same way', async () => {
-    const auth = await start();
-    auth.signUp({ keep: true });
-    const url = await destination();
-    expect(url.pathname).toBe('/signup');
-    tokenReplies.push(answers(1));
-    await (await start(new QueryClient(), true)).completeSignIn(callbackFor(url));
-    expect(entry()).toContain('refresh-1');
-  });
+  // The one sign-in that still carries a choice.
+  it.each([true, false])(
+    'keeps the choice (%s) and tokens out of the address when connecting Amazon',
+    async (kept) => {
+      const auth = await signIn(1, kept);
+      auth.signInWithPassword();
+      const url = await destination();
+      expect([...url.searchParams.keys()].sort()).toEqual([
+        'client_id',
+        'code_challenge',
+        'code_challenge_method',
+        'identity_provider',
+        'prompt',
+        'redirect_uri',
+        'response_type',
+        'scope',
+        'state',
+      ]);
+      expect(url.href).not.toContain('keep');
+      expect(url.href).not.toContain('refresh');
+    },
+  );
 
   it('is 7 days, the time Cognito lets a refresh token work', () => {
     const [source] = Object.values(terraform);
@@ -458,15 +457,16 @@ describe('signing out', () => {
 });
 
 describe('a new sign-in, and connecting Amazon', () => {
-  it.each([true, false])('revokes the kept sign-in it replaces, box %s', async (ticked) => {
+  it('removes and revokes the kept sign-in it replaces, and keeps none itself', async () => {
     keep('refresh-old');
     const auth = await start(new QueryClient(), true);
-    auth.signIn({ keep: ticked });
+    auth.signIn('button');
     tokenReplies.push(answers(2));
     await auth.completeSignIn(callbackFor(await destination()));
     expect(revoked).toEqual(['refresh-old']);
-    expect(entry()).toBe(ticked ? '{"v":1,"refreshToken":"refresh-2"}' : null);
+    expect(entry()).toBeNull();
     expect(auth.accessToken()).not.toBeNull();
+    expect(auth.kept()).toBe(false);
   });
 
   it.each([true, false])('carries the choice over to Amazon (%s)', async (ticked) => {
@@ -641,16 +641,12 @@ function open(
 const box = () =>
   screen.getByRole<HTMLInputElement>('checkbox', { name: 'Keep me signed in on this device' });
 const button = (name: string) => screen.getByRole<HTMLButtonElement>('button', { name });
-const follows = (first: Element, second: Element) =>
-  first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING;
 
-/** The box says what it does, starts empty, and is passed before the button. */
-function expectBoxBefore(name: string) {
-  expect(box().checked).toBe(false);
-  expect(document.getElementById(box().getAttribute('aria-describedby')!)?.textContent).toBe(
-    'For up to 7 days. Leave this empty on a device you share.',
-  );
-  expect(follows(box(), button(name))).toBeTruthy();
+/** "Sign in again" leaves for the sign-in page, and there is no box by any message. */
+async function expectSignInAgain() {
+  expect(screen.queryByRole('checkbox')).toBeNull();
+  fireEvent.click(button('Sign in again'));
+  expect((await destination()).pathname).toBe('/oauth2/authorize');
 }
 
 /** A page that another tab then signs out. */
@@ -677,15 +673,14 @@ describe('what an inner page says', () => {
     expect(navigate).not.toHaveBeenCalled();
   });
 
-  it('offers "Retry", then the box and "Sign in again", when it cannot be checked', async () => {
+  it('offers "Retry" and "Sign in again" when it cannot be checked', async () => {
     keep('refresh-1');
     tokenReplies.push(down);
     open('/account');
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Your account could not be loaded.',
     );
-    expectBoxBefore('Sign in again');
-    expect(follows(button('Retry'), box())).toBeTruthy();
+    expect(screen.queryByRole('checkbox')).toBeNull();
     expect(within(screen.getByRole('main')).getAllByRole('button')).toHaveLength(2);
     expect(document.querySelectorAll('.button-primary')).toHaveLength(0);
     expect(navigate).not.toHaveBeenCalled();
@@ -697,12 +692,12 @@ describe('what an inner page says', () => {
     ).toBeTruthy();
   });
 
-  it('says that the sign-in has expired, with the box', async () => {
+  it('says that the sign-in has expired', async () => {
     keep('refresh-1');
     tokenReplies.push(refused);
     open('/account');
     expect((await screen.findByRole('alert')).textContent).toBe('Your sign-in has expired.');
-    expectBoxBefore('Sign in again');
+    expect(screen.queryByRole('checkbox')).toBeNull();
     expect(button('Sign in again').className).toBe('button-primary');
     expect(within(screen.getByRole('main')).getAllByRole('button')).toHaveLength(1);
     expect(navigate).not.toHaveBeenCalled();
@@ -716,7 +711,7 @@ describe('what an inner page says', () => {
     expect((await screen.findByRole('status')).textContent).toBe('You are signed out.');
     expect(screen.queryByRole('alert')).toBeNull();
     expect(screen.queryByRole('heading', { level: 2, name: 'Staying signed in' })).toBeNull();
-    expectBoxBefore('Sign in again');
+    expect(screen.queryByRole('checkbox')).toBeNull();
     expect(button('Sign in again').className).toBe('button-primary');
     // Only the school's mark is left.
     expect(within(screen.getByRole('banner')).getAllByRole('link')).toHaveLength(1);
@@ -744,55 +739,35 @@ describe('what an inner page says', () => {
     expect(document.activeElement).toBe(mark);
   });
 
-  it('keeps the choice made with "Sign in again"', async () => {
+  it.each([
+    ['unreachable', down],
+    ['expired', refused],
+  ])('leaves for the sign-in page from "Sign in again" when %s', async (_state, reply) => {
     keep('refresh-1');
-    tokenReplies.push(refused);
+    tokenReplies.push(reply);
     open('/account');
     await screen.findByRole('alert');
-    fireEvent.click(box());
-    fireEvent.click(button('Sign in again'));
-    const url = await destination();
-    tokenReplies.push(answers(2));
-    await (await start(new QueryClient(), true)).completeSignIn(callbackFor(url));
-    expect(entry()).toContain('refresh-2');
+    await expectSignInAgain();
   });
 
-  it('gives the notes page’s own "Sign in again" the box', async () => {
-    await signIn(1, false);
-    apiReply = (path) => {
-      if (path === '/api/me') return json(me({ abilities: ['notes.own'] }));
-      return json({ error: { code: 'unauthorized', message: 'x' }, correlationId: 'ref-1' }, 401);
-    };
-    tokenReplies.push(refused);
-    open('/notes');
-    expect((await screen.findByText('Your sign-in has expired.')).textContent).toBeTruthy();
-    expectBoxBefore('Sign in again');
-    fireEvent.click(box());
-    fireEvent.click(button('Sign in again'));
-    const url = await destination();
-    tokenReplies.push(answers(2));
-    await (await start(new QueryClient(), true)).completeSignIn(callbackFor(url));
-    expect(entry()).toContain('refresh-2');
+  it('leaves for the sign-in page from "Sign in again" after signing out elsewhere', async () => {
+    await signedOutElsewhere();
+    signOutElsewhere();
+    await screen.findByText('You are signed out.');
+    await expectSignInAgain();
   });
 });
 
 describe('the page Cognito returns to, when signing in fails', () => {
   const failed = '/auth/callback?code=x&state=unknown';
 
-  it('offers the box above "Try again", and passes it on', async () => {
+  it('leaves for the sign-in page from "Try again"', async () => {
     open(failed);
-    await screen.findByRole('button', { name: 'Try again' });
-    expectBoxBefore('Try again');
-    expect(button('Try again').className).toBe('button-primary');
-    fireEvent.click(box());
-    fireEvent.click(button('Try again'));
-    const url = await destination();
-    tokenReplies.push(answers(1));
-    await (await start(new QueryClient(), true)).completeSignIn(callbackFor(url));
-    expect(entry()).toContain('refresh-1');
+    fireEvent.click(await screen.findByRole('button', { name: 'Try again' }));
+    expect((await destination()).pathname).toBe('/oauth2/authorize');
   });
 
-  it('offers neither while sign-up is closed', async () => {
+  it('offers no "Try again" while sign-up is closed', async () => {
     signUp = 'closed';
     open(failed);
     expect(await screen.findByRole('alert')).toBeTruthy();
@@ -800,4 +775,423 @@ describe('the page Cognito returns to, when signing in fails', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
   });
+});
+
+// docs/specs/021-installable-app, spec.md "Wording" and docs/design/installable-app.md
+// "The question".
+describe('the question after signing in', () => {
+  const TITLE = 'Keep me signed in on this device?';
+  const SENTENCE = 'For up to 7 days. Choose Not now on a device you share.';
+  const COULD_NOT = 'This browser could not keep your sign-in.';
+  const title = () => screen.findByRole('heading', { level: 1, name: TITLE });
+  const none = () => expect(screen.queryByRole('heading', { level: 1, name: TITLE })).toBeNull();
+
+  function visit(path: string) {
+    const router = createAppRouter(createMemoryHistory({ initialEntries: [path] }), { navigate });
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<App router={router} queryClient={queryClient} />);
+    return router;
+  }
+
+  /** Signs in and returns from Cognito, as far as the question. */
+  async function arrive(path = '/signed-in') {
+    const auth = await start();
+    auth.signIn('button');
+    const url = await destination();
+    navigate.mockReset();
+    tokenReplies.push(answers(1));
+    const back = new URL(callbackFor(url));
+    const router = visit(back.pathname + back.search);
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe(path));
+    return router;
+  }
+
+  const withRole = (abilities: string[]) => (path: string) =>
+    path === '/api/courses'
+      ? json({ courses: [] })
+      : json(me({ abilities: abilities as ('courses.view' | 'notes.own')[] }));
+
+  it.each(['/oauth2/authorize', '/signup'])(
+    'is asked after returning from %s, with nothing chosen or kept yet',
+    async (page) => {
+      const auth = await start();
+      if (page === '/signup') auth.signUp();
+      else auth.signIn('button');
+      const url = await destination();
+      expect(url.pathname).toBe(page);
+      tokenReplies.push(answers(1));
+      const back = new URL(callbackFor(url));
+      const router = visit(back.pathname + back.search);
+
+      const heading = await title();
+      expect(router.state.location.href).toBe('/signed-in');
+      await vi.waitFor(() => expect(document.activeElement).toBe(heading));
+      await vi.waitFor(() => expect(document.title).toBe('Signing in · HS-SSOM'));
+      const main = within(screen.getByRole('main'));
+      expect(main.getByText(SENTENCE)).toBeTruthy();
+      expect(main.getAllByRole('button').map((one) => [one.textContent, one.className])).toEqual([
+        ['Yes', 'button-primary'],
+        ['Not now', ''],
+      ]);
+      for (const one of main.getAllByRole('button')) {
+        const described = document.getElementById(one.getAttribute('aria-describedby')!);
+        expect(described?.textContent).toBe(SENTENCE);
+      }
+      expect(screen.queryByRole('checkbox')).toBeNull();
+      expect(screen.queryByRole('alert')).toBeNull();
+      expect(entry()).toBeNull();
+    },
+  );
+
+  it.each([
+    ['Yes', ['courses.view'], '/courses'],
+    ['Yes', [], '/account'],
+    ['Not now', ['courses.view'], '/courses'],
+    ['Not now', [], '/account'],
+  ])('"%s" leads someone with %j to %s, for good', async (answer, abilities, place) => {
+    apiReply = withRole(abilities);
+    const router = await arrive();
+    await title();
+    const steps = router.history.length;
+    fireEvent.click(button(answer));
+
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe(place));
+    expect(entry()).toBe(answer === 'Yes' ? '{"v":1,"refreshToken":"refresh-1"}' : null);
+    // It took the question's place, so Back does not lead there.
+    expect(router.history.length).toBe(steps);
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('asks again when loaded again before an answer', async () => {
+    await arrive();
+    await title();
+    cleanup();
+    visit('/signed-in');
+    expect(await title()).toBeTruthy();
+    expect(entry()).toBeNull();
+  });
+
+  it('leads someone whose sign-in is kept straight on', async () => {
+    apiReply = withRole([]);
+    await signIn(1, true);
+    const router = visit('/signed-in');
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+    none();
+  });
+
+  it('is not asked in a support view', async () => {
+    apiReply = () =>
+      json(
+        me({
+          session: {
+            userId: null,
+            name: null,
+            role: 'student',
+            expiresAt: new Date(Date.now() + 30 * 60 * 1000).toISOString(),
+          },
+        }),
+      );
+    await signIn(1, false);
+    const router = visit('/signed-in');
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+    none();
+    expect(entry()).toBeNull();
+  });
+
+  it('sends someone signed out to the sign-in page', async () => {
+    visit('/signed-in');
+    expect((await destination()).pathname).toBe('/oauth2/authorize');
+    none();
+  });
+
+  it('says that the account cannot be loaded, and can try again', async () => {
+    apiReply = () => json({}, 500);
+    await arrive();
+    expect((await screen.findByRole('alert')).textContent).toContain(
+      'Your account could not be loaded.',
+    );
+    none();
+    apiReply = withRole([]);
+    fireEvent.click(button('Retry'));
+    expect(await title()).toBeTruthy();
+  });
+
+  it('is not asked when connecting Amazon', async () => {
+    const auth = await signIn(1, false);
+    auth.keepLinkToken('T'.repeat(43));
+    auth.signInWithPassword();
+    const url = await destination();
+    tokenReplies.push(answers(2));
+    const back = new URL(callbackFor(url));
+    apiReply = () => json(me({ abilities: ['courses.view'] }));
+    const router = visit(back.pathname + back.search);
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+    none();
+  });
+
+  it('stays, and says why, in a browser that keeps nothing', async () => {
+    const real = Storage.prototype.setItem;
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+      if (this !== window.localStorage) real.call(this, key, value);
+    });
+    apiReply = withRole([]);
+    const router = await arrive();
+    await title();
+    button('Yes').focus();
+    fireEvent.click(button('Yes'));
+
+    expect((await screen.findByRole('alert')).textContent).toBe(COULD_NOT);
+    expect(document.activeElement).toBe(button('Yes'));
+    expect(router.state.location.pathname).toBe('/signed-in');
+    const follows = (first: Element, second: Element) =>
+      first.compareDocumentPosition(second) & Node.DOCUMENT_POSITION_FOLLOWING;
+    expect(follows(screen.getByText(SENTENCE), screen.getByRole('alert'))).toBeTruthy();
+    expect(follows(screen.getByRole('alert'), button('Yes'))).toBeTruthy();
+    // Both go on working.
+    fireEvent.click(button('Yes'));
+    expect(screen.getByRole('alert').textContent).toBe(COULD_NOT);
+    fireEvent.click(button('Not now'));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+  });
+});
+
+// A tab still holds one person's sign-in, and another finishes signing in there. Nothing read
+// for the first is theirs to see.
+describe('another person signing in over a working sign-in', () => {
+  const first = me({
+    status: 'approved',
+    abilities: ['courses.view'],
+    placements: [{ classId: 'c', yearId: 'y', className: 'Foundations', yearName: 'Year 1' }],
+  });
+  const COULD_NOT = 'Your account could not be loaded.';
+
+  /**
+   * The first person is signed in, and the second returns from Cognito in the same tab. The
+   * return page reads the first one's account before the code is swapped, and the second one's
+   * cannot be read. With "late", the first answer comes only when the caller lets it.
+   */
+  async function arriveOver({ late }: { late: boolean }) {
+    const auth = await signIn(1, false);
+    auth.signIn('button');
+    const back = new URL(callbackFor(await destination()));
+    let reads = 0;
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const others = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (input, init) => {
+      const url = String(input instanceof Request ? input.url : input);
+      if (!url.endsWith('/api/me')) return others(input, init);
+      reads += 1;
+      if (reads > 1) return json({}, 500);
+      if (late) await held;
+      return json(first);
+    });
+    tokenReplies.push(async () => {
+      await vi.waitFor(() => expect(reads).toBe(1));
+      // Long enough for that answer to be read, when it is not held.
+      await new Promise((resolve) => setTimeout(resolve, 20));
+      return json(tokens(2));
+    });
+    const router = createAppRouter(
+      createMemoryHistory({ initialEntries: [back.pathname + back.search] }),
+      { navigate },
+    );
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(<App router={router} queryClient={queryClient} />);
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/signed-in'));
+    return { router, release };
+  }
+
+  /** The page says it could not be read, and shows nothing of the first person. */
+  async function expectNothingOfTheFirst() {
+    await vi.waitFor(() => expect(screen.getByRole('alert').textContent).toContain(COULD_NOT));
+    expect(screen.queryByText(/Foundations/)).toBeNull();
+    expect(screen.queryByText('Your account is approved.')).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Courses' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Yes' })).toBeNull();
+  }
+
+  it('shows nothing of the first, after signing in and on Your account', async () => {
+    const { router } = await arriveOver({ late: false });
+    await expectNothingOfTheFirst();
+    await act(() => router.navigate({ to: '/account' }));
+    await screen.findByRole('heading', { level: 1, name: 'Your account' });
+    await expectNothingOfTheFirst();
+  });
+
+  it('does not show an answer for the first that comes late', async () => {
+    const { release } = await arriveOver({ late: true });
+    release();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    await expectNothingOfTheFirst();
+  });
+});
+
+// A renewal of the first person's tokens is still running when the second finishes signing in.
+// The library stores what a renewal brings, so without care a reload would be the first again.
+describe('a renewal for the person signed in before', () => {
+  /** A promise, and the way to let it through. */
+  function held() {
+    let release = () => {};
+    const promise = new Promise<void>((resolve) => (release = resolve));
+    return { promise, release };
+  }
+
+  /** The first person signed in, with a renewal under way, and the second about to return. */
+  async function renewing(kept: boolean, reply: Reply) {
+    const auth = await signIn(1, kept);
+    auth.signIn('button');
+    const url = await destination();
+    const returning = await start(new QueryClient(), true);
+    const answer = held();
+    tokenReplies.push(async () => {
+      await answer.promise;
+      return reply();
+    });
+    const renewal = returning.refresh().catch(() => false);
+    await vi.waitFor(() => expect(tokenRequests).toHaveLength(1));
+    tokenReplies.push(answers(2));
+    const finish = () => returning.completeSignIn(callbackFor(url));
+    return { auth: returning, finish, release: answer.release, renewal };
+  }
+
+  /** In memory, in the tab, and after a reload: the second person, and nothing of the first. */
+  async function expectTheSecond(auth: { accessToken(): string | null }) {
+    expect(auth.accessToken()).toBe(tokens(2).access_token);
+    expect(allStored(sessionStorage)).not.toContain('refresh-1');
+    const reloaded = await start();
+    expect(reloaded.accessToken()).toBe(tokens(2).access_token);
+  }
+
+  it.each([
+    ['ordinary', false],
+    ['kept', true],
+  ])('leaves the second signed in when the %s one is answered late', async (_kind, kept) => {
+    const { auth, finish, release, renewal } = await renewing(kept, renews(1));
+    await finish();
+    release();
+    expect(await renewal).toBe(false);
+    await expectTheSecond(auth);
+    expect(entry()).toBeNull();
+    // Their Yes keeps their own.
+    expect(auth.setKept(true)).toBe(true);
+    expect(entry()).toBe('{"v":1,"refreshToken":"refresh-2"}');
+  });
+
+  it('leaves the second signed in when it is answered while the old one is revoked', async () => {
+    const { auth, finish, release, renewal } = await renewing(true, renews(1));
+    const revoking = held();
+    revokeReply = async () => {
+      await revoking.promise;
+      return new Response('');
+    };
+    const finished = finish();
+    await vi.waitFor(() => expect(revoked).toHaveLength(1));
+    release();
+    await renewal;
+    revoking.release();
+    await finished;
+    await expectTheSecond(auth);
+    expect(entry()).toBeNull();
+  });
+
+  it.each([
+    ['refused', refused],
+    ['not answered in the end', down],
+  ])('leaves the entry of the second alone when the first is %s late', async (_how, reply) => {
+    const { auth, finish, release, renewal } = await renewing(true, reply);
+    await finish();
+    auth.setKept(true);
+    release();
+    await renewal;
+    expect(entry()).toBe('{"v":1,"refreshToken":"refresh-2"}');
+    expect(auth.kept()).toBe(true);
+    await expectTheSecond(auth);
+  });
+
+  it('does not make signing in wait when it is never answered', async () => {
+    const { auth, finish } = await renewing(false, renews(1));
+    await finish();
+    await expectTheSecond(auth);
+  });
+
+  it('leaves nothing stored when the second signs out before it is answered', async () => {
+    const { auth, finish, release } = await renewing(false, renews(1));
+    await finish();
+    const signingOut = auth.signOut();
+    release();
+    await signingOut;
+    expect(allStored(sessionStorage)).not.toContain('refresh-');
+    expect(revoked).toEqual(['refresh-2']);
+    expect((await start()).accessToken()).toBeNull();
+  });
+});
+
+// The old sign-in is revoked as a new one finishes. The service can take a while to answer.
+describe('while the replaced sign-in is being revoked', () => {
+  /** The return from Cognito, stopped where the old token's revoking is unanswered. */
+  async function revoking(queryClient = new QueryClient()) {
+    const auth = await signIn(1, true);
+    auth.keepLinkToken('T'.repeat(43));
+    auth.signInWithPassword();
+    const url = await destination();
+    const returning = await start(queryClient, true);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    revokeReply = async () => {
+      await held;
+      return new Response('');
+    };
+    tokenReplies.push(answers(2));
+    const finished = returning.completeSignIn(callbackFor(url));
+    return { auth: returning, finished, release, waiting: () => expect(revoked).toHaveLength(1) };
+  }
+
+  it('leaves a tab that connects Amazon kept, with its connection', async () => {
+    const { auth, finished, release, waiting } = await revoking();
+    await vi.waitFor(waiting);
+    expect(auth.accessToken()).toBe(tokens(2).access_token);
+    // A tab that found itself replaced would clear itself just after.
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(auth.kept()).toBe(true);
+    expect(auth.linkToken()).toBe('T'.repeat(43));
+    release();
+    await finished;
+    expect(auth.kept()).toBe(true);
+    expect(auth.linkToken()).toBe('T'.repeat(43));
+    expect(entry()).toBe('{"v":1,"refreshToken":"refresh-2"}');
+  });
+
+  it('has already dropped what was read for the sign-in before', async () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(['me'], 'read before');
+    const { finished, release, waiting } = await revoking(queryClient);
+    await vi.waitFor(waiting);
+    expect(queryClient.getQueryData(['me'])).toBeUndefined();
+    release();
+    await finished;
+  });
+});
+
+// The library stores the new tokens a moment before the tab takes them over.
+it('writes the new tokens again over a renewal that got in between', async () => {
+  const auth = await signIn(1, false);
+  auth.signIn('button');
+  const url = await destination();
+  const returning = await start(new QueryClient(), true);
+  const old = sessionStorage.getItem(TAB_USER)!;
+  const real = Storage.prototype.setItem;
+  let written = false;
+  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
+    real.call(this, key, value);
+    // Stands in for a late renewal of the first person, just after the library's write.
+    if (!written && key === TAB_USER && value.includes('refresh-2')) {
+      written = true;
+      real.call(this, key, old);
+    }
+  });
+  tokenReplies.push(answers(2));
+  await returning.completeSignIn(callbackFor(url));
+  expect(written).toBe(true);
+  expect((await start()).accessToken()).toBe(tokens(2).access_token);
 });
