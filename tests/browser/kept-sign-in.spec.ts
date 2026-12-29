@@ -1,0 +1,246 @@
+// "Keep me signed in on this device" in a real browser, under the site's real security rules
+// (docs/specs/021-installable-app, part 2; ADR 0031). This test answers for the sign-in
+// service: its addresses do not exist. The tokens are made up, and each is the name of a
+// person the test server knows.
+import AxeBuilder from '@axe-core/playwright';
+import type { BrowserContext, Locator, Page } from '@playwright/test';
+import { NARROW_SCREEN, scrollsSideways } from '../e2e/brand-checks.ts';
+import { expect, test } from './site.ts';
+
+/** The least height of a thing to tap (FR-025). */
+const TAP = 44;
+
+const SIGN_IN = 'https://sign-in.example';
+const ENTRY = 'hs-ssom.kept-sign-in';
+const HEADLINE = 'Come hungry. Leave on fire.';
+const BOX = 'Keep me signed in on this device';
+const APPROVED = 'Your account is approved.';
+const PERSON = 'student';
+
+const base64Url = (value: unknown) => Buffer.from(JSON.stringify(value)).toString('base64url');
+
+/** What the sign-in service gives for a kept sign-in. No new refresh token comes with it. */
+function renewed() {
+  const now = Math.floor(Date.now() / 1000);
+  const claims = {
+    iss: 'https://cognito-idp.us-east-2.amazonaws.com/us-east-2_example',
+    aud: 'example-client',
+    sub: PERSON,
+    iat: now,
+    exp: now + 3600,
+    auth_time: now,
+  };
+  return {
+    access_token: PERSON,
+    id_token: `${base64Url({ alg: 'RS256' })}.${base64Url(claims)}.signature`,
+    token_type: 'Bearer',
+    expires_in: 3600,
+    scope: 'openid email',
+  };
+}
+
+type TokenAnswer = 'tokens' | 'refused' | 'unreachable' | Promise<void>;
+
+/** Answers for the sign-in service. Set "token" to choose how a renewal is answered. */
+async function signInService(context: BrowserContext) {
+  const service = { token: 'tokens' as TokenAnswer, renewals: 0, revoked: 0 };
+  const cors = { 'access-control-allow-origin': '*' };
+  await context.route(`${SIGN_IN}/**`, async (route) => {
+    const { pathname } = new URL(route.request().url());
+    if (pathname === '/oauth2/revoke') {
+      service.revoked += 1;
+      return route.fulfill({ status: 200, headers: cors });
+    }
+    if (pathname !== '/oauth2/token') {
+      // The sign-in and sign-out pages: it is enough that the site goes there.
+      return route.fulfill({ contentType: 'text/html', body: '<title>Elsewhere</title>' });
+    }
+    service.renewals += 1;
+    const answer = service.token;
+    if (answer === 'unreachable') return route.abort();
+    if (answer === 'refused') {
+      return route.fulfill({ status: 400, headers: cors, json: { error: 'invalid_grant' } });
+    }
+    if (answer !== 'tokens') await answer;
+    return route.fulfill({ headers: cors, json: renewed() });
+  });
+  return service;
+}
+
+/** A browser that keeps a sign-in, in a tab that has none. */
+async function keepSignIn(page: Page) {
+  // Nothing of the page is still starting, so that it does not use the entry itself.
+  await page.goto('/privacy', { waitUntil: 'networkidle' });
+  const value = JSON.stringify({ v: 1, refreshToken: 'example-refresh' });
+  // Text, so that the type check of these Node files does not need the browser's types.
+  await page.evaluate(`localStorage.setItem('${ENTRY}', ${JSON.stringify(value)})`);
+}
+
+const isKept = (page: Page) => page.evaluate<boolean>(`localStorage.getItem('${ENTRY}') !== null`);
+
+const panel = (page: Page) => page.getByRole('region', { name: HEADLINE });
+const box = (page: Page) => page.getByRole('checkbox', { name: BOX });
+const visitorButtons = (page: Page) => page.getByRole('button', { name: /^Sign (in|up)$/ });
+const height = async (target: Locator) => (await target.boundingBox())?.height ?? 0;
+
+/** No sideways scrolling, the box and every button tall enough to tap, and nothing "axe" finds. */
+async function expectUsable(page: Page) {
+  expect(await scrollsSideways(page)).toBe(false);
+  expect(await height(page.locator('.keep label'))).toBeGreaterThanOrEqual(TAP);
+  for (const button of await page.getByRole('button').all()) {
+    expect(await height(button)).toBeGreaterThanOrEqual(TAP);
+  }
+  const { violations } = await new AxeBuilder({ page }).analyze();
+  expect(violations.map(({ id }) => id)).toEqual([]);
+}
+
+/** Presses Tab until the thing has the keyboard. */
+async function tabTo(page: Page, target: Locator) {
+  await expect(target).toBeEnabled();
+  for (let presses = 0; presses < 40; presses += 1) {
+    await page.keyboard.press('Tab');
+    if ((await target.and(page.locator(':focus')).count()) === 1) return;
+  }
+  throw new Error('The keyboard does not reach it.');
+}
+
+test('signing out in one tab ends the kept sign-in in all of them', async ({ context, page }) => {
+  const service = await signInService(context);
+  await keepSignIn(page);
+  const pages = [page, await context.newPage(), await context.newPage()];
+  for (const one of pages) {
+    await one.goto('/account');
+    await expect(one.getByText(APPROVED)).toBeVisible();
+    await expect(box(one)).toBeChecked();
+  }
+  expect(service.renewals).toBe(3);
+
+  const [first, second, third] = pages as [Page, Page, Page];
+  await first.getByRole('button', { name: 'Sign out' }).click();
+  await first.waitForURL(`${SIGN_IN}/logout?**`);
+  for (const other of [second, third]) {
+    await expect(other.getByRole('status')).toHaveText('You are signed out.');
+    await expect(other.getByText(APPROVED)).toHaveCount(0);
+    await expect(other.getByText('Test Person')).toHaveCount(0);
+    await expect(other.getByRole('banner').getByRole('link')).toHaveCount(1);
+    await expect(box(other)).not.toBeChecked();
+  }
+  expect(await isKept(second)).toBe(false);
+
+  // Reopening does not sign in.
+  const again = await context.newPage();
+  await again.goto('/account');
+  await again.waitForURL(`${SIGN_IN}/oauth2/authorize?**`);
+});
+
+test('says "Loading…", and shows no visitor button, while Cognito is slow', async ({
+  context,
+  page,
+}) => {
+  const service = await signInService(context);
+  let answer: () => void = () => {};
+  service.token = new Promise<void>((resolve) => (answer = resolve));
+  await keepSignIn(page);
+  // Remembers any such button, however briefly it was there.
+  await page.addInitScript(
+    `new MutationObserver(() => {
+      for (const button of document.querySelectorAll('button')) {
+        if (/^Sign (in|up)$/.test(button.textContent)) window.visitorButton = true;
+      }
+    }).observe(document, { childList: true, subtree: true })`,
+  );
+
+  await page.goto('/');
+  await expect.poll(() => service.renewals).toBe(1);
+  await expect(panel(page).getByRole('status')).toHaveText('Loading…');
+  await expect(box(page)).toHaveCount(0);
+  answer();
+  await expect(page.getByRole('navigation', { name: 'Your pages' })).toBeVisible();
+  expect(await page.evaluate('window.visitorButton === true')).toBe(false);
+});
+
+test.describe('on the narrowest screen, by keyboard', () => {
+  test.use({ viewport: NARROW_SCREEN });
+
+  test('the home page offers the box before the buttons', async ({ context, page }) => {
+    await signInService(context);
+    await page.goto('/');
+    await expect(box(page)).not.toBeChecked();
+    await expectUsable(page);
+    await tabTo(page, box(page));
+    await page.keyboard.press('Space');
+    await expect(box(page)).toBeChecked();
+    await page.keyboard.press('Tab');
+    await expect(panel(page).getByRole('button', { name: 'Sign up' })).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(panel(page).getByRole('button', { name: 'Sign in' })).toBeFocused();
+    await page.keyboard.press('Enter');
+    await page.waitForURL(`${SIGN_IN}/oauth2/authorize?**`);
+    expect(page.url()).not.toContain('keep');
+  });
+
+  test('a refused sign-in is gone, and the page says it expired', async ({ context, page }) => {
+    const service = await signInService(context);
+    service.token = 'refused';
+    await keepSignIn(page);
+    await page.goto('/');
+    await expect(visitorButtons(page).first()).toBeVisible();
+    await expect.poll(() => isKept(page)).toBe(false);
+    await expect(page.getByRole('alert')).toHaveCount(0);
+
+    await keepSignIn(page);
+    await page.goto('/account');
+    await expect(page.getByRole('alert')).toHaveText('Your sign-in has expired.');
+    await expectUsable(page);
+    await tabTo(page, box(page));
+  });
+
+  test('a sign-in that cannot be checked is kept, and can be retried', async ({
+    context,
+    page,
+  }) => {
+    const service = await signInService(context);
+    service.token = 'unreachable';
+    await keepSignIn(page);
+    await page.goto('/');
+    await expect(page.getByRole('alert')).toHaveText('Your account could not be loaded.');
+    await expect(visitorButtons(page)).toHaveCount(0);
+    await expectUsable(page);
+    expect(await isKept(page)).toBe(true);
+
+    service.token = 'tokens';
+    await tabTo(page, page.getByRole('button', { name: 'Retry' }));
+    await page.keyboard.press('Enter');
+    await expect(page.getByRole('navigation', { name: 'Your pages' })).toBeVisible();
+  });
+
+  test('Your account keeps and forgets, and another tab says signed out', async ({
+    context,
+    page,
+  }) => {
+    await signInService(context);
+    await keepSignIn(page);
+    await page.goto('/account');
+    await expect(box(page)).toBeChecked();
+    await expect(page.getByRole('status')).toContainText('You stay signed in here until ');
+    await expectUsable(page);
+
+    const other = await context.newPage();
+    await other.goto('/account');
+    await expect(box(other)).toBeChecked();
+
+    await tabTo(page, box(page));
+    await page.keyboard.press('Space');
+    await expect(box(page)).not.toBeChecked();
+    await expect(page.getByRole('status')).toHaveText(
+      'You are signed in until you close this tab or the app.',
+    );
+    expect(await isKept(page)).toBe(false);
+
+    await expect(other.getByRole('status')).toHaveText('You are signed out.');
+    await expectUsable(other);
+    await tabTo(other, box(other));
+    await other.keyboard.press('Space');
+    await expect(box(other)).toBeChecked();
+  });
+});
