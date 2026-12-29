@@ -13,6 +13,9 @@ import { usePublicHeader } from './public-header.tsx';
 import './privacy.css';
 
 const UPDATED = '29 December 2026';
+// The one address the owner allowed to be public, here and in the repository
+// (docs/specs/015-open-sign-up, FR-008). No other may be added.
+const CONTACT = 'info@hs-ssom.org';
 
 export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
   // Reads a sign-in kept in this tab, for the header and a support session's banner. The page
@@ -118,8 +121,9 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
 
         <h2>Your choices</h2>
         <p>
-          You can ask the school to correct or delete your details. Contact the school the way you
-          normally do.
+          You can ask the school to correct or delete your details, also if you were never approved.
+          Write to <a href={`mailto:${CONTACT}`}>{CONTACT}</a>. We may first write to the address of
+          your account, to check that the request is yours.
         </p>
         <p>
           We then delete your account and what the school recorded about you within 30 days. Copies

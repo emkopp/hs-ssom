@@ -167,9 +167,9 @@ function wholePage(environment?: 'dev' | 'prod'): string[] {
       'use that browser or app can use your account. Signing out removes it, and so does ' +
       'clearing this site’s data. If you do not, your sign-in is removed when you close the tab.',
     'Your choices',
-    // As before, until the owner gives the contact (FR-008).
-    'You can ask the school to correct or delete your details. Contact the school the way you ' +
-      'normally do.',
+    'You can ask the school to correct or delete your details, also if you were never approved. ' +
+      'Write to info@hs-ssom.org. We may first write to the address of your account, to check ' +
+      'that the request is yours.',
     'We then delete your account and what the school recorded about you within 30 days. Copies ' +
       'that we keep to recover from mistakes are gone up to 35 days after that. Course material ' +
       'you added stays with the school, unless you ask us to remove it. If your request to join ' +
@@ -214,6 +214,15 @@ describe('the privacy page on each copy of the site', () => {
     await vi.waitFor(() => expect(fetch).toHaveBeenCalled());
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(await words()).toEqual(wholePage());
+  });
+});
+
+describe('the contact on the privacy page', () => {
+  // It must work for someone who was never approved, so it needs no sign-in (FR-008).
+  it('is a link that writes to the school', async () => {
+    open('/privacy');
+    const link = await screen.findByRole('link', { name: 'info@hs-ssom.org' });
+    expect(link.getAttribute('href')).toBe('mailto:info@hs-ssom.org');
   });
 });
 

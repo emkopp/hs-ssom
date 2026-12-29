@@ -69,8 +69,9 @@ which it is.
 >
 > ## Your choices
 >
-> You can ask the school to correct or delete your details. Contact the school the way you
-> normally do.
+> You can ask the school to correct or delete your details, also if you were never approved. Write to
+> [info@hs-ssom.org](mailto:info@hs-ssom.org). We may first write to the address of your account, to check that the request
+> is yours. *(From spec 015.)*
 >
 > We then delete your account and what the school recorded about you within 30 days. Copies that we keep to
 > recover from mistakes are gone up to 35 days after that. Course material you added stays with the school, unless you ask us
@@ -78,10 +79,8 @@ which it is.
 >
 > Last updated: *(the date it is published; spec 015's release to dev is 29 December 2026)*
 
-The first paragraph of "Your choices" gets spec 015's words once the owner has given the contact (spec 015, FR-008).
-
-**For the owner**: "Contact the school the way you normally do" is there because the
-repository is public. Give an address or form instead if you want one published.
+The address is the one that the owner allowed to be public, on the page and in this repository, on 2026-12-29
+([spec 015](../../015-open-sign-up/spec.md#open-before-the-opening)). No other address may be added.
 
 ## Connect page (at `/account`, for an Amazon sign-in with no account yet)
 

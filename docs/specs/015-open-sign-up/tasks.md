@@ -111,12 +111,13 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
 
 ## Phase 3: Pull request 3, the contact
 
-- [ ] T020 [US2] `minion` **BLOCKED on the owner: the contact, and their clear yes that it may be public, in this repository too.** Then:
+- [x] T020 [US2] **Done in pull request 2**: the owner gave the contact and their clear yes on 2026-12-29
+  ([Open before the opening](spec.md#open-before-the-opening)), so there is no pull request 3. In it:
   the approved first paragraph of "Your choices" in `apps/web/src/routes/privacy.tsx`, the same in 006's contract, and "Last
   updated" as the day planned for the production release. Not high-risk, no marker. Meets: FR-008. **Check**:
   `apps/web/tests/privacy.test.tsx` with the whole paragraph
-- [ ] T021 `senior-engineer` Merge, and release to dev in full. Give the owner the full commit ID for T023. **Check**: the run is
-  complete, and the bundle is kept
+- T021 falls away: T019 merges and releases the contact too. It also gives the owner the full commit ID for T023, once the
+  run is complete and the bundle is kept
 
 ## Phase 4: The owner prepares production, still closed
 

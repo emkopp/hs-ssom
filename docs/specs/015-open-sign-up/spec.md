@@ -61,9 +61,10 @@ None of these holds up the plan or the build. **Sign-up on production stays clos
 
 - [x] **Are all students adults?** Yes. The owner, 2026-12-29: "yes, all of the students are adults". (The privacy words
   were not written for children.)
-- [ ] **Which contact goes on the privacy page?** Not answered. A school mailbox was suggested, one that may be public, in
-  this repository too. That needs the owner's clear yes, because spec 014 (FR-033) keeps production's addresses out of it.
-  **No page is released with a placeholder** (FR-008).
+- [x] **Which contact goes on the privacy page?** `info@hs-ssom.org`, given by the owner. Asked "Is it OK for
+  info@hs-ssom.org to be public both on the privacy page and in the public code repository?", they answered on 2026-12-29:
+  "yes, it can be public in both places". This one address is the owner's exception to spec 014 (FR-033), which keeps
+  production's addresses out of the repository. No other address may be added.
 - [ ] **Who is the second administrator?** Not answered. The name and address never go into this repository.
 - [ ] **The owner confirms that the AWS plan suits production.** With it, they accept again that a spend limit or a stop of
   the AWS project affects both sites (row 5 of the same list), which they were not asked about.
@@ -171,9 +172,9 @@ suspend them.
 
 - **FR-007**: On production the page MUST have the words that the owner approves, and say nothing that is untrue there. Dev
   MUST go on saying that it is a trial site, and what became of notes. Nothing else may differ between the two.
-- **FR-008**: It MUST give a way to reach the school that also works for someone who was never approved. Until the owner has
-  given it, the first paragraph of "Your choices" stays as today, on dev and production, and sign-up on production stays
-  closed. No released page may show a placeholder.
+- **FR-008**: It MUST give a way to reach the school that also works for someone who was never approved: `info@hs-ssom.org`,
+  in the first paragraph of "Your choices", on dev and production. It is the owner's one exception to spec 014 FR-033 ([Open
+  before the opening](#open-before-the-opening)). No released page may show a placeholder.
 
 **Deleting a person**
 
@@ -338,7 +339,7 @@ as it is.
 | Your choices | You can ask the school to correct or delete your details. Contact the school the way you normally do. | *(the text below)* |
 
 > You can ask the school to correct or delete your details, also if you were never approved. Write to
-> *(the contact, still open)*. We may first write to the address of your account, to check that the request is yours.
+> info@hs-ssom.org. We may first write to the address of your account, to check that the request is yours.
 >
 > We then delete your account and what the school recorded about you within 30 days. Copies that we keep to
 > recover from mistakes are gone up to 35 days after that. Course material you added stays with the school, unless you ask us
