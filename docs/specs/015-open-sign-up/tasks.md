@@ -54,7 +54,7 @@ the decision records](contracts/decision-records.md)
 - [x] T007 [P] [US2] `engineer` In `scripts/restore.ts`: write back nothing about a person who gets no record (D13), and name the next
   two commands at the end. Meets: FR-014, SC-004. **Check**: `scripts/tests/restore.test.ts`: after a "no", no history and no
   reserved address come back, and the counts and the comparison are right; after a "yes", all of it does
-- [ ] T008 [P] [US2] `engineer` The guides and records of this part. Meets: FR-006, FR-012 to FR-015. **Check**: `gate`; every command in them is in the usage text
+- [x] T008 [P] [US2] `engineer` The guides and records of this part. Meets: FR-006, FR-012 to FR-015. **Check**: `gate`; every command in them is in the usage text
   - `docs/production.md`: a section "Deleting a person" (check the request by writing to the account's address, run it, what
     stays, answer within 30 days, no name or address in the repository), and "Restoring data" in the order of FR-015
   - `docs/operations.md` "People": the two commands on dev, and that the daily copies hold a deleted person for up to 31 days

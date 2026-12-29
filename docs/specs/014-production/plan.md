@@ -194,7 +194,7 @@ yearly fee at Squarespace is outside AWS and does not change. The alert only sen
 | A release stops halfway | The summary says where. Release again, or put back the previous version. No step deletes data |
 | A bundle was kept but the version never released | After 180 days it is gone. A newer version must be released |
 | A restore stops halfway | Run it again with the same time. The way back stays valid |
-| A save during a restore | Items changed since the restore's own export are reported and not overwritten. Nobody else has access until spec 015, which must add a way to close the site |
+| A save during a restore | Items changed since the restore's own export are reported and not overwritten. Nobody should use the site meanwhile, and nothing stops them ([spec 015](../015-open-sign-up/spec.md) builds no way to close it) |
 | A restore to more than 30 days ago | Refused |
 | Dev is torn down and rebuilt | Production is not touched. The fence around dev needs a bootstrap run for the new IDs, which also checks it |
 | A production release replaces its API or a CloudFront policy | The fence names the old one. The owner runs the production bootstrap before the next dev release |
