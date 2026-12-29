@@ -100,3 +100,44 @@ Only for the header, as planned. None was removed or loosened.
 
 - Real Cognito's answer to a token that is too old (try 10).
 - Real phones, Safari, Firefox, and screen readers: the browser tests use Chromium.
+
+## The question after signing in
+
+Built (T017, T018, and the engineer's part of T019). Not yet in a pull request, released, or tried on a phone.
+
+### Proof on the developer's computer (Windows, 2026-12-28)
+
+| Command | Result |
+|---------|--------|
+| `npm run check` | Passed: formatting, lint, and types, the end-to-end tests among them |
+| `npm test` | 107 files, 4790 tests passed |
+| `npm run build` | Passed |
+| `npm run test:browser` | 130 tests passed |
+
+The question, also with its message, the home page, and the states with **Sign in again** were looked at on the local test
+site at 320, 390, and 1280 px wide. No picture was kept.
+
+`kept.ts` is not edited. Nothing under `infra/` changed, nor the security policy, `package.json`, or the lock file. About
+USD 0.
+
+### Tests changed or removed
+
+As [plan.md](plan.md#tests-that-change) lists. Every removed check was about the box before signing in, or about passing
+its tick through a sign-in, both of which the owner had removed.
+
+| Test file | Changed | Removed |
+|-----------|---------|---------|
+| `auth.test.tsx` | Five tests that arrive on a page answer **Not now** first (three of them rows of one test). An account that cannot be read is said at `/signed-in`, not `/account` | None |
+| `landing.test.tsx` | Two tests answer **Not now** first | None |
+| `frame.test.tsx` | A row for `/signed-in` | None |
+| `home.test.tsx` | The two header tests are as before pull request 115. The kept sign-in tests have no box, and no header button while checking or unreachable | The three tests of the box before signing in; one new test says there is none |
+| `kept-sign-in.test.tsx` | A sign-in is kept with `setKept`. The address test is about connecting Amazon. A replaced sign-in is one case. No box by any message | The four tests of a choice that travelled: from the sign-up page, **Sign in again**, the notes page, and **Try again** |
+| `privacy.test.tsx` | The two phrases of the privacy point | None |
+| `tests/browser/kept-sign-in.spec.ts` | No box by a message | "offers the box before the buttons", replaced by the question by keyboard |
+| `tests/e2e/sign-in.ts`, `member.spec.ts` | Sign-in answers the question, **Not now** unless told **Yes**. The kept step answers **Yes** instead of ticking | None |
+
+### Not checked
+
+- The end-to-end tests: they need dev (T020).
+- The two changed phrases of the privacy point are not approved yet. The 006 contract still has the approved ones.
+- Real phones, Safari, Firefox, and screen readers.

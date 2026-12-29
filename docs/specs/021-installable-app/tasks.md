@@ -202,12 +202,12 @@ The change the owner chose after seeing T015 on dev. One pull request, T017 to T
 part 2 hold, with two differences: `auth.test.tsx` and other present tests may change **only** as plan.md "Tests that change"
 lists, and `apps/web/src/auth/kept.ts` is not touched.
 
-- [ ] T017 [US3] `engineer` Take the box out from before signing in, as plan.md "What goes away" lists it: `auth/auth.ts` (D12,
+- [X] T017 [US3] `engineer` Take the box out from before signing in, as plan.md "What goes away" lists it: `auth/auth.ts` (D12,
   D13), `ui/keep.tsx` and `keep.css`, `routes/home.tsx` with the header's buttons and `styles/home.css`, `routes/signed-in.tsx`,
   `routes/auth-callback.tsx` (only its box), and `features/notes/`. Meets: FR-011 (its last sentence), FR-016, FR-017, FR-018,
   FR-031. **Check**: `home.test.tsx` and `kept-sign-in.test.tsx`, changed as listed; **Sign in again** leaves for the sign-in
   page in each of the three states; `auth.test.tsx` passes without an edit up to here
-- [ ] T018 [US3] [US4] `engineer` Write the question: `routes/stay-signed-in.tsx` at `/signed-in`, its route in `router.tsx`, and
+- [X] T018 [US3] [US4] `engineer` Write the question: `routes/stay-signed-in.tsx` at `/signed-in`, its route in `router.tsx`, and
   the simpler way on in `auth-callback.tsx` (plan.md "Where it lives", and the design's "The question"). Needs T017. Meets:
   FR-011, FR-012, FR-013, FR-022, FR-025, FR-029, FR-030, SC-012. **Check**: `auth.test.tsx` and `landing.test.tsx`, changed as
   listed; a row for `/signed-in` in `frame.test.tsx`; and in `kept-sign-in.test.tsx`:
@@ -230,6 +230,10 @@ lists, and `apps/web/src/auth/kept.ts` is not touched.
     and that the merge waits for the owner's yes to the privacy words
 
   **Check**: `gate` passes
+
+  **Engineer's part done, not ticked**: the tests, the privacy phrases, and the record are committed. The pull request and
+  `gate` are still to come, and the 006 contract waits for the owner's yes:
+  [verification.md](verification.md#the-question-after-signing-in)
 - [ ] T020 `senior-engineer` Review once, only the eight points in plan.md "Delivery of the change"; merge; and release to dev in
   full with `merge-and-release`. This is also the infrastructure, cost, and observability check (VIII.3). Needs T019.
   **The merge is blocked on the owner**: their yes to the two phrases of the privacy point. Meets: FR-026, SC-006, SC-007,
