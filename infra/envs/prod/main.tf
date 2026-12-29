@@ -140,7 +140,9 @@ module "monitoring" {
   client_id                       = module.auth.client_id
   post_confirmation_function_name = module.auth.post_confirmation_function_name
   api_id                          = module.api.api_id
-  # Notes are hidden in production, and a refused sign-up is not a failure (research R14).
-  note_alarms   = false
-  sign_up_alarm = false
+  # Notes are hidden in production.
+  note_alarms = false
+  # While sign-up is closed, a refused sign-up is not a failure (research R14), so the alarm
+  # for new records follows the setting (docs/specs/015-open-sign-up, plan D6).
+  sign_up_alarm = local.sign_up == "open"
 }

@@ -95,7 +95,7 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
   `scripts/tests/live-check.test.ts`: every present case for `closed` stays as it is; with `open`, the only sign-up request
   has a password under 12 characters, `InvalidPasswordException` passes, and `NotAuthorizedException`, an accepted sign-up, and
   a `config.json` that says closed each fail; an unknown or missing setting fails
-- [ ] T016 [P] [US1] `engineer` The alarm follows the setting (D6), in `infra/envs/prod/main.tf`. **`sign_up` stays `closed`.** Meets:
+- [x] T016 [P] [US1] `engineer` The alarm follows the setting (D6), in `infra/envs/prod/main.tf`. **`sign_up` stays `closed`.** Meets:
   FR-004. **Check**: `infra/envs/prod/tests/prod.tftest.hcl` unchanged and passing, and the plan has no change
 - [ ] T017 [P] [US1] [US3] `engineer` The guide and records of this part. Meets: FR-003, FR-004, FR-017, FR-018. **Check**: every link works,
   and nothing in it is only true once sign-up is open, unless it says so
