@@ -5,7 +5,8 @@
 **Created**: 2026-12-28
 
 **Status**: Approved in advance by the owner on 2026-12-28, for dev: this spec, [its
-design](../../design/header-and-footer.md), and its few [words](#wording). Built and released to dev (pull request 117).
+design](../../design/header-and-footer.md), and its few [words](#wording). Built and released to dev (pull request 117,
+[verification.md](verification.md)).
 **Approved for production** by the owner on 2026-12-29: "yes, approve specs 021 and 022 for production".
 
 **Input**: The owner, 2026-12-28: "all of the devices worked . i would like to create another change. the footer is too
