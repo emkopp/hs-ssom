@@ -329,7 +329,7 @@ export const STUDY: Study = {
       say: [
         {
           at: [3, 22, 4],
-          t: 'become the cause of salvation, both to herself and the whole human race',
+          t: 'knot of Eve’s disobedience was loosed by the obedience of Mary',
         },
       ],
       where: [
@@ -409,12 +409,7 @@ export const STUDY: Study = {
         [3, 24, 1],
         [5, 6, 1],
       ],
-      research: [
-        {
-          from: 'Research, Early church gifts and revival',
-          text: 'Irenaeus is the clearest second-century witness',
-        },
-      ],
+      research: [],
       differ:
         'Christians differ on whether these gifts continue, and on what kind of tongues he means. The text says “many brethren,” not all.',
       bible: [['1 Corinthians', 12, '4-11']],
@@ -424,7 +419,7 @@ export const STUDY: Study = {
       name: 'The body raised',
       short: 'Resurrection',
       answer:
-        'Our bodies, fed by the bread and cup, will be raised. God saves the whole person he made.',
+        'Irenaeus says that our bodies, fed by the bread and cup, will be raised. God saves the whole person he made.',
       say: [
         {
           at: [5, 2, 3],
@@ -450,7 +445,7 @@ export const STUDY: Study = {
       say: [
         {
           at: [5, 36, 3],
-          t: 'creation',
+          t: 'the creation shall be free from the bondage of corruption',
         },
       ],
       where: [
@@ -499,6 +494,18 @@ export const ASIDES: readonly { topic: string; at: readonly [book: number, chapt
   { topic: 'adam', at: [4, 39] },
   { topic: 'tree', at: [5, 16] },
 ];
+
+/** A "Read with care" box beside chapters that have no topic (spec 015, "Wording"). */
+export const CARE: { text: string; at: readonly (readonly [book: number, chapter: number])[] } = {
+  text: 'Irenaeus speaks here of “the Jews” as one guilty people whom God has rejected. Words like these were later used to excuse cruelty to Jewish people. Set them beside Romans 11, where Paul says that God has not cast away his people, and warns Gentile believers not to boast.',
+  at: [
+    [3, 21],
+    [4, 4],
+    [4, 18],
+    [4, 28],
+    [4, 36],
+  ],
+};
 
 export const topicOf = (id: string): Topic => STUDY.topics.find((topic) => topic.id === id)!;
 

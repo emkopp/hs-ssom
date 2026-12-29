@@ -54,12 +54,15 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
           )}
           <li>
             What the school records about your account: whether it is approved, your role, your
-            class and year, and who changed these and when.
+            class and year, who changed these and when, visits by support staff, and when you
+            connected Amazon.
           </li>
           <li>
             Technical records, such as when a request was made and whether it failed. They do not
             include your name or email address, and are deleted within 30 days. Amazon Web Services
             also keeps its own record of sign-in requests, with a network address and browser type.
+            We cannot delete that record. If you write to {CONTACT}, your message and email address
+            pass through Mailgun, an outside mail service.
           </li>
         </ul>
 
@@ -74,7 +77,8 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
         <ul>
           <li>
             School administrators and support staff can see your name, email address, and account
-            details.
+            details. The people who run the site for the school can also reach the stored data and
+            its backups.
           </li>
           <li>
             School support staff can look at the site as you see it, to help with a problem. Each
@@ -114,8 +118,9 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
             If you choose to stay signed in on this device, this site keeps on your device a code
             that signs you in. It stops working 7 days after you signed in. Until then, anyone who
             can use that browser or app can use your account. Signing out removes it, and so does
-            clearing this site’s data. If you do not, your sign-in is removed when you close the
-            tab.
+            clearing this site’s data. If you do not, this site removes your sign-in when you close
+            the tab. For up to an hour after you signed in, someone using the same browser may still
+            get in without your password, unless you sign out.
           </li>
         </ul>
 
@@ -126,10 +131,13 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
           your account, to check that the request is yours.
         </p>
         <p>
-          We then delete your account and what the school recorded about you within 30 days. Copies
-          that we keep to recover from mistakes are gone up to 35 days after that. Course material
-          you added stays with the school, unless you ask us to remove it. If your request to join
-          is declined, we keep it until you ask us to delete it.
+          We then delete your account and what the school recorded about you within 30 days. If you
+          changed something in another person's account, their history keeps an ID for yours,
+          without your name or address. Copies that we keep to recover from mistakes are gone up to
+          35 days after that. Course material you added stays with the school, unless you ask us to
+          remove it. The site does not record who added it, so tell us which it is. We keep your
+          account, or your request to join, until you ask us to delete it, also if it was declined
+          or you never finished signing up.
         </p>
 
         <p className="muted">Last updated: {UPDATED}</p>

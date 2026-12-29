@@ -390,7 +390,7 @@ export const TOPICS: readonly Topic[] = [
       },
     ],
     differ:
-      'The first sign, an “out-spreading in heaven” (16.6), is a rare word. Riddle lists three readings: heaven opening, a cross spread in the sky, or the saints rising to meet the Lord. He finds “opening” the easiest.',
+      'The first sign, an “out-spreading in heaven” (16.6), is a rare word. Riddle lists three readings: heaven opening, a cross spread in the sky, or the saints rising to meet the Lord. He finds no objection to “opening”.',
   },
 ];
 

@@ -134,6 +134,9 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
   Before it, make a practice account with `create-owner`, and delete it with `delete`, so that the restore brings it back. If it
   asks about that account, answer `yes`.
   Meets: FR-014, SC-004. **Check**: `without-account` shows it, removes it, and then says that every record has an account
+- [x] T035 `engineer` The words the owner accepted after the four fast track reviews, as a pull request of its own:
+  [Accepted before the opening](spec.md#accepted-before-the-opening). Sign-up stays closed. **Check**: `gate`, with the
+  whole privacy page, the text checksums, and the boxes at their chapters
 - [ ] T027 `minion` Record T022 to T026 in `verification.md` and in 014's tasks: dates and results, no name or address. It goes in with
   pull request 4
 

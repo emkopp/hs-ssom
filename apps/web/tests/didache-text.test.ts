@@ -105,7 +105,7 @@ describe('the study layer', () => {
 
   it('is unchanged', async () => {
     expect(await sha256({ chapters: CHAPTER_NAMES, parts: PARTS, topics: TOPICS })).toBe(
-      '162795138fe3e50f6b7db1f0879ae51a826b1dbfaad18600130d8173a72efefd',
+      '853afd6960196370f2681223dcd1b47b4ff433ae9f0b7dec719fad3af1d2d3e9',
     );
   });
 });

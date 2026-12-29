@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import subtitlesDocument from '../../../docs/specs/018-irenaeus-chapters/subtitles.md?raw';
 import {
   ASIDES,
+  CARE,
   STOPS,
   STUDY,
   PARTS,
@@ -15,9 +16,9 @@ import { BOOKS } from './irenaeus-books.ts';
 const EXPECTED = [
   [32, 153, 36_611, 210, 121, '65128fa04cb06508dcfe81fd90a7579aa3e4a8d889100556417f602069e0e68a'],
   [36, 176, 47_036, 228, 94, '20fc9e321060d429e7105288df99c037bb435feac617549c151625284c58689e'],
-  [26, 125, 39_666, 132, 352, '7888194f53e47d15961fe4e16dc88a25cb028cdd7a0a639be4eebd29a105fbc8'],
+  [26, 126, 39_664, 132, 352, 'ec4ea1eb85e9c5c2e51e2b0349034c595fae2437f8544dc3468db7bf0c909894'],
   [42, 181, 54_584, 154, 497, '0d630c3d5e92580a4ee4425b656be139f46f285e211192b14a7094d33461c75b'],
-  [37, 109, 36_338, 62, 286, 'daa923daa6af0d7f7f67139d5238f8e50529023e860152023e3282c0ce6eed05'],
+  [37, 109, 36_338, 62, 286, '3b86b98efcc96277e8f053eefdebe05b36416534e2579a5ad1e3d171f9705d1c'],
 ] as const;
 
 async function sha256(value: unknown) {
@@ -53,9 +54,9 @@ describe('the five books', () => {
     const chapters = BOOKS.flatMap((book) => book.chapters);
     expect(chapters.filter((one) => one.n === 0)).toHaveLength(5);
     expect(chapters.filter((one) => one.n > 0)).toHaveLength(168);
-    expect(sum(BOOKS.map((book) => passages(book).length))).toBe(744);
+    expect(sum(BOOKS.map((book) => passages(book).length))).toBe(745);
     expect(sum(BOOKS.flatMap((book) => passages(book).map((one) => words(one.text))))).toBe(
-      214_235,
+      214_233,
     );
     expect(sum(BOOKS.map((book) => Object.keys(book.notes).length))).toBe(786);
     const marks = BOOKS.flatMap((book) => passages(book).flatMap((one) => one.marks));
@@ -65,6 +66,27 @@ describe('the five books', () => {
     const links = refs.map((parts) => parts.filter((part) => typeof part !== 'string').length);
     expect(sum(links)).toBe(1408);
     expect(links.filter((count) => count === 0)).toHaveLength(21);
+  });
+
+  // The two faults the owner had corrected (docs/specs/017-irenaeus/correct-faults.mjs).
+  it('numbers III.22.2 by itself, and III.18.1 once', () => {
+    expect(chapterAt(3, 22)!.s.map((one) => one.n)).toEqual([1, 2, 3, 4]);
+    expect(passageAt(3, 22, 1)!.text).toMatch(/Jesus Christ our Lord\.”$/);
+    expect(passageAt(3, 22, 2)!.text).toMatch(/^Superfluous, too, in that case/);
+    expect(passageAt(3, 22, 2)!.marks[0]).toEqual([0, 'n', 111]);
+    expect(passageAt(3, 18, 1)!.text).toMatch(/^As it has been clearly demonstrated/);
+    expect(passageAt(3, 18, 1)!.marks[0]).toEqual([0, 'n', 89]);
+  });
+
+  it('cuts Book V’s Bible note 43 into its two passages', () => {
+    const parts = BOOKS[4]!.refs['43']!;
+    expect(parts.map((part) => (typeof part === 'string' ? part : part.t)).join('')).toBe(
+      '1 Cor. ii. 14, 1 Cor. iii. 1, etc.',
+    );
+    expect(parts.filter((part) => typeof part !== 'string')).toMatchObject([
+      { b: '1 Corinthians', c: 2, v: '14' },
+      { b: '1 Corinthians', c: 3, v: '1' },
+    ]);
   });
 
   it('numbers no passage twice within a chapter', () => {
@@ -120,7 +142,7 @@ describe('web markup', () => {
 describe('the study data', () => {
   it('arrived unchanged, without any file field', async () => {
     expect(await sha256(STUDY)).toBe(
-      '11b79103fa33b1d8690478898ffd32780a63c400b11a7961c8487dae54445028',
+      '9dfd26b7b8a66a3c9141ea0ac1022d3736cdf89feacc99041aaa0ff6ace0dc52',
     );
     expect(STUDY.topics).toHaveLength(15);
     expect(JSON.stringify(STUDY)).not.toContain('"file"');
@@ -155,6 +177,36 @@ describe('the study data', () => {
       expect(STUDY.topics.some((topic) => topic.id === stop.topic)).toBe(true);
     }
     expect(PARTS.map((part) => STOPS[part.from]!.at[0])).toEqual([1, 2, 3, 4, 5]);
+  });
+});
+
+describe('the box without a topic', () => {
+  it('has the approved words', () => {
+    expect(CARE.text).toBe(
+      'Irenaeus speaks here of “the Jews” as one guilty people whom God has rejected. Words like ' +
+        'these were later used to excuse cruelty to Jewish people. Set them beside Romans 11, ' +
+        'where Paul says that God has not cast away his people, and warns Gentile believers not ' +
+        'to boast.',
+    );
+  });
+
+  it('stands at five chapters that have no topic, each of which speaks of the Jews', () => {
+    expect(CARE.at).toEqual([
+      [3, 21],
+      [4, 4],
+      [4, 18],
+      [4, 28],
+      [4, 36],
+    ]);
+    const noted = [...STOPS, ...ASIDES].map(({ at }) => `${at[0]}.${at[1]}`);
+    for (const [b, c] of CARE.at) {
+      expect(noted).not.toContain(`${b}.${c}`);
+      expect(
+        chapterAt(b, c)!
+          .s.map((one) => one.text)
+          .join(' '),
+      ).toContain('Jews');
+    }
   });
 });
 

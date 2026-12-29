@@ -520,6 +520,9 @@ all of it and approved it on 2026-12-28:
 >   7 days after you signed in. Until then, anyone who can use that browser or app can use your account. Signing out removes
 >   it, and so does clearing this site's data. If you do not, your sign-in is removed when you close the tab.
 
+[Spec 015](../015-open-sign-up/spec.md#accepted-before-the-opening) reworded the last sentence on 2026-12-29 and added one
+after it.
+
 Pull request 115 had "If you tick Keep me signed in on this device" and "If you do not tick it". These words are true for
 Yes as well as for the box.
 

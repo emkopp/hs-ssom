@@ -42,7 +42,7 @@ The order of the list is newest first. The first entry is the one that the banne
 | Key phrases, each in the verse it names | 21 |
 | Class study quotations; "Read with care" boxes | 10; 6 |
 | SHA-256 of `JSON.stringify` of the chapters | `ec73a29985c7e5ca97fd8bd24acc1b61a02bb2019c0675151bd0aa20e5a081cf` |
-| SHA-256 of `JSON.stringify` of the study data | `162795138fe3e50f6b7db1f0879ae51a826b1dbfaad18600130d8173a72efefd` |
+| SHA-256 of `JSON.stringify` of the study data | `853afd6960196370f2681223dcd1b47b4ff433ae9f0b7dec719fad3af1d2d3e9` |
 
 For the second checksum the object is `{ chapters, parts, topics }`. All keys keep the mockup's order, with `file`,
 `ask`, and `words` removed.

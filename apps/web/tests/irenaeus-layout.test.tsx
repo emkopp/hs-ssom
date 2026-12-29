@@ -14,7 +14,7 @@ import {
 } from '../src/features/fast-tracks/irenaeus/media.ts';
 import { Peaks } from '../src/features/fast-tracks/irenaeus/peaks.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
-import { ASIDES, STOPS, topicOf } from '../src/features/fast-tracks/irenaeus/study.ts';
+import { ASIDES, CARE, STOPS, topicOf } from '../src/features/fast-tracks/irenaeus/study.ts';
 import { BOOKS, RAW_BOOKS } from './irenaeus-books.ts';
 
 const styles = import.meta.glob<string>('../src/features/fast-tracks/irenaeus/irenaeus.css', {
@@ -106,6 +106,31 @@ describe('the topic note', () => {
       expect(notes[0]!.nextElementSibling?.id).toBe(`v-${b}-${c}-1`);
     }
   }, 30_000);
+
+  it.each([
+    ['one column', true],
+    ['two columns', false],
+  ])(
+    'is the "Read with care" box alone at a chapter without a topic, in %s',
+    async (_, narrow) => {
+      if (narrow) matching.add(ONE_COLUMN);
+      open();
+      for (const [b, c] of CARE.at) {
+        goTo(b, c);
+        await arrived(`${b}-${c}-1`);
+        const notes = document.querySelectorAll('.ir-side');
+        expect(notes).toHaveLength(1);
+        // The box and nothing else, titled one level below the chapter's heading.
+        expect(notes[0]!.children).toHaveLength(1);
+        expect(notes[0]!.firstElementChild!.className).toBe('ir-call ir-differ');
+        expect(notes[0]!.querySelector('h3')!.textContent).toBe('Read with care');
+        expect(notes[0]!.querySelector('p')!.textContent).toBe(CARE.text);
+        expect(notes[0]!.closest('.ir-chapter') !== null).toBe(narrow);
+        if (!narrow) expect(notes[0]!.parentElement?.className).toBe('ir-two');
+      }
+    },
+    30_000,
+  );
 
   it('stands under the heading while the book is loading', () => {
     matching.add(ONE_COLUMN);

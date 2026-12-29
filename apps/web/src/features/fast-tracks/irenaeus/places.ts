@@ -2,7 +2,7 @@
 // place, the places before and after it, and the words that lead there
 // (docs/specs/018-irenaeus-chapters/plan.md D1).
 import { ROMAN } from './passage.ts';
-import { ASIDES, STOPS, topicOf, type Topic } from './study.ts';
+import { ASIDES, CARE, STOPS, topicOf, type Topic } from './study.ts';
 import { SUBTITLES } from './subtitles.ts';
 
 /** A chapter of a book. The preface is chapter 0. */
@@ -27,6 +27,10 @@ export function topicAt(place: Place): Topic | undefined {
   const id = STOPS[stopAt(place)]?.topic ?? ASIDES.find(({ at }) => isAt(at, place))?.topic;
   return id === undefined ? undefined : topicOf(id);
 }
+
+/** The "Read with care" box of a place that has no topic, if it has one. */
+export const careAt = (place: Place) =>
+  CARE.at.some((at) => isAt(at, place)) ? CARE.text : undefined;
 
 export function before({ b, c }: Place): Place | undefined {
   if (c > 0) return { b, c: c - 1 };
