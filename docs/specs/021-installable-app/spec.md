@@ -337,6 +337,7 @@ one.
   when the site is next opened after the end.
 - **FR-024**: Keeping the sign-in MUST NOT loosen any present protection of the site against foreign code in its pages.
 - **FR-028**: On dev, people in every role MUST be able to keep their sign-in, administrators and support staff included.
+  On production, administrators and support staff are not offered it ([spec 015](../015-open-sign-up/spec.md), FR-016).
 
 **Quality and rules**
 

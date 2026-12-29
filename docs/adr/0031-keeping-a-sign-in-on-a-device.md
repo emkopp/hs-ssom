@@ -6,7 +6,9 @@
   on the owner's instruction, after they saw it on dev**: "set it up as B. i dont like it at the top level i will take
   the extra hop on the periodic sign-in operations." B was "a small screen right after signing in". So the person
   chooses after signing in, not before. Decisions 4 and 6 changed, and a few words of 7. What is kept, for how long, and
-  how it ends did not
+  how it ends did not. **Changed on 2026-12-29**, with the owner's approval, for
+  [spec 015](../specs/015-open-sign-up/spec.md): on production, administrators and support staff are not offered to stay
+  signed in
 - **Date**: 2026-12-28
 - **Detail**: [spec 021](../specs/021-installable-app/spec.md), Stories 3 and 4
 
@@ -77,6 +79,9 @@ days. The security policy allows scripts only from the site itself, which is the
 13. Status, roles, and support views are read from the database at each request ([ADR 0019](0019-roles-approval-and-support-sessions.md)).
     A suspension or a new role holds from the next request, and a support view ends 30 minutes after it began.
 14. No Cognito setting, infrastructure, IAM right, security policy, or library changes.
+15. On production, the pages do not offer administrators and support staff to keep their sign-in, and stop keeping one when
+    its owner has become staff and opens the site. This is a rule of the pages. Cognito's 7 days are one setting for
+    everyone, so it protects against a lost phone, not against a staff member who wants to get around it. Dev is unchanged.
 
 ## Consequences
 
@@ -152,8 +157,9 @@ built.
 
 ## Before Production
 
-The owner approved production on 2026-12-29, while sign-up is closed there and only they have an account. The decision about
-administrators and support staff is made in spec 015, before sign-up opens. With it, the owner also decides on:
+The owner approved production on 2026-12-29, while sign-up is closed there and only they have an account.
+[Spec 015](../specs/015-open-sign-up/spec.md#staying-signed-in-for-staff) decided about administrators and support staff:
+not on production. A stronger way needs its own spec and record, which also decides on:
 
 - a server-held sign-in (the cookie below), which is the stronger choice if staff may keep theirs;
 - an owner command that ends all of one person's sign-ins, for a lost phone, without suspending them;

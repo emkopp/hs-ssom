@@ -466,6 +466,67 @@ While sign-up is closed, a refused account logs one line, `signup.refused`, in t
 | `closed` | `info` | An ordinary refusal: no permit, used, expired, no address from Amazon, or a password sign-up | Nothing. If it was you, run `allow-amazon` again |
 | `check_failed` | `error` | The permit could not be read or used, because the table gave an error | Look for a fault: the function's traces and the people table. Then run `allow-amazon` again. If it repeats, ask for help |
 
+## Closing sign-up
+
+Sign-up is one setting, `sign_up` in `infra/envs/prod/main.tf`. It is `closed` until
+[spec 015](specs/015-open-sign-up/spec.md) opens it. To close it after that:
+
+| When | How |
+|------|-----|
+| The release that opened sign-up is the last one | [Return to the previous version](#returning-to-the-previous-version). Sign-up closes, the sign-up alarm goes, and that version's checks expect `closed` |
+| There have been later releases | Set `sign_up` back to `closed` in a pull request, with the test in `infra/envs/prod/tests` that expects it. Then a full dev run, and [release](#releasing) that version |
+
+Closing stops new accounts, and no more. It does **not**:
+
+- remove, suspend, or sign out anyone who has a record;
+- decline anyone who is waiting: they stay, and can be approved;
+- stop someone who already has their code from finishing;
+- give back the day's emails. Cognito sends at most 50 a day, for dev and production together, and a stranger can use them
+  up, which also stops password resets until the next day.
+
+## The sign-up alarm
+
+`hs-ssom-prod-sign-up-record-errors` exists only while sign-up is open. Its email names production. Read the log group
+`/aws/lambda/hs-ssom-prod-post-confirmation` at the time of the alarm:
+
+| The log has | Means | Do |
+|-------------|-------|----|
+| `person.record_failed` | A fault: someone has an account but no record, so they can use nothing | With `AWS_PROFILE` set, run `npm run people -- prod import`. The person signs in, gives their name, and is then in **Approval requests** |
+| `signin.refused` | **No fault**: someone whose address signs in with Amazon tried to sign up with a password, and the refusal counts as an error of the function | Nothing |
+| `signup.check_failed` | A fault: the people table could not be read, so the sign-up was refused and no account was made | Look at the function's traces and the table. If it repeats, ask for help |
+
+Someone who joins with **Continue with Amazon** is recorded by the service instead, so a failure there sets off
+`hs-ssom-prod-people-failures`.
+
+## People who wait
+
+A new person can use nothing until an administrator approves them. **The site tells nobody that someone is waiting.**
+Both administrators look each school day: open **Admin**, then **Approval requests**. The oldest is first.
+
+Someone who proved their address but gave no name is not in that list. Find them under **People**, status New.
+
+## A second administrator
+
+Production needs at least two administrators who are different people
+([spec 015](specs/015-open-sign-up/spec.md), FR-017). This works while sign-up is closed. Their name and address never go
+into this repository.
+
+```powershell
+aws login --profile hs-ssom
+$env:AWS_PROFILE = 'hs-ssom'
+npm run people -- prod create-owner <address>
+```
+
+It asks you to type `prod`, and Cognito emails them a temporary password. They sign in at <https://app.hs-ssom.org> with it
+**within 7 days**, and choose their own. Then:
+
+```powershell
+npm run people -- prod make-admin <address>
+Remove-Item Env:AWS_PROFILE
+```
+
+Check with them that `/admin` opens. On production, staff are not asked about staying signed in.
+
 ## When things go wrong
 
 ### A release stops because a CloudFront name is taken
