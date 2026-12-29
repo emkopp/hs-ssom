@@ -8,6 +8,7 @@ import {
   type Note,
 } from '@hs-ssom/shared';
 import type { z } from 'zod';
+import { SignInUnreachableError } from '../../auth/auth.ts';
 
 /** What the notes page needs from sign-in. */
 export interface NotesAuth {
@@ -15,8 +16,8 @@ export interface NotesAuth {
   accessToken(): string | null;
   /** Tries once to get a new token. */
   refresh(): Promise<boolean>;
-  /** Starts sign-in again. */
-  signIn(): void;
+  /** Starts sign-in again. A button passes whether its box was ticked. */
+  signIn(choice?: { keep: boolean }): void;
 }
 
 /** The API refused the sign-in, and one refresh did not help. */
@@ -69,7 +70,12 @@ async function send(auth: NotesAuth, path: string, options: RequestOptions): Pro
 
   const first = await attempt();
   if (first.status !== 401) return first;
-  if (!(await auth.refresh())) throw new SignInRequiredError();
+  const renewed = await auth.refresh().catch((error: unknown) => {
+    // A kept sign-in that could not be renewed has not ended: as with no connection.
+    if (error instanceof SignInUnreachableError) throw new ApiError();
+    throw error;
+  });
+  if (!renewed) throw new SignInRequiredError();
   // The same request, including any idempotency key, with the new token.
   const second = await attempt();
   if (second.status === 401) throw new SignInRequiredError();
