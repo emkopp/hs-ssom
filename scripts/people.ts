@@ -364,6 +364,7 @@ async function deletePerson(
   const hasRecord = async (userId: string) => Boolean(await store.get(userId));
   const find = async () => {
     const records = await store.allByEmail(email);
+    const byAddress = new Set(records.map((one) => one.userId));
     const accounts = await chooseAccounts(
       pool,
       email,
@@ -376,10 +377,10 @@ async function deletePerson(
       const record = await store.get(userId);
       if (record) records.push(record);
     }
-    return { records, ...accounts };
+    return { records, byAddress, ...accounts };
   };
 
-  const { records, belong, others } = await find();
+  const { records, byAddress, belong, others } = await find();
   for (const other of others) {
     const owner = await store.get(other.userId);
     deps.log(
@@ -423,6 +424,11 @@ async function deletePerson(
   // 1: refused from here on.
   for (const { userId, record } of targets) if (record) await deletion.close(userId);
   const closed = await deletion.look(userIds, email);
+  // What only an account leads to goes before the accounts do, or a run that stopped after
+  // them would not find it again. With nothing of that kind, nothing is erased here, because
+  // an erasure also takes what is kept under the address.
+  const throughAccounts = targets.filter((one) => !byAddress.has(one.userId));
+  if (throughAccounts.length > 0) await deletion.erase(throughAccounts, email);
   // 2: the sign-in.
   await removeAccounts(pool, belong);
   // 3 and 4: what the tables hold, and the record last.

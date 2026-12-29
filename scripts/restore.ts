@@ -159,8 +159,9 @@ const fromExportItem = (item: Record<string, unknown>): Item =>
 
 /**
  * A person who gets no record, because there was none then or because the owner did not
- * answer "yes", gets nothing else back either: no history, and no mark that reserves their
- * address. No list would show those, and the person could not sign up again.
+ * answer "yes", keeps nothing: no history, and no mark that reserves their address, whether
+ * it was there then or is there now. No list would show those, and the person could not
+ * sign up again.
  */
 function leaveOutThoseWithNoRecord(entries: Entry[]): void {
   const people = entries.filter(({ table }) => table === PEOPLE);
@@ -169,14 +170,15 @@ function leaveOutThoseWithNoRecord(entries: Entry[]): void {
       .filter(({ key, target }) => key.sk?.S === 'PROFILE' && target)
       .map(({ key }) => key.pk?.S),
   );
+  const gone = (mark: Item) => !withRecord.has(`PERSON#${mark.userId?.S}`);
   for (const entry of people) {
     const { pk, sk } = entry.key;
-    const owner = sk?.S?.startsWith('CHANGE#')
-      ? pk?.S
-      : sk?.S === 'RESERVED' && entry.target
-        ? `PERSON#${entry.target.userId?.S}`
-        : undefined;
-    if (owner !== undefined && !withRecord.has(owner)) entry.target = entry.now;
+    if (sk?.S?.startsWith('CHANGE#')) {
+      if (!withRecord.has(pk?.S)) entry.target = undefined;
+    } else if (sk?.S === 'RESERVED' && entry.target && gone(entry.target)) {
+      // Whoever has the address now keeps it, if they keep a record.
+      entry.target = entry.now && !gone(entry.now) ? entry.now : undefined;
+    }
   }
 }
 

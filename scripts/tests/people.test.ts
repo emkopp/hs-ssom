@@ -542,7 +542,7 @@ function deletionWorld(records: Person[], accounts: Parameters<typeof fakeAccoun
     people.set(userId, { ...people.get(userId)!, status: 'suspended', roles: [] });
   });
   t.deletion.erase.mockImplementation((async (targets: { userId: string; record: boolean }[]) => {
-    done.push('erase');
+    done.push(`erase ${targets.map((one) => one.userId).join(' ')}`);
     for (const { userId, record } of targets) if (record) people.delete(userId);
   }) as never);
   for (const change of ['disconnect', 'delete'] as const) {
@@ -573,7 +573,7 @@ describe.each([
       return word;
     });
     await runPeople(args, t.deps);
-    expect(t.done).toEqual(['close hers', 'disconnect', 'delete', 'erase']);
+    expect(t.done).toEqual(['close hers', 'disconnect', 'delete', 'erase hers']);
     expect(t.people.size).toBe(0);
     expect(t.pool.left()).toEqual([]);
     const said = t.lines.join('\n');
@@ -659,13 +659,49 @@ describe('delete', () => {
     await runPeople(args, t.deps);
     expect(t.pool.left()).toEqual([]);
     expect(t.lines.join('\n')).toContain(`Account: unfinished; ${HERS}`);
-    expect(t.deletion.erase).toHaveBeenCalledWith(
+    // First what only an account leads to, then, after the accounts, everything.
+    expect(t.deletion.erase.mock.calls).toEqual([
+      [[{ userId: 'new', record: false }], HERS],
       [
-        { userId: 'hers', record: true },
-        { userId: 'new', record: false },
+        [
+          { userId: 'hers', record: true },
+          { userId: 'new', record: false },
+        ],
+        HERS,
       ],
-      HERS,
-    );
+    ]);
+    expect(t.done).toEqual(['close hers', 'erase new', 'delete', 'delete', 'erase hers new']);
+    expect(t.lines.at(-1)).toBe('Nothing is left.');
+  });
+
+  it.each([
+    [
+      'an account with no record',
+      [],
+      passwordAccount('new', HERS, { status: 'unconfirmed' }),
+      [{ userId: 'new', record: false }],
+    ],
+    [
+      'an account whose record has another address',
+      [person({ userId: 'moved', email: 'other@example.com' })],
+      passwordAccount('moved', HERS),
+      [{ userId: 'moved', record: true }],
+    ],
+  ])('erases what only %s leads to before it deletes it', async (_what, records, account, only) => {
+    const t = agreed(deletionWorld(records, [account]));
+    const remove = t.pool.accounts.delete;
+    t.pool.accounts.delete = async () => {
+      throw new Error('stopped');
+    };
+    await expect(runPeople(args, t.deps)).rejects.toThrow('stopped');
+    expect(t.deletion.erase).toHaveBeenCalledExactlyOnceWith(only, HERS);
+    expect(t.pool.left()).toEqual([account.username]);
+
+    // A new run finds the account, and finishes.
+    t.pool.accounts.delete = remove;
+    await runPeople(args, t.deps);
+    expect(t.pool.left()).toEqual([]);
+    expect(t.people.size).toBe(0);
     expect(t.lines.at(-1)).toBe('Nothing is left.');
   });
 
@@ -714,7 +750,7 @@ describe.each(['dev', 'prod'])('%s without-account', (target) => {
   it('deletes by ID what is confirmed, and no account', async () => {
     const t = answering(world(), 'yes');
     await runPeople(args, t.deps);
-    expect(t.done).toEqual(['close gone', 'erase']);
+    expect(t.done).toEqual(['close gone', 'erase gone']);
     expect(t.deletion.erase).toHaveBeenCalledWith([{ userId: 'gone', record: true }], HERS);
     expect([...t.people.keys()]).toEqual(['here']);
     expect(t.pool.changes).toEqual([]);

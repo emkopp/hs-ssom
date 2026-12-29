@@ -581,8 +581,29 @@ describe('a person who gets no record', () => {
     expect(t.said()).toContain('Matches the chosen time');
   });
 
-  it('leaves the mark of whoever has the address now', async () => {
+  it('removes the record, history, and mark of a person who joined since', async () => {
+    const t = world(
+      {},
+      {
+        people: [person('later'), change('later', '2027-01-20T00:00:00.000Z'), mark('h', 'later')],
+      },
+    );
+    await t.run();
+    expect([...(await t.items(PEOPLE)).keys()]).toEqual([]);
+    expect(t.said()).toContain('Matches the chosen time');
+  });
+
+  it('removes the mark when neither holder of it gets a record', async () => {
     const t = world(then, { people: [person('later'), mark('h', 'later')] });
+    await t.run();
+    expect([...(await t.items(PEOPLE)).keys()]).toEqual([]);
+  });
+
+  it('leaves the mark of a holder now who has a record then too', async () => {
+    const t = world(
+      { people: [...then.people, person('later')] },
+      { people: [person('later'), mark('h', 'later')] },
+    );
     await t.run();
     expect((await t.items(PEOPLE)).get('ADDRESS#h RESERVED')).toEqual(mark('h', 'later'));
     expect((await t.items(PEOPLE)).has('PERSON#p PROFILE')).toBe(false);

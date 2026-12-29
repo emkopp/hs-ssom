@@ -50,7 +50,7 @@ For FR-009 to FR-012 and FR-014. Only the owner runs these commands, with `AWS_P
 | Step | Does | If it stops here |
 |---|---|---|
 | 1 | Suspends each record and takes its roles and classes, in one conditional write that again refuses staff | The person is refused at once. Run again |
-| 2 | Removes each Amazon connection, then deletes each account, and an Amazon account left beside it | Accounts that are left are found again by the address or by the record's ID |
+| 2 | First deletes what is kept under the ID of an account that no record with this address leads to. Then deletes the Amazon accounts that stand alone, among them one left beside a connected account, and then removes each Amazon connection and deletes the other accounts | Accounts that are left are found again by the address or by the record's ID |
 | 3 | Deletes places 5 to 9, then the history and session of place 4 | The record is still there and leads to the rest |
 | 4 | Deletes the record, only if it is still as step 1 left it | Run again |
 | 5 | Looks everywhere again, asking for each account by itself. Says what it removed, by kind and number, and "Nothing is left", or what is left, with exit code 1 | |
@@ -80,8 +80,9 @@ Amazon again and get a new code.
 
 ## `npm run restore -- prod <time>`
 
-One change: for a person who gets no record, because there was none then or because the owner did not answer `yes`, nothing
-else about them is written back: no history, and no mark that reserves their address. At its end it says:
+One change: a person who gets no record, because there was none then or because the owner did not answer `yes`, keeps
+nothing. No history and no mark that reserves their address is written back, and what is there now under their ID goes
+too. At its end it says:
 
 ```text
 Next: npm run people -- prod without-account, then: npm run people -- prod import

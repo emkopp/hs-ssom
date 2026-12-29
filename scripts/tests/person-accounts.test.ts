@@ -103,14 +103,34 @@ describe('choosing the accounts of one person', () => {
 });
 
 describe('removing accounts', () => {
-  it('removes each connection before it deletes any account', async () => {
+  it('deletes Amazon accounts that stand alone before any connection goes', async () => {
     const pool = fakeAccounts([
       passwordAccount('a', EMAIL, { identities: connectedTo('amzn-a') }),
       amazonAccount('b', EMAIL),
     ]);
     await removeAccounts(pool.accounts, (await choose(pool, ['a'])).chosen.belong);
     // An Amazon account that was never connected has no connection to remove.
-    expect(pool.changes).toEqual(['disconnect amzn-a', 'delete a', 'delete LoginWithAmazon_b']);
+    expect(pool.changes).toEqual(['delete LoginWithAmazon_b', 'disconnect amzn-a', 'delete a']);
+    expect(pool.left()).toEqual([]);
+  });
+
+  it('finds what is left when it stopped after the Amazon accounts', async () => {
+    const pool = fakeAccounts([
+      passwordAccount('a', EMAIL, { identities: connectedTo('amzn-b') }),
+      // Left beside: only the connection leads to it.
+      amazonAccount('b', OTHER),
+    ]);
+    const disconnect = pool.accounts.disconnect.bind(pool.accounts);
+    pool.accounts.disconnect = async () => {
+      throw new Error('stopped');
+    };
+    await expect(
+      removeAccounts(pool.accounts, (await choose(pool, ['a'])).chosen.belong),
+    ).rejects.toThrow('stopped');
+    expect(pool.left()).toEqual(['a']);
+
+    pool.accounts.disconnect = disconnect;
+    await removeAccounts(pool.accounts, (await choose(pool, ['a'])).chosen.belong);
     expect(pool.left()).toEqual([]);
   });
 });

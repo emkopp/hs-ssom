@@ -160,11 +160,17 @@ export async function chooseAccounts(
   return { belong, others };
 }
 
-/** Disconnects, then deletes. What is gone already counts as done. */
+/**
+ * Deletes the Amazon accounts that stand by themselves, then disconnects and deletes the
+ * others: one that is left beside a connected account is found only through the connection.
+ * What is gone already counts as done.
+ */
 export async function removeAccounts(accounts: PersonAccounts, chosen: Account[]): Promise<void> {
-  for (const one of chosen) {
-    if (one.status === 'external') continue;
+  const amazon = chosen.filter((one) => one.status === 'external');
+  const others = chosen.filter((one) => one.status !== 'external');
+  for (const one of amazon) await accounts.delete(one.username);
+  for (const one of others) {
     for (const identity of one.identities) await accounts.disconnect(identity);
   }
-  for (const one of chosen) await accounts.delete(one.username);
+  for (const one of others) await accounts.delete(one.username);
 }
