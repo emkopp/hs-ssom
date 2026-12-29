@@ -13,6 +13,7 @@ import { createAppRouter } from '../src/routes/router.tsx';
 import { STOPS, topicOf } from '../src/features/fast-tracks/irenaeus/study.ts';
 import { SUBTITLES } from '../src/features/fast-tracks/irenaeus/subtitles.ts';
 import { BOOKS, RAW_BOOKS } from './irenaeus-books.ts';
+import { pressLoadAgain } from './support.ts';
 
 /** The books asked for, in order. */
 let asked: number[] = [];
@@ -265,6 +266,7 @@ describe('the page', () => {
     expect(alert.textContent).toBe(
       'Book I could not be loaded. If trying again does not help, load the page again.',
     );
+    pressLoadAgain();
     expect(screen.getByRole('heading', { level: 3, name: 'The king and the fox' })).toBeTruthy();
     answer = (book) => Promise.resolve(bookResponse(book));
     press('Try again');
@@ -481,6 +483,7 @@ describe('reading it all, and search', () => {
       'The search needs all five books, and not all of them could be loaded. If trying again ' +
         'does not help, load the page again.',
     );
+    pressLoadAgain();
     expect(document.querySelector('.ir-found')).toBeNull();
     // What is loaded still works.
     expect(passage('1-8-1')).toBeTruthy();

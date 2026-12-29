@@ -1,6 +1,7 @@
 // The search over all five books, with its results. The books are fetched at the first search,
 // and no result is shown until all five are here.
 import { useEffect, useState } from 'react';
+import { LoadAgain } from '../../../ui/load-again.tsx';
 import { Parts } from './chapter.tsx';
 import type { Book } from './books.ts';
 import { boldRanges, citation, cut } from './passage.ts';
@@ -99,9 +100,12 @@ export function SearchBox(props: Props) {
             The search needs all five books, and not all of them could be loaded. If trying again
             does not help, load the page again.
           </p>
-          <button type="button" onClick={onRetry}>
-            Try again
-          </button>
+          <div className="ir-failed-actions">
+            <button type="button" onClick={onRetry}>
+              Try again
+            </button>
+            <LoadAgain />
+          </div>
         </div>
       )}
       {books && found.length > 0 && (

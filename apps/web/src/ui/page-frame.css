@@ -85,6 +85,21 @@
   max-width: 68rem;
 }
 
+/* A message with its "Load again" below it, which is not stretched. */
+.with-load-again {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-related);
+}
+
+/* The link back to the week above a text or document: in an installed app, the main way back. */
+.way-back {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--height-target);
+}
+
 /* For a page made of bands that run from edge to edge. Each band sets its own width. */
 .site-main-bands {
   align-items: stretch;

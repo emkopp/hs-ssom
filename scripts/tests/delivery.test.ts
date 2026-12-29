@@ -149,12 +149,16 @@ describe('page-path rewrite (CloudFront Function)', () => {
     },
   );
 
-  it.each(['/index.html', '/config.json', '/assets/index-abc123.js', '/favicon.ico'])(
-    'leaves the file path %s alone',
-    (uri) => {
-      expect(rewrite(uri)).toBe(uri);
-    },
-  );
+  it.each([
+    '/index.html',
+    '/config.json',
+    '/assets/index-abc123.js',
+    '/favicon.ico',
+    '/manifest.webmanifest',
+    '/icons/app-192.png',
+  ])('leaves the file path %s alone', (uri) => {
+    expect(rewrite(uri)).toBe(uri);
+  });
 
   it.each(['/api', '/api/notes', '/api/notes/123'])('never rewrites the API path %s', (uri) => {
     expect(rewrite(uri)).toBe(uri);
@@ -358,6 +362,8 @@ describe('web publishing', () => {
     ['assets/montserrat-abc123.woff2', 'font/woff2', 'public, max-age=31536000, immutable'],
     ['favicon.svg', 'image/svg+xml', 'no-cache'],
     ['licenses/montserrat-OFL.txt', 'text/plain; charset=utf-8', 'no-cache'],
+    ['manifest.webmanifest', 'application/manifest+json', 'no-cache'],
+    ['icons/app-192.png', 'image/png', 'no-cache'],
   ])('uploads %s as %s', async (file, contentType, cacheControl) => {
     const commands: string[][] = [];
     (await load()).publishWeb({

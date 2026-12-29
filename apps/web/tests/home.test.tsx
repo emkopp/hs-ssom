@@ -9,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createQueryClient } from '../src/app.tsx';
 import { FAST_TRACKS } from '../src/features/fast-tracks/list.ts';
 import { createAppRouter } from '../src/routes/router.tsx';
-import { config, json, me, signedIn } from './support.ts';
+import { config, json, me, pressLoadAgain, signedIn } from './support.ts';
 
 const SCHOOL = 'Holy Spirit Supernatural School of Ministry';
 const HEADLINE = 'Come hungry. Leave on fire.';
@@ -224,9 +224,11 @@ describe('the home page', () => {
       expect(textOf(found.nextElementSibling)).toBe(text);
     }
     expectNothingAboutSignUp();
+    // Every button is off except "Load again", which is on.
     for (const button of screen.getAllByRole<HTMLButtonElement>('button')) {
-      expect(button.disabled).toBe(true);
+      expect(button.disabled).toBe(button.textContent !== 'Load again');
     }
+    pressLoadAgain();
   });
 });
 

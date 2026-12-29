@@ -13,6 +13,7 @@ explain them; if the two ever differ, that file is right.
 | [mockups/bright-flame.html](mockups/bright-flame.html) | The chosen design: home page, desktop |
 | [mockups/bright-flame.png](mockups/bright-flame.png) | A picture of that page |
 | [mockups/teach-and-weeks.html](mockups/teach-and-weeks.html) | Proposed design for [spec 010](../specs/010-teach-and-weeks/spec.md): teaching a class, and its weeks. Open it in a browser and click through |
+| [installable-app.md](installable-app.md) | The design for [spec 021](../specs/021-installable-app/spec.md): the app icons, the app on a phone, and "Keep me signed in on this device" |
 | [assets/](assets/) | Logo files (SVG) and the original image |
 
 ## The chosen design
@@ -48,9 +49,13 @@ panels, and one main action on each screen.
 | `assets/dove.svg` | The dove alone, in Flame; header mark |
 | `assets/dove-white.svg` | The dove alone, in white, for Deep flame or Ink backgrounds |
 | `assets/favicon.svg` | The dove in a square, for the browser tab |
+| `assets/app-icon.svg` | The white dove on Deep flame, for the icon on a phone's home screen |
+| `assets/app-icon-maskable.svg` | The same with margins, for Android, which cuts icons into its own shapes |
 | `assets/logo-original.png` | The image supplied by the owner, unchanged, for comparison |
 
-- Backgrounds are transparent. Scale the files freely, but do not stretch or recolor them.
+- Backgrounds are transparent, except the app icons'. Scale the files freely, but do not stretch or recolor them.
+- The PNG files that phones use, in `apps/web/public/icons/`, are made from the two app icon SVGs with `npm run icons`.
+  Run it after changing either.
 - The site uses copies in `apps/web/src/assets/`, `apps/web/public/`, and
   `infra/modules/auth/branding/`. Replace them together.
 - Use the full logo only where its lettering stays readable.
