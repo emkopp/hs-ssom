@@ -449,6 +449,9 @@ for (const size of [DESKTOP, PHONE]) {
 const note = (page: Page) => page.locator('.ir-side');
 const firstPassage = (page: Page) => page.locator('.ir-v').first();
 const rectOf = async (locator: Locator) => (await locator.boundingBox())!;
+/** How far below the header's lower edge, where the page now starts, something begins. */
+const fromTheTop = async (locator: Locator) =>
+  (await rectOf(locator)).y - (await rectOf(locator.page().locator('.site-header'))).height;
 
 test('in one column the topic note comes under the heading, and in two beside it', async ({
   page,
@@ -540,7 +543,7 @@ async function booksBarAndHeadingShow(page: Page, name: RegExp) {
   await expect(heading(page, name)).toBeInViewport({ ratio: 0.99 });
   await expect(bar(page)).toBeInViewport({ ratio: 0.99 });
   await expect(partbar(page)).toBeInViewport({ ratio: 0.99 });
-  expect(Math.abs((await rectOf(partbar(page))).y)).toBeLessThan(2);
+  expect(Math.abs(await fromTheTop(partbar(page)))).toBeLessThan(2);
 }
 
 for (const size of WIDE) {
@@ -578,7 +581,8 @@ for (const size of WIDE) {
 
 test('below the width of the row, and in a low window, the bar is at the top', async ({ page }) => {
   // 1023 px has the box; the wide window is too low for the book buttons as well.
-  for (const size of [PHONE, { width: 1023, height: 768 }, { width: 1280, height: 370 }]) {
+  // The last has 370 px below the header, which is 64 px high there.
+  for (const size of [PHONE, { width: 1023, height: 768 }, { width: 1280, height: 434 }]) {
     await page.setViewportSize(size);
     await openIrenaeus(page);
     await page.evaluate('document.fonts.ready');
@@ -586,8 +590,21 @@ test('below the width of the row, and in a low window, the bar is at the top', a
     await expect(passage(page, '3-1-1')).toBeVisible();
     await bookButton(page, 1).click();
     await barAndHeadingShow(page, /^Book I, chapter 8\b/);
-    expect(Math.abs((await rectOf(bar(page))).y)).toBeLessThan(2);
+    expect(Math.abs(await fromTheTop(bar(page)))).toBeLessThan(2);
   }
+});
+
+test('where the header leaves no room for the bar, the heading shows alone', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 370 });
+  await openIrenaeus(page);
+  await page.evaluate('document.fonts.ready');
+  await bookButton(page, 3).click();
+  await expect(passage(page, '3-1-1')).toBeVisible();
+  await bookButton(page, 1).click();
+  const chosen = heading(page, /^Book I, chapter 8\b/);
+  await expect(chosen).toBeFocused();
+  await expect(chosen.locator('span')).toBeInViewport({ ratio: 1 });
+  expect(await fromTheTop(chosen)).toBeGreaterThanOrEqual(0);
 });
 
 /** The tap area of each note marker, and the pairs of areas that lie on each other. */
@@ -787,7 +804,7 @@ for (const size of [DESKTOP, PHONE]) {
       await page.evaluate('document.fonts.ready');
       await expect(preface).toBeFocused();
       await expect(preface).toBeInViewport({ ratio: 0.99 });
-      expect(Math.abs((await rectOf(preface)).y)).toBeLessThan(20);
+      expect(Math.abs(await fromTheTop(preface))).toBeLessThan(20);
     };
     await atTop();
     await page.evaluate('window.scrollTo(0, document.body.scrollHeight)');

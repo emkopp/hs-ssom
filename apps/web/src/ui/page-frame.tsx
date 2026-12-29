@@ -15,7 +15,7 @@ import './page-frame.css';
 export function PageFrame(props: {
   /** The browser tab's title. */
   title: string;
-  /** Shown at the right of the header. */
+  /** Shown at the right of the header: a visitor's buttons, or a member's menu. */
   action?: ReactNode;
   /** For a page laid out wider than one column of text. */
   wide?: boolean;
@@ -30,7 +30,7 @@ export function PageFrame(props: {
   return (
     <div className="page">
       <header className="site-header">
-        <Link to="/" className="site-mark">
+        <Link to="/" className="site-mark" activeOptions={{ exact: true }}>
           {/* An empty "alt" tells screen readers to skip it: the name beside it says it. */}
           <img src={dove} alt="" width="44" height="44" />
           {/* The style file shows the name that fits the width of the screen. */}
@@ -54,22 +54,13 @@ export function PageFrame(props: {
         {props.children}
       </main>
       <footer className="site-footer on-dark">
-        <div className="site-footer-inner">
-          <p className="site-footer-name">{SCHOOL_NAME}</p>
-          <nav className="site-footer-column" aria-labelledby="footer-school">
-            <p className="site-footer-heading" id="footer-school">
-              School
-            </p>
-            <Link to="/">Home</Link>
-            <Link to="/privacy">Privacy</Link>
-          </nav>
-          <nav className="site-footer-column" aria-labelledby="footer-members">
-            <p className="site-footer-heading" id="footer-members">
-              Members
-            </p>
-            <Link to="/account">Your account</Link>
-          </nav>
-        </div>
+        {/* The year is by the reader's device, so that nobody has to change it. The style file
+            shows one of the two names, as in the header. */}
+        <p>
+          © {new Date().getFullYear()} <span className="footer-wide">{SCHOOL_NAME}</span>
+          <span className="footer-narrow">HS-SSOM</span>
+        </p>
+        <Link to="/privacy">Privacy</Link>
       </footer>
     </div>
   );

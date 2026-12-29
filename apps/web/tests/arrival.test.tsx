@@ -91,8 +91,14 @@ describe('an old link to the notes page', () => {
     accountReply = () => json(withRole(role));
     open('/notes');
     const header = await screen.findByRole('navigation', { name: 'Your pages' });
+    // Home stands above it in the menu and is not one of the member's pages (spec 016, 022).
     await vi.waitFor(() =>
-      expect(within(header).getAllByRole('link')[0]?.textContent).toBe('Fast Tracks'),
+      expect(
+        within(header)
+          .getAllByRole('link')
+          .slice(0, 2)
+          .map((link) => link.textContent),
+      ).toEqual(['Home', 'Fast Tracks']),
     );
   });
 
@@ -154,9 +160,11 @@ describe('no page links to notes', () => {
         // The links follow the account, so it must have been read.
         if (path !== '/privacy') {
           await vi.waitFor(() => expect(requested).toContain('/api/me'));
+          // The home page has it twice: in the header and in its dark bar.
+          const places = path === '/' ? 2 : 1;
           await vi.waitFor(() =>
             expect(screen.queryAllByRole('link', { name: 'Courses' })).toHaveLength(
-              role === 'guest' ? 0 : 1,
+              role === 'guest' ? 0 : places,
             ),
           );
         }

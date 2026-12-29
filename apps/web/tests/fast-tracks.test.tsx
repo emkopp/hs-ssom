@@ -213,7 +213,7 @@ describe('the home page', () => {
     accountReply = () => json({ ...withRole('guest'), session });
     open('/');
     expect(await banner('The Didache')).toBeTruthy();
-    const links = screen.getByRole('navigation', { name: 'Your pages' });
+    const links = screen.getByRole('navigation', { name: 'Quick links' });
     expect(names(links)).toEqual(['Fast Tracks', 'Account']);
     cleanup();
     open('/fast-tracks/didache');

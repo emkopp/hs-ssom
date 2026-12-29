@@ -175,7 +175,9 @@ for (const who of ['student', 'teacher'] as const) {
 
     for (const path of ['/', '/account']) {
       await page.goto(path);
-      const links = page.getByRole('navigation', { name: 'Your pages' });
+      // The home page has them in its dark bar, and the other in the header.
+      const name = path === '/' ? 'Quick links' : 'Your pages';
+      const links = page.getByRole('navigation', { name });
       await expect(links.getByRole('link', { name: 'Courses' })).toBeVisible();
       await expect(page.getByRole('link', { name: /notes/i })).toHaveCount(0);
     }

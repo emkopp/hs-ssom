@@ -69,25 +69,29 @@ describe.each([
     expect(header.querySelector('img')?.getAttribute('alt')).toBe('');
   });
 
-  it("has a footer with the school's name and its links in two named groups", async () => {
+  it('has a footer with only the copyright, with the present year, and Privacy', async () => {
     open(path);
     const footer = await screen.findByRole('contentinfo');
-    expect(footer.textContent).toContain(SCHOOL);
-    const links = (group: string) =>
-      within(within(footer).getByRole('navigation', { name: group }))
-        .getAllByRole('link')
-        .map((link) => [link.textContent, link.getAttribute('href')]);
-    expect(links('School')).toEqual([
-      ['Home', '/'],
-      ['Privacy', '/privacy'],
-    ]);
-    expect(links('Members')).toEqual([['Your account', '/account']]);
+    const year = new Date().getFullYear();
+    // Both names are in the page; the style file shows the one that fits the screen.
+    expect(footer.textContent?.replace(/\s+/g, ' ')).toContain(`© ${year} ${SCHOOL}`);
+    expect(footer.querySelector('.footer-narrow')?.textContent).toBe('HS-SSOM');
+    const links = within(footer)
+      .getAllByRole('link')
+      .map((link) => [link.textContent, link.getAttribute('href')]);
+    expect(links).toEqual([['Privacy', '/privacy']]);
+    expect(within(footer).queryByRole('navigation')).toBeNull();
+    expect(within(footer).queryByRole('heading')).toBeNull();
+    expect(footer.querySelectorAll('button')).toHaveLength(0);
   });
 });
 
 // "/account" asks a signed-out visitor to sign in, which is a page that works.
-it.each(['/', '/privacy', '/account'])('the footer link to %s leads to a page', async (path) => {
-  open(path);
-  expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
-  expect(screen.queryByRole('heading', { name: 'Page not found' })).toBeNull();
-});
+it.each(['/', '/privacy', '/account'])(
+  'the header or footer link to %s leads to a page',
+  async (path) => {
+    open(path);
+    expect(await screen.findByRole('heading', { level: 1 })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Page not found' })).toBeNull();
+  },
+);

@@ -5,15 +5,17 @@
 import { useAuth } from '../auth/use-auth.ts';
 import { PageFrame } from '../ui/page-frame.tsx';
 import { pageTitle, SCHOOL_NAME } from '../ui/school.ts';
+import { usePublicHeader } from './public-header.tsx';
 import './privacy.css';
 
 const UPDATED = '28 December 2026';
 
 export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
-  // Reads a sign-in kept in this tab, so that a support session's banner shows here too.
-  useAuth(navigate);
+  // Reads a sign-in kept in this tab, for the header and a support session's banner. The page
+  // is shown without waiting for it.
+  const { action } = usePublicHeader(useAuth(navigate));
   return (
-    <PageFrame title={pageTitle('Privacy')}>
+    <PageFrame title={pageTitle('Privacy')} action={action}>
       <h1>Privacy</h1>
       <div className="privacy">
         <p>

@@ -7,8 +7,8 @@ import { useAuth, useSignInState } from '../auth/use-auth.ts';
 import { useMe } from '../features/account/use-me.ts';
 import { SignInRequiredError } from '../features/notes/api.ts';
 import { referenceOf } from '../features/notes/reference.ts';
-import { MemberLinks } from '../ui/member-links.tsx';
 import { PageFrame } from '../ui/page-frame.tsx';
+import { SiteMenu } from '../ui/site-menu.tsx';
 import { AuthStatus } from './auth-status.tsx';
 
 interface PageProps {
@@ -99,19 +99,17 @@ function Session(props: PageProps & { auth: Auth }) {
     auth.signIn();
   }, [auth, state, signingOut]);
 
-  const actions = signedIn && !signingOut && (
-    <nav className="header-links" aria-label="Your pages">
-      <MemberLinks abilities={account.data?.abilities ?? []} />
-      <button
-        type="button"
-        onClick={() => {
-          setSigningOut(true);
-          void auth.signOut();
-        }}
-      >
-        Sign out
-      </button>
-    </nav>
+  // The header has the dove and name only once the sign-in has ended, also when only the
+  // read of the account has found that out.
+  const ended = account.error instanceof SignInRequiredError && !account.data;
+  const actions = signedIn && !signingOut && !ended && (
+    <SiteMenu
+      abilities={account.data?.abilities ?? []}
+      onSignOut={() => {
+        setSigningOut(true);
+        void auth.signOut();
+      }}
+    />
   );
 
   return (

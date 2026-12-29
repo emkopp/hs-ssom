@@ -74,7 +74,13 @@ const textOf = (element: Element | null | undefined) =>
 
 const panel = () => screen.getByRole('region', { name: HEADLINE });
 const closingBand = () => screen.queryByRole('region', { name: 'Ready to start?' });
-const quickLinks = () => screen.findByRole('navigation', { name: 'Your pages' });
+const quickLinks = () => screen.findByRole('navigation', { name: 'Quick links' });
+/** Neither the dark bar of member links nor the header's. */
+function expectNoMemberLinks() {
+  for (const name of ['Quick links', 'Your pages']) {
+    expect(screen.queryByRole('navigation', { name })).toBeNull();
+  }
+}
 const linkNames = (within_: HTMLElement) =>
   within(within_)
     .getAllByRole('link')
@@ -115,7 +121,7 @@ describe('the home page', () => {
       ...SECTIONS.map(([heading]) => heading),
       'Ready to start?',
     ]);
-    expect(screen.queryByRole('navigation', { name: 'Your pages' })).toBeNull();
+    expectNoMemberLinks();
   });
 
   it('offers a visitor "Sign up" first, then "Sign in", with the note', async () => {
@@ -472,7 +478,7 @@ describe('the home page and staying signed in', () => {
     expect(headerButtons()).toEqual([]);
     expect(document.querySelectorAll('.button-primary')).toHaveLength(0);
     expect(closingBand()).toBeNull();
-    expect(screen.queryByRole('navigation', { name: 'Your pages' })).toBeNull();
+    expectNoMemberLinks();
     watch.stop();
     expect([...watch.seen]).toEqual([]);
     expect(localStorage.getItem(ENTRY)).toContain('example-refresh');
@@ -489,7 +495,7 @@ describe('the home page and staying signed in', () => {
     localStorage.removeItem(ENTRY);
     window.dispatchEvent(new StorageEvent('storage', { key: ENTRY }));
     await vi.waitFor(() => expect(headerButtons().map(textOf)).toEqual(['Sign in', 'Sign up']));
-    expect(screen.queryByRole('navigation', { name: 'Your pages' })).toBeNull();
+    expectNoMemberLinks();
     expect(within(panel()).getAllByRole('button').map(textOf)).toEqual(['Sign up', 'Sign in']);
     expect(screen.queryByText(/signed out|expired/)).toBeNull();
     expect(navigate).not.toHaveBeenCalled();

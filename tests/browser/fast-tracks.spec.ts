@@ -24,7 +24,7 @@ test('a guest finds the Didache from the home page', async ({ page }) => {
   await signInAs(page, 'guest');
   await page.goto('/', { waitUntil: 'networkidle' });
   await expect(banner(page).getByRole('link', { name: 'Open this fast track' })).toBeVisible();
-  const quickLinks = page.getByRole('navigation', { name: 'Your pages' });
+  const quickLinks = page.getByRole('navigation', { name: 'Quick links' });
   await expect(quickLinks.getByRole('link').first()).toHaveText('Fast Tracks');
   expect(await seriousAccessibilityFaults(page)).toEqual([]);
 
@@ -74,11 +74,16 @@ test('an administrator’s home page and member pages fit a narrow screen', asyn
     '/admin/classes',
   ]) {
     await page.goto(path, { waitUntil: 'networkidle' });
-    await expect(
-      page.getByRole('link', { name: 'Fast Tracks', exact: true }).first(),
-      path,
-    ).toBeVisible();
     await expect(page.getByRole('heading', { level: 1 }), path).toBeVisible();
     expect(await scrollsSideways(page), path).toBe(false);
+    // On a narrow screen the member's pages are in the header's menu.
+    const menu = page.getByRole('banner').getByRole('button', { name: 'Menu' });
+    await menu.click();
+    await expect(
+      page.getByRole('banner').getByRole('link', { name: 'Fast Tracks', exact: true }),
+      path,
+    ).toBeVisible();
+    expect(await scrollsSideways(page), path).toBe(false);
+    await menu.click();
   }
 });
