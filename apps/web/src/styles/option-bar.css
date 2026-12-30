@@ -1,0 +1,36 @@
+/*
+ * One block of a bar: the bar of a section (ui/section-bar.tsx), and the bars of parts of the
+ * fast tracks, which keep their own layout, borders, and widths (docs/specs/
+ * 023-account-and-navigation, "One Look for This Bar and the Fast Tracks"). The selector weighs
+ * more than "button" in base.css, so it wins wherever it stands.
+ */
+.option-bar .option {
+  display: block;
+  min-width: 0;
+  min-height: 4.25rem;
+  padding: var(--space-related);
+  border-radius: 0;
+  background: var(--color-ink);
+  color: var(--color-white);
+  font-family: var(--font-heading);
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: left;
+  text-decoration: none;
+}
+
+.option-bar .option small {
+  display: block;
+  color: var(--color-flame-light);
+  font-family: var(--font-body);
+  font-size: var(--size-detail);
+  font-weight: 400;
+}
+
+.option-bar .option:is([aria-current], [aria-pressed='true']) {
+  background: var(--color-deep-flame);
+}
+
+.option-bar .option:is([aria-current], [aria-pressed='true']) small {
+  color: var(--color-white);
+}
