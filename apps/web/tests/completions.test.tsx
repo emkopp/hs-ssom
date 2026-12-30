@@ -68,6 +68,7 @@ beforeEach(() => {
       if (pathname === '/api/me') return json(abilities ? me({ abilities }) : account);
       if (pathname === '/api/me/signin') return failure(404, 'not_found')();
       if (pathname === '/api/me/completions') return mine();
+      if (pathname === '/api/me/links') return json({ links: {}, private: true, version: 0 });
       if (pathname === '/api/admin/classes') {
         return json({
           items: [
@@ -202,7 +203,7 @@ describe('Completed, on one person’s page', () => {
     open(page);
     await record();
     const headings = screen.getAllByRole('heading', { level: 2 }).map((one) => one.textContent);
-    expect(headings).toEqual(['Class and year', 'Completed', 'History']);
+    expect(headings).toEqual(['Class and year', 'Completed', 'Links', 'History']);
   });
 
   it('starts with their class and year and today, and records with one press', async () => {

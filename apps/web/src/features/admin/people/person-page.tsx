@@ -19,6 +19,7 @@ import { ROLE_NAMES, STATUS_NAMES } from '../names.ts';
 import { usePlacementNames } from '../use-entries.ts';
 import { Completions } from './completions.tsx';
 import { PlacementForm } from './placement-form.tsx';
+import { PersonHead, PersonLinks } from './profile.tsx';
 import '../admin.css';
 
 const ACTION_NAMES: Record<ChangeAction, string> = {
@@ -239,8 +240,14 @@ export function PersonPage(props: { auth: NotesAuth; userId: string; mayChange: 
   return (
     <>
       {wayBack}
-      <h1 className="person-name">{person.name ?? person.email}</h1>
-      <p className="applicant-detail">{person.email}</p>
+      <PersonHead
+        // Another person's page begins anew.
+        key={person.userId}
+        auth={auth}
+        person={person}
+        mayChange={props.mayChange}
+        onRenewPicture={() => void query.refetch({ cancelRefetch: false })}
+      />
       <p>
         Status: {STATUS_NAMES[person.status]}
         {!props.mayChange && person.roles.length > 0 && ` · Roles: ${roleList(person.roles)}`}
@@ -250,6 +257,12 @@ export function PersonPage(props: { auth: NotesAuth; userId: string; mayChange: 
       )}
       {props.mayChange && <Controls person={person} auth={auth} />}
       <Completions auth={auth} person={person} mayChange={props.mayChange} />
+      <PersonLinks
+        key={`links-${person.userId}`}
+        auth={auth}
+        person={person}
+        mayChange={props.mayChange}
+      />
       <h2>History</h2>
       {person.changes.length === 0 ? (
         <p className="muted">Nothing has been changed.</p>

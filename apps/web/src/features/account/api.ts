@@ -135,6 +135,23 @@ export function getMembers(
   return request(auth, `/api/admin/people?${query}`, memberListSchema);
 }
 
+export const removePersonPicture = (auth: NotesAuth, userId: string, idempotencyKey: string) =>
+  requestNothing(auth, `/api/admin/people/${encodeURIComponent(userId)}/picture`, {
+    method: 'DELETE',
+    headers: { 'idempotency-key': idempotencyKey },
+  });
+
+export const removePersonLink = (
+  auth: NotesAuth,
+  userId: string,
+  service: LinkService,
+  idempotencyKey: string,
+) =>
+  requestNothing(auth, `/api/admin/people/${encodeURIComponent(userId)}/links/${service}`, {
+    method: 'DELETE',
+    headers: { 'idempotency-key': idempotencyKey },
+  });
+
 export function getPerson(auth: NotesAuth, userId: string): Promise<PersonDetail> {
   return request(auth, `/api/admin/people/${encodeURIComponent(userId)}`, personDetailSchema);
 }
