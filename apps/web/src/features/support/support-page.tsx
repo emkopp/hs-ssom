@@ -1,5 +1,6 @@
-// The Support page: each part shows only to those who may use it. Starting a support session
-// (view as a role, or as one person found by their address), and the Architecture link.
+// The Support page: starting a support session (view as a role, or as one person found by their
+// address), for those who may. Who may not, and may see the architecture, gets the way there;
+// for the others the section's bar has it.
 import { ROLES, supportTarget, type Ability, type Role, type SessionTarget } from '@hs-ssom/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -14,10 +15,17 @@ import '../admin/admin.css';
 
 export function SupportPage(props: { auth: NotesAuth; abilities: readonly Ability[] }) {
   const { auth, abilities } = props;
+  if (abilities.includes('support.impersonate')) {
+    return (
+      <>
+        <h1>View as someone</h1>
+        <ViewTools auth={auth} />
+      </>
+    );
+  }
   return (
     <>
       <h1>Support</h1>
-      {abilities.includes('support.impersonate') && <ViewTools auth={auth} />}
       {abilities.includes('architecture.view') && (
         <>
           <h2>

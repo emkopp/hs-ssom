@@ -21,6 +21,8 @@ export function PageFrame(props: {
   wide?: boolean;
   /** For a page made of bands that run from edge to edge. */
   bands?: boolean;
+  /** The bar of the section's pages, from edge to edge below the header. */
+  section?: ReactNode;
   children: ReactNode;
 }) {
   const config = useQuery(runtimeConfigQuery);
@@ -43,6 +45,7 @@ export function PageFrame(props: {
         {props.action}
       </header>
       <SupportBanner />
+      {props.section}
       <main className={`site-main${width}`}>
         {/* Public pages still work without it; only sign-in needs the configuration. */}
         {config.isError && (

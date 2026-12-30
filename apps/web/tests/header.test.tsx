@@ -8,7 +8,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createQueryClient } from '../src/app.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
-import { config, json, me, signedIn } from './support.ts';
+import { config, json, me, signedIn, openAccount } from './support.ts';
 
 const ENTRY = 'hs-ssom.kept-sign-in';
 const PUBLIC = ['/', '/privacy', '/no-such-page'] as const;
@@ -61,8 +61,21 @@ function open(path: string, queryClient = createQueryClient()) {
 }
 
 const header = () => screen.getByRole('banner');
+/** The buttons in sight, by their names. Those in the closed panel are not. */
 const headerButtons = () =>
-  [...header().querySelectorAll('button')].map((button) => button.textContent?.trim());
+  [...header().querySelectorAll('button')]
+    .filter((button) => !button.closest('[hidden]'))
+    .map((button) => button.getAttribute('aria-label') ?? button.textContent?.trim());
+const panel = () => within(header()).getByRole('group', { name: 'Your account' });
+
+/** The panel of the round button holds "Your account" and the way out. */
+async function expectTheWayOut() {
+  await openAccount();
+  expect(within(panel()).getByRole('link', { name: 'Your account' }).getAttribute('href')).toBe(
+    '/account',
+  );
+  expect(within(panel()).getByRole('button', { name: 'Sign out' })).toBeTruthy();
+}
 const menuLinks = () =>
   [...header().querySelectorAll('nav a')].map((link) => link.textContent ?? '');
 const nav = () => header().querySelector('nav.site-menu');
@@ -75,11 +88,11 @@ const shown = (path: keyof typeof HEADINGS) =>
   screen.findByRole('heading', { level: 1, name: HEADINGS[path] });
 
 const MENUS: Record<Role, string[]> = {
-  guest: ['Home', 'Fast Tracks', 'Account'],
-  student: ['Home', 'Fast Tracks', 'Courses', 'Account'],
-  teacher: ['Home', 'Fast Tracks', 'Courses', 'Teach', 'Account'],
-  administrator: ['Home', 'Fast Tracks', 'Courses', 'Teach', 'Account', 'Admin', 'Support'],
-  support: ['Home', 'Fast Tracks', 'Courses', 'Account', 'Admin', 'Support'],
+  guest: ['Home', 'Fast Tracks'],
+  student: ['Home', 'Fast Tracks', 'Courses'],
+  teacher: ['Home', 'Fast Tracks', 'Courses', 'Teach'],
+  administrator: ['Home', 'Fast Tracks', 'Courses', 'Teach', 'Admin', 'Support'],
+  support: ['Home', 'Fast Tracks', 'Courses', 'Admin', 'Support'],
 };
 
 describe.each(PUBLIC)('the header on %s', (path) => {
@@ -113,8 +126,16 @@ describe.each(PUBLIC)('the header on %s', (path) => {
     open(path);
     await shown(path);
     await vi.waitFor(() => expect(menuLinks()).toEqual(MENUS[role]));
-    expect(headerButtons()).toEqual(['Menu', 'Sign out']);
+    expect(headerButtons()).toEqual(['Menu', 'Your account']);
     expect(within(header()).getByRole('navigation', { name: 'Your pages' })).toBeTruthy();
+    // Administrators have the Architecture page only, so "Support" leads there.
+    const support = menuLinks().includes('Support')
+      ? within(header()).getByRole('link', { name: 'Support' }).getAttribute('href')
+      : undefined;
+    expect(support).toBe(
+      { administrator: '/support/architecture', support: '/support' }[role as 'support'],
+    );
+    await expectTheWayOut();
     expect(navigate).not.toHaveBeenCalled();
   });
 
@@ -170,6 +191,7 @@ describe.each(PUBLIC)('the header on %s', (path) => {
     open(path);
     await shown(path);
     await vi.waitFor(() => expect(nav()).toBeTruthy());
+    await openAccount();
     fireEvent.click(within(header()).getByRole('button', { name: 'Sign out' }));
     expect(nav()).toBeNull();
     expect(headerButtons()).toEqual([]);
@@ -183,22 +205,25 @@ describe.each(['/privacy', '/account'])('the menu of a person on %s', (path) => 
   beforeEach(() => signedIn());
 
   it.each(['new', 'waiting', 'declined', 'suspended'] as const)(
-    'who is %s has Home, Account, and Sign out',
+    'who is %s has no menu, and Your account and Sign out behind the round button',
     async (status) => {
       accountReply = () => json(me({ status, roles: ['guest'] }));
       open(path);
-      await vi.waitFor(() => expect(menuLinks()).toEqual(['Home', 'Account']));
+      await vi.waitFor(() => expect(headerButtons()).toEqual(['Your account']));
       await settled();
-      expect(menuLinks()).toEqual(['Home', 'Account']);
-      expect(headerButtons()).toEqual(['Menu', 'Sign out']);
+      expect(headerButtons()).toEqual(['Your account']);
+      expect(nav()).toBeNull();
+      await expectTheWayOut();
     },
   );
 
-  it('whose account cannot be read has Home, Account, and Sign out', async () => {
+  it('whose account cannot be read has Your account and Sign out all the same', async () => {
     accountReply = () => new Response('', { status: 500 });
     open(path);
-    await vi.waitFor(() => expect(menuLinks()).toEqual(['Home', 'Account']));
-    expect(headerButtons()).toEqual(['Menu', 'Sign out']);
+    await vi.waitFor(() => expect(headerButtons()).toEqual(['Your account']));
+    await settled();
+    expect(nav()).toBeNull();
+    await expectTheWayOut();
   });
 
   it('in a support view has what the viewed role would have', async () => {
@@ -255,8 +280,8 @@ describe('the menu', () => {
   });
 
   it('marks the present page, and Home only on the home page', async () => {
-    await opened('/account');
-    expect(link('Account').getAttribute('aria-current')).toBe('page');
+    await opened('/courses');
+    expect(link('Courses').getAttribute('aria-current')).toBe('page');
     expect(link('Home').hasAttribute('aria-current')).toBe(false);
     expect(
       within(header())
@@ -302,17 +327,17 @@ describe('the menu', () => {
   });
 
   it('closes when a link to the present page is chosen, with the focus on "Menu"', async () => {
-    await opened('/account');
-    link('Account').focus();
-    fireEvent.click(link('Account'));
+    await opened('/courses');
+    link('Courses').focus();
+    fireEvent.click(link('Courses'));
     expect(expanded()).toBe('false');
     expect(document.activeElement).toBe(menuButton());
   });
 
   it('closes when a link to another page is chosen', async () => {
     const router = await opened();
-    fireEvent.click(link('Account'));
-    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/account'));
+    fireEvent.click(link('Courses'));
+    await vi.waitFor(() => expect(router.state.location.pathname).toBe('/courses'));
     await vi.waitFor(() => expect(expanded()).toBe('false'));
   });
 

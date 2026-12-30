@@ -9,7 +9,7 @@ import { App } from '../src/app.tsx';
 import type { FastTrack } from '../src/features/fast-tracks/list.ts';
 import { useProgress } from '../src/features/fast-tracks/progress/context.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
-import { config, json, me, pressLoadAgain, signedIn } from './support.ts';
+import { config, json, me, pressLoadAgain, signedIn, openAccount } from './support.ts';
 
 /** What the list holds for one test. */
 const list = vi.hoisted(() => ({ tracks: [] as FastTrack[] }));
@@ -391,6 +391,7 @@ describe('whose reading progress a fast track shows', () => {
     open('/fast-tracks/didache');
     await shows('nothing (browser)');
     press('Mark 1');
+    await openAccount();
     press('Sign out');
     expect(await screen.findByText('Signing out…')).toBeTruthy();
     expect(screen.queryByText(/^Read:/)).toBeNull();

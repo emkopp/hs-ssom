@@ -4,13 +4,12 @@ import type { Me } from '@hs-ssom/shared';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Auth } from '../auth/auth.ts';
 import { useAuth, useSignInState } from '../auth/use-auth.ts';
-import { useStaffRule } from '../features/account/staff-rule.ts';
 import { useMe } from '../features/account/use-me.ts';
 import { SignInRequiredError } from '../features/notes/api.ts';
 import { referenceOf } from '../features/notes/reference.ts';
 import { PageFrame } from '../ui/page-frame.tsx';
-import { SiteMenu } from '../ui/site-menu.tsx';
 import { AuthStatus } from './auth-status.tsx';
+import { HeaderEnd } from './header-end.tsx';
 
 interface PageProps {
   title: string;
@@ -23,6 +22,8 @@ interface PageProps {
    * in a column; what the page itself shows sets its own width.
    */
   bands?: boolean;
+  /** The bar of the section's pages. Asked for only when the page shows its own content. */
+  section?: (auth: Auth, account: Me) => ReactNode;
   children: (auth: Auth, account: Me) => ReactNode;
 }
 
@@ -87,7 +88,6 @@ function Session(props: PageProps & { auth: Auth }) {
   const state = useSignInState(auth);
   const signedIn = auth.accessToken() !== null;
   const account = useMe(auth, signedIn && !signingOut);
-  useStaffRule(auth, account.data);
   useFocusKept(state === 'expired' || state === 'elsewhere');
 
   useEffect(() => {
@@ -105,8 +105,8 @@ function Session(props: PageProps & { auth: Auth }) {
   // read of the account has found that out.
   const ended = account.error instanceof SignInRequiredError && !account.data;
   const actions = signedIn && !signingOut && !ended && (
-    <SiteMenu
-      abilities={account.data?.abilities ?? []}
+    <HeaderEnd
+      auth={auth}
       onSignOut={() => {
         setSigningOut(true);
         void auth.signOut();
@@ -114,8 +114,22 @@ function Session(props: PageProps & { auth: Auth }) {
     />
   );
 
+  const showsContent =
+    !signingOut &&
+    signedIn &&
+    state !== 'checking' &&
+    state !== 'unreachable' &&
+    state !== 'expired' &&
+    state !== 'elsewhere';
+
   return (
-    <PageFrame title={title} wide={wide ?? false} bands={bands} action={actions || undefined}>
+    <PageFrame
+      title={title}
+      wide={wide ?? false}
+      bands={bands}
+      action={actions || undefined}
+      section={showsContent && account.data && props.section?.(auth, account.data)}
+    >
       {/* Checked first, so private things leave the screen as soon as the button is pressed. */}
       {signingOut ? (
         <Waiting heading={heading} column={bands}>
