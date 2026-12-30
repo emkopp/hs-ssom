@@ -20,7 +20,7 @@ From [the plan](plan-parts-2-and-3.md) (decisions D1 to D18), the [screens](cont
   there yet" in both. An unreadable answer stays a failure.
   **Check**: `scripts/tests/separation-check.test.ts`: neither bucket there, only dev's, both; a wrong right is found also
   under the made-up name; a policy that cannot be read fails
-- [ ] T103 `engineer` **The guides and the clean folder**. `docs/production.md` ("The separation check": after the release that
+- [x] T103 `engineer` **The guides and the clean folder**. `docs/production.md` ("The separation check": after the release that
   adds the bucket, part B once more), and `.claude/worktrees/` in `.gitignore`, or the bootstrap script refuses the owner's
   folder. Open the pull request, with the marker, its reason, and the text of each changed policy.
   **Check**: `gate` passes. The preview of `infra/bootstrap` shows 4 policies to change and nothing else
