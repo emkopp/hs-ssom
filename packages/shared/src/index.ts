@@ -10,4 +10,6 @@ export * from './errors.ts';
 export * from './notes.ts';
 export * from './notes-shown.ts';
 export * from './people.ts';
+export * from './profile-links.ts';
+export * from './profile-picture.ts';
 export * from './signin.ts';

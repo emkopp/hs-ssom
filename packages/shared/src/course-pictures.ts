@@ -93,8 +93,18 @@ function partsOf(bytes: Uint8Array): { parts: Part[]; end: number } | undefined 
   return undefined;
 }
 
+/** How large a stored picture may be. */
+export interface PictureLimits {
+  maxBytes: number;
+  /** The longest side, in pixels. */
+  maxSide: number;
+}
+
+/** Those of pictures in course texts. */
+const COURSE_LIMITS: PictureLimits = { maxBytes: PICTURE_MAX_BYTES, maxSide: PICTURE_MAX_SIDE };
+
 /** The size in pixels that a JPEG gives in its one frame, if that comes before the picture. */
-function sizeOf(bytes: Uint8Array, parts: Part[]) {
+function sizeOf(bytes: Uint8Array, parts: Part[], maxSide: number) {
   const frames = parts.filter(({ kind }) => FRAMES.includes(kind));
   const frame = frames[0];
   const scan = parts.findIndex(({ kind }) => kind === SCAN);
@@ -103,7 +113,7 @@ function sizeOf(bytes: Uint8Array, parts: Part[]) {
   if (to - from < 10) return undefined;
   const height = bytes[from + 5]! * 256 + bytes[from + 6]!;
   const width = bytes[from + 7]! * 256 + bytes[from + 8]!;
-  const fits = (side: number) => side >= 1 && side <= PICTURE_MAX_SIDE;
+  const fits = (side: number) => side >= 1 && side <= maxSide;
   return fits(width) && fits(height) ? { width, height } : undefined;
 }
 
@@ -113,12 +123,13 @@ function sizeOf(bytes: Uint8Array, parts: Part[]) {
  */
 export function storedPictureSize(
   bytes: Uint8Array,
+  { maxBytes, maxSide }: PictureLimits = COURSE_LIMITS,
 ): { width: number; height: number } | undefined {
-  if (bytes.length > PICTURE_MAX_BYTES) return undefined;
+  if (bytes.length > maxBytes) return undefined;
   const found = partsOf(bytes);
   if (!found || found.end !== bytes.length) return undefined;
   if (!found.parts.every(({ kind }) => NEEDED.includes(kind))) return undefined;
-  return sizeOf(bytes, found.parts);
+  return sizeOf(bytes, found.parts, maxSide);
 }
 
 /** The same picture with every optional part taken out, or nothing if it is not a JPEG. */

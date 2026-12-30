@@ -37,6 +37,8 @@ const ACTION_NAMES: Record<ChangeAction, string> = {
   'link-provider': 'Connected Amazon sign-in',
   'completion-add': 'Completion recorded',
   'completion-remove': 'Completion removed',
+  'picture-remove': 'Picture removed',
+  'link-remove': 'Link removed',
 };
 
 const roleList = (roles: Role[]) => roles.map((one) => ROLE_NAMES[one]).join(', ');
