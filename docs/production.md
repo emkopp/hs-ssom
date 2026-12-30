@@ -170,7 +170,8 @@ It makes real attempts on production with dev's three roles
    git switch main
    ```
 
-Every attempt in all three jobs must say "refused". **If not, stop here**
+Every attempt in all three jobs must say "refused" (until production has a shared bucket, one line
+says that it is "not there yet" instead of its attempts). **If not, stop here**
 ([what a failure stops](#the-separation-check)).
 
 ### 8. Read production's addresses
@@ -594,8 +595,12 @@ It shows that dev and pull requests cannot reach production
 | Release 1 and the run that adds the fence around production | Part B (by itself), then part A |
 | Release 2 | Part B once more. The Amazon provider must now be "there". Part A is not needed: no role changed |
 | An applied change to the rights or the trust of any CI role, in either bootstrap root | Part B, then part A |
+| The first production release that makes the shared bucket (spec 023) | Part B once more. The shared bucket must now be "there" for both. Part A is not needed: no role changed |
 | Dev was torn down and rebuilt | `npm run infra:bootstrap -- prod`, which renews the fence around dev and runs part B. Part A is not needed |
 | A production release that made or replaced one of the five things in the fence (API, user pool, distribution, access control, response headers policy) | The same command. No dev release until part B passes |
+
+Until a release has made an environment's shared bucket, part B asks about it under a made-up name,
+and both parts say that it is "not there yet". That is not a failure.
 
 Any "ALLOWED" or "unclear" makes the run fail. Before the `app` record is added, setup stops
 there: no owner account, no `app` record, no Amazon. Later, nobody approves a dev release, and

@@ -219,7 +219,7 @@ run "no_ci_role_is_allowed_stored_data" {
       # objects, and are checked below and in ci_access.tftest.hcl.
       toset(flatten([
         for s in module.ci_access.ci_policies["ci-no-user-data"] : s.Action
-        if !contains(["NoCourseFiles", "NoAnalyticsCopies", "NoOtherBootstrapState"], s.Sid)
+        if !contains(["NoCourseFiles", "NoSharedContent", "NoAnalyticsCopies", "NoOtherBootstrapState"], s.Sid)
       ])),
     )) == 0
     error_message = "An Allow names an action that reads or writes stored data."
@@ -235,10 +235,11 @@ run "course_files_are_for_functions_only" {
     condition = alltrue([
       for s in module.ci_access.boundary_statements : contains([
         "${module.ci_access.arns.files_buckets}/*", "${module.ci_access.arns.analytics_bucket}/exports/*",
+        "${module.ci_access.arns.shared_buckets}/*",
       ], s.Resource)
       if anytrue([for a in flatten([s.Action]) : startswith(a, "s3:") && a != "s3:ListBucket"])
     ])
-    error_message = "The boundary reaches objects outside the files bucket and analytics exports."
+    error_message = "The boundary reaches objects outside the files and shared buckets and analytics exports."
   }
 
   # Listing is only for finding the files of a class that is being deleted.
@@ -263,6 +264,35 @@ run "course_files_are_for_functions_only" {
       ]))
     ])
     error_message = "Every CI role must be denied course files."
+  }
+}
+
+# ADR 0032: the same for content shared between members, in a bucket of its own.
+run "shared_content_is_for_functions_only" {
+  command = plan
+
+  assert {
+    condition = [
+      for s in module.ci_access.boundary_statements : [s.Effect, s.Action]
+      if contains(flatten([s.Resource]), "${module.ci_access.arns.shared_buckets}/*")
+    ] == [["Allow", ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]]]
+    error_message = "The boundary must let a function read, write, and delete shared content, and no more."
+  }
+
+  assert {
+    condition = alltrue([
+      for role in values(module.ci_access.ci_roles) : alltrue([
+        for action in ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"] :
+        anytrue(flatten([
+          for policy in role.policies : [
+            for s in module.ci_access.ci_policies[policy] :
+            s.Effect == "Deny" && try(s.Resource == "${module.ci_access.arns.shared_buckets}/*", false) &&
+            contains(flatten([s.Action]), action)
+          ]
+        ]))
+      ])
+    ])
+    error_message = "Every CI role must be denied shared content."
   }
 }
 

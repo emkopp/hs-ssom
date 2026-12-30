@@ -9,12 +9,12 @@ From [the plan](plan-parts-2-and-3.md) (decisions D1 to D18), the [screens](cont
 
 ## A. Rights for the Shared Place (`[fast ci]`)
 
-- [ ] T101 `engineer` **The rights** (contract, "Rights"; ADR 0032). `infra/modules/ci-access/main.tf` and `outputs.tf`: a
+- [x] T101 `engineer` **The rights** (contract, "Rights"; ADR 0032). `infra/modules/ci-access/main.tf` and `outputs.tf`: a
   pattern for `<prefix>-shared-*`; the ceiling; reading and managing settings; and the denial of every object, as `files` has
   them. No listing in the ceiling.
   **Check**: `infra/bootstrap/tests/ci.tftest.hcl` and `ci_access.tftest.hcl`, for both environments: allowed, denied, not
   the other environment's, and every policy under 6,144 characters
-- [ ] T102 `engineer` **The separation check** (D16). `scripts/separation-check.ts` and `separation-actions.json`: the shared
+- [x] T102 `engineer` **The separation check** (D16). `scripts/separation-check.ts` and `separation-actions.json`: the shared
   bucket as a kind of its own; in part B the ceiling's object actions for each function too; in part A settings and listing,
   as for `files`, found in the security policy. Not there: a made-up name in part B, no attempt in part A, and one line "not
   there yet" in both. An unreadable answer stays a failure.

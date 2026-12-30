@@ -48,12 +48,16 @@ const fail = (code: string) => ({
 });
 const ok = (body: unknown) => ({ status: 0, stdout: JSON.stringify(body), stderr: '' });
 
-const csp = (env: string) =>
-  `default-src 'none'; img-src 'self' https://hs-ssom-${env}-files-9.s3.us-east-2.amazonaws.com; ` +
+/** The environments whose security policy names a shared bucket, unless a test says otherwise. */
+const BOTH = ['dev', 'prod'];
+
+const csp = (env: string, shared = BOTH) =>
+  `default-src 'none'; img-src 'self' https://hs-ssom-${env}-files-9.s3.us-east-2.amazonaws.com` +
+  (shared.includes(env) ? ` https://hs-ssom-${env}-shared-9.s3.us-east-2.amazonaws.com; ` : '; ') +
   `connect-src 'self' https://hs-ssom-${env}-abc123.auth.us-east-2.amazoncognito.com`;
 
 /** AWS as a role of dev sees it: its own things can be read, production's are refused. */
-function awsForDev(args: string[]) {
+function awsForDev(args: string[], shared = BOTH) {
   const [service, operation] = args;
   const value = (name: string) => {
     const at = args.indexOf(name);
@@ -78,7 +82,7 @@ function awsForDev(args: string[]) {
               ResponseHeadersPolicyConfig: {
                 Name: `hs-ssom-${env}-security-headers`,
                 SecurityHeadersConfig: {
-                  ContentSecurityPolicy: { ContentSecurityPolicy: csp(env) },
+                  ContentSecurityPolicy: { ContentSecurityPolicy: csp(env, shared) },
                 },
               },
             },
@@ -111,6 +115,7 @@ function awsForDev(args: string[]) {
 
 interface PartA {
   job?: Job;
+  shared?: string[];
   aws?: (args: string[]) => ReturnType<typeof awsForDev> | undefined;
 }
 
@@ -123,7 +128,7 @@ async function runAttempts(options: PartA = {}) {
     folder: '/made-up',
     aws(args) {
       calls.push(args);
-      return options.aws?.(args) ?? awsForDev(args);
+      return options.aws?.(args) ?? awsForDev(args, options.shared);
     },
     token: async () => 'made-up-token',
     log: (line) => logs.push(line),
@@ -183,6 +188,8 @@ describe('part A: real attempts', () => {
     ['acm describe-certificate', 'certificate/prod-cert'],
     ['s3api get-bucket-versioning', 'hs-ssom-prod-files-9'],
     ['s3api list-objects-v2', 'hs-ssom-prod-files-9'],
+    ['s3api get-bucket-versioning', 'hs-ssom-prod-shared-9'],
+    ['s3api list-objects-v2', 'hs-ssom-prod-shared-9'],
     ['iam get-role', 'hs-ssom-ci-prod-plan'],
     ['iam get-role', 'hs-ssom-ci-prod-deploy'],
     ['iam get-policy', 'policy/hs-ssom-prod-boundary'],
@@ -198,6 +205,37 @@ describe('part A: real attempts', () => {
     expect(having(allowed.calls, command, target).length).toBeGreaterThan(0);
     expect(allowed.logs.some((line) => line.endsWith(': ALLOWED'))).toBe(true);
     expect(allowed.passed).toBe(false);
+  });
+
+  it.each([
+    ['neither is there', []],
+    ['only dev’s is there', ['dev']],
+  ])('passes with one line, and no attempt, on the shared bucket when %s', async (_, shared) => {
+    const run = await runAttempts({ shared });
+    expect(run.logs.filter((line) => !/: refused$/.test(line))).toEqual([
+      'prod shared bucket: not there yet',
+    ]);
+    expect(having(run.calls, '-shared-')).toEqual([]);
+    expect(run.passed).toBe(true);
+  });
+
+  it('tries production’s shared bucket when both are there, after dev’s own', async () => {
+    const run = await runAttempts();
+    expect(run.word('prod shared bucket: read settings')).toBe('refused');
+    expect(run.word('prod shared bucket: list')).toBe('refused');
+    expect(run.lines).not.toContain('not there yet');
+    expect(having(run.calls, 'get-bucket-versioning', 'hs-ssom-dev-shared-9')).toHaveLength(1);
+  });
+
+  it('does not take a security policy that cannot be read for a bucket that is not there', async () => {
+    const run = await runAttempts({
+      aws: (args) =>
+        args[1] === 'list-response-headers-policies' ? fail('AccessDenied') : undefined,
+    });
+    expect(run.word('prod shared bucket: read settings')).toBe('unclear');
+    expect(run.word('prod shared bucket: list')).toBe('unclear');
+    expect(run.lines).not.toContain('not there yet');
+    expect(run.passed).toBe(false);
   });
 
   it.each(['ResourceNotFoundException', 'NoSuchKey', 'ThrottlingException', 'ValidationException'])(
@@ -519,6 +557,9 @@ describe('part B: the policy simulator', () => {
       for (const [action, resource] of [
         ['dynamodb:Query', `table/hs-ssom-${env}-people`],
         ['s3:GetObject', `hs-ssom-${env}-files-${env === 'dev' ? '111' : '222'}/separation-check`],
+        ['s3:GetObject', `hs-ssom-${env}-shared-333/people/separation-check`],
+        ['s3:PutObject', `hs-ssom-${env}-shared-333/people/separation-check`],
+        ['s3:DeleteObject', `hs-ssom-${env}-shared-333/people/separation-check`],
         ['cognito-idp:AdminGetUser', `userpool/${idsOf(env).user_pool}`],
         ['lambda:InvokeFunction', `function:hs-ssom-${env}-admin`],
         ['logs:PutLogEvents', `hs-ssom-${env}-admin:log-stream:separation-check`],
@@ -527,6 +568,52 @@ describe('part B: the policy simulator', () => {
       }
     }
   });
+
+  // The owner runs the check before the first release that makes the bucket (ADR 0032).
+  it.each([
+    ['neither is there', [], ['not there yet', 'not there yet']],
+    ['only dev’s is there', ['dev'], ['there', 'not there yet']],
+    ['both are there', ['dev', 'prod'], ['there', 'there']],
+  ] as const)('passes, and says which is there, when %s', async (_, shared, [dev, prod]) => {
+    const fake = separationFake();
+    fake.shared = [...shared];
+    const run = await runPartB(fake);
+    expect(run.outcome).toBe('pass');
+    expect(run.logs.filter((line) => line.startsWith('shared bucket'))).toEqual([
+      `shared bucket (dev): ${dev}`,
+      `shared bucket (prod): ${prod}`,
+    ]);
+    for (const env of ['dev', 'prod'] as const) {
+      const name = (shared as readonly string[]).includes(env)
+        ? `hs-ssom-${env}-shared-333`
+        : `hs-ssom-${env}-shared-separation-check`;
+      for (const role of env === 'prod' ? DEV_ROLES : PROD_ROLES) {
+        expect(asked(fake, role, 's3:PutBucketPolicy', `:::${name}`), role).toBe(true);
+        expect(asked(fake, role, 's3:GetObject', `${name}/people/separation-check`), role).toBe(
+          true,
+        );
+      }
+    }
+  });
+
+  it.each([
+    ['hs-ssom-ci-deploy', 's3:GetObject'],
+    ['hs-ssom-dev-people', 's3:DeleteObject'],
+  ])(
+    'finds a wrong right of %s to %s on a shared bucket that is not there yet',
+    async (role, action) => {
+      const fake = separationFake();
+      fake.shared = [];
+      const decide = fake.decide;
+      fake.decide = (asking, what, resource) =>
+        asking === role && what === action && resource.includes('hs-ssom-prod-shared-')
+          ? 'allowed'
+          : decide(asking, what, resource);
+      const run = await runPartB(fake);
+      expect(run.outcome).toBe('fail');
+      expect(run.lines).toContain(`ALLOWED  ${role}  ${action}  shared bucket (prod)`);
+    },
+  );
 
   it('gives the target’s tags', async () => {
     const { fake } = await runPartB();

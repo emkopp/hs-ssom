@@ -27,6 +27,8 @@ export interface Fake {
   /** Changes a simulator answer as a whole, after "decide". */
   reshape?: (answer: { EvaluationResults: Evaluation[] }) => unknown;
   providers: Env[];
+  /** The environments whose shared bucket a release has made. */
+  shared: Env[];
 }
 
 export interface Evaluation {
@@ -45,6 +47,7 @@ export function separationFake(state: World = world('dev', 'prod')): Fake {
     simulations: [],
     missing: [],
     providers: ['dev'],
+    shared: ['dev', 'prod'],
     // Nothing is allowed, and the fences deny the five things outright.
     decide: (_role, _action, resource) =>
       FENCED.some((id) => resource.includes(id)) ? 'explicitDeny' : 'implicitDeny',
@@ -78,6 +81,7 @@ export function separationFake(state: World = world('dev', 'prod')): Fake {
               STATE_BUCKET,
               ...['web', 'files', 'analytics'].map((kind) => `hs-ssom-dev-${kind}-111`),
               ...['web', 'files', 'recovery'].map((kind) => `hs-ssom-prod-${kind}-222`),
+              ...fake.shared.map((env) => `hs-ssom-${env}-shared-333`),
               'some-other-bucket',
             ]
               .filter((name) => !fake.missing.some((part) => name.startsWith(part)))

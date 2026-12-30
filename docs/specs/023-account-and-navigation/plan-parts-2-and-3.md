@@ -174,7 +174,7 @@ approves a release to dev.**
 **1. Get the merged version.**
 
 ```powershell
-cd C:\Users\Eric\Projects\hs-ssom.org
+cd <your main checkout of the repository>
 git switch main
 git pull
 git status --short
@@ -196,8 +196,9 @@ $env:TF_STATE_BUCKET = Read-Host 'State bucket name'
 npm run infra:bootstrap -- update
 ```
 
-Read the plan. Expect **4 policies to change, nothing to add or destroy**: the boundary, `ci-dev-read`, `ci-no-user-data`, and
-`ci-deploy-edge`, each only with the new bucket's name pattern. Type `apply`. If anything else changes, type nothing and stop.
+Read the plan. Expect **0 to add, 4 to change, 0 to destroy**: the boundary and `ci-no-user-data` each gain one statement,
+and `ci-dev-read` and `ci-deploy-edge` one resource, all with the new bucket's name pattern. Type `apply`. If anything else
+changes, type nothing and stop.
 
 **3. Apply production's rights**, in the same window. It ends with **part B** of the separation check.
 

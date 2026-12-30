@@ -290,6 +290,8 @@ run "dev_rights_name_nothing_of_the_other_environment" {
               "arn:aws:s3:::hs-ssom-prod-web-0000/index.html",
               "arn:aws:s3:::hs-ssom-prod-files-0000",
               "arn:aws:s3:::hs-ssom-prod-files-0000/files/x",
+              "arn:aws:s3:::hs-ssom-prod-shared-0000",
+              "arn:aws:s3:::hs-ssom-prod-shared-0000/people/x",
               "arn:aws:iam::000000000000:role/hs-ssom-prod-notes",
               "arn:aws:iam::000000000000:policy/hs-ssom-prod-boundary",
               "arn:aws:cloudfront::000000000000:function/hs-ssom-prod-path-rewrite",
@@ -691,6 +693,8 @@ run "prod_rights_name_nothing_of_the_other_environment" {
               "arn:aws:s3:::hs-ssom-dev-web-0000/index.html",
               "arn:aws:s3:::hs-ssom-dev-files-0000",
               "arn:aws:s3:::hs-ssom-dev-files-0000/files/x",
+              "arn:aws:s3:::hs-ssom-dev-shared-0000",
+              "arn:aws:s3:::hs-ssom-dev-shared-0000/people/x",
               "arn:aws:iam::000000000000:role/hs-ssom-dev-notes",
               "arn:aws:iam::000000000000:policy/hs-ssom-dev-boundary",
               "arn:aws:cloudfront::000000000000:function/hs-ssom-dev-path-rewrite",
@@ -1327,6 +1331,202 @@ run "prod_manages_the_recovery_bucket_but_never_its_objects" {
     error_message = "No function may reach the recovery bucket."
   }
 }
+
+# ADR 0032: dev's shared bucket. Every right that matches it or an object in it is written
+# out, with everything else that those statements reach, so that none can have grown.
+run "dev_rights_on_the_shared_bucket" {
+  command = plan
+
+  module {
+    source = "../modules/ci-access"
+  }
+
+  variables {
+    environment      = "dev"
+    project          = "hs-ssom"
+    region           = "us-east-2"
+    account_id       = "000000000000"
+    state_bucket_arn = "arn:aws:s3:::hs-ssom-tfstate-0123456789"
+  }
+
+  # Functions: the objects, by a statement of their own, and never a list.
+  assert {
+    condition = jsonencode([
+      for s in local.boundary_statements : s
+      if s.Effect == "Allow" && anytrue(flatten([
+        for r in flatten([s.Resource]) : [
+          for name in ["arn:aws:s3:::hs-ssom-dev-shared-0000", "arn:aws:s3:::hs-ssom-dev-shared-0000/people/x"] :
+          length(regexall("^${replace(r, "*", ".*")}$", name)) > 0
+        ] if r != "*"
+      ]))
+      ]) == jsonencode([{
+        Sid      = "DevSharedContent"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+        Resource = "arn:aws:s3:::hs-ssom-dev-shared-*/*"
+    }])
+    error_message = "The boundary's rights on the shared bucket are not the ones written out."
+  }
+
+  # Every CI role is denied the objects, whatever else it is given.
+  assert {
+    condition = alltrue(flatten([
+      for role in values(local.ci_roles) : [
+        for action in ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"] :
+        anytrue(flatten([
+          for policy in role.policies : [
+            for s in local.ci_policies[policy] :
+            s.Effect == "Deny" && contains(flatten([s.Resource]), "arn:aws:s3:::hs-ssom-dev-shared-*/*") &&
+            contains(flatten([s.Action]), action)
+          ]
+        ]))
+      ]
+    ]))
+    error_message = "Every CI role must be denied shared content."
+  }
+
+  # CI: only the two statements about bucket settings reach it.
+  assert {
+    condition = toset(flatten([
+      for policy, statements in local.ci_policies : [
+        for s in statements : "${policy} ${s.Sid}"
+        if s.Effect == "Allow" && anytrue(flatten([
+          for r in flatten([s.Resource]) : [
+            for name in ["arn:aws:s3:::hs-ssom-dev-shared-0000", "arn:aws:s3:::hs-ssom-dev-shared-0000/people/x"] :
+            length(regexall("^${replace(r, "*", ".*")}$", name)) > 0
+          ] if r != "*"
+        ]))
+      ]
+    ])) == toset(["ci-dev-read ReadWebBucketSettings", "ci-deploy-edge ManageWebBucket"])
+    error_message = "A CI statement reaches the shared bucket that should not."
+  }
+
+  assert {
+    condition = jsonencode([
+      for s in concat(local.ci_policies["ci-dev-read"], local.ci_policies["ci-deploy-edge"]) :
+      [s.Action, s.Resource] if contains(["ReadWebBucketSettings", "ManageWebBucket"], s.Sid)
+      ]) == jsonencode([
+      [[
+        "s3:GetBucket*", "s3:GetAccelerateConfiguration", "s3:GetEncryptionConfiguration",
+        "s3:GetLifecycleConfiguration", "s3:GetReplicationConfiguration", "s3:ListBucket",
+        ], [
+        "arn:aws:s3:::hs-ssom-dev-web-*",
+        "arn:aws:s3:::hs-ssom-dev-files-*",
+        "arn:aws:s3:::hs-ssom-dev-shared-*",
+        "arn:aws:s3:::hs-ssom-dev-analytics-*",
+      ]],
+      [[
+        "s3:CreateBucket", "s3:DeleteBucket", "s3:DeleteBucketPolicy", "s3:PutBucket*",
+        "s3:PutEncryptionConfiguration", "s3:PutLifecycleConfiguration",
+        ], [
+        "arn:aws:s3:::hs-ssom-dev-web-*",
+        "arn:aws:s3:::hs-ssom-dev-files-*",
+        "arn:aws:s3:::hs-ssom-dev-shared-*",
+        "arn:aws:s3:::hs-ssom-dev-analytics-*",
+      ]],
+    ])
+    error_message = "The rights on bucket settings are not the ones written out."
+  }
+}
+
+
+# ADR 0032: production's shared bucket. Every right that matches it or an object in it is written
+# out, with everything else that those statements reach, so that none can have grown.
+run "prod_rights_on_the_shared_bucket" {
+  command = plan
+
+  module {
+    source = "../modules/ci-access"
+  }
+
+  variables {
+    environment      = "prod"
+    project          = "hs-ssom"
+    region           = "us-east-2"
+    account_id       = "000000000000"
+    state_bucket_arn = "arn:aws:s3:::hs-ssom-tfstate-0123456789"
+  }
+
+  # Functions: the objects, by a statement of their own, and never a list.
+  assert {
+    condition = jsonencode([
+      for s in local.boundary_statements : s
+      if s.Effect == "Allow" && anytrue(flatten([
+        for r in flatten([s.Resource]) : [
+          for name in ["arn:aws:s3:::hs-ssom-prod-shared-0000", "arn:aws:s3:::hs-ssom-prod-shared-0000/people/x"] :
+          length(regexall("^${replace(r, "*", ".*")}$", name)) > 0
+        ] if r != "*"
+      ]))
+      ]) == jsonencode([{
+        Sid      = "ProdSharedContent"
+        Effect   = "Allow"
+        Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+        Resource = "arn:aws:s3:::hs-ssom-prod-shared-*/*"
+    }])
+    error_message = "The boundary's rights on the shared bucket are not the ones written out."
+  }
+
+  # Every CI role is denied the objects, whatever else it is given.
+  assert {
+    condition = alltrue(flatten([
+      for role in values(local.ci_roles) : [
+        for action in ["s3:GetObject", "s3:GetObjectVersion", "s3:PutObject", "s3:DeleteObject", "s3:DeleteObjectVersion"] :
+        anytrue(flatten([
+          for policy in role.policies : [
+            for s in local.ci_policies[policy] :
+            s.Effect == "Deny" && contains(flatten([s.Resource]), "arn:aws:s3:::hs-ssom-prod-shared-*/*") &&
+            contains(flatten([s.Action]), action)
+          ]
+        ]))
+      ]
+    ]))
+    error_message = "Every CI role must be denied shared content."
+  }
+
+  # CI: only the two statements about bucket settings reach it.
+  assert {
+    condition = toset(flatten([
+      for policy, statements in local.ci_policies : [
+        for s in statements : "${policy} ${s.Sid}"
+        if s.Effect == "Allow" && anytrue(flatten([
+          for r in flatten([s.Resource]) : [
+            for name in ["arn:aws:s3:::hs-ssom-prod-shared-0000", "arn:aws:s3:::hs-ssom-prod-shared-0000/people/x"] :
+            length(regexall("^${replace(r, "*", ".*")}$", name)) > 0
+          ] if r != "*"
+        ]))
+      ]
+    ])) == toset(["ci-prod-read ReadWebBucketSettings", "ci-prod-deploy-edge ManageWebBucket"])
+    error_message = "A CI statement reaches the shared bucket that should not."
+  }
+
+  assert {
+    condition = jsonencode([
+      for s in concat(local.ci_policies["ci-prod-read"], local.ci_policies["ci-prod-deploy-edge"]) :
+      [s.Action, s.Resource] if contains(["ReadWebBucketSettings", "ManageWebBucket"], s.Sid)
+      ]) == jsonencode([
+      [[
+        "s3:GetBucket*", "s3:GetAccelerateConfiguration", "s3:GetEncryptionConfiguration",
+        "s3:GetLifecycleConfiguration", "s3:GetReplicationConfiguration", "s3:ListBucket",
+        ], [
+        "arn:aws:s3:::hs-ssom-prod-web-*",
+        "arn:aws:s3:::hs-ssom-prod-files-*",
+        "arn:aws:s3:::hs-ssom-prod-shared-*",
+        "arn:aws:s3:::hs-ssom-prod-recovery-*",
+      ]],
+      [[
+        "s3:CreateBucket", "s3:DeleteBucket", "s3:DeleteBucketPolicy", "s3:PutBucket*",
+        "s3:PutEncryptionConfiguration", "s3:PutLifecycleConfiguration",
+        ], [
+        "arn:aws:s3:::hs-ssom-prod-web-*",
+        "arn:aws:s3:::hs-ssom-prod-files-*",
+        "arn:aws:s3:::hs-ssom-prod-shared-*",
+        "arn:aws:s3:::hs-ssom-prod-recovery-*",
+      ]],
+    ])
+    error_message = "The rights on bucket settings are not the ones written out."
+  }
+}
+
 
 run "dev_has_no_recovery_bucket_rights" {
   command = plan
