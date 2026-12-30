@@ -3,6 +3,7 @@
 import {
   classListSchema,
   classSchema,
+  completionsSchema,
   decisionResultSchema,
   deleteResultSchema,
   materialSchema,
@@ -31,11 +32,14 @@ export function getMe(auth: NotesAuth): Promise<Me> {
   return request(auth, '/api/me', meSchema);
 }
 
-const change = (method: 'PUT' | 'POST', body: unknown, idempotencyKey: string) => ({
+const change = (method: 'PUT' | 'POST' | 'DELETE', body: unknown, idempotencyKey: string) => ({
   method,
   headers: { 'content-type': 'application/json', 'idempotency-key': idempotencyKey },
   body: JSON.stringify(body),
 });
+
+export const getCompletions = (auth: NotesAuth) =>
+  request(auth, '/api/me/completions', completionsSchema);
 
 export function setName(auth: NotesAuth, name: string, idempotencyKey: string): Promise<Me> {
   return request(auth, '/api/me/name', meSchema, change('PUT', { name }, idempotencyKey));
@@ -117,6 +121,44 @@ export function changePerson(
     change(to === 'decision' ? 'POST' : 'PUT', body, idempotencyKey),
   );
 }
+
+export interface NewCompletion {
+  version: number;
+  classId: string;
+  yearId: string;
+  date: string;
+  semester?: string;
+}
+
+const completionsPath = (userId: string) =>
+  `/api/admin/people/${encodeURIComponent(userId)}/completions`;
+
+export const addCompletion = (
+  auth: NotesAuth,
+  userId: string,
+  completion: NewCompletion,
+  idempotencyKey: string,
+) =>
+  request(
+    auth,
+    completionsPath(userId),
+    decisionResultSchema,
+    change('POST', completion, idempotencyKey),
+  );
+
+export const removeCompletion = (
+  auth: NotesAuth,
+  userId: string,
+  completionId: string,
+  version: number,
+  idempotencyKey: string,
+) =>
+  request(
+    auth,
+    `${completionsPath(userId)}/${encodeURIComponent(completionId)}`,
+    decisionResultSchema,
+    change('DELETE', { version }, idempotencyKey),
+  );
 
 const LIST_PATHS = { class: '/api/admin/classes', year: '/api/admin/years' } as const;
 

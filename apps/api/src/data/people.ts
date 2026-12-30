@@ -16,6 +16,7 @@ import {
   type PutCommandInput,
 } from '@aws-sdk/lib-dynamodb';
 import {
+  COMPLETIONS_MAX,
   isStaff,
   MEMBER_PAGE_SIZE,
   placementLimit,
@@ -23,6 +24,7 @@ import {
   SUPPORT_SESSION_MINUTES,
   supportTarget,
   type ChangeAction,
+  type Completion,
   type Decision,
   type ListEntry,
   type ListKind,
@@ -68,6 +70,14 @@ export interface MemberChange {
   userId: string;
   version: number;
   idempotencyKey: string;
+}
+
+/** A completion as it is kept: what is shown, and what tells two apart and who made it. */
+export interface KeptCompletion extends Completion {
+  classId: string;
+  yearId: string;
+  recordedBy: string;
+  recordedAt: string;
 }
 
 export interface NewPerson {
@@ -127,6 +137,19 @@ export interface PeopleStore {
   }): Promise<MemberList>;
   /** Replaces the roles of an approved or suspended person. */
   changeRoles(input: MemberChange & { roles: Role[] }): Promise<Person>;
+  /** A person's completions, newest first. */
+  completions(userId: string): Promise<KeptCompletion[]>;
+  /** For an approved person. The class and year level may be retired ones. */
+  addCompletion(
+    input: MemberChange & {
+      classId: string;
+      yearId: string;
+      date: string;
+      semester?: string | undefined;
+    },
+  ): Promise<Person>;
+  /** Whatever the person's status. */
+  removeCompletion(input: MemberChange & { completionId: string }): Promise<Person>;
   /** Suspends or restores. */
   changeStatus(input: MemberChange & { status: 'approved' | 'suspended' }): Promise<Person>;
   /** Waiting people, oldest first. Eventually consistent. */
@@ -192,6 +215,7 @@ export const key = (userId: string) => ({ pk: `PERSON#${userId}`, sk: 'PROFILE' 
 export const LIST_KEYS: Record<ListKind, string> = { class: 'LIST#CLASS', year: 'LIST#YEAR' };
 const ADMIN_COUNT = { pk: 'COUNT#ADMIN', sk: 'COUNT' };
 const CHANGE_PREFIX = 'CHANGE#';
+const completionsKey = (userId: string) => ({ pk: `PERSON#${userId}`, sk: 'COMPLETIONS' });
 const sessionKey = (supportId: string) => ({ pk: `PERSON#${supportId}`, sk: 'SESSION' });
 const sha256 = (text: string) => createHash('sha256').update(text).digest('hex');
 // Hashed, so that no address or token can be read from a key.
@@ -275,6 +299,15 @@ const toEntry = (item: Item): ListEntry => ({
   ...(item.order === undefined ? {} : { order: Number(item.order) }),
   ...(item.deleting === undefined ? {} : { deleting: true as const }),
 });
+
+const alreadyRecorded = () =>
+  new AppError(409, 'already_recorded', 'This completion is already recorded.');
+const completionsFull = () =>
+  new AppError(409, 'conflict', 'This person has as many completions as can be kept.');
+
+/** Semesters are the same without regard to capitals and spaces. */
+const semesterMark = (semester: string | undefined) =>
+  (semester ?? '').replace(/\s+/g, '').toLowerCase();
 
 const notAllowed = () =>
   new AppError(400, 'invalid_request', 'These placements are not allowed for this person.');
@@ -403,12 +436,22 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
 
   const put = (write: PutCommandInput) => ({ Put: write });
 
-  /** A change to an approved or suspended person, with its record, all or nothing. */
+  const isMember = (item: Item) => item.status === 'approved' || item.status === 'suspended';
+
+  /**
+   * A change to an approved or suspended person, with its record, all or nothing. What is kept
+   * beside the record is written in the same transaction: the record's new version then also
+   * stands for it, so two changes at once cannot mix.
+   */
   async function changeMember(
     { actorId, userId, version, idempotencyKey }: MemberChange,
     fingerprint: string,
     action: ChangeAction,
     changed: (item: Item) => { status?: Status; roles?: Role[]; placements?: Placement[] },
+    {
+      allowed = isMember,
+      beside,
+    }: { allowed?: (item: Item) => boolean; beside?: () => Promise<PutCommandInput[]> } = {},
   ): Promise<Person> {
     const current = async () => {
       const item = await read(userId);
@@ -419,8 +462,9 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
     if (await repeated()) return toPerson(await current());
 
     const item = await current();
-    const member = item.status === 'approved' || item.status === 'suspended';
-    if (item.version !== version || !member) throw changedMeanwhile();
+    if (item.version !== version || !allowed(item)) throw changedMeanwhile();
+    // Read after the record: a change since then has raised its version, which fails below.
+    const others = (await beside?.()) ?? [];
 
     const next: Item = { ...item, ...changed(item), version: version + 1 };
     const difference = Number(isAdministrator(next)) - Number(isAdministrator(item));
@@ -428,6 +472,7 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
       unchanged(next, version),
       changeRecord(item, next, actorId, action),
       rememberRequest(actorId, idempotencyKey, fingerprint),
+      ...others,
       ...(difference === 0 ? [] : [await countAdministrators(difference > 0 ? 1 : -1)]),
     ]);
     if (!written) {
@@ -436,6 +481,27 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
       throw changedMeanwhile();
     }
     return toPerson(next);
+  }
+
+  /** As kept: in the order in which they were recorded. */
+  async function keptCompletions(userId: string): Promise<KeptCompletion[]> {
+    const { Item } = await client.send(
+      new GetCommand({ TableName, Key: completionsKey(userId), ConsistentRead: true }),
+    );
+    return (Item?.completions as KeptCompletion[] | undefined) ?? [];
+  }
+
+  /** The item stays when the last one goes: deletion then still finds that there was one. */
+  const completionsItem = (userId: string, completions: KeptCompletion[]) => ({
+    TableName,
+    Item: { ...completionsKey(userId), completions },
+  });
+
+  async function entry(kind: ListKind, id: string): Promise<ListEntry | undefined> {
+    const { Item } = await client.send(
+      new GetCommand({ TableName, Key: { pk: LIST_KEYS[kind], sk: id }, ConsistentRead: true }),
+    );
+    return Item ? toEntry(Item) : undefined;
   }
 
   async function entries(kind: ListKind): Promise<ListEntry[]> {
@@ -509,6 +575,7 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
 
   return {
     entries,
+    entry,
     session,
     reservedBy,
     allByEmail,
@@ -740,17 +807,6 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
       }
     },
 
-    async entry(kind, id) {
-      const { Item } = await client.send(
-        new GetCommand({
-          TableName,
-          Key: { pk: LIST_KEYS[kind], sk: id },
-          ConsistentRead: true,
-        }),
-      );
-      return Item ? toEntry(Item) : undefined;
-    },
-
     async saveEntry({ kind, id, name, retired, order, actorId, idempotencyKey }) {
       const fingerprint = fingerprintOf(kind, id, name, retired, order);
       const repeated = () => alreadyDone(actorId, idempotencyKey, fingerprint);
@@ -838,6 +894,75 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
         // Placements go when the new roles no longer have room for them.
         const held = item.placements as Placement[];
         return { roles, placements: held.length > placementLimit(roles) ? [] : held };
+      });
+    },
+
+    async completions(userId) {
+      // Newest first by the date completed, and then by when it was recorded.
+      return (await keptCompletions(userId)).sort(
+        (a, b) => b.date.localeCompare(a.date) || b.recordedAt.localeCompare(a.recordedAt),
+      );
+    },
+
+    async addCompletion({ classId, yearId, date, semester, ...input }) {
+      const { actorId, userId, version } = input;
+      const fingerprint = fingerprintOf(
+        'completion-add',
+        userId,
+        version,
+        classId,
+        yearId,
+        date,
+        semester,
+      );
+      return changeMember(input, fingerprint, 'completion-add', () => ({}), {
+        allowed: (item) => item.status === 'approved',
+        beside: async () => {
+          const [kept, inClass, year] = await Promise.all([
+            keptCompletions(userId),
+            entry('class', classId),
+            entry('year', yearId),
+          ]);
+          if (!inClass || !year) {
+            throw new AppError(400, 'invalid_request', 'There is no such class or year level.');
+          }
+          const there = kept.some(
+            (one) =>
+              one.classId === classId &&
+              one.yearId === yearId &&
+              semesterMark(one.semester) === semesterMark(semester),
+          );
+          if (there) throw alreadyRecorded();
+          if (kept.length >= COMPLETIONS_MAX) throw completionsFull();
+          const completion: KeptCompletion = {
+            id: randomUUID(),
+            classId,
+            className: inClass.name,
+            yearId,
+            yearName: year.name,
+            date,
+            ...(semester === undefined ? {} : { semester }),
+            recordedBy: actorId,
+            recordedAt: now().toISOString(),
+          };
+          return [completionsItem(userId, [...kept, completion])];
+        },
+      });
+    },
+
+    async removeCompletion({ completionId, ...input }) {
+      const { userId, version } = input;
+      const fingerprint = fingerprintOf('completion-remove', userId, version, completionId);
+      return changeMember(input, fingerprint, 'completion-remove', () => ({}), {
+        allowed: () => true,
+        beside: async () => {
+          const kept = await keptCompletions(userId);
+          const left = kept.filter((one) => one.id !== completionId);
+          if (left.length === kept.length) {
+            throw new AppError(404, 'not_found', 'There is no such completion.');
+          }
+          return [completionsItem(userId, left)];
+        },
       });
     },
 

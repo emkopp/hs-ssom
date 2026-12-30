@@ -11,7 +11,7 @@ For FR-009 to FR-012 and FR-014. Only the owner runs these commands, with `AWS_P
 | 1 | Cognito | A password account: address, name, password, and the attribute with Amazon's address. Finished or not | The address | Yes |
 | 2 | Cognito | The connection between that account and Amazon | The account's `identities` | Yes, before the account |
 | 3 | Cognito | An Amazon account that is not connected: name and Amazon's address | Its record's ID; or, with no record, Amazon's address | Yes |
-| 4 | Table `people` | `PERSON#<id>`: `PROFILE` (name, address, status, roles, class), each `CHANGE#...`, and `SESSION` | Index `byEmail`, then the key | Yes |
+| 4 | Table `people` | `PERSON#<id>`: `PROFILE` (name, address, status, roles, class), `COMPLETIONS` (the classes and semesters completed; [spec 023](../../023-account-and-navigation/spec.md)), each `CHANGE#...`, and `SESSION` | Index `byEmail`, then the key | Yes |
 | 5 | `people` | `ADDRESS#<hash>`: the mark that reserves the address for an Amazon account | The address | Yes, if it names a person being deleted, or an ID with no record |
 | 6 | `people` | `PERMIT#<hash>` and `LINK#<hash>` (holds the address and Amazon's ID). Short-lived | The address; index `byEmail` | Yes |
 | 7 | `people`, `notes` | `IDEM#...` of this person: hashes only. Short-lived | The person's key | Yes |

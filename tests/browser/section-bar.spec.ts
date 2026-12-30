@@ -19,6 +19,11 @@ const SUPPORT = [
   { title: 'Architecture', path: '/support/architecture' },
 ];
 
+const ACCOUNT = [
+  { title: 'Your account', path: '/account' },
+  { title: 'Sign-in and devices', path: '/account/devices' },
+];
+
 const bar = (page: Page, name = 'Admin pages') => page.getByRole('navigation', { name });
 const option = (page: Page, title: string, name?: string) =>
   bar(page, name)
@@ -95,6 +100,21 @@ test('Support’s two pages lead to each other, and each person has their own ba
     await expectTheBar(page, 'Support pages', SUPPORT, 'Architecture', size.width);
     await option(page, 'View as someone', 'Support pages').click();
     await expect(page).toHaveURL(/\/support$/);
+  }
+});
+
+test('the account’s two pages lead to each other at every width', async ({ page }) => {
+  await signInAs(page, 'student');
+  for (const size of SIZES) {
+    await page.setViewportSize(size);
+    await page.goto('/account', { waitUntil: 'networkidle' });
+    await expectTheBar(page, 'Account pages', ACCOUNT, 'Your account', size.width);
+    await option(page, 'Sign-in and devices', 'Account pages').click();
+    await expect(page).toHaveURL(/\/account\/devices$/);
+    await expectTheBar(page, 'Account pages', ACCOUNT, 'Sign-in and devices', size.width);
+    expect(await seriousAccessibilityFaults(page)).toEqual([]);
+    await option(page, 'Your account', 'Account pages').click();
+    await expect(page).toHaveURL(/\/account$/);
   }
 });
 

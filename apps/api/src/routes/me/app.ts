@@ -3,6 +3,7 @@
 // provider are in signin.ts.
 import {
   abilitiesOf,
+  completionsSchema,
   idempotencyKeySchema,
   meSchema,
   PEOPLE_BODY_MAX_BYTES,
@@ -13,13 +14,14 @@ import type { MiddlewareHandler } from 'hono';
 import type { PeopleStore, Person } from '../../data/people.ts';
 import { accessOf, refuseDuringSession, type Access } from '../../lib/access.ts';
 import { createApp, type AppEnv, type AppOptions } from '../../lib/app.ts';
+import { shown } from '../../lib/completions.ts';
 import { readJson } from '../../lib/body.ts';
 import type { Metrics } from '../../lib/metrics.ts';
 import { describeSession } from '../../lib/session-view.ts';
 import { addSigninRoutes, type SigninOptions } from './signin.ts';
 
 export type MeAppOptions = AppOptions & {
-  store: Pick<PeopleStore, 'get' | 'session' | 'setName' | 'entry'>;
+  store: Pick<PeopleStore, 'get' | 'session' | 'setName' | 'entry' | 'completions'>;
   metrics: Metrics;
   /** Absent on the local server, which has no Cognito to ask. */
   signin?: SigninOptions;
@@ -68,6 +70,15 @@ export function createMeApp(options: MeAppOptions) {
   app.get('/api/me', countFailures, async (c) =>
     c.json(await summary(store, await accessOf(store, c.get('userId'))), 200),
   );
+
+  app.get('/api/me/completions', countFailures, async (c) => {
+    const { person, session } = await accessOf(store, c.get('userId'));
+    // In a role view "person" is the support person's own record with another role, so
+    // nothing of theirs may be shown as the role's.
+    const viewed = session && 'role' in session ? undefined : person;
+    const completions = viewed ? await store.completions(viewed.userId) : [];
+    return c.json(completionsSchema.parse({ completions: completions.map(shown) }), 200);
+  });
 
   app.put('/api/me/name', countFailures, async (c) => {
     const body = await readJson(c, PEOPLE_BODY_MAX_BYTES);

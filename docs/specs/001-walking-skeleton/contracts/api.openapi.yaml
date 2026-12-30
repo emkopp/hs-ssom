@@ -183,5 +183,6 @@ components:
                 - too_large
                 - too_many_requests
                 - link_expired
+                - already_recorded
             message: { type: string }
         correlationId: { type: string }

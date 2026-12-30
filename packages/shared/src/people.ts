@@ -131,6 +131,8 @@ export const CHANGE_ACTIONS = [
   'view-end',
   'joined-with-provider',
   'link-provider',
+  'completion-add',
+  'completion-remove',
 ] as const;
 
 const standing = z.strictObject({
@@ -140,10 +142,50 @@ const standing = z.strictObject({
   placements: z.array(placementSchema).optional(),
 });
 
+// Completions (docs/specs/023-account-and-navigation): a note that a person completed a class,
+// or one semester of it. It is not the school's record, and nothing on the site depends on it.
+
+export const COMPLETIONS_MAX = 100;
+export const SEMESTER_MAX_LENGTH = 40;
+
+export const semesterSchema = z
+  .string()
+  .trim()
+  .refine((text) => !/[\p{Cc}\p{Surrogate}]/u.test(text))
+  .refine((text) => text.length > 0 && [...text].length <= SEMESTER_MAX_LENGTH);
+
+/** The latest date that is "today" anywhere on earth: the service's limit for a completion. */
+export const latestDateOnEarth = (now: Date): string =>
+  new Date(now.getTime() + 14 * 60 * 60 * 1000).toISOString().slice(0, 10);
+
+/**
+ * A real day, "YYYY-MM-DD", that has begun somewhere. The page also refuses one that is after
+ * today by its own calendar, which the service does not know.
+ */
+export const completionDateSchema = z.iso
+  .date()
+  .refine((date) => date <= latestDateOnEarth(new Date()), 'The date cannot be after today.');
+
+/** One completion, as the person and staff see it. The names are those it was recorded with. */
+export const completionSchema = z.strictObject({
+  id: z.string(),
+  className: z.string(),
+  yearName: z.string(),
+  date: z.string(),
+  semester: z.string().optional(),
+});
+
+const completionList = z.array(completionSchema).max(COMPLETIONS_MAX);
+
+/** What a person reads about their own completions, newest first. */
+export const completionsSchema = z.strictObject({ completions: completionList });
+
 export const personDetailSchema = z.strictObject({
   ...memberFields,
   placements: z.array(placementSchema),
   createdAt: z.string(),
+  /** Newest first. Left out when there are none: pages loaded before refuse an unknown field. */
+  completions: completionList.optional(),
   /** Newest first. */
   changes: z.array(
     z.strictObject({
@@ -165,6 +207,19 @@ export const setRolesSchema = z.strictObject({
     .refine((roles) => new Set(roles).size === roles.length, 'Each role can be given once.'),
 });
 
+export const completionIdSchema = z.guid();
+
+/** What recording a completion sends. The person's ID is in the address. */
+export const addCompletionSchema = z.strictObject({
+  version,
+  classId: z.guid(),
+  yearId: z.guid(),
+  date: completionDateSchema,
+  semester: semesterSchema.optional(),
+});
+
+export const removeCompletionSchema = z.strictObject({ version });
+
 export const setStatusSchema = z.strictObject({
   version,
   status: z.enum(['approved', 'suspended']),
@@ -174,6 +229,7 @@ export type MemberList = z.infer<typeof memberListSchema>;
 export type Member = MemberList['people'][number];
 export type PersonDetail = z.infer<typeof personDetailSchema>;
 export type ChangeAction = (typeof CHANGE_ACTIONS)[number];
+export type Completion = z.infer<typeof completionSchema>;
 export type Queue = z.infer<typeof queueSchema>;
 export type Decision = z.infer<typeof decisionSchema>;
 export type Placement = z.infer<typeof placementSchema>;

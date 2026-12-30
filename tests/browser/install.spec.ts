@@ -72,9 +72,9 @@ test('the link back to the week is tall enough to tap, in teaching', async ({ pa
 test.describe('on the narrowest screen', () => {
   test.use({ viewport: NARROW_SCREEN });
 
-  test('Your account with the note can be used', async ({ page }) => {
+  test('Sign-in and devices with the note can be used', async ({ page }) => {
     await signInAs(page, 'student');
-    await page.goto('/account');
+    await page.goto('/account/devices');
     await expect(page.getByRole('heading', { name: 'Put HS-SSOM on your phone' })).toBeVisible();
     await expect(page.getByRole('heading', { level: 3, name: 'Android' })).toBeVisible();
     await expectUsable(page);

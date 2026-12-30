@@ -108,10 +108,9 @@ test('a member signs in, reaches only what they may use, and signs out', async (
   await test.step('a kept sign-in opens a new tab, and signing out ends it', async () => {
     const entry = 'hs-ssom.kept-sign-in';
     await signIn(page, member, 'Yes');
-    await page.goto('/account');
-    await expect(
-      page.getByRole('checkbox', { name: 'Keep me signed in on this device' }),
-    ).toBeChecked();
+    await page.goto('/account/devices');
+    const box = page.getByRole('checkbox', { name: 'Keep me signed in on this device' });
+    await expect(box).toBeChecked();
 
     const other = await page.context().newPage();
     await other.goto('/account');
@@ -127,6 +126,7 @@ test('a member signs in, reaches only what they may use, and signs out', async (
     await other.getByRole('button', { name: 'Sign out' }).click();
     await expect(panelSignIn(other)).toBeVisible();
     await expect(page.getByText('You are signed out.')).toBeVisible();
+    await expect(box).toHaveCount(0);
     await expect(approved).toHaveCount(0);
 
     // Put back, as someone with a copy would: the sign-in service refuses it.

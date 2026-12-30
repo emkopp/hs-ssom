@@ -17,6 +17,8 @@ import { createPeopleStore, key, permitKey, reservationKey } from './people.ts';
 export interface Traces {
   records: number;
   history: number;
+  /** Classes and semesters recorded as completed. An emptied list still counts as one. */
+  completions: number;
   /** Support views that this person ran. */
   views: number;
   /** What remembers requests that they made. */
@@ -165,6 +167,7 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
       const traces: Traces = {
         records: 0,
         history: 0,
+        completions: 0,
         views: 0,
         requests: 0,
         notes: 0,
@@ -178,7 +181,11 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
         const { person, requests, notes } = await own(userId);
         const views = person.filter((item) => item.sk === 'SESSION').length;
         traces.views += views;
-        traces.history += person.length - views;
+        const completions = person.filter((item) => item.sk === 'COMPLETIONS');
+        for (const item of completions) {
+          traces.completions += Math.max(1, (item.completions as unknown[]).length);
+        }
+        traces.history += person.length - views - completions.length;
         traces.requests += requests.length + notes.filter(isRequest).length;
         traces.notes += notes.filter((item) => !isRequest(item)).length;
       }

@@ -97,9 +97,17 @@ export function createMemoryTable() {
         command.input;
       const found = [...items.values()].filter((item) => {
         if (asked === 'pk = :pk') return item.pk === values[':pk'];
+        // The history of one person.
+        if (asked === 'pk = :pk AND begins_with(sk, :prefix)') {
+          return item.pk === values[':pk'] && String(item.sk).startsWith(String(values[':prefix']));
+        }
         if (asked === '#status = :status') return item.status === values[':status'];
         throw new Error(`Unknown query: ${asked}`);
       });
+      // Newest first, when asked so.
+      if (command.input.ScanIndexForward === false) {
+        found.sort((a, b) => String(b.sk).localeCompare(String(a.sk)));
+      }
       return { Items: structuredClone(found) };
     }
     throw new Error('Unknown command.');

@@ -8,7 +8,7 @@ import {
   type RouterHistory,
 } from '@tanstack/react-router';
 import { CALLBACK_PATH } from '../auth/auth.ts';
-import { AccountRoute } from './account.tsx';
+import { AccountRoute, DevicesRoute } from './account.tsx';
 import { AdminRoute, ClassesRoute, PeopleRoute, PersonRoute } from './admin.tsx';
 import { ArchitectureRoute } from './architecture.tsx';
 import { ArrivalRoute } from './arrival.tsx';
@@ -71,6 +71,12 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     getParentRoute: () => rootRoute,
     path: '/account',
     component: () => <AccountRoute navigate={navigate} />,
+  });
+
+  const devicesRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/account/devices',
+    component: () => <DevicesRoute navigate={navigate} />,
   });
 
   const staySignedInRoute = createRoute({
@@ -229,6 +235,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     privacyRoute,
     notesRoute,
     accountRoute,
+    devicesRoute,
     staySignedInRoute,
     fastTracksRoute,
     fastTrackRoute,

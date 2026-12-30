@@ -2,8 +2,10 @@
 // caller's ability itself: hiding the screen protects nothing.
 import {
   abilitiesOf,
+  addCompletionSchema,
   classListSchema,
   classSchema,
+  completionIdSchema,
   decisionResultSchema,
   decisionSchema,
   entryIdSchema,
@@ -14,6 +16,7 @@ import {
   personDetailSchema,
   queueQuerySchema,
   queueSchema,
+  removeCompletionSchema,
   saveClassSchema,
   saveYearSchema,
   setPlacementsSchema,
@@ -28,6 +31,7 @@ import {
 import type { Context, MiddlewareHandler } from 'hono';
 import type { PeopleStore, Person } from '../../data/people.ts';
 import { requireAbility } from '../../lib/access.ts';
+import { shown } from '../../lib/completions.ts';
 import { describeSession } from '../../lib/session-view.ts';
 import { createApp, type AppEnv, type AppOptions } from '../../lib/app.ts';
 import { readJson } from '../../lib/body.ts';
@@ -46,6 +50,9 @@ export type AdminAppOptions = AppOptions & {
     | 'changeRoles'
     | 'changeStatus'
     | 'changePlacements'
+    | 'completions'
+    | 'addCompletion'
+    | 'removeCompletion'
     | 'entries'
     | 'entry'
     | 'saveEntry'
@@ -102,6 +109,29 @@ export function createAdminApp(options: AdminAppOptions) {
     return c.json(memberListSchema.parse(await store.members(query)), 200);
   });
 
+  app.post(
+    '/api/admin/people/:userId/completions',
+    countFailures,
+    requireAbility(store, 'admin.change'),
+    async (c) => {
+      const { body, who } = await changeRequest(c);
+      const change = { ...addCompletionSchema.parse(body), ...who };
+      return c.json(resultOf(await store.addCompletion(change)), 200);
+    },
+  );
+
+  app.delete(
+    '/api/admin/people/:userId/completions/:completionId',
+    countFailures,
+    requireAbility(store, 'admin.change'),
+    async (c) => {
+      const completionId = completionIdSchema.parse(c.req.param('completionId'));
+      const { body, who } = await changeRequest(c);
+      const change = { ...removeCompletionSchema.parse(body), completionId, ...who };
+      return c.json(resultOf(await store.removeCompletion(change)), 200);
+    },
+  );
+
   app.get(
     '/api/admin/people/:userId',
     countFailures,
@@ -110,7 +140,10 @@ export function createAdminApp(options: AdminAppOptions) {
       const userId = userIdSchema.parse(c.req.param('userId'));
       const person = await store.get(userId);
       if (!person) throw new AppError(404, 'not_found', 'There is no such person.');
-      const changes = await store.changes(userId);
+      const [changes, completions] = await Promise.all([
+        store.changes(userId),
+        store.completions(userId),
+      ]);
 
       // Records hold account IDs. Show each one's name, or address while there is none.
       const actors = new Map<string, string | null>();
@@ -124,6 +157,8 @@ export function createAdminApp(options: AdminAppOptions) {
           ...summaryOf(person),
           placements: person.placements,
           createdAt: person.createdAt,
+          // Left out when there are none, for pages that were open before there were any.
+          ...(completions.length > 0 ? { completions: completions.map(shown) } : {}),
           changes: changes.map(({ actor, ...change }) => ({ ...change, by: actors.get(actor) })),
         }),
         200,

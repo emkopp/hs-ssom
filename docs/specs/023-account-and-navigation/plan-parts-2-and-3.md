@@ -152,7 +152,7 @@ The picture's three routes are in [its contract](contracts/pictures.md#the-route
 | | Change | The plan on dev shows |
 |---|---|---|
 | A | `infra/modules/ci-access` | **No changes**: a release does not apply bootstrap |
-| B | Three routes | 3 to add, and changed code of functions |
+| B | Three routes, and the permission for the one of `people` | 4 to add, and changed code of functions |
 | C | The bucket with its settings and policy; `img-src`; rights and the bucket's name for `people` and `admin` | The bucket and its settings to add; the two functions' rights and settings, and the header policy, to change. **Nothing destroyed** |
 | D | Eight routes | 8 to add, and changed code of functions |
 

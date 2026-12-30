@@ -31,6 +31,7 @@ const account = (over: Partial<FoundAccount> = {}): FoundAccount => ({
 const NOTHING: Traces = {
   records: 0,
   history: 0,
+  completions: 0,
   views: 0,
   requests: 0,
   notes: 0,
@@ -581,6 +582,32 @@ describe.each([
     expect(said).toContain('name: Ada; status: approved; roles: guest; classes: 0');
     expect(said).toContain('History entries: 1. Notes: 1.');
     expect(said).toContain('Removed: 1 sign-in account, 1 record, 1 history entry, 1 note.');
+    expect(t.lines.at(-1)).toBe('Nothing is left.');
+  });
+
+  it('counts completions by themselves before asking, and as removed', async () => {
+    const t = deletionWorld([hers()], [connected()]);
+    t.deletion.look.mockImplementation(async (userIds) => {
+      const held = userIds.filter((id) => t.people.has(id)).length;
+      return { ...NOTHING, records: held, history: held, completions: held * 2 };
+    });
+    t.deps.ask = vi.fn(async () => word);
+    await runPeople(args, t.deps);
+    const said = t.lines.join('\n');
+    expect(said).toContain('Also: 2 completion entries');
+    expect(said).toContain('1 history entry, 2 completion entries.');
+  });
+
+  it('asks about completions that are kept with no record and no account', async () => {
+    const t = deletionWorld([], []);
+    let left = 1;
+    t.deletion.look.mockImplementation(async () => ({ ...NOTHING, completions: left }));
+    t.deletion.erase.mockImplementation(async () => {
+      left = 0;
+    });
+    t.deps.ask = vi.fn(async () => word);
+    await runPeople(args, t.deps);
+    expect(t.lines.join('\n')).toContain('Also: 1 completion entry.');
     expect(t.lines.at(-1)).toBe('Nothing is left.');
   });
 

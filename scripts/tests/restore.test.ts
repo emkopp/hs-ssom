@@ -623,6 +623,45 @@ describe('a person who gets no record', () => {
     expect((await t.items(PEOPLE)).has('ADDRESS#h RESERVED')).toBe(true);
   });
 
+  const completions = (id: string, ...classes: string[]): Item => ({
+    pk: s(`PERSON#${id}`),
+    sk: s('COMPLETIONS'),
+    completions: { L: classes.map((name) => ({ M: { className: s(name) } })) },
+  });
+
+  it('brings completions back for someone with a record, as at the chosen time', async () => {
+    const t = world(
+      { people: [person('p'), completions('p', 'Old', 'Older')] },
+      { people: [person('p'), completions('p')] },
+    );
+    await t.run();
+    expect((await t.items(PEOPLE)).get('PERSON#p COMPLETIONS')).toEqual(
+      completions('p', 'Old', 'Older'),
+    );
+    expect(t.said()).toMatch(/completions: 0 to add, 1 to change, 0 to remove/);
+  });
+
+  it('brings no completions back after a "no", and removes those there now', async () => {
+    const t = world(
+      { people: [person('p'), completions('p', 'Old')] },
+      { people: [completions('p', 'Since')] },
+    );
+    await t.run();
+    expect([...(await t.items(PEOPLE)).keys()]).toEqual([]);
+    expect(t.said()).toMatch(/completions: 0 to add, 0 to change, 1 to remove/);
+  });
+
+  // Whatever its kind, a later one included: without a record nobody keeps anything.
+  it.each(['COMPLETIONS', 'SOMETHING#new'])(
+    'keeps no "%s" of someone who had no record then',
+    async (sk) => {
+      const left: Item = { pk: s('PERSON#p'), sk: s(sk) };
+      const t = world({ people: [left] }, { people: [left, person('p')] });
+      await t.run();
+      expect([...(await t.items(PEOPLE)).keys()]).toEqual([]);
+    },
+  );
+
   it('says what to run next', async () => {
     const t = world({}, {});
     await t.run();

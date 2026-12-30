@@ -83,7 +83,8 @@ describe('the privacy page', () => {
       'If you teach, the course material you add.',
       'Notes you saved here before 2027, when the site still had notes. We keep them, but the ' +
         'site no longer shows them.',
-      'to decide what you may see, to show you your courses, and to keep the site working.',
+      'to decide what you may see, to show you your courses and what you completed, and to keep ' +
+        'the site working.',
       'to help with a problem. Each visit is recorded.',
       'Other members cannot see your details. No one can see saved notes on the site.',
     ]) {
@@ -103,7 +104,7 @@ describe('the privacy page', () => {
         'still get in without your password, unless you sign out.',
     );
     expect(main.textContent).not.toMatch(/your notes/i);
-    expect(main.textContent).toContain('Last updated: 29 December 2026');
+    expect(main.textContent).toContain('Last updated: 30 December 2026');
   });
 });
 
@@ -132,17 +133,17 @@ function wholePage(environment?: 'dev' | 'prod'): string[] {
         ]
       : []),
     'What the school records about your account: whether it is approved, your role, your class ' +
-      'and year, who changed these and when, visits by support staff, and when you connected ' +
-      'Amazon.',
+      'and year, the classes and semesters you completed, who changed these and when, visits by ' +
+      'support staff, and when you connected Amazon.',
     'Technical records, such as when a request was made and whether it failed. They do not ' +
       'include your name or email address, and are deleted within 30 days. Amazon Web Services ' +
       'also keeps its own record of sign-in requests, with a network address and browser type. ' +
       'We cannot delete that record. If you write to info@hs-ssom.org, your message and email ' +
       'address pass through Mailgun, an outside mail service.',
     'What we use it for',
-    'To let you sign in, to decide what you may see, to show you your courses, and to keep the ' +
-      'site working. We do not sell it, show advertising, or use it to track you on other ' +
-      'websites.',
+    'To let you sign in, to decide what you may see, to show you your courses and what you ' +
+      'completed, and to keep the site working. We do not sell it, show advertising, or use it ' +
+      'to track you on other websites.',
     'Who can see it',
     'School administrators and support staff can see your name, email address, and account ' +
       'details. The people who run the site for the school can also reach the stored data and ' +
@@ -184,7 +185,7 @@ function wholePage(environment?: 'dev' | 'prod'): string[] {
       'us to remove it. The site does not record who added it, so tell us which it is. We keep ' +
       'your account, or your request to join, until you ask us to delete it, also if it was ' +
       'declined or you never finished signing up.',
-    'Last updated: 29 December 2026',
+    'Last updated: 30 December 2026',
   ];
 }
 

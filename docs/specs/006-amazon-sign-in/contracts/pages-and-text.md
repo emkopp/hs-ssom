@@ -33,7 +33,8 @@ which it is.
 > - *(dev)* Notes you saved here before 2027, when the site still had notes. We keep them, but the site no
 >   longer shows them.
 > - What the school records about your account: whether it is approved, your role, your class
->   and year, who changed these and when, visits by support staff, and when you connected Amazon.
+>   and year, the classes and semesters you completed, who changed these and when, visits by support staff, and when you
+>   connected Amazon. *(Completions added by [spec 023](../../023-account-and-navigation/spec.md#wording).)*
 > - Technical records, such as when a request was made and whether it failed. They do not
 >   include your name or email address, and are deleted within 30 days. Amazon Web Services also keeps its own record of
 >   sign-in requests, with a network address and browser type. We cannot delete that record. If you write to
@@ -42,8 +43,8 @@ which it is.
 >
 > ## What we use it for
 >
-> To let you sign in, to decide what you may see, to show you your courses, and to keep the
-> site working. We do not sell it, show advertising, or use it to track you on other websites.
+> To let you sign in, to decide what you may see, to show you your courses and what you completed, and to keep the
+> site working. We do not sell it, show advertising, or use it to track you on other websites. *(Spec 023.)*
 >
 > ## Who can see it
 >
@@ -84,7 +85,7 @@ which it is.
 > to join, until you ask us to delete it, also if it was declined or you never finished signing up.
 > *(Added by spec 015.)*
 >
-> Last updated: *(the date it is published; spec 015's release to dev is 29 December 2026)*
+> Last updated: *(the date it is published; spec 023's part 3 is 30 December 2026)*
 
 The address is the one that the owner allowed to be public, on the page and in this repository, on 2026-12-29
 ([spec 015](../../015-open-sign-up/spec.md#open-before-the-opening)). No other address may be added.

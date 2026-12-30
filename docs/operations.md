@@ -335,6 +335,9 @@ npm run people -- dev delete <address>
 npm run people -- dev without-account
 ```
 
+- The school's note of the classes and semesters that a person completed is kept with their
+  record, in the People table. It is in the daily copies and the backups, is deleted with the
+  person, and a restore brings it back only for someone who has a record.
 - `delete` removes everything kept about one person, after you type `delete`
   ([what it removes and what stays](specs/015-open-sign-up/contracts/deleting-a-person.md)). Take
   an administrator or support role away on the site first. The [daily copies](#analytics) still

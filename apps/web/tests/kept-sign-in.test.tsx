@@ -656,7 +656,7 @@ async function expectSignInAgain() {
 /** A page that another tab then signs out. */
 async function signedOutElsewhere() {
   await signIn(1, true);
-  open('/account');
+  open('/account/devices');
   await screen.findByRole('heading', { level: 2, name: 'Staying signed in' });
 }
 
@@ -670,7 +670,7 @@ describe('what an inner page says', () => {
   it('says "Loading…" while a kept sign-in is checked, and offers nothing', async () => {
     keep('refresh-1');
     tokenReplies.push(() => new Promise<Response>(() => {}));
-    open('/account');
+    open('/account/devices');
     expect(await screen.findByText('Loading…')).toBeTruthy();
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(within(screen.getByRole('main')).queryByRole('button')).toBeNull();
@@ -680,7 +680,7 @@ describe('what an inner page says', () => {
   it('offers "Retry" and "Sign in again" when it cannot be checked', async () => {
     keep('refresh-1');
     tokenReplies.push(down);
-    open('/account');
+    open('/account/devices');
     expect((await screen.findByRole('alert')).textContent).toBe(
       'Your account could not be loaded.',
     );
@@ -699,7 +699,7 @@ describe('what an inner page says', () => {
   it('says that the sign-in has expired', async () => {
     keep('refresh-1');
     tokenReplies.push(refused);
-    open('/account');
+    open('/account/devices');
     expect((await screen.findByRole('alert')).textContent).toBe('Your sign-in has expired.');
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(button('Sign in again').className).toBe('button-primary');
@@ -749,7 +749,7 @@ describe('what an inner page says', () => {
   ])('leaves for the sign-in page from "Sign in again" when %s', async (_state, reply) => {
     keep('refresh-1');
     tokenReplies.push(reply);
-    open('/account');
+    open('/account/devices');
     await screen.findByRole('alert');
     await expectSignInAgain();
   });
@@ -1045,7 +1045,7 @@ describe('staff, and staying signed in', () => {
     account({ roles: [...roles] });
     keep('refresh-1');
     tokenReplies.push(renews(2));
-    visit('/account');
+    visit('/account/devices');
     expect((await screen.findByRole<HTMLInputElement>('checkbox')).checked).toBe(true);
     await new Promise((resolve) => setTimeout(resolve, 20));
     expect(entry()).toContain('refresh-1');

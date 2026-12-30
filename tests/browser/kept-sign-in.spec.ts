@@ -128,14 +128,16 @@ test('signing out in one tab ends the kept sign-in in all of them', async ({ con
   const service = await signInService(context);
   await keepSignIn(page);
   const pages = [page, await context.newPage(), await context.newPage()];
-  for (const one of pages) {
+  const [first, second, third] = pages as [Page, Page, Page];
+  // One other tab shows private words, and one the box: they are on two pages of the account.
+  for (const one of [first, second]) {
     await one.goto('/account');
     await expect(one.getByText(APPROVED)).toBeVisible();
-    await expect(box(one)).toBeChecked();
   }
+  await third.goto('/account/devices');
+  await expect(box(third)).toBeChecked();
   expect(service.renewals).toBe(3);
 
-  const [first, second, third] = pages as [Page, Page, Page];
   await openAccount(first);
   await first.getByRole('button', { name: 'Sign out' }).click();
   await first.waitForURL(`${SIGN_IN}/logout?**`);
@@ -169,9 +171,11 @@ test('on production, a kept sign-in of someone who is staff stops being kept', a
 
   await expect(page.getByRole('navigation', { name: 'Quick links' })).toBeVisible();
   await expect.poll(() => isKept(page)).toBe(false);
-  // This tab stays signed in, and Your account offers nothing to keep it.
+  // This tab stays signed in, and the account's pages offer nothing to keep it.
   await page.goto('/account');
   await expect(page.getByText(APPROVED)).toBeVisible();
+  await page.goto('/account/devices');
+  await expect(page.getByRole('heading', { name: 'Put HS-SSOM on your phone' })).toBeVisible();
   await expect(box(page)).toHaveCount(0);
   await expect(page.getByRole('heading', { name: 'Staying signed in' })).toHaveCount(0);
 });
@@ -273,20 +277,20 @@ test.describe('on the narrowest screen, by keyboard', () => {
     await expect(page.getByRole('navigation', { name: 'Quick links' })).toBeVisible();
   });
 
-  test('Your account keeps and forgets, and another tab says signed out', async ({
+  test('Sign-in and devices keeps and forgets, and another tab says signed out', async ({
     context,
     page,
   }) => {
     await signInService(context);
     await keepSignIn(page);
-    await page.goto('/account');
+    await page.goto('/account/devices');
     await expect(box(page)).toBeChecked();
     await expect(page.getByRole('status')).toContainText('You stay signed in here until ');
     expect(await height(page.locator('.keep label'))).toBeGreaterThanOrEqual(TAP);
     await expectUsable(page);
 
     const other = await context.newPage();
-    await other.goto('/account');
+    await other.goto('/account/devices');
     await expect(box(other)).toBeChecked();
 
     await tabTo(page, box(page));

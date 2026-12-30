@@ -17,6 +17,7 @@ import { ApiError, SignInRequiredError, type NotesAuth } from '../../notes/api.t
 import { referenceOf } from '../../notes/reference.ts';
 import { ROLE_NAMES, STATUS_NAMES } from '../names.ts';
 import { usePlacementNames } from '../use-entries.ts';
+import { Completions } from './completions.tsx';
 import { PlacementForm } from './placement-form.tsx';
 import '../admin.css';
 
@@ -34,6 +35,8 @@ const ACTION_NAMES: Record<ChangeAction, string> = {
   'view-end': 'Role view stopped',
   'joined-with-provider': 'Joined with Amazon',
   'link-provider': 'Connected Amazon sign-in',
+  'completion-add': 'Completion recorded',
+  'completion-remove': 'Completion removed',
 };
 
 const roleList = (roles: Role[]) => roles.map((one) => ROLE_NAMES[one]).join(', ');
@@ -244,6 +247,7 @@ export function PersonPage(props: { auth: NotesAuth; userId: string; mayChange: 
         <p>Class and year: {placementList(person.placements)}</p>
       )}
       {props.mayChange && <Controls person={person} auth={auth} />}
+      <Completions auth={auth} person={person} mayChange={props.mayChange} />
       <h2>History</h2>
       {person.changes.length === 0 ? (
         <p className="muted">Nothing has been changed.</p>

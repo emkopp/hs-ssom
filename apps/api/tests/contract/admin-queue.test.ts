@@ -33,6 +33,9 @@ function setup(caller: Person = person()) {
     session: vi.fn<PeopleStore['session']>(),
     startSession: vi.fn<PeopleStore['startSession']>(),
     endSession: vi.fn<PeopleStore['endSession']>(),
+    completions: vi.fn<PeopleStore['completions']>(async () => []),
+    addCompletion: vi.fn<PeopleStore['addCompletion']>(),
+    removeCompletion: vi.fn<PeopleStore['removeCompletion']>(),
     queue: vi.fn<PeopleStore['queue']>(async () => ({ people: [waiting], nextCursor: null })),
     decide: vi.fn<PeopleStore['decide']>(async () =>
       person({ userId: TARGET, roles: ['student'], version: 3 }),

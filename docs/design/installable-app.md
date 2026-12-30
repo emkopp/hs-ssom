@@ -12,6 +12,10 @@ that record.
 ([The question](#the-question)). The box is only on Your account now, and the home page has its header buttons again.
 The question has not been drawn: it uses the look of the present pages.
 
+**Changed by [spec 023](../specs/023-account-and-navigation/contracts/screens.md#parts-2-and-3-the-pages-of-the-account)**:
+the box and the help note are on **Sign-in and devices** (`/account/devices`), a page beside Your account. Their words and
+rules stay.
+
 It was drawn into the real pages on the local test site and looked at 320, 390, 820, and 1280 px wide. The home page and Your
 account were also checked at 200% text. Nothing scrolled sideways, and the automatic accessibility check found nothing in the
 new parts. Four things were not drawn: the taller **← Week 1**, the home page while a kept sign-in is checked and when that
@@ -94,7 +98,7 @@ returns to the same chapter. It shows in the browser too.
 The message stays an alert, so a screen reader speaks it; the focus does not move to the button. After loading, the page
 starts as at any opening.
 
-### The help note on Your account
+### The help note on Sign-in and devices
 
 The last part of the page, for everyone signed in, whatever their status. Not shown inside the app.
 
@@ -131,7 +135,7 @@ and **Sign out**, one column, white background. The browser tab says "Signing in
 
 ### The box
 
-On Your account only.
+On Sign-in and devices only.
 
 ```html
 <div class="keep">
@@ -230,9 +234,9 @@ Both have the page's general title (such as "Courses"), a message, and **Sign in
 - The home page in another tab turns into the visitor's page, with no message.
 - **Signing in**, when it did not finish: the message and **Try again**, as before part 2.
 
-### Your account
+### Sign-in and devices
 
-After "Class and year", before the help note: the title (h2) "Staying signed in", the box, and the sentence about a lost
+Before the help note: the title (h2) "Staying signed in", the box, and the sentence about a lost
 device. 12 px between them.
 
 | State | Under the box |

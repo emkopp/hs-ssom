@@ -7,13 +7,18 @@ import {
   waitUntilTableExists,
   type CreateTableCommandInput,
 } from '@aws-sdk/client-dynamodb';
-import { DynamoDBDocumentClient, PutCommand, ScanCommand } from '@aws-sdk/lib-dynamodb';
+import {
+  DeleteCommand,
+  DynamoDBDocumentClient,
+  PutCommand,
+  ScanCommand,
+} from '@aws-sdk/lib-dynamodb';
 import type { Role } from '@hs-ssom/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApprovedEmailsStore } from '../../src/data/approved-emails.ts';
 import { createNotesStore } from '../../src/data/notes.ts';
-import { createPeopleStore, reservationKey } from '../../src/data/people.ts';
+import { createPeopleStore, key, reservationKey } from '../../src/data/people.ts';
 import { createPersonDeletion, type Target, type Traces } from '../../src/data/person-delete.ts';
 
 const RUN = randomUUID();
@@ -61,6 +66,7 @@ const deletion = createPersonDeletion({ client, ...tables });
 const NOTHING: Traces = {
   records: 0,
   history: 0,
+  completions: 0,
   views: 0,
   requests: 0,
   notes: 0,
@@ -69,6 +75,26 @@ const NOTHING: Traces = {
   links: 0,
   listed: 0,
 };
+
+const CLASS = randomUUID();
+const YEAR = randomUUID();
+
+/** The class and year level that completions are recorded for. */
+beforeAll(async () => {
+  for (const [kind, id] of [
+    ['class', CLASS],
+    ['year', YEAR],
+  ] as const) {
+    await store.saveEntry({
+      kind,
+      id,
+      name: 'Made up',
+      retired: false,
+      actorId: 'admin-1',
+      idempotencyKey: randomUUID(),
+    });
+  }
+});
 
 const newAddress = () => `person.${randomUUID()}@example.com`;
 
@@ -99,6 +125,19 @@ async function everywhere(email: string, roles: Role[] = ['support']): Promise<s
     roles: ['guest'],
     idempotencyKey: randomUUID(),
   });
+  // Two completions, recorded by an administrator.
+  for (const semester of ['Fall 2026', 'Spring 2027']) {
+    await store.addCompletion({
+      actorId: 'admin-1',
+      userId,
+      version: (await store.get(userId))!.version,
+      classId: CLASS,
+      yearId: YEAR,
+      date: '2026-12-01',
+      semester,
+      idempotencyKey: randomUUID(),
+    });
+  }
   await notes.create(userId, { idempotencyKey: randomUUID(), text: 'A note' });
   await store.allowSignUp(email);
   await store.startLink({
@@ -139,6 +178,7 @@ describe('deleting a person', () => {
     expect(await deletion.look([userId], email)).toEqual({
       records: 1,
       history: expect.any(Number),
+      completions: 2,
       views: 1,
       requests: expect.any(Number),
       notes: 1,
@@ -281,6 +321,30 @@ describe('deleting a person', () => {
     });
     await expect(deletion.erase([target(userId)], email)).rejects.toThrow('changed meanwhile');
     expect(await store.get(userId)).toMatchObject({ status: 'approved' });
+  });
+
+  it('counts a list of completions that was emptied, which is still something left', async () => {
+    const email = newAddress();
+    const userId = randomUUID();
+    await client.send(
+      new PutCommand({
+        TableName: PEOPLE,
+        Item: { pk: `PERSON#${userId}`, sk: 'COMPLETIONS', completions: [] },
+      }),
+    );
+    expect(await deletion.look([userId], email)).toEqual({ ...NOTHING, completions: 1 });
+    await deletion.erase([{ userId, record: false }], email);
+    expect(await deletion.look([userId], email)).toEqual(NOTHING);
+  });
+
+  it('removes completions that have no record, and counts them by themselves', async () => {
+    const email = newAddress();
+    const userId = await everywhere(email);
+    await client.send(new DeleteCommand({ TableName: PEOPLE, Key: key(userId) }));
+    const found = await deletion.look([userId], email);
+    expect(found).toMatchObject({ records: 0, completions: 2 });
+    await deletion.erase([{ userId, record: false }], email);
+    expect(await deletion.look([userId], email)).toEqual(NOTHING);
   });
 
   it('does not delete a record that was not shown', async () => {

@@ -159,9 +159,9 @@ const fromExportItem = (item: Record<string, unknown>): Item =>
 
 /**
  * A person who gets no record, because there was none then or because the owner did not
- * answer "yes", keeps nothing: no history, and no mark that reserves their address, whether
- * it was there then or is there now. No list would show those, and the person could not
- * sign up again.
+ * answer "yes", keeps nothing: nothing else under their ID, whatever its kind, and no mark
+ * that reserves their address, whether it was there then or is there now. No list would show
+ * those, and the person could not sign up again.
  */
 function leaveOutThoseWithNoRecord(entries: Entry[]): void {
   const people = entries.filter(({ table }) => table === PEOPLE);
@@ -173,8 +173,8 @@ function leaveOutThoseWithNoRecord(entries: Entry[]): void {
   const gone = (mark: Item) => !withRecord.has(`PERSON#${mark.userId?.S}`);
   for (const entry of people) {
     const { pk, sk } = entry.key;
-    if (sk?.S?.startsWith('CHANGE#')) {
-      if (!withRecord.has(pk?.S)) entry.target = undefined;
+    if (pk?.S?.startsWith('PERSON#') && sk?.S !== 'PROFILE') {
+      if (!withRecord.has(pk.S)) entry.target = undefined;
     } else if (sk?.S === 'RESERVED' && entry.target && gone(entry.target)) {
       // Whoever has the address now keeps it, if they keep a record.
       entry.target = entry.now && !gone(entry.now) ? entry.now : undefined;
@@ -186,12 +186,16 @@ function leaveOutThoseWithNoRecord(entries: Entry[]): void {
 const shortLived = (...items: (Item | undefined)[]) =>
   items.some((item) => item?.expiresAt !== undefined);
 
-const KINDS = ['people', 'courses', 'texts', 'other records'] as const;
+const KINDS = ['people', 'courses', 'texts', 'completions', 'other records'] as const;
 type Kind = (typeof KINDS)[number];
 
 function kindOf(table: Table, item: Item): Kind {
   const sk = item.sk?.S ?? '';
-  if (table === PEOPLE) return sk === 'PROFILE' ? 'people' : 'other records';
+  if (table === PEOPLE) {
+    if (sk === 'PROFILE') return 'people';
+    // One item for each person who has had one.
+    return sk === 'COMPLETIONS' ? 'completions' : 'other records';
+  }
   if (sk === 'OUTLINE') return 'courses';
   return sk === 'SYLLABUS' || sk.startsWith('TEXT#') ? 'texts' : 'other records';
 }

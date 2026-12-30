@@ -29,7 +29,7 @@ function world(accounts: Account[] = [], people: Person[] = []) {
   function as(caller: { userId: string; username?: string }) {
     const app = createMeApp({
       authenticate: () => ({ ...caller }),
-      store: { ...data.store, session: async () => session },
+      store: { ...data.store, session: async () => session, completions: async () => [] },
       signin: { accounts: cognito.accounts, store: data.store },
       metrics: createMetrics({ environment: 'test', write: (line) => metrics.push(line) }),
       loggerFor: (correlationId) =>
