@@ -27,8 +27,9 @@ locals {
   )
 
   # Whether people may make their own accounts, "open" or "closed"
-  # (docs/specs/014-production/contracts/sign-up.md).
-  sign_up = "closed"
+  # (docs/specs/014-production/contracts/sign-up.md). Open since spec 015; "closed" is the way
+  # back. The school still approves each person.
+  sign_up = "open"
 }
 
 # The certificate that infra/bootstrap requests. Looked up by name, because its identifier

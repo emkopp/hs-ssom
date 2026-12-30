@@ -196,16 +196,16 @@ run "history_is_kept_for_31_days" {
 }
 
 # The defaults are what a release plans: no workflow passes "amazon" or "domain_stage".
-run "sign_up_is_closed_and_amazon_is_on" {
+run "sign_up_is_open_and_amazon_is_on" {
   command = plan
 
   assert {
     condition = (
-      output.sign_up == "closed" &&
-      module.auth.settings.admin_create_user_only == true &&
-      module.auth.settings.sign_up == "closed"
+      output.sign_up == "open" &&
+      module.auth.settings.admin_create_user_only == false &&
+      module.auth.settings.sign_up == "open"
     )
-    error_message = "Cognito, the function, and the pages must all have sign-up closed."
+    error_message = "Cognito, the function, and the pages must all have sign-up open."
   }
 
   assert {
@@ -258,7 +258,7 @@ run "a_preview_reads_nothing_that_does_not_exist_yet" {
   }
 }
 
-run "five_alarms_on_six_metrics_and_no_test_users" {
+run "six_alarms_on_seven_metrics_and_no_test_users" {
   command = plan
 
   assert {
@@ -268,6 +268,8 @@ run "five_alarms_on_six_metrics_and_no_test_users" {
       "hs-ssom-prod-auth-pages"       = 1
       "hs-ssom-prod-sign-in-failures" = 2
       "hs-ssom-prod-people-failures"  = 1
+      # Made only while sign-up is open (docs/specs/015-open-sign-up, plan D6).
+      "hs-ssom-prod-sign-up-record-errors" = 1
     }
     error_message = "Production must have exactly these alarms (research R14)."
   }

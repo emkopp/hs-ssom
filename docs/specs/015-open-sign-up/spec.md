@@ -4,9 +4,9 @@
 
 **Created**: 2026-12-29
 
-**Status**: **Approved for planning and building** by the owner on 2026-12-29 ([Clarifications](#clarifications)). **Not
-approved to open yet**: the items under [Open before the opening](#open-before-the-opening) come first. The owner starts and
-approves each production release.
+**Status**: **Approved for planning and building** by the owner on 2026-12-29 ([Clarifications](#clarifications)). The
+items under [Open before the opening](#open-before-the-opening) were settled by the owner the same day. The second
+administrator is put off until after the beta. The owner starts and approves each production release.
 
 **Input**: The owner, 2026-12-29: "i want to fully enable prod. i was going to wait until i get some of the notification and
 admin backend done but i dont want to wait anymore." So the polish of the administration pages and notifications are no
@@ -23,7 +23,7 @@ anyone can ask for one. **Opening gives nobody access by itself**: the school st
 | The privacy page speaks of testers and a trial site | It is true for real students |
 | The page promises deletion on request, and nothing can do it | The owner deletes a person with one command |
 | Administrators and support staff could stay signed in for 7 days on their phones | Not on production |
-| One administrator | At least two |
+| One administrator | At least two, put off until after the beta (FR-017) |
 
 ## Clarifications
 
@@ -59,15 +59,23 @@ Earlier the same day they approved specs 021 and 022 for production
 
 None of these holds up the plan or the build. **Sign-up on production stays closed until all are settled.**
 
+Asked whether the second administrator is set up, whether to upgrade the AWS plan or open on the present one, whether they
+accept that a spend limit or a pause of the AWS project stops both sites, and whether a test email has reached
+info@hs-ssom.org, the owner answered on 2026-12-29: "I am going into a beta release to prod so i dont need any of these actions. the email works, that is confirmed."
+
 - [x] **Are all students adults?** Yes. The owner, 2026-12-29: "yes, all of the students are adults". (The privacy words
   were not written for children.)
 - [x] **Which contact goes on the privacy page?** `info@hs-ssom.org`, given by the owner. Asked "Is it OK for
   info@hs-ssom.org to be public both on the privacy page and in the public code repository?", they answered on 2026-12-29:
   "yes, it can be public in both places". This one address is the owner's exception to spec 014 (FR-033), which keeps
-  production's addresses out of the repository. No other address may be added.
-- [ ] **Who is the second administrator?** Not answered. The name and address never go into this repository.
-- [ ] **The owner confirms that the AWS plan suits production.** With it, they accept again that a spend limit or a stop of
-  the AWS project affects both sites (row 5 of the same list), which they were not asked about.
+  production's addresses out of the repository. No other address may be added. The mailbox works: confirmed by the owner on
+  2026-12-29, in the answer above.
+- [x] **Who is the second administrator?** Settled, not done: **there is no second administrator yet**. The owner,
+  2026-12-29: "I am going into a beta release to prod so i dont need any of these actions. the email works, that is confirmed." It is put off until after the beta, and no
+  longer holds up the opening. The name and address never go into this repository.
+- [x] **Does the AWS plan suit production?** The owner opens on the present plan. They were told that a spend limit or a
+  stop of the AWS project affects both sites ([row 5](../014-production/contracts/access.md#what-cannot-be-ruled-out)),
+  and chose to open with it. The same answer, 2026-12-29.
 - [x] One restore and one test alert practised on production. Both on 2026-12-29 ([verification.md](verification.md)).
 - [x] The four fast track items reviewed. The owner, 2026-12-29: "yes, accept all the recommendations and release to dev"
   ([Accepted before the opening](#accepted-before-the-opening)). The comparisons with the printed volumes, a recent
@@ -202,7 +210,8 @@ suspend them.
 
 - **FR-016**: On production, staff MUST NOT be offered to stay signed in, on the page after signing in or on Your account.
   If someone with a kept sign-in becomes staff, it MUST stop being kept at the next opening. Dev MUST NOT change.
-- **FR-017**: Before the opening, production MUST have at least two administrators who are different people.
+- **FR-017**: Before the opening, production MUST have at least two administrators who are different people. **Put off
+  until after the beta**, by the owner's decision of 2026-12-29 ([Open before the opening](#open-before-the-opening)).
 
 **Running it**
 
@@ -301,7 +310,7 @@ With the work, as the plan orders it. The owner has approved what the three deci
 | 2 | Agents | Plan and build all but the opening: privacy page, deletion, the staff rule, the checks after a release, missing records, the guides. Release to dev in full |
 | 3 | Owner | Tries deletion on dev. Settles what is [open before the opening](#open-before-the-opening), the contact first |
 | 4 | Owner | Releases that version to production, **still closed** |
-| 5 | Owner | On production: confirms that the AWS plan suits it, sets up the second administrator, gets the test alert, practises the restore |
+| 5 | Owner | On production: gets the test alert, practises the restore. The AWS plan is settled, and the second administrator is put off until after the beta |
 | 6 | Agents | The opening: the setting and the alarm, in a pull request of its own. Release to dev in full |
 | 7 | Owner | Releases it to production, and does the check below. **Sign-up is now open** |
 | 8 | Owner | Sends the first group the [message](#message-to-students) |

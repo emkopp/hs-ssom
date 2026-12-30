@@ -555,10 +555,13 @@ values. The numbers are those of [quickstart 3](quickstart.md#3-proof).
 - [ ] T068 [US4] **OWNER** Proof 9: teardown, rebuild, `test-users`, and `course` for `prod`. Proof 8 is T037's test. Meets: SC-005,
   FR-032. **Check**: each refuses
 - [ ] T069 [US6] **OWNER** Proof 10: a test alert in dev, then in production. Meets: SC-008, FR-027. **Check**: two emails within 15
-  minutes, "dev" and "prod" in their subjects
+  minutes, "dev" and "prod" in their subjects. **So far**: the production alert came on 2026-12-29
+  ([015](../015-open-sign-up/verification.md#production-still-closed)). The dev alert is not recorded there
 - [ ] T070 [US5] **OWNER** **Restore practice** ([steps](quickstart.md#3-proof)): change, delete, restore, restore the way back,
   `confirm`. Note the class and date of the delete for T076. Meets: FR-019 to FR-021, FR-024, SC-006. **Check**: "Matches the
-  chosen time", every file opens, and the time it took is written down
+  chosen time", every file opens, and the time it took is written down. **So far**: on 2026-12-29 a delete and a restore
+  were practised ([015](../015-open-sign-up/verification.md#production-still-closed)), ending with "Matches the chosen
+  time". The way back, `confirm`, the files, and the time it took are not recorded there
 
 ### PR 5: version 3, for the practice
 

@@ -508,7 +508,7 @@ Someone who proved their address but gave no name is not in that list. Find them
 ## A second administrator
 
 Production needs at least two administrators who are different people
-([spec 015](specs/015-open-sign-up/spec.md), FR-017). This works while sign-up is closed. Their name and address never go
+([spec 015](specs/015-open-sign-up/spec.md), FR-017; put off until after the beta, by the owner on 2026-12-29). This works while sign-up is closed. Their name and address never go
 into this repository.
 
 ```powershell
