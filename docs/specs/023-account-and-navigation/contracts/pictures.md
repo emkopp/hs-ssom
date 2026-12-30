@@ -1,6 +1,6 @@
 # Contract: A Person's Picture
 
-How [ADR 0032](../../../adr/0032-a-bucket-for-shared-content.md) (proposed) is built. How it looks and the words are in the
+How [ADR 0032](../../../adr/0032-a-bucket-for-shared-content.md) is built. How it looks and the words are in the
 [contract for the screens](screens.md).
 
 ## What Is Kept

@@ -7,8 +7,8 @@
 **Status**: **Building is approved** by the owner's words of 2026-12-30: "once this is specified start building". The
 navigation needs no review: "I will trust on the option chosen so no review is needed." So part 1 has nothing open.
 **All three parts are approved for production, in one release**: "I will roll all of these changes into one big
-production release." Parts 2 and 3 may be built, but not merged, before the owner has approved [what is still
-open](#still-open-for-the-owner).
+production release." The owner approved ADR 0032 and the words of the privacy page on 2026-12-30, so [nothing is open any
+more](#approved-by-the-owner). Part 2 still waits for [the owner's steps](#dependencies) before it is merged.
 
 **Input**: The owner, 2026-12-30: "i want to create a spec for making the navigation more clean. First i want to move
 account under a popup like on google. See image. This would also include a more robust account and personalization
@@ -28,8 +28,8 @@ The images show Google's account popup, today's plain links in Admin, and the ba
 | Part | What people get | New data | Held up by |
 |---|---|---|---|
 | **1. Navigation** | A round button with their initials opens their account. Admin's pages stand in a bar like the one in the fast tracks | None | Nothing |
-| **2. Profile** | An optional picture in place of the initials, and optional links to their pages elsewhere | Picture, links | The [words of the privacy page](#wording), the decision record on where pictures are kept, and the owner's steps for it ([Dependencies](#dependencies)) |
-| **3. Completions** | The classes and semesters they completed, on their account | Completions | The [words of the privacy page](#wording) |
+| **2. Profile** | An optional picture in place of the initials, and optional links to their pages elsewhere | Picture, links | The owner's steps for the place where pictures are kept ([Dependencies](#dependencies)) |
+| **3. Completions** | The classes and semesters they completed, on their account | Completions | Nothing |
 
 Each part is released to dev by itself. Parts 2 and 3 need part 1 but not each other, so either may come first.
 Production gets all three together.
@@ -75,19 +75,20 @@ their account can." They answered: "yes, start the private links on by default".
 | 2 | The picture | **A reading, not their words.** It has no such choice. It is the person's thumbnail wherever the site shows them, or their initials if they chose none. So more people will see it as pages are added |
 | 3 | Who records a completion | Administrators only, on the person's page, one person at a time |
 | 4 | Production | All three parts, in one release |
-| 5 | Where pictures are kept | A place meant for what people share, apart from course files: [ADR 0032](../../adr/0032-a-bucket-for-shared-content.md), proposed |
+| 5 | Where pictures are kept | A place meant for what people share, apart from course files: [ADR 0032](../../adr/0032-a-bucket-for-shared-content.md), approved |
 
 Teachers and administrators seeing the people in a class, and comments between students, are what the owner says "may"
 come. They are not designed and are in the [future ideas](../../future-ideas.md).
 
-## Still Open for the Owner
+## Approved by the Owner
 
-Neither holds up part 1, nor the building of the others.
+On 2026-12-30, word for word: "yes, approve ADR 0032 and the privacy wording". They had been shown the answer of the ADR,
+with its cost and their steps, and every sentence below that was proposed for the privacy page.
 
-| # | Question | Recommended | Holds up |
-|---|---|---|---|
-| Q1 | Are the [new words of the privacy page](#wording) right? | Yes | Merging parts 2 and 3, each for its own words |
-| Q2 | Is [ADR 0032](../../adr/0032-a-bucket-for-shared-content.md) right: a private place of its own for shared content, with people's pictures first? | Yes. [The owner's steps](#dependencies) on their computer come after it | Merging part 2, and the change to the release rights that comes before it |
+| # | Question | Answer |
+|---|---|---|
+| Q1 | Are the [new words of the privacy page](#wording) right? | Yes. **They are fixed: nobody rewords them** without asking the owner again |
+| Q2 | Is [ADR 0032](../../adr/0032-a-bucket-for-shared-content.md) right: a private place of its own for shared content, with people's pictures first? | Yes. [The owner's steps](#dependencies) on their computer come before part 2 is merged |
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -379,7 +380,7 @@ No list of people by completion, picture, or link is needed.
 
 ## Wording
 
-**The privacy page. Proposed, not approved** (Q1). New words are in **bold**. The date at the page's end becomes the day
+**The privacy page. Approved by the owner on 2026-12-30** (Q1). New words are in **bold**. The date at the page's end becomes the day
 of the release. The other words on the screens are in the [contract](contracts/screens.md).
 
 ### With Part 2
@@ -485,11 +486,11 @@ The total for dev and production stays within the USD 5 a month of spec 015.
   all three parts. The owner has said that the navigation in it needs no review.
 - **[ADR 0032](../../adr/0032-a-bucket-for-shared-content.md), for part 2 only**, by the architect, and its
   [contract](contracts/pictures.md): where pictures are kept and how they reach the page, so that deletion and restores
-  cover them (FR-012, FR-022, FR-023) and later pages can show them to more people. **Proposed**: the owner has not
-  approved it. Making the small copy follows [ADR 0025](../../adr/0025-pictures-and-youtube-in-course-text.md), decision
+  cover them (FR-012, FR-022, FR-023) and later pages can show them to more people. **Approved** by the owner on
+  2026-12-30. Making the small copy follows [ADR 0025](../../adr/0025-pictures-and-youtube-in-course-text.md), decision
   3.
 - **The owner's steps on their computer, for part 2**, because the release may not yet set up this place. In this order:
-  1. The owner approves ADR 0032.
+  1. The owner approves ADR 0032. Done on 2026-12-30.
   2. The change to the release rights is merged, as a pull request of its own.
   3. The owner applies it, for dev and then for production ([later bootstrap
      changes](../../setup.md#later-bootstrap-changes)), and runs both parts of the [separation
