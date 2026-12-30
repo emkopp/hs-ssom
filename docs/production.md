@@ -501,7 +501,7 @@ Someone who joins with **Continue with Amazon** is recorded by the service inste
 ## People who wait
 
 A new person can use nothing until an administrator approves them. **The site tells nobody that someone is waiting.**
-Both administrators look each school day: open **Admin**, then **Approval requests**. The oldest is first.
+An administrator looks each school day: open **Admin**, then **Approval requests**. The oldest is first.
 
 Someone who proved their address but gave no name is not in that list. Find them under **People**, status New.
 

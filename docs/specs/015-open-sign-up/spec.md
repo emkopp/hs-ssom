@@ -59,7 +59,7 @@ Earlier the same day they approved specs 021 and 022 for production
 
 None of these holds up the plan or the build. **Sign-up on production stays closed until all are settled.**
 
-Asked whether the second administrator is set up, whether to upgrade the AWS plan or open on the present one, whether they
+Asked whether the second administrator is set up, whether the AWS plan suits production, whether they
 accept that a spend limit or a pause of the AWS project stops both sites, and whether a test email has reached
 info@hs-ssom.org, the owner answered on 2026-12-29: "I am going into a beta release to prod so i dont need any of these actions. the email works, that is confirmed."
 
