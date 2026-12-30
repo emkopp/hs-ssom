@@ -250,6 +250,7 @@ resource "aws_apigatewayv2_route" "me" {
   for_each = toset([
     "GET /api/me",
     "PUT /api/me/name",
+    "GET /api/me/completions",
     "GET /api/me/signin",
     "POST /api/me/signin/code",
     "POST /api/me/signin/code/confirm",
@@ -283,6 +284,8 @@ resource "aws_apigatewayv2_route" "admin" {
     "PUT /api/admin/people/{userId}/roles",
     "PUT /api/admin/people/{userId}/status",
     "PUT /api/admin/people/{userId}/placements",
+    "POST /api/admin/people/{userId}/completions",
+    "DELETE /api/admin/people/{userId}/completions/{completionId}",
     "GET /api/admin/classes",
     "GET /api/admin/years",
     "PUT /api/admin/classes/{id}",
@@ -432,6 +435,14 @@ resource "aws_lambda_permission" "me_name" {
   function_name = module.people.name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/me/name"
+}
+
+resource "aws_lambda_permission" "me_completions" {
+  statement_id  = "AllowThisApiCompletions"
+  action        = "lambda:InvokeFunction"
+  function_name = module.people.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/me/completions"
 }
 
 resource "aws_lambda_permission" "me_signin" {

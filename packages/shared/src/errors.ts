@@ -20,6 +20,7 @@ export const errorCodeSchema = z.enum([
   'too_large',
   'too_many_requests',
   'link_expired',
+  'already_recorded',
 ]);
 
 export const errorBodySchema = z.strictObject({

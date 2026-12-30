@@ -36,6 +36,7 @@ function setup(
     store: {
       get: getPerson,
       session: async () => undefined,
+      completions: async () => [],
       entry: async (kind, id) => ({ id, name: `${kind} name`, retired: false }),
       setName: async () => {
         throw new Error('not used here');

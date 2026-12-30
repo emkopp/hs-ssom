@@ -328,6 +328,7 @@ const NAMES: Record<keyof Traces | 'accounts', [string, string]> = {
   accounts: ['sign-in account', 'sign-in accounts'],
   records: ['record', 'records'],
   history: ['history entry', 'history entries'],
+  completions: ['completion entry', 'completion entries'],
   views: ['support view', 'support views'],
   requests: ['remembered request', 'remembered requests'],
   notes: ['note', 'notes'],

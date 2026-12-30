@@ -35,21 +35,21 @@ From [the plan](plan-parts-2-and-3.md) (decisions D1 to D18), the [screens](cont
 
 The service (T111 to T115) needs nothing from part 1. The pages (T116 to T119) come after part 1 is merged.
 
-- [ ] T111 `engineer` **Shapes** (plan, 2 and 3; D3, D9, D10). `packages/shared/src/people.ts`: the completion, its request and
+- [x] T111 `engineer` **Shapes** (plan, 2 and 3; D3, D9, D10). `packages/shared/src/people.ts`: the completion, its request and
   answers, the two history actions, and the optional `completions` of one person.
   **Check**: unit tests of dates (no 30 February; one day after today in UTC+14 refused) and semester (trimmed, 1 to 40)
-- [ ] T112 `engineer` **Keeping them** (D8, D9; FR-018, FR-019). `apps/api/src/data/people.ts`: add, remove, and read, as one
+- [x] T112 `engineer` **Keeping them** (D8, D9; FR-018, FR-019). `apps/api/src/data/people.ts`: add, remove, and read, as one
   item, in the transaction of `changeMember`. Names come from the class and year level, retired ones too.
   **Check**: `apps/api/tests/integration/completions.test.ts`: approved only for adding; any status for removing; the same one
   twice, also at the same moment; a renamed and a deleted class; number 101 refused; a key repeated
-- [ ] T113 `engineer` **Routes** (FR-018, FR-020, FR-025; D12). `routes/me/app.ts`, `routes/admin/app.ts`, and the three routes in
+- [x] T113 `engineer` **Routes** (FR-018, FR-020, FR-025; D12). `routes/me/app.ts`, `routes/admin/app.ts`, and the three routes in
   `infra/modules/api/main.tf`.
   **Check**: `access-matrix.test.ts` and new contract tests: every kind of person, both kinds of view, a role view that shows
   nothing of the support person's own; the old shapes accept someone without completions; no completion in a log line
-- [ ] T114 `engineer` **Deletion** (FR-022). `apps/api/src/data/person-delete.ts` and `scripts/people.ts`: `completions` as a kind
+- [x] T114 `engineer` **Deletion** (FR-022). `apps/api/src/data/person-delete.ts` and `scripts/people.ts`: `completions` as a kind
   of its own, no longer counted as history. An empty item still counts as something left.
   **Check**: `person-delete.test.ts` and `scripts/tests/people.test.ts`: counted before, gone after, and with no record
-- [ ] T115 `engineer` **Restore** (D13; FR-023). `scripts/restore.ts`: the general rule for everything under a person without a
+- [x] T115 `engineer` **Restore** (D13; FR-023). `scripts/restore.ts`: the general rule for everything under a person without a
   record, and `completions` in the counts.
   **Check**: `scripts/tests/restore.test.ts` and `integration/restore.test.ts`: back for someone with a record; none without
   one, also after an owner's "no", and what is there now goes
@@ -68,7 +68,7 @@ The service (T111 to T115) needs nothing from part 1. The pages (T116 to T119) c
   [The deletion contract](../015-open-sign-up/contracts/deleting-a-person.md), place 4.
   **Check**: `privacy.test.tsx` has both sentences word for word
 - [ ] T120 `senior-engineer` **One review, merge, and release to dev.** Look for: a moved test that proves less, and D12.
-  **Check**: 3 routes to add and nothing destroyed (the cost check: under USD 0.01); the tests on dev pass
+  **Check**: 3 routes and 1 permission to add and nothing destroyed (the cost check: under USD 0.01); the tests on dev pass
 - [ ] T121 **OWNER** Check 6 of the spec, on dev
 
 ## C. The Shared Place (no marker). **Blocked** on T105
