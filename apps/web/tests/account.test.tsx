@@ -253,7 +253,7 @@ describe('staying signed in, on Sign-in and devices', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Your picture', 'Class and year', 'Completed']);
+    ).toEqual(['Your picture', 'Class and year', 'Completed', 'Your links']);
   });
 
   it('keeps the sign-in at once when ticked, and says until when', async () => {

@@ -12,6 +12,7 @@ import { setName } from './api.ts';
 import { Completed } from './completed.tsx';
 import { ConnectQuestion, ConnectSteps } from './connect.tsx';
 import { ME_KEY } from './use-me.ts';
+import { YourLinks } from './your-links.tsx';
 import { YourPicture } from './your-picture.tsx';
 import './account.css';
 
@@ -104,6 +105,7 @@ export function AccountPage({ auth, account }: { auth: Auth; account: Me }) {
         </>
       )}
       <Completed auth={auth} account={account} />
+      <YourLinks auth={auth} account={account} />
       {account.abilities.includes('notes.own') && (
         <p>
           <Link to="/notes">Go to your notes</Link>

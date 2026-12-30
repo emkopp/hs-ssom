@@ -8,8 +8,10 @@ import {
   deleteResultSchema,
   materialSchema,
   memberListSchema,
+  linksAnswerSchema,
   linkTokenSchema,
   meSchema,
+  ownLinksSchema,
   personDetailSchema,
   pictureSchema,
   queueSchema,
@@ -19,6 +21,8 @@ import {
   type Decision,
   type ListEntry,
   type ListKind,
+  type LinkService,
+  type SaveLinks,
   type Placement,
   type Me,
   type MemberList,
@@ -49,6 +53,27 @@ export const savePicture = (auth: NotesAuth, jpeg: string, idempotencyKey: strin
 
 export const removePicture = (auth: NotesAuth, idempotencyKey: string) =>
   requestNothing(auth, '/api/me/picture', {
+    method: 'DELETE',
+    headers: { 'idempotency-key': idempotencyKey },
+  });
+
+// A person's own links (docs/specs/023-account-and-navigation/plan-parts-2-and-3.md).
+
+export const getLinks = (auth: NotesAuth) => request(auth, '/api/me/links', linksAnswerSchema);
+
+export const saveLinks = (auth: NotesAuth, body: SaveLinks, idempotencyKey: string) =>
+  request(auth, '/api/me/links', ownLinksSchema, change('PUT', body, idempotencyKey));
+
+export const setLinksPrivate = (auth: NotesAuth, value: boolean, idempotencyKey: string) =>
+  request(
+    auth,
+    '/api/me/links/private',
+    ownLinksSchema,
+    change('PUT', { private: value }, idempotencyKey),
+  );
+
+export const removeOwnLink = (auth: NotesAuth, service: LinkService, idempotencyKey: string) =>
+  requestNothing(auth, `/api/me/links/${service}`, {
     method: 'DELETE',
     headers: { 'idempotency-key': idempotencyKey },
   });
