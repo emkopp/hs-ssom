@@ -88,3 +88,12 @@ variable "files_bucket_name" {
 variable "files_bucket_arn" {
   type = string
 }
+
+variable "shared_bucket_name" {
+  description = "The private bucket of shared content, with people's pictures (ADR 0032)."
+  type        = string
+}
+
+variable "shared_bucket_arn" {
+  type = string
+}

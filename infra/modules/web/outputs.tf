@@ -29,7 +29,8 @@ output "domain_target" {
 # module's resources.
 output "settings" {
   value = {
-    force_destroy = aws_s3_bucket.web.force_destroy
-    aliases       = var.domain == null ? toset([]) : toset(aws_cloudfront_distribution.web.aliases)
+    force_destroy           = aws_s3_bucket.web.force_destroy
+    content_security_policy = local.content_security_policy
+    aliases                 = var.domain == null ? toset([]) : toset(aws_cloudfront_distribution.web.aliases)
   }
 }

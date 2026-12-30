@@ -1,5 +1,7 @@
-// Stops a release whose plan would delete or replace the user pool, a table, or the bucket
-// of course documents, because that loses accounts, notes, courses, or teachers' files. The owner can allow it for one release (docs/setup.md).
+// Stops a release whose plan would delete or replace the user pool, a table, the bucket of
+// course documents, or the bucket of shared content, because that loses accounts, notes,
+// courses, teachers' files, or people's pictures. The owner can allow it for one release
+// (docs/setup.md).
 //
 //   tofu -chdir=infra/envs/dev show -json release.tfplan | node scripts/plan-guard.ts
 //   tofu -chdir=infra/envs/prod show -json release.tfplan | node scripts/plan-guard.ts prod
@@ -14,9 +16,10 @@ import { text } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 
 const PROTECTED_TYPES = new Set(['aws_cognito_user_pool', 'aws_dynamodb_table']);
-// The web bucket is rebuilt from source on every release, so it is not protected. The
-// course documents' bucket is the one named "files", in whichever module holds it.
-const PROTECTED_BUCKET = /(^|\.)aws_s3_bucket\.files(\[[^\]]*\])?$/;
+// The web bucket is rebuilt from source on every release, so it is not protected. The course
+// documents' bucket is the one named "files", and that of shared content "shared" (ADR 0032),
+// in whichever module holds them.
+const PROTECTED_BUCKET = /(^|\.)aws_s3_bucket\.(files|shared)(\[[^\]]*\])?$/;
 // "forget" drops a resource from state, which a replacement can do instead of deleting.
 const LOSING_ACTIONS = new Set(['delete', 'forget']);
 
@@ -56,8 +59,10 @@ export function findProtectedChanges(plan: unknown): ProtectedChange[] {
 type Attributes = Record<string, unknown>;
 
 const DISTRIBUTION = 'aws_cloudfront_distribution';
-const FILE_VERSIONS = /(^|\.)aws_s3_bucket_versioning\.files(\[[^\]]*\])?$/;
-const FILE_LIFECYCLE = /(^|\.)aws_s3_bucket_lifecycle_configuration\.files(\[[^\]]*\])?$/;
+const FILE_VERSIONS = /(^|\.)aws_s3_bucket_versioning\.(files|shared)(\[[^\]]*\])?$/;
+const FILE_LIFECYCLE = /(^|\.)aws_s3_bucket_lifecycle_configuration\.(files|shared)(\[[^\]]*\])?$/;
+/** The folder of each bucket whose old versions a restore needs. */
+const FOLDERS: Record<string, string> = { files: 'files/', shared: 'people/' };
 
 const attributes = (value: unknown): Attributes => (isObject(value) ? value : {});
 /** The first block of a nested block list, which plan JSON writes as an array. */
@@ -67,14 +72,14 @@ const unknown = (value: unknown): boolean =>
   value === true ||
   (typeof value === 'object' && value !== null && Object.values(value).some(unknown));
 
-/** How long an old file under "files/" is kept: the shortest rule that reaches it. */
-function fileVersionDays(configuration: Attributes): number {
+/** How long an old file under a folder is kept: the shortest rule that reaches it. */
+function fileVersionDays(configuration: Attributes, folder: string): number {
   const rules = Array.isArray(configuration.rule) ? configuration.rule.map(attributes) : [];
   const days = rules.flatMap((rule) => {
     if (rule.status !== 'Enabled') return [];
     const prefix = block(rule.filter).prefix ?? rule.prefix ?? '';
-    // A rule reaches course files when its prefix is inside "files/" or around it.
-    if (!('files/'.startsWith(String(prefix)) || String(prefix).startsWith('files/'))) return [];
+    // A rule reaches the folder when its prefix is inside it or around it.
+    if (!(folder.startsWith(String(prefix)) || String(prefix).startsWith(folder))) return [];
     const expiry = block(rule.noncurrent_version_expiration).noncurrent_days;
     return typeof expiry === 'number' ? [expiry] : [];
   });
@@ -124,8 +129,14 @@ function weakened(type: string, address: string, change: Attributes): string | u
       }
     }
   }
-  if (type === 'aws_s3_bucket_lifecycle_configuration' && FILE_LIFECYCLE.test(address)) {
-    if (unknown(notKnown.rule) || fileVersionDays(after) < fileVersionDays(before)) {
+  const bucket =
+    type === 'aws_s3_bucket_lifecycle_configuration' ? FILE_LIFECYCLE.exec(address)?.[2] : '';
+  if (bucket) {
+    const folder = FOLDERS[bucket]!;
+    if (
+      unknown(notKnown.rule) ||
+      fileVersionDays(after, folder) < fileVersionDays(before, folder)
+    ) {
       return 'shortens the time old file versions are kept';
     }
   }
@@ -208,7 +219,7 @@ async function main(args: string[]): Promise<number> {
 
   if (changes.length === 0) {
     console.log(
-      'Plan guard: the user pool, tables, and course documents are neither deleted nor replaced.',
+      'Plan guard: the user pool, tables, and private buckets are neither deleted nor replaced.',
     );
     return 0;
   }

@@ -422,3 +422,70 @@ describe('running the guard for production', () => {
     expect(run(JSON.stringify(prodPlan()), undefined, args).status).toBe(1);
   });
 });
+
+// ADR 0032: the bucket of shared content is kept as the course documents' bucket is.
+describe('the bucket of shared content', () => {
+  const at = (type: string, index = '') => `module.data.${type}.shared${index}`;
+  const bucket = at('aws_s3_bucket');
+
+  it.each(destructive)('is not deleted, replaced, or forgotten: %j', async (...actions) => {
+    const { findProtectedChanges, findProductionRefusals } = await load();
+    const made = plan(change('aws_s3_bucket', actions, bucket));
+    expect(findProtectedChanges(made)).toEqual([{ address: bucket, actions }]);
+    expect(findProductionRefusals(made)).toContain(`${bucket} (${actions.join(', ')})`);
+  });
+
+  const production = async (
+    type: string,
+    before: unknown,
+    after: unknown,
+    actions = ['update'],
+  ) => {
+    const { findProductionRefusals } = await load();
+    return findProductionRefusals({
+      ...plan({
+        address: at(type, '[0]'),
+        type,
+        change: { actions, before, after },
+      }),
+      variables: { preview_only: { value: false } },
+    });
+  };
+  const versions = (status: string) => ({ versioning_configuration: [{ status }] });
+
+  it('keeps its versions', async () => {
+    const type = 'aws_s3_bucket_versioning';
+    const off = `${at(type, '[0]')} switches off file versions`;
+    expect(await production(type, versions('Enabled'), versions('Suspended'))).toEqual([off]);
+    expect(await production(type, versions('Enabled'), null, ['delete'])).toEqual([off]);
+    expect(await production(type, versions('Enabled'), versions('Enabled'))).toEqual([]);
+    expect(await production(type, null, versions('Enabled'), ['create'])).toEqual([]);
+  });
+
+  const rule = (days: number, prefix = 'people/') => ({
+    rule: [
+      {
+        status: 'Enabled',
+        filter: [{ prefix }],
+        noncurrent_version_expiration: [{ noncurrent_days: days }],
+      },
+    ],
+  });
+
+  it.each([
+    ['its own folder', 'people/'],
+    ['everything', ''],
+  ])('keeps old pictures as long, whether the rule is for %s', async (_case, prefix) => {
+    const type = 'aws_s3_bucket_lifecycle_configuration';
+    expect(await production(type, rule(31), rule(30, prefix))).toEqual([
+      `${at(type, '[0]')} shortens the time old file versions are kept`,
+    ]);
+    expect(await production(type, rule(31), rule(31, prefix))).toEqual([]);
+    expect(await production(type, rule(31), rule(32, prefix))).toEqual([]);
+  });
+
+  it('is not held to a rule for another folder', async () => {
+    const type = 'aws_s3_bucket_lifecycle_configuration';
+    expect(await production(type, rule(31), rule(1, 'other/'))).toEqual([]);
+  });
+});

@@ -29,8 +29,9 @@ variable "deletion_protection" {
 
 variable "files_force_destroy" {
   description = <<-EOT
-    Allow teardown to delete the course files bucket while it holds files. Off unless an
-    environment turns it on: dev does, so that teardown removes everything (FR-017).
+    Allow teardown to delete the course files bucket and the bucket of shared content while
+    they hold files. Off unless an environment turns it on: dev does, so that teardown removes
+    everything (FR-017).
   EOT
   type        = bool
   default     = false
@@ -62,8 +63,8 @@ variable "backup_days" {
 
 variable "file_history_days" {
   description = <<-EOT
-    Days an old version of a course file is kept. Above 0, the files bucket keeps versions
-    and the recovery bucket is made. 0 keeps no history.
+    Days an old version of a course file or of shared content is kept. Above 0, those two
+    buckets keep versions and the recovery bucket is made. 0 keeps no history.
   EOT
   type        = number
   default     = 0

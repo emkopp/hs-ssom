@@ -47,10 +47,11 @@ module "people" {
   reserved_concurrency = 10
 
   environment = {
-    PEOPLE_TABLE_NAME = var.people_table_name
-    USER_POOL_ID      = var.user_pool_id
-    CLIENT_ID         = var.client_id
-    ENVIRONMENT       = var.environment
+    PEOPLE_TABLE_NAME  = var.people_table_name
+    USER_POOL_ID       = var.user_pool_id
+    CLIENT_ID          = var.client_id
+    SHARED_BUCKET_NAME = var.shared_bucket_name
+    ENVIRONMENT        = var.environment
   }
   statements = [{
     Sid      = "OwnRecord"
@@ -70,6 +71,12 @@ module "people" {
       "cognito-idp:AdminLinkProviderForUser",
     ]
     Resource = var.user_pool_arn
+    }, {
+    # The caller's own picture: saving, showing by a signed link, and removing. No listing.
+    Sid      = "PeoplePictures"
+    Effect   = "Allow"
+    Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    Resource = "${var.shared_bucket_arn}/people/*"
   }]
   permissions_boundary_arn = var.permissions_boundary_arn
 }
@@ -86,8 +93,9 @@ module "admin" {
   reserved_concurrency = 5
 
   environment = {
-    PEOPLE_TABLE_NAME = var.people_table_name
-    ENVIRONMENT       = var.environment
+    PEOPLE_TABLE_NAME  = var.people_table_name
+    SHARED_BUCKET_NAME = var.shared_bucket_name
+    ENVIRONMENT        = var.environment
   }
   # The indexes are named separately from their table. DeleteItem is for ending a session.
   statements = [{
@@ -100,6 +108,12 @@ module "admin" {
     Effect   = "Allow"
     Action   = ["dynamodb:Query"]
     Resource = "${var.people_table_arn}/index/*"
+    }, {
+    # To show a person's picture, by a signed link, and to remove it. Never to set one.
+    Sid      = "PeoplePictures"
+    Effect   = "Allow"
+    Action   = ["s3:GetObject", "s3:DeleteObject"]
+    Resource = "${var.shared_bucket_arn}/people/*"
   }]
   permissions_boundary_arn = var.permissions_boundary_arn
 }

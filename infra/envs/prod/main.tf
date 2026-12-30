@@ -70,6 +70,8 @@ module "web" {
   api_origin    = { domain_name = module.api.domain_name }
   auth_origins  = [module.auth.auth_origin]
   files_origins = [module.data.files_origin]
+  # Pictures of the site's people, shown by signed links (ADR 0032).
+  shared_origins = [module.data.shared_origin]
   domain = {
     name            = local.domain_name
     certificate_arn = local.certificate_arn
@@ -124,6 +126,8 @@ module "api" {
   courses_zip_path         = "${local.lambda_dir}/courses.zip"
   files_bucket_name        = module.data.files_bucket_name
   files_bucket_arn         = module.data.files_bucket_arn
+  shared_bucket_name       = module.data.shared_bucket_name
+  shared_bucket_arn        = module.data.shared_bucket_arn
   permissions_boundary_arn = local.permissions_boundary_arn
 }
 

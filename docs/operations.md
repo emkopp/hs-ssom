@@ -317,8 +317,8 @@ up.
 
 - **A bad version:** [return to the previous one](production.md#returning-to-the-previous-version).
   Data stays.
-- **Lost or wrong data:** [restore](production.md#restoring-data) people, courses, and files to a
-  time in the last 30 days.
+- **Lost or wrong data:** [restore](production.md#restoring-data) people, courses, files, and
+  pictures to a time in the last 30 days.
 
 ## People
 
@@ -344,6 +344,9 @@ npm run people -- dev without-account
   hold a deleted person, with name and address, for up to 31 days.
 - `without-account` shows each record whose sign-in account is gone, and deletes those that you
   answer `yes` to.
+- Each deletion waits 15 seconds after closing the record, so that anything the person was
+  saving has finished. It also removes their picture from the bucket of shared content, and
+  their profile links, where there are any.
 - `import` gives every confirmed account that has no record one, as an approved guest. Run it
   once after the release that adds records. Running it again changes nothing.
 - `make-admin` approves the person and adds the administrator role. Use it for the first

@@ -15,3 +15,8 @@ output "environment" {
   value     = var.environment
   sensitive = true
 }
+
+# The rights passed in, so that the offline checks can see which function reaches what.
+output "statements" {
+  value = var.statements
+}

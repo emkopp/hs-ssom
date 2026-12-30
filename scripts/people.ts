@@ -28,6 +28,7 @@ import {
   paginateListUsers,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
+import { S3Client } from '@aws-sdk/client-s3';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { isStaff, STATUSES } from '@hs-ssom/shared';
 import { createInterface } from 'node:readline/promises';
@@ -39,7 +40,14 @@ import {
   type Person,
 } from '../apps/api/src/data/people.ts';
 import { createPersonDeletion, type Traces } from '../apps/api/src/data/person-delete.ts';
-import { confirm, confirmProduction, toEnvironment, type Environment } from './owner.ts';
+import { createPictureObjects } from '../apps/api/src/data/person-pictures.ts';
+import {
+  confirm,
+  confirmProduction,
+  findBucket,
+  toEnvironment,
+  type Environment,
+} from './owner.ts';
 import {
   chooseAccounts,
   createPersonAccounts,
@@ -102,11 +110,18 @@ export interface Deps {
   confirmedAccounts(environment: Environment): Promise<Account[]>;
   /** Production's user pool. */
   ownerAccounts(): Promise<OwnerAccounts>;
-  openDeletion(environment: Environment): PersonDeletion;
+  openDeletion(environment: Environment): Promise<PersonDeletion>;
   /** The environment's user pool, as a deletion needs it. */
   personAccounts(environment: Environment): Promise<PersonAccounts>;
   log(line: string): void;
+  sleep(milliseconds: number): Promise<unknown>;
 }
+
+/**
+ * Longer than the function that saves a picture may run. So a save that began before the
+ * record was closed is over before anything is erased.
+ */
+const SAVES_END_AFTER = 15_000;
 
 const USAGE =
   'Usage: npm run people -- dev|prod import|make-admin <address>|show <address>|' +
@@ -329,6 +344,8 @@ const NAMES: Record<keyof Traces | 'accounts', [string, string]> = {
   records: ['record', 'records'],
   history: ['history entry', 'history entries'],
   completions: ['completion entry', 'completion entries'],
+  pictures: ['picture', 'pictures'],
+  profileLinks: ['set of profile links', 'sets of profile links'],
   views: ['support view', 'support views'],
   requests: ['remembered request', 'remembered requests'],
   notes: ['note', 'notes'],
@@ -361,7 +378,7 @@ async function deletePerson(
   deps: Deps,
 ): Promise<void> {
   const pool = await deps.personAccounts(target);
-  const deletion = deps.openDeletion(target);
+  const deletion = await deps.openDeletion(target);
   const hasRecord = async (userId: string) => Boolean(await store.get(userId));
   const find = async () => {
     const records = await store.allByEmail(email);
@@ -424,6 +441,7 @@ async function deletePerson(
   }));
   // 1: refused from here on.
   for (const { userId, record } of targets) if (record) await deletion.close(userId);
+  await savesToEnd(deps);
   const closed = await deletion.look(userIds, email);
   // What only an account leads to goes before the accounts do, or a run that stopped after
   // them would not find it again. With nothing of that kind, nothing is erased here, because
@@ -463,6 +481,11 @@ async function deletePerson(
   deps.log('Nothing is left.');
 }
 
+async function savesToEnd(deps: Deps): Promise<void> {
+  deps.log('Waiting 15 seconds, so that anything they were saving has finished.');
+  await deps.sleep(SAVES_END_AFTER);
+}
+
 const describeAccount = (account: SignInAccount) =>
   `${kindOfAccount(account)}; ${account.email ?? account.providerEmail ?? account.username}`;
 
@@ -472,7 +495,7 @@ const describeAccount = (account: SignInAccount) =>
  */
 async function withoutAccount(target: Environment, store: Store, deps: Deps): Promise<void> {
   const pool = await deps.personAccounts(target);
-  const deletion = deps.openDeletion(target);
+  const deletion = await deps.openDeletion(target);
   const records = (await Promise.all(STATUSES.map((status) => store.listByStatus(status)))).flat();
   const ids = new Set((await pool.list()).map((one) => one.userId));
   const gone: Person[] = [];
@@ -506,6 +529,7 @@ async function withoutAccount(target: Environment, store: Store, deps: Deps): Pr
     }
     // By ID, so that an account, record, or mark of someone else with the address stays.
     await deletion.close(userId);
+    await savesToEnd(deps);
     await deletion.erase([{ userId, record: true }], email);
     const after = await deletion.look([userId], email);
     if (counted({ ...after })) {
@@ -614,6 +638,7 @@ async function confirmedAccounts(environment: Environment): Promise<Account[]> {
 async function main(): Promise<void> {
   let client: DynamoDBClient | undefined;
   let cognito: CognitoIdentityProviderClient | undefined;
+  let s3: S3Client | undefined;
   try {
     await runPeople(process.argv.slice(2), {
       env: process.env,
@@ -647,9 +672,12 @@ async function main(): Promise<void> {
         cognito = new CognitoIdentityProviderClient({});
         return createOwnerAccounts(cognito, await userPoolId(cognito, 'prod'));
       },
-      openDeletion(environment) {
+      async openDeletion(environment) {
         client ??= new DynamoDBClient({});
+        s3 ??= new S3Client({});
+        const bucket = await findBucket(s3, `hs-ssom-${environment}-shared-`);
         return createPersonDeletion({
+          pictures: bucket === undefined ? undefined : createPictureObjects(s3, bucket),
           client: DynamoDBDocumentClient.from(client),
           peopleTable: `hs-ssom-${environment}-people`,
           notesTable: `hs-ssom-${environment}-notes`,
@@ -661,6 +689,7 @@ async function main(): Promise<void> {
         return createPersonAccounts(cognito, await userPoolId(cognito, environment));
       },
       log: (line) => console.log(line),
+      sleep: (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
     });
   } catch (error) {
     console.error((error as Error).message);
@@ -668,6 +697,7 @@ async function main(): Promise<void> {
   } finally {
     client?.destroy();
     cognito?.destroy();
+    s3?.destroy();
   }
 }
 

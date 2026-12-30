@@ -58,6 +58,19 @@ output "files_origin" {
   value = "https://${aws_s3_bucket.files.bucket_regional_domain_name}"
 }
 
+output "shared_bucket_name" {
+  value = aws_s3_bucket.shared.bucket
+}
+
+output "shared_bucket_arn" {
+  value = aws_s3_bucket.shared.arn
+}
+
+# Where the browser fetches pictures: the address that the signed links use.
+output "shared_origin" {
+  value = "https://${aws_s3_bucket.shared.bucket_regional_domain_name}"
+}
+
 # Null where there is no recovery bucket.
 output "recovery_bucket_name" {
   value = one(aws_s3_bucket.recovery[*].bucket)
@@ -82,6 +95,30 @@ output "settings" {
         enabled                   = table.point_in_time_recovery[0].enabled
         days                      = table.point_in_time_recovery[0].recovery_period_in_days
       }
+    }
+    shared = {
+      force_destroy = aws_s3_bucket.shared.force_destroy
+      versioning    = one(aws_s3_bucket_versioning.shared[*].versioning_configuration[0].status)
+      rules = {
+        for rule in flatten(aws_s3_bucket_lifecycle_configuration.shared[*].rule) : rule.id => {
+          prefix                 = rule.filter[0].prefix
+          old_version_days       = try(rule.noncurrent_version_expiration[0].noncurrent_days, null)
+          removes_delete_markers = coalesce(try(rule.expiration[0].expired_object_delete_marker, null), false)
+        }
+      }
+      private = alltrue([
+        aws_s3_bucket_public_access_block.shared.block_public_acls,
+        aws_s3_bucket_public_access_block.shared.block_public_policy,
+        aws_s3_bucket_public_access_block.shared.ignore_public_acls,
+        aws_s3_bucket_public_access_block.shared.restrict_public_buckets,
+      ])
+      owner_enforced = one(aws_s3_bucket_ownership_controls.shared.rule).object_ownership == "BucketOwnerEnforced"
+      encryption     = one(aws_s3_bucket_server_side_encryption_configuration.shared.rule).apply_server_side_encryption_by_default[0].sse_algorithm
+      # Read from the local, as for the recovery bucket.
+      https_only = aws_s3_bucket_policy.shared.bucket != "" && anytrue([
+        for statement in local.shared_statements :
+        statement.Effect == "Deny" && statement.Action == "s3:*" && statement.Condition.Bool["aws:SecureTransport"] == "false"
+      ])
     }
     files_force_destroy = aws_s3_bucket.files.force_destroy
     files_versioning    = one(aws_s3_bucket_versioning.files[*].versioning_configuration[0].status)

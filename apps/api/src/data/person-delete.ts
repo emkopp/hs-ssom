@@ -1,6 +1,7 @@
-// What the tables hold about one person, and its deletion: places 4 to 9 of
-// docs/specs/015-open-sign-up/contracts/deleting-a-person.md. Only the owner's command
-// imports this, and no function does, so the site has no way to delete a person.
+// What the tables and the bucket of shared content hold about one person, and its deletion:
+// places 4 to 10 of docs/specs/015-open-sign-up/contracts/deleting-a-person.md. Only the
+// owner's command imports this, and no function does, so the site has no way to delete a
+// person.
 //
 // The sign-in accounts are not the business of this file (scripts/person-accounts.ts).
 import {
@@ -12,6 +13,7 @@ import {
 } from '@aws-sdk/lib-dynamodb';
 import { createApprovedEmailsStore, normalizeEmail } from './approved-emails.ts';
 import { createPeopleStore, key, permitKey, reservationKey } from './people.ts';
+import type { PictureObjects } from './person-pictures.ts';
 
 /** How much there is of each kind. Items that expire by themselves count until they are gone. */
 export interface Traces {
@@ -19,6 +21,10 @@ export interface Traces {
   history: number;
   /** Classes and semesters recorded as completed. An emptied list still counts as one. */
   completions: number;
+  /** Their picture in the bucket of shared content, also one that no record names. */
+  pictures: number;
+  /** Their links to their pages on other sites, and who may see them. */
+  profileLinks: number;
   /** Support views that this person ran. */
   views: number;
   /** What remembers requests that they made. */
@@ -46,13 +52,19 @@ export interface PersonDeletionOptions {
   peopleTable: string;
   notesTable: string;
   approvedEmailsTable: string;
+  /**
+   * Undefined only where the environment has no bucket of shared content yet. A deletion
+   * then stops for anyone whose record names a picture: a missing bucket must never look
+   * like "no picture".
+   */
+  pictures: PictureObjects | undefined;
   now?: () => Date;
 }
 
 type Item = Record<string, unknown>;
 
 export function createPersonDeletion(options: PersonDeletionOptions) {
-  const { client, peopleTable, notesTable, approvedEmailsTable } = options;
+  const { client, peopleTable, notesTable, approvedEmailsTable, pictures } = options;
   const now = options.now;
   const people = createPeopleStore({ client, tableName: peopleTable, ...(now ? { now } : {}) });
   const approved = createApprovedEmailsStore({ client, tableName: approvedEmailsTable });
@@ -131,6 +143,22 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
   const remove = (TableName: string, Key: Item) =>
     client.send(new DeleteCommand({ TableName, Key }));
 
+  /** Stops, before anything is changed, when a picture could not be removed. */
+  async function requireBucket(userIds: string[]): Promise<void> {
+    if (pictures) return;
+    for (const userId of userIds) {
+      const { Item } = await client.send(
+        new GetCommand({ TableName: peopleTable, Key: key(userId), ConsistentRead: true }),
+      );
+      if (Item?.picture !== undefined) {
+        throw new Error(
+          'A record names a picture, but the bucket of shared content was not found, so ' +
+            'nothing of this person was changed. Check AWS_PROFILE.',
+        );
+      }
+    }
+  }
+
   /** Deletes a record only while it is as the closing left it: refused, with no role. */
   async function removeRecord(userId: string): Promise<void> {
     const read = async () =>
@@ -163,11 +191,14 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
   return {
     /** Changes nothing. Also the last look, which should find nothing. */
     async look(userIds: string[], email: string): Promise<Traces> {
+      await requireBucket(userIds);
       const byAddress = await ofAddress(userIds, email);
       const traces: Traces = {
         records: 0,
         history: 0,
         completions: 0,
+        pictures: 0,
+        profileLinks: 0,
         views: 0,
         requests: 0,
         notes: 0,
@@ -178,6 +209,8 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
       };
       for (const userId of userIds) {
         if (await people.get(userId)) traces.records += 1;
+        // Asked of the bucket itself, so that a picture with no record is found too.
+        if (await pictures?.has(userId)) traces.pictures += 1;
         const { person, requests, notes } = await own(userId);
         const views = person.filter((item) => item.sk === 'SESSION').length;
         traces.views += views;
@@ -185,7 +218,9 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
         for (const item of completions) {
           traces.completions += Math.max(1, (item.completions as unknown[]).length);
         }
-        traces.history += person.length - views - completions.length;
+        const profileLinks = person.filter((item) => item.sk === 'LINKS').length;
+        traces.profileLinks += profileLinks;
+        traces.history += person.length - views - completions.length - profileLinks;
         traces.requests += requests.length + notes.filter(isRequest).length;
         traces.notes += notes.filter((item) => !isRequest(item)).length;
       }
@@ -197,6 +232,7 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
      * refused from now on. Refuses staff, on the same read as the write.
      */
     async close(userId: string): Promise<void> {
+      await requireBucket([userId]);
       await people.retire(userId, 'owner', { refuseStaff: true });
     },
 
@@ -206,6 +242,7 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
      */
     async erase(targets: Target[], email: string): Promise<void> {
       const userIds = targets.map((one) => one.userId);
+      await requireBucket(userIds);
       const { address, reservation, permit, links, listed } = await ofAddress(userIds, email);
 
       if (reservation !== undefined) {
@@ -229,6 +266,8 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
 
       for (const userId of userIds) {
         const { person, requests, notes } = await own(userId);
+        // Before the record, which leads to the rest if a run stops.
+        await pictures?.remove(userId);
         for (const { sk } of notes) await remove(notesTable, { userId, sk });
         for (const { pk, sk } of [...requests, ...person]) await remove(peopleTable, { pk, sk });
       }

@@ -1,5 +1,6 @@
-// OWNER ONLY. Returns production's people, courses, and course files to how they were at a
-// chosen time, with your AWS sign-in (constitution II.6). Agents must not run this.
+// OWNER ONLY. Returns production's people, courses, course files, and people's pictures to how
+// they were at a chosen time, with your AWS sign-in (constitution II.6). Agents must not run
+// this.
 // docs/specs/014-production: research R12, contracts/commands.md "restore", data-model.md.
 //
 //   npm run restore -- prod 2027-01-15T18:30Z    the time is in UTC
@@ -8,7 +9,7 @@
 // A person who was deleted comes back with a restore to a time before. So a restore is
 // followed by "npm run people -- prod without-account" (docs/specs/015-open-sign-up).
 //
-// It writes into the tables and bucket that are there and creates no resource. Both states of
+// It writes into the tables and buckets that are there and creates no resource. Both states of
 // the tables come from DynamoDB's exports, so nothing is scanned. Items are read and written
 // in DynamoDB's own form ({"S": "text"}), which needs no library. Each step first looks at
 // what is already right, so a run that stopped is finished by running it again.
@@ -36,13 +37,11 @@ import {
   CopyObjectCommand,
   DeleteObjectCommand,
   GetObjectCommand,
-  ListBucketsCommand,
   ListObjectsV2Command,
   ListObjectVersionsCommand,
   PutObjectCommand,
   S3Client,
   type GetObjectCommandOutput,
-  type ListBucketsCommandOutput,
   type ListObjectsV2CommandOutput,
   type ListObjectVersionsCommandOutput,
 } from '@aws-sdk/client-s3';
@@ -50,7 +49,8 @@ import { picturesIn, placementLimit, type Role, type TextBody } from '@hs-ssom/s
 import { createInterface } from 'node:readline/promises';
 import { pathToFileURL } from 'node:url';
 import { gunzipSync } from 'node:zlib';
-import { checkKeyboard, confirmProduction } from './owner.ts';
+import { pictureKey, PICTURES } from '../apps/api/src/data/person-pictures.ts';
+import { checkKeyboard, confirmProduction, findBucket } from './owner.ts';
 
 const PEOPLE = 'hs-ssom-prod-people';
 const COURSES = 'hs-ssom-prod-courses';
@@ -186,14 +186,15 @@ function leaveOutThoseWithNoRecord(entries: Entry[]): void {
 const shortLived = (...items: (Item | undefined)[]) =>
   items.some((item) => item?.expiresAt !== undefined);
 
-const KINDS = ['people', 'courses', 'texts', 'completions', 'other records'] as const;
+const KINDS = ['people', 'courses', 'texts', 'completions', 'links', 'other records'] as const;
 type Kind = (typeof KINDS)[number];
 
 function kindOf(table: Table, item: Item): Kind {
   const sk = item.sk?.S ?? '';
   if (table === PEOPLE) {
     if (sk === 'PROFILE') return 'people';
-    // One item for each person who has had one.
+    // One item of each for each person who has had one.
+    if (sk === 'LINKS') return 'links';
     return sk === 'COMPLETIONS' ? 'completions' : 'other records';
   }
   if (sk === 'OUTLINE') return 'courses';
@@ -211,6 +212,29 @@ interface Entry {
   /** What the restore is to leave there. */
   target?: Item | undefined;
 }
+
+// What people chose to show.
+
+const shownToStaff = (item: Item) => item.private?.BOOL === false;
+
+/**
+ * Links come back as they were, but stay "Only you" if they are so now, or if there is no
+ * item now, which means the same. So a restore never shows staff what it must not.
+ */
+function keepLinksPrivate(entries: Entry[]): void {
+  for (const entry of entries) {
+    const { kind, now, target } = entry;
+    if (kind !== 'links' || !target || !shownToStaff(target)) continue;
+    if (!now || !shownToStaff(now)) entry.target = { ...target, private: { BOOL: true } };
+  }
+}
+
+/** The people whose links are kept private though they were not at the chosen time. */
+const keptPrivate = (entries: Entry[]) =>
+  entries.filter(
+    ({ kind, then, target }) =>
+      kind === 'links' && then && target && shownToStaff(then) && !shownToStaff(target),
+  ).length;
 
 // Access.
 
@@ -263,11 +287,7 @@ const describePerson = (item: Item | undefined) =>
 // AWS.
 
 async function bucketNamed(deps: Deps, prefix: string): Promise<string> {
-  const { Buckets = [] } = await send<ListBucketsCommandOutput>(
-    deps.s3,
-    new ListBucketsCommand({ Prefix: prefix }),
-  );
-  const name = Buckets.length === 1 ? Buckets[0]?.Name : undefined;
+  const name = await findBucket(deps.s3, prefix);
   if (!name) throw new Error(`Expected one bucket named ${prefix}…. Check AWS_PROFILE.`);
   return name;
 }
@@ -369,15 +389,19 @@ interface Version {
   content?: string | undefined;
 }
 
-/** Every version and delete mark of each course file, the newest first. */
-async function fileVersions(deps: Deps, Bucket: string): Promise<Map<string, Version[]>> {
+/** Every version and delete mark of each object under a folder, the newest first. */
+async function fileVersions(
+  deps: Deps,
+  Bucket: string,
+  Prefix: string,
+): Promise<Map<string, Version[]>> {
   const files = new Map<string, Version[]>();
   let KeyMarker: string | undefined;
   let VersionIdMarker: string | undefined;
   do {
     const page = await send<ListObjectVersionsCommandOutput>(
       deps.s3,
-      new ListObjectVersionsCommand({ Bucket, Prefix: 'files/', KeyMarker, VersionIdMarker }),
+      new ListObjectVersionsCommand({ Bucket, Prefix, KeyMarker, VersionIdMarker }),
     );
     const found = [
       ...(page.Versions ?? []).map((one) => ({ ...one, content: `${one.ETag} ${one.Size}` })),
@@ -413,6 +437,73 @@ function fileChange(versions: Version[], chosen: Date) {
     then: then?.content === undefined ? undefined : then,
     kind: then?.content === undefined ? 'remove' : now?.content === undefined ? 'add' : 'change',
   } as const;
+}
+
+const isThere = (versions: Version[] | undefined) =>
+  versions?.find((one) => one.latest)?.content !== undefined;
+
+interface FileChange {
+  key: string;
+  kind: 'add' | 'change' | 'remove';
+  /** The version to make current. None where the object is to be removed. */
+  then?: Version | undefined;
+}
+
+const changesOf = (files: Map<string, Version[]>, chosen: Date): FileChange[] =>
+  [...files].flatMap(([key, versions]) => {
+    const change = fileChange(versions, chosen);
+    return change ? [{ key, ...change }] : [];
+  });
+
+// Pictures. A person has one only if the record that is written names one, and the object was
+// there at the chosen time (docs/specs/023-account-and-navigation/contracts/pictures.md).
+
+const keyOfPicture = (profile: Item) => pictureKey((profile.pk?.S ?? '').replace('PERSON#', ''));
+
+/** Takes the picture off every record to be written whose object was not there then. */
+function dropMissingPictures(
+  entries: Entry[],
+  pictures: Map<string, Version[]>,
+  chosen: Date,
+): void {
+  for (const entry of entries) {
+    if (entry.kind !== 'people' || !entry.target?.picture) continue;
+    const versions = pictures.get(keyOfPicture(entry.target)) ?? [];
+    if (versions.find((one) => one.at <= chosen.getTime())?.content !== undefined) continue;
+    const rest = { ...entry.target };
+    delete rest.picture;
+    entry.target = rest;
+  }
+}
+
+/** The records to be written that lost their picture that way. */
+const lostPictures = (entries: Entry[]) =>
+  entries.filter(
+    ({ kind, then, target }) => kind === 'people' && then?.picture && target && !target.picture,
+  ).length;
+
+const namedPictures = (entries: Entry[]) =>
+  new Set(
+    entries.flatMap(({ kind, target }) =>
+      kind === 'people' && target?.picture ? [keyOfPicture(target)] : [],
+    ),
+  );
+
+/**
+ * The picture of the chosen time for every record that names one. Every other object is
+ * removed, whenever it was made.
+ */
+function pictureChanges(
+  entries: Entry[],
+  pictures: Map<string, Version[]>,
+  chosen: Date,
+): FileChange[] {
+  const named = namedPictures(entries);
+  return [...pictures].flatMap(([key, versions]): FileChange[] => {
+    if (!named.has(key)) return isThere(versions) ? [{ key, kind: 'remove' }] : [];
+    const change = fileChange(versions, chosen);
+    return change ? [{ key, ...change }] : [];
+  });
 }
 
 /** Every file that a course, syllabus, or text names (contracts/commands.md "At the end"). */
@@ -558,7 +649,7 @@ async function waitForBackup(deps: Deps): Promise<Date> {
 }
 
 /** What would be written: what is there now against what the restore is to leave. */
-function countChanges(entries: Entry[], fileChanges: { kind: 'add' | 'change' | 'remove' }[]) {
+function countChanges(entries: Entry[], objects: Record<'files' | 'pictures', FileChange[]>) {
   const counts: Counts = {};
   const count = (kind: string, what: 'added' | 'changed' | 'removed') => {
     (counts[kind] ??= { added: 0, changed: 0, removed: 0 })[what] += 1;
@@ -566,14 +657,16 @@ function countChanges(entries: Entry[], fileChanges: { kind: 'add' | 'change' | 
   for (const { kind, now, target } of entries) {
     if (!same(target, now)) count(kind, !now ? 'added' : !target ? 'removed' : 'changed');
   }
-  for (const { kind } of fileChanges) {
-    count('files', kind === 'add' ? 'added' : kind === 'remove' ? 'removed' : 'changed');
+  for (const [what, changes] of Object.entries(objects)) {
+    for (const { kind } of changes) {
+      count(what, kind === 'add' ? 'added' : kind === 'remove' ? 'removed' : 'changed');
+    }
   }
   return counts;
 }
 
 function showCounts(deps: Deps, counts: Counts): void {
-  for (const kind of [...KINDS, 'files']) {
+  for (const kind of [...KINDS, 'files', 'pictures']) {
     const { added = 0, changed = 0, removed = 0 } = counts[kind] ?? {};
     deps.log(`  ${kind}: ${added} to add, ${changed} to change, ${removed} to remove`);
   }
@@ -590,6 +683,8 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
 
   const recovery = await bucketNamed(deps, 'hs-ssom-prod-recovery-');
   const filesBucket = await bucketNamed(deps, 'hs-ssom-prod-files-');
+  // None until production has had the release that makes it.
+  const sharedBucket = await findBucket(deps.s3, 'hs-ssom-prod-shared-');
   const { from } = await restorable(deps);
   if (chosen < from) {
     throw new Error(
@@ -628,15 +723,31 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
       });
     }
   }
-  const files = await fileVersions(deps, filesBucket);
-  const fileChanges = [...files]
-    .map(([key, versions]) => ({ key, change: fileChange(versions, chosen) }))
-    .filter((one) => one.change !== undefined)
-    .map(({ key, change }) => ({ key, ...change! }));
+  const namesPicture = entries.some(
+    ({ kind, then, now }) => kind === 'people' && (then?.picture || now?.picture),
+  );
+  if (!sharedBucket && namesPicture) {
+    throw new Error(
+      'A record names a picture, but the bucket of shared content was not found. Check ' +
+        'AWS_PROFILE. Nothing was changed.',
+    );
+  }
+  const fileChanges = changesOf(await fileVersions(deps, filesBucket, 'files/'), chosen);
+  const pictures = sharedBucket
+    ? await fileVersions(deps, sharedBucket, PICTURES)
+    : new Map<string, Version[]>();
 
-  // What would change.
-  leaveOutThoseWithNoRecord(entries);
-  const counted = () => countChanges(entries, fileChanges);
+  // What would change. Worked out again after the answers, because a "no" can leave someone
+  // without a record.
+  let toPictures: FileChange[] = [];
+  const settle = () => {
+    leaveOutThoseWithNoRecord(entries);
+    keepLinksPrivate(entries);
+    dropMissingPictures(entries, pictures, chosen);
+    toPictures = pictureChanges(entries, pictures, chosen);
+  };
+  settle();
+  const counted = () => countChanges(entries, { files: fileChanges, pictures: toPictures });
   let counts = counted();
   deps.log('\nThe restore would make these changes:');
   showCounts(deps, counts);
@@ -664,8 +775,7 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
   }
 
   if (withheld > 0) {
-    // A "no" can leave someone with no record.
-    leaveOutThoseWithNoRecord(entries);
+    settle();
     // The number of administrators must match the records that are written.
     const total = entries.filter(
       ({ kind, target }) => kind === 'people' && administrator(target),
@@ -693,7 +803,11 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
     .map((one) => Date.parse(one.wayBack));
   const wayBack = new Date(Math.min(noted.getTime(), ...open));
 
-  const nothing = writes.length === 0 && fileChanges.length === 0 && gaining.length === 0;
+  const toBuckets = [
+    ...fileChanges.map((change) => ({ Bucket: filesBucket, ...change })),
+    ...toPictures.map((change) => ({ Bucket: sharedBucket!, ...change })),
+  ];
+  const nothing = writes.length === 0 && toBuckets.length === 0 && gaining.length === 0;
   let record = known.find((one) => one.name === name)?.record;
   let meanwhile = 0;
   if (!nothing) {
@@ -710,16 +824,16 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
     };
     await save(deps, recovery, name, record);
 
-    // Files first, then the items that name them, and only then the marks of deletion.
-    for (const { key, then } of fileChanges) {
+    // Objects first, then the items that name them, and only then the marks of deletion.
+    for (const { Bucket, key, then } of toBuckets) {
       if (!then) continue;
       const source = key.split('/').map(encodeURIComponent).join('/');
       await send(
         deps.s3,
         new CopyObjectCommand({
-          Bucket: filesBucket,
+          Bucket,
           Key: key,
-          CopySource: `${filesBucket}/${source}?versionId=${encodeURIComponent(then.id)}`,
+          CopySource: `${Bucket}/${source}?versionId=${encodeURIComponent(then.id)}`,
         }),
       );
     }
@@ -727,8 +841,8 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
     for (const entry of [...writes].sort((a, b) => Number(!a.target) - Number(!b.target))) {
       if (!(await apply(deps, entry))) meanwhile += 1;
     }
-    for (const { key, then } of fileChanges) {
-      if (!then) await send(deps.s3, new DeleteObjectCommand({ Bucket: filesBucket, Key: key }));
+    for (const { Bucket, key, then } of toBuckets) {
+      if (!then) await send(deps.s3, new DeleteObjectCommand({ Bucket, Key: key }));
     }
   }
 
@@ -739,12 +853,19 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
       different[kind] = (different[kind] ?? 0) + 1;
     }
   }
-  const after = await fileVersions(deps, filesBucket);
-  const wrongFiles = [...after.values()].filter((versions) => fileChange(versions, chosen)).length;
+  const after = await fileVersions(deps, filesBucket, 'files/');
+  const wrongFiles = changesOf(after, chosen).length;
   if (wrongFiles > 0) different.files = wrongFiles;
-  const missing = [...namedFiles(entries)].filter(
-    (key) => after.get(key)?.find((one) => one.latest)?.content === undefined,
-  ).length;
+  const missing = [...namedFiles(entries)].filter((key) => !isThere(after.get(key))).length;
+  if (sharedBucket) {
+    const left = await fileVersions(deps, sharedBucket, PICTURES);
+    // An object that should be there and is not counts too.
+    const gone = [...namedPictures(entries)].filter((key) => !isThere(left.get(key))).length;
+    const wrongPictures = pictureChanges(entries, left, chosen).length + gone;
+    if (wrongPictures > 0) different.pictures = wrongPictures;
+  }
+  const lost = lostPictures(entries);
+  const keptBack = keptPrivate(entries);
 
   const failed = meanwhile > 0 || Object.keys(different).length > 0;
   const seconds = Math.round((deps.now().getTime() - started.getTime()) / 1000);
@@ -753,8 +874,9 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
     await save(deps, recovery, name, record);
   }
 
-  if (!failed && withheld === 0 && missing === 0) deps.log('\nMatches the chosen time.');
-  else {
+  if (!failed && withheld === 0 && missing === 0 && lost === 0 && keptBack === 0) {
+    deps.log('\nMatches the chosen time.');
+  } else {
     deps.log('\nDifferences from the chosen time:');
     for (const [kind, number] of Object.entries(different)) deps.log(`  ${kind}: ${number} differ`);
     if (meanwhile > 0) {
@@ -762,6 +884,10 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
     }
     if (withheld > 0) deps.log(`  people with less access than they had then: ${withheld}`);
     if (missing > 0) deps.log(`  files that a course names and are missing: ${missing}`);
+    if (lost > 0) deps.log(`  pictures that were not there then, taken off their record: ${lost}`);
+    if (keptBack > 0) {
+      deps.log(`  people whose links stay "Only you", though they were not then: ${keptBack}`);
+    }
   }
   deps.log(`It took ${Math.round(seconds / 60)} minutes.`);
 
