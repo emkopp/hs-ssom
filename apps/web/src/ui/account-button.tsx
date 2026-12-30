@@ -50,7 +50,8 @@ export function AccountButton(props: {
         aria-label={letters ? `Your account, ${letters}` : 'Your account'}
         aria-expanded={open}
         aria-controls={contentId}
-        data-here={path === '/account'}
+        // On either of the account's pages.
+        data-here={path === '/account' || path === '/account/devices'}
         onClick={toggle}
       >
         <Face letters={letters} />

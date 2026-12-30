@@ -2,7 +2,7 @@
 // (docs/specs/004-roles-and-admin/contracts/pages-and-text.md).
 import { ROLES, type Environment, type Me, type Role } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createQueryClient } from '../src/app.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
@@ -35,6 +35,7 @@ beforeEach(() => {
         body,
       });
       if (path === '/api/me') return json(account);
+      if (path === '/api/me/completions') return json({ completions: [] });
       // A password account with no record has nothing to set up with Amazon.
       if (path === '/api/me/signin') {
         return json({ error: { code: 'not_found', message: 'x' }, correlationId: 'ref-1' }, 404);
@@ -162,21 +163,25 @@ describe('the note about putting the site on a phone', () => {
           ? [{ classId: 'c', yearId: 'y', className: 'Foundations', yearName: 'Year 1' }]
           : [],
     });
+    open('/account/devices');
+    await screen.findByRole('heading', { level: 2, name: TITLE });
+    expectNote();
+    cleanup();
     open('/account');
     expect(await screen.findByText(text)).toBeTruthy();
-    expectNote();
+    expect(title()).toBeNull();
   });
 
   it('is there in a support view', async () => {
     account = me({ session });
-    open('/account');
+    open('/account/devices');
     expect(await screen.findByText(/^Viewing as/)).toBeTruthy();
     expectNote();
   });
 
   it('is there when the browser cannot say whether this is the app', async () => {
     expect(window.matchMedia).toBeUndefined();
-    open('/account');
+    open('/account/devices');
     expect(await screen.findByRole('heading', { level: 2, name: TITLE })).toBeTruthy();
   });
 
@@ -188,15 +193,16 @@ describe('the note about putting the site on a phone', () => {
       matches: standalone && query === '(display-mode: standalone)',
     }));
     vi.stubGlobal('matchMedia', matchMedia);
-    open('/account');
-    expect(await screen.findByText('Your account is approved.')).toBeTruthy();
+    open('/account/devices');
+    await screen.findByRole('heading', { level: 1, name: 'Sign-in and devices' });
+    await screen.findByRole('heading', { level: 2, name: 'Staying signed in' });
     expect(title() === null).toBe(standalone);
     expect(matchMedia).toHaveBeenCalledWith('(display-mode: standalone)');
   });
 });
 
 // docs/specs/021-installable-app, spec.md "Wording", part 2.
-describe('staying signed in, on Your account', () => {
+describe('staying signed in, on Sign-in and devices', () => {
   const ISSUER = `https://cognito-idp.${config.region}.amazonaws.com/${config.userPoolId}`;
   const ENTRY = 'hs-ssom.kept-sign-in';
   const BOX = 'Keep me signed in on this device';
@@ -227,24 +233,32 @@ describe('staying signed in, on Your account', () => {
   const box = () => screen.findByRole<HTMLInputElement>('checkbox', { name: BOX });
   const under = () => screen.getByRole('status').textContent;
 
-  it('has an empty box, after "Class and year" and before the help note', async () => {
+  it('has an empty box, before the help note, and no longer on Your account', async () => {
     account = me({
       status: 'approved',
       placements: [{ classId: 'c', yearId: 'y', className: 'Foundations', yearName: 'Year 1' }],
     });
     tab();
-    open('/account');
+    open('/account/devices');
     expect((await box()).checked).toBe(false);
     expect(under()).toBe(UNTIL_CLOSED);
     expect(screen.getByText(LOST)).toBeTruthy();
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual([expect.stringMatching(/class/i), 'Staying signed in', 'Put HS-SSOM on your phone']);
+    ).toEqual(['Staying signed in', 'Put HS-SSOM on your phone']);
+
+    cleanup();
+    open('/account');
+    await screen.findByRole('heading', { level: 2, name: 'Completed' });
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(
+      screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
+    ).toEqual(['Class and year', 'Completed']);
   });
 
   it('keeps the sign-in at once when ticked, and says until when', async () => {
     tab();
-    open('/account');
+    open('/account/devices');
     const ticked = await box();
     fireEvent.click(ticked);
     expect(ticked.checked).toBe(true);
@@ -262,7 +276,7 @@ describe('staying signed in, on Your account', () => {
 
   it('goes back to empty and says so when the browser keeps nothing', async () => {
     tab();
-    open('/account');
+    open('/account/devices');
     const empty = await box();
     const real = Storage.prototype.setItem;
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (this: Storage, key, value) {
@@ -275,7 +289,7 @@ describe('staying signed in, on Your account', () => {
 
   it('leaves out the date when it cannot be read', async () => {
     tab({});
-    open('/account');
+    open('/account/devices');
     const ticked = await box();
     fireEvent.click(ticked);
     expect(ticked.checked).toBe(true);
@@ -288,7 +302,7 @@ describe('staying signed in, on Your account', () => {
   const offered = async (roles: Role[], shown: boolean) => {
     account = me({ roles });
     tab();
-    open('/account');
+    open('/account/devices');
     // The last thing on the page, so the account has been read.
     await screen.findByRole('heading', { level: 2, name: 'Put HS-SSOM on your phone' });
     expect(screen.queryByRole('checkbox', { name: BOX }) !== null).toBe(shown);
@@ -322,13 +336,72 @@ describe('staying signed in, on Your account', () => {
       },
     });
     tab();
-    open('/account');
+    open('/account/devices');
     expect(await screen.findByText(/^Viewing as/)).toBeTruthy();
     expect(screen.queryByRole('heading', { level: 2, name: 'Staying signed in' })).toBeNull();
     expect(screen.queryByRole('checkbox', { name: BOX })).toBeNull();
     expect(
       screen.getByRole('heading', { level: 2, name: 'Put HS-SSOM on your phone' }),
     ).toBeTruthy();
+  });
+});
+
+// docs/specs/023-account-and-navigation, contracts/screens.md "The Pages of the Account".
+describe('the bar of the account', () => {
+  const bar = () => screen.queryByRole('navigation', { name: 'Account pages' });
+  const blocks = () =>
+    within(bar()!)
+      .getAllByRole('link')
+      .map((link) => link.textContent.replace(/\s+/g, ' '));
+  const app = () =>
+    vi.stubGlobal(
+      'matchMedia',
+      vi.fn((query: string) => ({ matches: query === '(display-mode: standalone)' })),
+    );
+  const NOTHING = 'There is nothing to set here on this device.';
+
+  it.each([
+    ['approved', 'Your class, and what you completed'],
+    ['waiting', 'Where your account stands'],
+  ] as const)('has both pages for a person who is %s', async (status, line) => {
+    account = me({ status });
+    open('/account');
+    await vi.waitFor(() =>
+      expect(blocks()).toEqual([
+        `Your account ${line}`,
+        'Sign-in and devices Stay signed in, and use your phone',
+      ]),
+    );
+    expect(within(bar()!).getByRole('link', { current: 'page' }).textContent).toContain(line);
+
+    fireEvent.click(within(bar()!).getByRole('link', { name: /^Sign-in and devices/ }));
+    await screen.findByRole('heading', { level: 1, name: 'Sign-in and devices' });
+    expect(within(bar()!).getByRole('link', { current: 'page' }).textContent).toContain(
+      'Sign-in and devices',
+    );
+    await vi.waitFor(() => expect(document.title).toBe('Sign-in and devices · HS-SSOM'));
+    expect(screen.queryByText(NOTHING)).toBeNull();
+    // The round button has its ring here too.
+    expect(screen.getByRole('button', { name: /^Your account/ }).dataset['here']).toBe('true');
+  });
+
+  it('is there inside the app, where the box is still offered', async () => {
+    app();
+    open('/account/devices');
+    await screen.findByRole('heading', { level: 2, name: 'Staying signed in' });
+    expect(bar()).not.toBeNull();
+    expect(screen.queryByText(NOTHING)).toBeNull();
+  });
+
+  it('is left out for staff on production inside the app, with nothing to set', async () => {
+    app();
+    environment = 'prod';
+    account = me({ roles: ['administrator'] });
+    open('/account/devices');
+    expect(await screen.findByText(NOTHING)).toBeTruthy();
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull();
+    expect(screen.queryByRole('checkbox')).toBeNull();
+    expect(bar()).toBeNull();
   });
 });
 

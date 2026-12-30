@@ -1,0 +1,54 @@
+/* One part of a page: its heading and what belongs to it
+   (docs/specs/023-account-and-navigation/contracts/screens.md "Parts 2 and 3: Styles"). Used on
+   Your account and on one person's page in Admin. */
+
+.account-part {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-related);
+  width: 100%;
+}
+
+.account-part form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-related);
+  width: 100%;
+  max-width: 28rem;
+}
+
+.account-part form button {
+  align-self: flex-start;
+}
+
+.account-part label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.account-part select,
+.account-part input {
+  width: 100%;
+  min-width: 0;
+  min-height: var(--height-target);
+  padding: 0 var(--space-related);
+  border: 1px solid var(--color-field-line);
+  border-radius: var(--radius-control);
+  background: var(--color-white);
+  color: var(--color-ink);
+  font: inherit;
+}
+
+/* Completions. The columns keep a long word from widening the page. */
+.done-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-related);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}

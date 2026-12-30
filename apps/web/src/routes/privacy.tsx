@@ -12,7 +12,7 @@ import { pageTitle, SCHOOL_NAME } from '../ui/school.ts';
 import { usePublicHeader } from './public-header.tsx';
 import './privacy.css';
 
-const UPDATED = '29 December 2026';
+const UPDATED = '30 December 2026';
 // The one address the owner allowed to be public, here and in the repository
 // (docs/specs/015-open-sign-up, FR-008). No other may be added.
 const CONTACT = 'info@hs-ssom.org';
@@ -54,8 +54,8 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
           )}
           <li>
             What the school records about your account: whether it is approved, your role, your
-            class and year, who changed these and when, visits by support staff, and when you
-            connected Amazon.
+            class and year, the classes and semesters you completed, who changed these and when,
+            visits by support staff, and when you connected Amazon.
           </li>
           <li>
             Technical records, such as when a request was made and whether it failed. They do not
@@ -68,9 +68,9 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
 
         <h2>What we use it for</h2>
         <p>
-          To let you sign in, to decide what you may see, to show you your courses, and to keep the
-          site working. We do not sell it, show advertising, or use it to track you on other
-          websites.
+          To let you sign in, to decide what you may see, to show you your courses and what you
+          completed, and to keep the site working. We do not sell it, show advertising, or use it to
+          track you on other websites.
         </p>
 
         <h2>Who can see it</h2>

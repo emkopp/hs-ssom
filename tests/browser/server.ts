@@ -142,6 +142,21 @@ app.get('/api/me', (c) => {
   });
 });
 
+app.get('/api/me/completions', async (c) => {
+  const person = personOf(c.req.header('authorization'));
+  if (!person) return c.json({ message: 'Unauthorized' }, 401);
+  const completions = await people.completions(person.userId);
+  return c.json({
+    completions: completions.map(({ id, className, yearName, date, semester }) => ({
+      id,
+      className,
+      yearName,
+      date,
+      ...(semester ? { semester } : {}),
+    })),
+  });
+});
+
 // Stands in for the storage service, as the local server does.
 app.post('/api/local-files', async (c) => {
   const form = await c.req.formData();
