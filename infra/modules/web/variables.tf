@@ -48,6 +48,20 @@ variable "files_origins" {
   }
 }
 
+variable "shared_origins" {
+  description = <<-EOT
+    HTTPS origins of the bucket of shared content, whose pictures the app may show. Added to
+    "img-src" only: the browser connects to it for nothing else (ADR 0032).
+  EOT
+  type        = list(string)
+  default     = []
+
+  validation {
+    condition     = alltrue([for origin in var.shared_origins : can(regex("^https://[a-z0-9.-]+$", origin))])
+    error_message = "Each shared origin must be https://host, with no path or wildcard."
+  }
+}
+
 variable "force_destroy" {
   description = "Allow teardown to delete the bucket while it still holds files."
   type        = bool

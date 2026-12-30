@@ -77,6 +77,6 @@ describe('production', () => {
 
   // data-model.md "Settings": a whole number that only goes up. 2 is the second release.
   it('says which versions can follow it', () => {
-    expect(JSON.parse(read('infra/envs/prod/compatibility.json'))).toEqual({ level: 2 });
+    expect(JSON.parse(read('infra/envs/prod/compatibility.json'))).toEqual({ level: 3 });
   });
 });

@@ -46,6 +46,7 @@ const AUTH_DOMAIN = 'https://sign-in.example';
 const headers = securityHeaders({
   auth_origins: ['https://identity.example', AUTH_DOMAIN],
   files_origins: ['https://files.example'],
+  shared_origins: ['https://shared.example'],
 });
 const config = {
   region: 'us-east-2',

@@ -203,7 +203,8 @@ User Story 1 adds one more step: [set up the two test users](#test-users).
 ## Releases that replace data
 
 A release stops at **Protect the user pool and tables** if its plan would delete or replace
-the user pool, a table, or the bucket of course documents. Approve nothing; read the plan first. If losing the data is not intended, fix the
+the user pool, a table, the bucket of course documents, or the bucket of shared content with
+people's pictures. Approve nothing; read the plan first. If losing the data is not intended, fix the
 change in a new pull request.
 
 If it is intended, open **Actions → release → Run workflow**, choose `main`, tick **Allow

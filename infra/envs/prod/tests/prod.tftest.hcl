@@ -97,6 +97,14 @@ override_resource {
 }
 
 override_resource {
+  target = module.data.aws_s3_bucket.shared
+  values = {
+    arn                         = "arn:aws:s3:::stand-in-shared"
+    bucket_regional_domain_name = "stand-in-shared.s3.us-east-2.amazonaws.com"
+  }
+}
+
+override_resource {
   target = module.web.aws_cloudfront_distribution.web
   values = {
     domain_name = "d0000000000000.cloudfront.net"
@@ -344,4 +352,60 @@ run "another_stage_is_refused" {
   }
 
   expect_failures = [var.domain_stage]
+}
+
+# ADR 0032 and docs/specs/023-account-and-navigation/contracts/pictures.md.
+run "the_bucket_of_shared_content" {
+  command = plan
+
+  assert {
+    condition = (
+      module.data.settings.shared.private &&
+      module.data.settings.shared.owner_enforced &&
+      module.data.settings.shared.encryption == "AES256" &&
+      module.data.settings.shared.https_only
+    )
+    error_message = "The bucket of shared content must be private, encrypted, and HTTPS only."
+  }
+
+  assert {
+    condition = (
+      module.data.settings.shared.force_destroy == false &&
+      module.data.settings.shared.versioning == "Enabled" &&
+      module.data.settings.shared.rules == {
+        "expire-old-pictures" = {
+          prefix                 = "people/"
+          old_version_days       = 31
+          removes_delete_markers = true
+        }
+      }
+    )
+    error_message = "Production must keep old pictures for 31 days, and never lose the bucket."
+  }
+
+  assert {
+    condition = module.api.shared_rights == {
+      notes = []
+      people = [
+        "s3:GetObject arn:aws:s3:::stand-in-shared/people/*",
+        "s3:PutObject arn:aws:s3:::stand-in-shared/people/*",
+        "s3:DeleteObject arn:aws:s3:::stand-in-shared/people/*",
+      ]
+      admin = [
+        "s3:GetObject arn:aws:s3:::stand-in-shared/people/*",
+        "s3:DeleteObject arn:aws:s3:::stand-in-shared/people/*",
+      ]
+      courses      = []
+      class_delete = []
+    }
+    error_message = "Only the people and admin functions reach pictures, and only under people/."
+  }
+
+  assert {
+    condition = (
+      strcontains(module.web.settings.content_security_policy, "img-src 'self' https://stand-in.s3.us-east-2.amazonaws.com https://stand-in-shared.s3.us-east-2.amazonaws.com;") &&
+      length(split("stand-in-shared", module.web.settings.content_security_policy)) == 2
+    )
+    error_message = "Pictures may come from the shared bucket, and nothing else may reach it."
+  }
 }

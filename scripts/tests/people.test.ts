@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import type { Traces } from '../../apps/api/src/data/person-delete.ts';
 import type { Person } from '../../apps/api/src/data/people.ts';
+import { findBucket } from '../owner.ts';
 import { createOwnerAccounts, parseCommand, runPeople, type Deps } from '../people.ts';
 import { amazonAccount, connectedTo, fakeAccounts, passwordAccount } from './fake-accounts.ts';
 
@@ -32,6 +33,8 @@ const NOTHING: Traces = {
   records: 0,
   history: 0,
   completions: 0,
+  pictures: 0,
+  profileLinks: 0,
   views: 0,
   requests: 0,
   notes: 0,
@@ -73,7 +76,8 @@ function setup(over: Partial<Deps> = {}) {
     isTTY: true,
     ask: vi.fn(async () => 'prod'),
     ownerAccounts: vi.fn(async () => accounts),
-    openDeletion: vi.fn(() => deletion),
+    openDeletion: vi.fn(async () => deletion),
+    sleep: vi.fn(async () => undefined),
     personAccounts: vi.fn(async () => pool.accounts),
     openStore: vi.fn(() => store),
     confirmedAccounts: vi.fn(async () => [
@@ -585,6 +589,27 @@ describe.each([
     expect(t.lines.at(-1)).toBe('Nothing is left.');
   });
 
+  it('waits 15 seconds after closing, once, before anything is erased', async () => {
+    const t = deletionWorld([hers()], [connected()]);
+    t.deps.ask = vi.fn(async () => word);
+    t.deps.sleep = vi.fn(async (milliseconds) => void t.done.push(`wait ${milliseconds}`));
+    await runPeople(args, t.deps);
+    expect(t.done).toEqual(['close hers', 'wait 15000', 'disconnect', 'delete', 'erase hers']);
+  });
+
+  it('counts a picture and profile links by themselves', async () => {
+    const t = deletionWorld([hers()], [connected()]);
+    t.deletion.look.mockImplementation(async (userIds) => {
+      const held = userIds.filter((id) => t.people.has(id)).length;
+      return { ...NOTHING, records: held, pictures: held, profileLinks: held };
+    });
+    t.deps.ask = vi.fn(async () => word);
+    await runPeople(args, t.deps);
+    const said = t.lines.join('\n');
+    expect(said).toContain('Also: 1 picture, 1 set of profile links.');
+    expect(said).toContain('1 record, 1 picture, 1 set of profile links.');
+  });
+
   it('counts completions by themselves before asking, and as removed', async () => {
     const t = deletionWorld([hers()], [connected()]);
     t.deletion.look.mockImplementation(async (userIds) => {
@@ -774,6 +799,20 @@ describe.each(['dev', 'prod'])('%s without-account', (target) => {
     return t;
   };
 
+  it('waits for each person, after closing and before erasing', async () => {
+    const t = answering(world([gone(), gone({ userId: 'gone-2' })]), 'yes');
+    t.deps.sleep = vi.fn(async (milliseconds) => void t.done.push(`wait ${milliseconds}`));
+    await runPeople(args, t.deps);
+    expect(t.done).toEqual([
+      'close gone',
+      'wait 15000',
+      'erase gone',
+      'close gone-2',
+      'wait 15000',
+      'erase gone-2',
+    ]);
+  });
+
   it('deletes by ID what is confirmed, and no account', async () => {
     const t = answering(world(), 'yes');
     await runPeople(args, t.deps);
@@ -833,5 +872,20 @@ describe('prod without-account, not confirmed', () => {
       /Nothing was changed/,
     );
     expect(t.done).toEqual([]);
+  });
+});
+
+describe('finding a bucket', () => {
+  const holding = (...names: string[]) => ({
+    send: vi.fn(async () => ({ Buckets: names.map((Name) => ({ Name })) })),
+  });
+
+  it('gives the one whose name begins so, or nothing, and never chooses', async () => {
+    const prefix = 'hs-ssom-prod-shared-';
+    expect(await findBucket(holding(`${prefix}1`), prefix)).toBe(`${prefix}1`);
+    expect(await findBucket(holding(), prefix)).toBeUndefined();
+    await expect(findBucket(holding(`${prefix}1`, `${prefix}2`), prefix)).rejects.toThrow(
+      /one bucket/,
+    );
   });
 });

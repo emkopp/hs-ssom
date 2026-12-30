@@ -10,6 +10,7 @@ export type TableName = 'hs-ssom-prod-people' | 'hs-ssom-prod-courses';
 export const TABLES: TableName[] = ['hs-ssom-prod-people', 'hs-ssom-prod-courses'];
 export const RECOVERY = 'hs-ssom-prod-recovery-made-up';
 export const FILES = 'hs-ssom-prod-files-made-up';
+export const SHARED = 'hs-ssom-prod-shared-made-up';
 
 export interface Condition {
   ConditionExpression?: string | undefined;
@@ -99,6 +100,8 @@ export function fakeCloud(backend: Backend, start = new Date('2027-01-20T12:00:3
   const past = new Map<number, Partial<Record<TableName, Item[]>>>();
   const sent: { name: string; input: Record<string, unknown> }[] = [];
   const earliest = { at: new Date(start.getTime() - 40 * 24 * 60 * 60 * 1000) };
+  /** A test sets this to false for the time before production has the bucket. */
+  const shared = { there: true };
   /** Runs before a command; a test uses it to stop the restore or to save meanwhile. */
   const hooks: { before?: (name: string, input: Record<string, unknown>) => Promise<void> } = {};
 
@@ -112,7 +115,7 @@ export function fakeCloud(backend: Backend, start = new Date('2027-01-20T12:00:3
     switch (name) {
       case 'ListBuckets':
         return {
-          Buckets: [RECOVERY, FILES]
+          Buckets: [RECOVERY, FILES, ...(shared.there ? [SHARED] : [])]
             .filter((bucket) => bucket.startsWith(String(input.Prefix ?? '')))
             .map((Name) => ({ Name })),
         };
@@ -216,7 +219,7 @@ export function fakeCloud(backend: Backend, start = new Date('2027-01-20T12:00:3
         objects.set(String(input.Key), Buffer.from(String(input.Body)));
         return {};
       case 'DeleteObject':
-        if (input.Bucket === FILES) {
+        if (input.Bucket === FILES || input.Bucket === SHARED) {
           clock += 1000;
           addVersion(String(input.Key), undefined);
         } else objects.delete(String(input.Key));
@@ -244,6 +247,7 @@ export function fakeCloud(backend: Backend, start = new Date('2027-01-20T12:00:3
     sent,
     hooks,
     earliest,
+    shared,
     objects,
     now: () => new Date(clock),
     wait: async (milliseconds: number) => void (clock += milliseconds),

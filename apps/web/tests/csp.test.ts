@@ -74,8 +74,18 @@ describe('the security rules for course documents', () => {
   });
 
   // docs/specs/010-teach-and-weeks/contracts/api.md "Security headers" (FR-029, ADR 0025).
-  it('let pictures come only from the site and the files bucket', () => {
-    expect(rules).toContain(`"img-src \${join(" ", concat(["'self'"], var.files_origins))}"`);
+  it('let pictures come only from the site and its two private buckets', () => {
+    expect(rules).toContain(
+      `"img-src \${join(" ", concat(["'self'"], var.files_origins, var.shared_origins))}"`,
+    );
+  });
+
+  // ADR 0032: people's pictures are shown from their bucket, and nothing else reaches it.
+  it('name the bucket of shared content for pictures only', () => {
+    expect(rules.match(/var\.shared_origins/g)).toHaveLength(1);
+    for (const environment of ['dev', 'prod']) {
+      expect(read(`envs/${environment}`)).toContain('shared_origins = [module.data.shared_origin]');
+    }
   });
 
   it("let only YouTube's privacy-enhanced player appear in a page, and run none of its code", () => {

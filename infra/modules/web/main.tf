@@ -21,7 +21,7 @@ locals {
     "default-src 'none'",
     "script-src 'self'",
     "style-src 'self'",
-    "img-src ${join(" ", concat(["'self'"], var.files_origins))}",
+    "img-src ${join(" ", concat(["'self'"], var.files_origins, var.shared_origins))}",
     "font-src 'self'",
     "manifest-src 'self'",
     "connect-src ${join(" ", concat(["'self'"], var.auth_origins, var.files_origins))}",

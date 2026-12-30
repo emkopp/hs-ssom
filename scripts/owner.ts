@@ -2,7 +2,9 @@
 // refusal of those that never run on prod, and the typed name that a change to production
 // needs (docs/specs/014-production/contracts/commands.md). For dev's teardown and rebuild: the
 // safety checks made before either touches AWS, and the plan, confirm, apply sequence.
+// Also the finding of a bucket, whose name ends in characters that AWS adds.
 // Agents must not run either command (constitution II.5, II.6).
+import { ListBucketsCommand, type ListBucketsCommandOutput } from '@aws-sdk/client-s3';
 import { spawnSync } from 'node:child_process';
 import { existsSync, rmSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -23,6 +25,23 @@ export interface Deps {
   exists(path: string): boolean;
   removeFile(path: string): void;
   log(line: string): void;
+}
+
+/**
+ * The one bucket whose name begins so, or nothing when there is none. More than one is an
+ * error: the commands must not choose between them.
+ */
+export async function findBucket(
+  s3: { send(command: never): Promise<unknown> },
+  prefix: string,
+): Promise<string | undefined> {
+  const { Buckets = [] } = (await s3.send(
+    new ListBucketsCommand({ Prefix: prefix }) as never,
+  )) as ListBucketsCommandOutput;
+  if (Buckets.length > 1) {
+    throw new Error(`Expected one bucket named ${prefix}…. Check AWS_PROFILE.`);
+  }
+  return Buckets[0]?.Name;
 }
 
 export const ENVIRONMENT_ROOT = 'infra/envs/dev';

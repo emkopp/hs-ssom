@@ -73,20 +73,20 @@ The service (T111 to T115) needs nothing from part 1. The pages (T116 to T119) c
 
 ## C. The Shared Place (no marker). **Blocked** on T105
 
-- [ ] T201 `engineer` **The bucket** (contract, "The Bucket"; ADR 0032). `infra/modules/data`, `web` (a variable of its own, in
+- [x] T201 `engineer` **The bucket** (contract, "The Bucket"; ADR 0032). `infra/modules/data`, `web` (a variable of its own, in
   `img-src` only), `api` (rights on `people/*` and the name, for `people` and `admin`), and `infra/envs/dev` and `prod`.
   `level` 3 in `compatibility.json` (D17). It can be prepared earlier, but is not merged before T105.
   **Check**: `tofu test` as the contract lists; `csp.test.ts` and `tests/browser/security-headers.ts` know the new address, and
   it is **not** in `connect-src`
-- [ ] T202 `engineer` **The plan guard** (D17). `scripts/plan-guard.ts`: the bucket, its versions, and the time that `people/` is
+- [x] T202 `engineer` **The plan guard** (D17). `scripts/plan-guard.ts`: the bucket, its versions, and the time that `people/` is
   kept.
   **Check**: `plan-guard.test.ts`: delete, replace, forget, versions off, and a shorter time are each refused
-- [ ] T203 `engineer` **Deletion** (contract, "Deleting a Person"; D15; FR-022). `person-delete.ts` and `scripts/people.ts`: the
+- [x] T203 `engineer` **Deletion** (contract, "Deleting a Person"; D15; FR-022). `person-delete.ts` and `scripts/people.ts`: the
   object by its code, as `pictures`; the wait of 15 seconds after closing, once for each run of `delete` and for each person in
   `without-account`; and `LINKS`, as `profileLinks` (`links` is taken by requests to connect Amazon).
   **Check**: a picture with and without a record; no bucket and no picture goes on; no bucket and a record that names one
   stops; the wait comes before the first erasure
-- [ ] T204 `engineer` **Restore** (contract, "Restoring"; D14, D15; FR-023). `scripts/restore.ts`: the prefix `people/`, the
+- [x] T204 `engineer` **Restore** (contract, "Restoring"; D14, D15; FR-023). `scripts/restore.ts`: the prefix `people/`, the
   contract's two cases, both worked out again after the answers, `private` as in D14 with its line, and the bucket in the
   comparison. Guides: a removed picture or link may return.
   **Check**: added, replaced, removed since; no record; a record without its object; a "no"; private now and not then; no item

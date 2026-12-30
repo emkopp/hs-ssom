@@ -334,8 +334,8 @@ more". So release 1 cannot be put back after release 2.
 
 ## Restoring data
 
-`restore` returns people, courses, and course files, together, to how they were at a time in the
-last 30 days, and not before release 1. It does not restore sign-in accounts. It changes
+`restore` returns people, courses, course files, and people's pictures, together, to how they
+were at a time in the last 30 days, and not before release 1. It does not restore sign-in accounts. It changes
 production's data with your own sign-in.
 
 **Nobody should use the site while it runs**, and nothing stops them. A save made meanwhile is not
@@ -360,9 +360,17 @@ Give the time **in UTC**, in that form. It then:
 
 1. Waits until the backup covers the present, about 5 minutes, and exports both tables. This
    takes minutes.
-2. Shows how many people, courses, texts, completions, other records, and files it would add,
-   change, and remove. A person's completions come back with their record, and never for someone
-   who has no record.
+2. Shows how many people, courses, texts, completions, links, other records, files, and
+   pictures it would add, change, and remove. A person's completions, links, and picture come back
+   with their record, and never for someone who has no record. **A picture or a link that the
+   person removed since the chosen time may return.**
+   - A picture comes back only if the record that is written names one and the picture was there
+     at that time. Every other picture is removed. A record whose picture was not there is written
+     without it, and the end says how many.
+   - Links come back as they were, but stay "Only you" for anyone who has them so now, or who has
+     no links item now. The end says how many stayed so.
+   - Until a release has made the bucket of shared content, it runs without it, and stops if a
+     record names a picture.
 3. **Asks about each person who would gain access**: someone approved then and not now, or with a
    role or class then that is missing now. It shows both states. Only `yes` gives it back;
    anything else gives the lesser of the two: the present status and class, and only the roles
@@ -396,7 +404,7 @@ npm run people -- prod import
   whose account is gone for another reason. No list of deleted people is kept, so check each one.
   It asks you to type `prod`, then about each record. Only `yes` deletes it. It deletes by the
   account's ID, so someone who signed up again with the same address is not touched. Run again,
-  it finds what is left.
+  it finds what is left. It waits 15 seconds for each person that it deletes.
 - A record with the role administrator or support is shown and not deleted. Take the role away on
   the site first. If it is the only administrator, run `make-admin` for a real one before that.
 - `import` gives a record to each person who joined since the chosen time and has a password:
@@ -425,7 +433,8 @@ history may keep the address that you type.
 
    It first shows the sign-in accounts, the record, and how much history there is, and changes
    nothing until you type `prod`. It removes the accounts with their Amazon connection, the
-   record, the person's completions and own history, the reserved address, and saved notes. An
+   record, the person's picture, profile links, completions, and own history, the reserved
+   address, and saved notes. It waits 15 seconds after closing the record. An
    account of someone else that shows this address from Amazon is named and not touched.
 4. It ends with "Nothing is left". If it names what is left, or stopped part way, run it again.
 5. Answer the person. Ask whether there is course material of theirs to delete too: a teacher or
@@ -436,8 +445,8 @@ history may keep the address that you type.
 - Course material. It does not say who wrote it.
 - The account's ID, with no name or address: in other people's history, in a support person's
   running view, and for a day or so in records of courses being saved.
-- Kept history: the tables' backups for up to 31 days, and the exports of a restore until
-  `confirm`, or for a day.
+- Kept history: the tables' backups for up to 31 days, the old version of their picture for 31
+  to 32 days, and the exports of a restore until `confirm`, or for a day.
 - Technical records without a name or address, for up to 30 days, and AWS's own record of
   sign-in requests.
 - What their own browser keeps, such as reading progress.

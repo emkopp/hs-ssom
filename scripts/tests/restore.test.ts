@@ -2,7 +2,8 @@
 // Everything is faked (fake-recovery.ts): nothing here reaches AWS. All people are made up.
 import { describe, expect, it } from 'vitest';
 import { parseCommand, runRestore, type Deps } from '../restore.ts';
-import { fakeCloud, FILES, memoryBackend, RECOVERY, type Item } from './fake-recovery.ts';
+import { pictureKey } from '../../apps/api/src/data/person-pictures.ts';
+import { fakeCloud, FILES, memoryBackend, RECOVERY, SHARED, type Item } from './fake-recovery.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const PEOPLE = 'hs-ssom-prod-people';
@@ -109,7 +110,7 @@ function world(then: State, now: State, at = AT, start = NOW) {
     cloud.sent.filter(
       ({ name, input }) =>
         ['PutItem', 'DeleteItem', 'CopyObject'].includes(name) ||
-        (name === 'DeleteObject' && input.Bucket === FILES),
+        (name === 'DeleteObject' && (input.Bucket === FILES || input.Bucket === SHARED)),
     );
   return { backend, cloud, deps, lines, questions, answers, run, items, said, writes };
 }
@@ -668,5 +669,172 @@ describe('a person who gets no record', () => {
     expect(t.lines.at(-1)).toContain(
       'Next: npm run people -- prod without-account, then: npm run people -- prod import',
     );
+  });
+});
+
+// docs/specs/023-account-and-navigation/contracts/pictures.md "Restoring".
+describe('pictures', () => {
+  const at = (id: string) => pictureKey(id);
+  const pictured = (id: string, over: Who = {}): Item => ({
+    ...person(id, over),
+    picture: s('2027-01-01T00:00:00.000Z'),
+  });
+  const record = async (t: ReturnType<typeof world>, id: string) =>
+    (await t.items(PEOPLE)).get(`PERSON#${id} PROFILE`);
+
+  it('gives back the picture of the chosen time for one added, replaced, or removed since', async () => {
+    const t = world(
+      { people: [person('added'), pictured('replaced'), pictured('removed')] },
+      { people: [pictured('added'), pictured('replaced'), person('removed')] },
+    );
+    t.cloud.addFile(at('added'), 'new', AFTER);
+    t.cloud.addFile(at('replaced'), 'first', BEFORE);
+    t.cloud.addFile(at('replaced'), 'second', AFTER);
+    t.cloud.addFile(at('removed'), 'mine', BEFORE);
+    t.cloud.removeFile(at('removed'), AFTER);
+    await t.run();
+    expect(t.cloud.file(at('added'))).toBeUndefined();
+    expect(t.cloud.file(at('replaced'))).toBe('first');
+    expect(t.cloud.file(at('removed'))).toBe('mine');
+    expect(await record(t, 'added')).toEqual(person('added'));
+    expect(await record(t, 'removed')).toEqual(pictured('removed'));
+    expect(t.said()).toMatch(/pictures: 1 to add, 1 to change, 1 to remove/);
+    expect(t.said()).toMatch(/files: 0 to add, 0 to change, 0 to remove/);
+    expect(t.said()).toContain('Matches the chosen time');
+    // Each object is copied within its own bucket, before the records that name it.
+    for (const { name, input } of t.writes()) {
+      if (name === 'CopyObject') {
+        expect(input.Bucket).toBe(SHARED);
+        expect(String(input.CopySource).startsWith(`${SHARED}/people/`)).toBe(true);
+      }
+    }
+    const order = t.writes().map(({ name }) => name);
+    expect(order.lastIndexOf('CopyObject')).toBeLessThan(order.indexOf('PutItem'));
+    expect(order.lastIndexOf('PutItem')).toBeLessThan(order.indexOf('DeleteObject'));
+  });
+
+  it('brings none back without a record, and removes the one there is now', async () => {
+    const t = world({}, { people: [pictured('later')] });
+    t.cloud.addFile(at('later'), 'face', AFTER);
+    // Nobody's: no record at either time.
+    t.cloud.addFile(at('nobody'), 'stray', BEFORE);
+    await t.run();
+    expect([...(await t.items(PEOPLE)).keys()]).toEqual([]);
+    expect(t.cloud.file(at('later'))).toBeUndefined();
+    expect(t.cloud.file(at('nobody'))).toBeUndefined();
+    expect(t.said()).toContain('Matches the chosen time');
+  });
+
+  it('writes a record without "picture" when the object was not there then, also run twice', async () => {
+    const t = world({ people: [pictured('p')] }, { people: [pictured('p')] });
+    t.cloud.addFile(at('p'), 'made since', AFTER);
+    for (const run of ['first', 'second']) {
+      t.lines.length = 0;
+      await t.run();
+      expect(await record(t, 'p'), `${run} run`).toEqual(person('p'));
+      expect(t.cloud.file(at('p'))).toBeUndefined();
+      expect(t.said()).toMatch(/pictures that were not there then.*: 1/);
+      expect(t.said()).not.toContain('Matches the chosen time');
+      expect(t.said()).not.toMatch(/differ$/m);
+    }
+  });
+
+  it('gives no picture to someone whom a "no" leaves without a record', async () => {
+    const t = world({ people: [pictured('p')] }, {});
+    t.cloud.addFile(at('p'), 'face', BEFORE);
+    t.cloud.removeFile(at('p'), AFTER);
+    await t.run();
+    expect(t.cloud.file(at('p'))).toBeUndefined();
+    expect(t.writes()).toEqual([]);
+  });
+
+  it('gives it back after a "yes", and also to someone who gets less access back', async () => {
+    for (const [give, is] of [
+      ['yes', undefined],
+      ['no', person('p', { status: 'suspended' })],
+    ] as const) {
+      const t = world({ people: [pictured('p')] }, { people: is ? [is] : [] });
+      t.answers.give = give;
+      t.cloud.addFile(at('p'), 'face', BEFORE);
+      t.cloud.removeFile(at('p'), AFTER);
+      await t.run();
+      expect(t.cloud.file(at('p'))).toBe('face');
+      expect((await record(t, 'p'))?.picture).toEqual(pictured('p').picture);
+    }
+  });
+
+  it('works without the bucket while no record names a picture', async () => {
+    const t = world({ people: [person('p', { name: 'Old' })] }, { people: [person('p')] });
+    t.cloud.shared.there = false;
+    await t.run();
+    expect(await record(t, 'p')).toEqual(person('p', { name: 'Old' }));
+    expect(t.said()).toMatch(/pictures: 0 to add, 0 to change, 0 to remove/);
+    expect(t.said()).toContain('Matches the chosen time');
+    const versions = t.cloud.sent.filter(({ name }) => name === 'ListObjectVersions');
+    expect(versions.every(({ input }) => input.Bucket === FILES)).toBe(true);
+  });
+
+  it.each(['then', 'now'])(
+    'stops without the bucket when a record names a picture %s',
+    async (when) => {
+      const t = world(
+        { people: [when === 'then' ? pictured('p') : person('p')] },
+        { people: [when === 'now' ? pictured('p') : person('p')] },
+      );
+      t.cloud.shared.there = false;
+      await expect(t.run()).rejects.toThrow(/names a picture.*Nothing was changed/);
+      expect(t.writes()).toEqual([]);
+      expect(t.cloud.held('records/')).toEqual([]);
+    },
+  );
+});
+
+// docs/specs/023-account-and-navigation, plan D14: a restore never shows staff a private link.
+describe('links', () => {
+  const links = (shown: boolean, ...names: string[]): Item => ({
+    pk: s('PERSON#p'),
+    sk: s('LINKS'),
+    links: { M: Object.fromEntries(names.map((name) => [name, s(`https://${name}.com/x`)])) },
+    private: { BOOL: !shown },
+    version: n(1),
+  });
+  const restored = async (then: Item[], now: Item[]) => {
+    const t = world({ people: [person('p'), ...then] }, { people: [person('p'), ...now] });
+    await t.run();
+    return { t, item: (await t.items(PEOPLE)).get('PERSON#p LINKS') };
+  };
+  const kept = /links stay "Only you".*: 1/;
+
+  it('come back as they were for someone who shows them now', async () => {
+    const { t, item } = await restored([links(true, 'x')], [links(true, 'facebook')]);
+    expect(item).toEqual(links(true, 'x'));
+    expect(t.said()).toMatch(/links: 0 to add, 1 to change, 0 to remove/);
+    expect(t.said()).toContain('Matches the chosen time');
+    expect(t.said()).not.toMatch(kept);
+  });
+
+  it.each<[string, Item[]]>([
+    ['private now', [links(false, 'facebook')]],
+    ['without an item now', []],
+  ])('stay private when they are %s and were not then, also run twice', async (_case, now) => {
+    const { t, item } = await restored([links(true, 'x')], now);
+    expect(item).toEqual(links(false, 'x'));
+    expect(t.said()).toMatch(kept);
+    expect(t.said()).not.toContain('Matches the chosen time');
+    t.lines.length = 0;
+    await t.run();
+    expect((await t.items(PEOPLE)).get('PERSON#p LINKS')).toEqual(links(false, 'x'));
+    expect(t.said()).toMatch(kept);
+  });
+
+  it('that were private then come back private', async () => {
+    const { t, item } = await restored([links(false, 'x')], [links(true, 'x')]);
+    expect(item).toEqual(links(false, 'x'));
+    expect(t.said()).toContain('Matches the chosen time');
+  });
+
+  it('are removed when they were not there then', async () => {
+    const { item } = await restored([], [links(true, 'x')]);
+    expect(item).toBeUndefined();
   });
 });

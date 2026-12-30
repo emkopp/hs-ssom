@@ -12,6 +12,7 @@ import {
   DynamoDBDocumentClient,
   PutCommand,
   ScanCommand,
+  UpdateCommand,
 } from '@aws-sdk/lib-dynamodb';
 import type { Role } from '@hs-ssom/shared';
 import { randomUUID } from 'node:crypto';
@@ -61,12 +62,20 @@ const store = createPeopleStore({ client, tableName: PEOPLE });
 const notes = createNotesStore({ client, tableName: NOTES });
 const listed = createApprovedEmailsStore({ client, tableName: APPROVED });
 const tables = { peopleTable: PEOPLE, notesTable: NOTES, approvedEmailsTable: APPROVED };
-const deletion = createPersonDeletion({ client, ...tables });
+/** The bucket of shared content, in memory: who has an object there. */
+const pictured = new Set<string>();
+const pictures = {
+  has: async (userId: string) => pictured.has(userId),
+  remove: async (userId: string) => void pictured.delete(userId),
+};
+const deletion = createPersonDeletion({ client, ...tables, pictures });
 
 const NOTHING: Traces = {
   records: 0,
   history: 0,
   completions: 0,
+  pictures: 0,
+  profileLinks: 0,
   views: 0,
   requests: 0,
   notes: 0,
@@ -146,7 +155,28 @@ async function everywhere(email: string, roles: Role[] = ['support']): Promise<s
     email,
   });
   await listed.add(email);
+  // A picture, as the record names it, and links.
+  await namePicture(userId);
+  pictured.add(userId);
+  await client.send(
+    new PutCommand({
+      TableName: PEOPLE,
+      Item: { pk: `PERSON#${userId}`, sk: 'LINKS', links: {}, private: true, version: 1 },
+    }),
+  );
   return userId;
+}
+
+/** Says on the record that there is a picture, as saving one will. */
+async function namePicture(userId: string) {
+  await client.send(
+    new UpdateCommand({
+      TableName: PEOPLE,
+      Key: key(userId),
+      UpdateExpression: 'SET picture = :at',
+      ExpressionAttributeValues: { ':at': '2027-01-01T00:00:00.000Z' },
+    }),
+  );
 }
 
 /** Every item of the three tables, as text. */
@@ -179,6 +209,8 @@ describe('deleting a person', () => {
       records: 1,
       history: expect.any(Number),
       completions: 2,
+      pictures: 1,
+      profileLinks: 1,
       views: 1,
       requests: expect.any(Number),
       notes: 1,
@@ -220,6 +252,7 @@ describe('deleting a person', () => {
           },
         } as unknown as typeof client,
         ...tables,
+        pictures,
       });
       try {
         await remove([target(userId)], email, stopping);
@@ -235,7 +268,8 @@ describe('deleting a person', () => {
     }
     // One closing, and at least one delete for each place.
     expect(stoppedAt).toBeGreaterThan(10);
-  });
+    // Longer than the usual 5 seconds: it runs a whole deletion for every write it makes.
+  }, 30_000);
 
   it('keeps another person, their mark, and other people histories', async () => {
     const email = newAddress();
@@ -345,6 +379,64 @@ describe('deleting a person', () => {
     expect(found).toMatchObject({ records: 0, completions: 2 });
     await deletion.erase([{ userId, record: false }], email);
     expect(await deletion.look([userId], email)).toEqual(NOTHING);
+  });
+
+  it('removes a picture that has no record, and one that no record names', async () => {
+    const email = newAddress();
+    const gone = randomUUID();
+    pictured.add(gone);
+    expect(await deletion.look([gone], email)).toEqual({ ...NOTHING, pictures: 1 });
+    await deletion.erase([{ userId: gone, record: false }], email);
+    expect(pictured.has(gone)).toBe(false);
+
+    // A save that stopped after writing the object.
+    const userId = randomUUID();
+    await store.createIfAbsent({ userId, email, status: 'waiting' });
+    pictured.add(userId);
+    expect(await deletion.look([userId], email)).toMatchObject({ records: 1, pictures: 1 });
+    await remove([target(userId)], email);
+    expect(await deletion.look([userId], email)).toEqual(NOTHING);
+  });
+
+  it('removes the picture before the record, which leads to it', async () => {
+    const email = newAddress();
+    const userId = await everywhere(email);
+    const failing = createPersonDeletion({
+      client,
+      ...tables,
+      pictures: {
+        has: pictures.has,
+        remove: async () => {
+          throw new Error('the bucket refused');
+        },
+      },
+    });
+    await expect(remove([target(userId)], email, failing)).rejects.toThrow('refused');
+    expect(await store.get(userId)).toBeDefined();
+  });
+
+  describe('where there is no bucket yet', () => {
+    const without = createPersonDeletion({ client, ...tables, pictures: undefined });
+
+    it('goes on for someone whose record names no picture', async () => {
+      const email = newAddress();
+      const userId = randomUUID();
+      await store.createIfAbsent({ userId, email, status: 'waiting' });
+      expect(await without.look([userId], email)).toEqual({ ...NOTHING, records: 1 });
+      await remove([target(userId)], email, without);
+      expect(await store.get(userId)).toBeUndefined();
+    });
+
+    it('stops for a record that names one, and changes nothing', async () => {
+      const email = newAddress();
+      const userId = await everywhere(email);
+      const before = await about(userId, email);
+      const stopped = /names a picture.*nothing of this person was changed/;
+      await expect(without.look([userId], email)).rejects.toThrow(stopped);
+      await expect(without.close(userId)).rejects.toThrow(stopped);
+      await expect(without.erase([target(userId)], email)).rejects.toThrow(stopped);
+      expect(await about(userId, email)).toEqual(before);
+    });
   });
 
   it('does not delete a record that was not shown', async () => {
