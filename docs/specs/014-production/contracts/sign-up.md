@@ -1,6 +1,7 @@
 # Contract: Closed Sign-up
 
-One setting for each environment, `sign_up`: `open` on dev, `closed` on production. Spec 015 changes it.
+One setting for each environment, `sign_up`: `open` on dev and, since [spec 015](../../015-open-sign-up/spec.md), on
+production. `closed` is the way back.
 
 ## The service
 

@@ -121,14 +121,16 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
 
 ## Phase 4: The owner prepares production, still closed
 
-- [ ] T022 **OWNER** Settle [what is open before the opening](spec.md#open-before-the-opening): whether all students are adults (answered
+- [x] T022 **OWNER** Settle [what is open before the opening](spec.md#open-before-the-opening): whether all students are adults (answered
   on 2026-12-29: yes), the contact, who the second administrator is, that the AWS plan suits production together with row 5, and the four fast track
-  reviews. A review that changes words is a pull request of its own, before T023
+  reviews. A review that changes words is a pull request of its own, before T023. **Settled on 2026-12-29**; the second
+  administrator is not set up (T024)
 - [x] T023 **OWNER** [Release](../../production.md#releasing) the version of T021, or of T019 with the contact in it. Expect sign-up still
   closed, and only changed function code in the plan. **Check**: `product-expert` reads production's privacy page sentence by
   sentence (SC-006)
 - [ ] T024 [US3] **OWNER** Set up the second administrator, and check that they open `/admin`. Neither of you is asked about staying
-  signed in. Meets: FR-017
+  signed in. Meets: FR-017. **Put off until after the beta** by the owner's decision of 2026-12-29
+  ([Open before the opening](spec.md#open-before-the-opening)): not done, and it does not hold up the opening
 - [x] T025 **OWNER** Get one [test alert](../../production.md#test-alerts) from production (014, T069)
 - [x] T026 [US2] **OWNER** Practise one restore on production (014, T070), with the new steps: `without-account` and `import` after it.
   Before it, make a practice account with `create-owner`, and delete it with `delete`, so that the restore brings it back. If it
@@ -137,14 +139,14 @@ Can be built at the same time as Phase 1, from T002's commit. It is merged after
 - [x] T035 `engineer` The words the owner accepted after the four fast track reviews, as a pull request of its own:
   [Accepted before the opening](spec.md#accepted-before-the-opening). Sign-up stays closed. **Check**: `gate`, with the
   whole privacy page, the text checksums, and the boxes at their chapters
-- [ ] T027 `minion` Record T022 to T026 in `verification.md` and in 014's tasks: dates and results, no name or address. It goes in with
+- [x] T027 `minion` Record T022 to T026 in `verification.md` and in 014's tasks: dates and results, no name or address. It goes in with
   pull request 4
 
 ## Phase 5: Pull request 4, the opening
 
-**BLOCKED until every item under "Open before the opening" in spec.md is ticked by the owner's own words.**
+Every item under "Open before the opening" in spec.md was settled by the owner's own words on 2026-12-29.
 
-- [ ] T028 [US1] `engineer` `sign_up = "open"` in `infra/envs/prod/main.tf`, and its comment. In `prod.tftest.hcl`: open, and six alarms
+- [x] T028 [US1] `engineer` `sign_up = "open"` in `infra/envs/prod/main.tf`, and its comment. In `prod.tftest.hcl`: open, and six alarms
   on seven metrics. No other code. Records: the approved text in `docs/adr/0029-closed-sign-up.md`; 014's
   `contracts/sign-up.md`; row 6 in 014's `contracts/access.md`, with the owner's acceptance of rows 5 and 6 and its date. Meets:
   FR-001, FR-002. **Check**: `gate`, and the plan preview is as in plan.md "Infra Changes"
