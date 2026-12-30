@@ -173,7 +173,7 @@ export default function DidachePage() {
         />
         <SpokenCount words={spokenAt === place ? count : ''} />
 
-        <nav className="partbar on-dark" aria-label="Parts of the Didache">
+        <nav className="partbar option-bar on-dark" aria-label="Parts of the Didache">
           {PARTS.map((part) => {
             const chapters = SECTIONS.slice(part.from - 1, part.to);
             const read = chapters.filter((name) => progress.read.has(name)).length;
@@ -188,6 +188,7 @@ export default function DidachePage() {
               <button
                 key={part.name}
                 type="button"
+                className="option"
                 aria-pressed={!all && current >= part.from && current <= part.to}
                 onClick={() => go(part.from)}
               >

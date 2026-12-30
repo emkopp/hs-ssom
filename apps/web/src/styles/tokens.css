@@ -16,6 +16,7 @@
   --color-stone: #5c534d;
   --color-field-line: #8a817a;
   --color-line: #e6e1dc;
+  --color-ink-line: #4b423c; /* between blocks on Ink */
   --color-white: #ffffff;
   --color-alert: #b3261e;
   --color-green: #1e7b34; /* "read" only */

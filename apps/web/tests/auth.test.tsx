@@ -17,7 +17,7 @@ import { StrictMode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app.tsx';
 import { createAppRouter, type AppRouter } from '../src/routes/router.tsx';
-import { me, pressLoadAgain } from './support.ts';
+import { me, pressLoadAgain, openAccount } from './support.ts';
 
 const config = {
   region: 'us-east-2',
@@ -498,7 +498,8 @@ describe('pages that need sign-in', () => {
 
     await answerNotNow();
     await screen.findByRole('heading', { level: 1, name: 'Courses' });
-    const signOut = await screen.findByRole('button', { name: /sign out/i });
+    await openAccount();
+    const signOut = screen.getByRole('button', { name: /sign out/i });
     expect(router.state.location.pathname).toBe('/courses');
     // The one-time code does not stay in the address.
     expect(router.state.location.searchStr).toBe('');
@@ -574,7 +575,8 @@ describe('pages that need sign-in', () => {
     tokenReplies.push(() => json(tokens(1)));
     const back = new URL(callbackFor(authorize));
     open(back.pathname + back.search, true);
-    expect(await screen.findByRole('button', { name: /sign out/i })).toBeTruthy();
+    await openAccount();
+    expect(screen.getByRole('button', { name: /sign out/i })).toBeTruthy();
     expect(tokenRequests).toHaveLength(1);
     expect(screen.queryByRole('alert')).toBeNull();
     expect(navigate).not.toHaveBeenCalled();
@@ -702,9 +704,11 @@ describe('pages that need sign-in', () => {
       open(back.pathname + back.search);
       await answerNotNow();
       await screen.findByRole('heading', { level: 1, name: 'Courses' });
-      fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+      await openAccount();
+      fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
       expect(screen.getByText('Signing out…').classList.contains('muted')).toBe(true);
       expect(screen.queryByRole('button', { name: 'Sign out' })).toBeNull();
+      expect(screen.queryByRole('button', { name: /^Your account/ })).toBeNull();
       expectFrame('Courses');
     });
   });

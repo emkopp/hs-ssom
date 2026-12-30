@@ -9,6 +9,7 @@ import {
   type Role,
 } from '@hs-ssom/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from '@tanstack/react-router';
 import { useRef, useState, type FormEvent } from 'react';
 import { changePerson, getPerson, type PersonChange } from '../../account/api.ts';
 import { ME_KEY } from '../../account/use-me.ts';
@@ -77,6 +78,13 @@ function RolesForm(props: {
     </form>
   );
 }
+
+/** Back to the list, in every state of the page. */
+const wayBack = (
+  <Link to="/admin/people" className="way-back">
+    ← People
+  </Link>
+);
 
 function Controls(props: { person: PersonDetail; auth: NotesAuth }) {
   const { person, auth } = props;
@@ -207,6 +215,7 @@ export function PersonPage(props: { auth: NotesAuth; userId: string; mayChange: 
   if (!person) {
     return (
       <>
+        {wayBack}
         <h1>People</h1>
         {query.error ? (
           <div>
@@ -224,6 +233,7 @@ export function PersonPage(props: { auth: NotesAuth; userId: string; mayChange: 
 
   return (
     <>
+      {wayBack}
       <h1 className="person-name">{person.name ?? person.email}</h1>
       <p className="applicant-detail">{person.email}</p>
       <p>

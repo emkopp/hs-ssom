@@ -47,6 +47,7 @@ describe('design tokens', () => {
     ['stone', '#5c534d'],
     ['field-line', '#8a817a'],
     ['line', '#e6e1dc'],
+    ['ink-line', '#4b423c'],
     ['white', '#ffffff'],
     ['alert', '#b3261e'],
     ['green', '#1e7b34'],

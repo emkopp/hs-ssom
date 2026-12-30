@@ -4,6 +4,7 @@
 import { pageTitle } from '../ui/school.ts';
 import { OnDemand } from './on-demand.tsx';
 import { SignedInPage } from './signed-in.tsx';
+import { SupportBar } from './support-bar.tsx';
 
 const load = () => import('../features/architecture/architecture-page.tsx');
 
@@ -14,6 +15,11 @@ export function ArchitectureRoute({ navigate }: { navigate: (url: string) => voi
       title={pageTitle('Architecture')}
       heading={<h1>Architecture</h1>}
       wide
+      section={(_auth, account) =>
+        account.abilities.includes('architecture.view') && (
+          <SupportBar abilities={account.abilities} />
+        )
+      }
     >
       {(_auth, account) =>
         account.abilities.includes('architecture.view') ? (

@@ -2,7 +2,7 @@
 // (docs/specs/004-roles-and-admin/contracts/pages-and-text.md).
 import { abilitiesOf, type Me, type Role, type SupportSessionView } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createQueryClient } from '../src/app.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
@@ -131,18 +131,26 @@ describe('what Support offers', () => {
     screen.queryByRole('heading', { name: 'View as a role' }),
     screen.queryByRole('heading', { name: 'View as a person' }),
   ];
-  const architecture = () => screen.queryByRole('link', { name: 'Architecture' });
+  // In the section's bar the link's name goes on with its small line.
+  const architecture = () => screen.queryByRole('link', { name: /^Architecture/ });
+  const bar = () => screen.queryByRole('navigation', { name: 'Support pages' });
   const headerLink = () => screen.queryByRole('link', { name: 'Support' });
   const DESCRIPTION = 'See how this site is built, in diagrams you can explore.';
   const loaded = () => screen.findByRole('link', { name: 'Fast Tracks' });
 
   it('is both view tools and Architecture, for a support person', async () => {
     open('/support');
-    expect(await screen.findByRole('link', { name: 'Architecture' })).toBeDefined();
+    expect(await screen.findByRole('link', { name: /^Architecture/ })).toBeDefined();
     expect(tools().every(Boolean)).toBe(true);
     expect(headerLink()).not.toBeNull();
-    expect(screen.getByText(DESCRIPTION)).toBeDefined();
     expect(architecture()?.getAttribute('href')).toBe('/support/architecture');
+    // The bar replaces the link below the tools, and says which page this is.
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toBe('View as someone');
+    expect(bar()?.textContent).toContain('How this site is built');
+    expect(screen.queryByText(DESCRIPTION)).toBeNull();
+    expect(within(bar()!).getByRole('link', { current: 'page' }).textContent).toContain(
+      'View as someone',
+    );
   });
 
   it('is Architecture alone, for an administrator', async () => {
@@ -152,6 +160,8 @@ describe('what Support offers', () => {
     expect(headerLink()).not.toBeNull();
     expect(screen.getByText(DESCRIPTION)).toBeDefined();
     expect(tools()).toEqual([null, null]);
+    // One page alone is no choice.
+    expect(bar()).toBeNull();
   });
 
   it('is Architecture alone, in a support view of the administrator role', async () => {

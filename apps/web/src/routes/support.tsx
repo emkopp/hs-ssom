@@ -3,10 +3,16 @@
 import { SupportPage } from '../features/support/support-page.tsx';
 import { pageTitle } from '../ui/school.ts';
 import { SignedInPage } from './signed-in.tsx';
+import { SupportBar } from './support-bar.tsx';
 
 export function SupportRoute({ navigate }: { navigate: (url: string) => void }) {
   return (
-    <SignedInPage navigate={navigate} title={pageTitle('Support')} heading={<h1>Support</h1>}>
+    <SignedInPage
+      navigate={navigate}
+      title={pageTitle('Support')}
+      heading={<h1>Support</h1>}
+      section={(_auth, account) => <SupportBar abilities={account.abilities} />}
+    >
       {(auth, account) =>
         account.abilities.includes('support.impersonate') ||
         account.abilities.includes('architecture.view') ? (

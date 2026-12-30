@@ -411,7 +411,7 @@ export default function IrenaeusPage() {
         />
         <SpokenCount words={checked ? countAt(checked) : ''} />
 
-        <nav id="ir-parts" className="ir-partbar on-dark" aria-label="Parts">
+        <nav id="ir-parts" className="ir-partbar option-bar on-dark" aria-label="Parts">
           {PARTS.map((part) => {
             const read = readOf(sectionsOf(part.book));
             const name = `Book ${ROMAN[part.book]}`;
@@ -419,6 +419,7 @@ export default function IrenaeusPage() {
               <button
                 key={part.book}
                 type="button"
+                className="option"
                 aria-pressed={part.book === reading}
                 onClick={() => (all ? goWhole(part.book) : goStop(part.from))}
               >
