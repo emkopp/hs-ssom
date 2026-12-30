@@ -35,6 +35,9 @@ locals {
   web_bucket_arns = "arn:aws:s3:::${local.env_prefix}-web-*"
   # Course documents (docs/specs/005-course-management, ADR 0020).
   files_bucket_arns = "arn:aws:s3:::${local.env_prefix}-files-*"
+  # Content shared between members (ADR 0032): treated as the files bucket is, but the
+  # boundary never lets a function list it.
+  shared_bucket_arns = "arn:aws:s3:::${local.env_prefix}-shared-*"
   # Production's restore exports and records (ADR 0028). Dev has no such bucket. Must match
   # the name in modules/data.
   recovery_bucket_arns = [for arn in ["arn:aws:s3:::${local.env_prefix}-recovery-*"] : arn if local.prod]
@@ -162,6 +165,12 @@ locals {
       Resource = "${local.files_bucket_arns}/*"
     },
     {
+      Sid      = "${local.title}SharedContent"
+      Effect   = "Allow"
+      Action   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+      Resource = "${local.shared_bucket_arns}/*"
+    },
+    {
       Sid      = "ScheduledInvoke"
       Effect   = "Allow"
       Action   = ["lambda:InvokeFunction"]
@@ -263,7 +272,7 @@ locals {
         "s3:GetLifecycleConfiguration", "s3:GetReplicationConfiguration", "s3:ListBucket",
       ]
       Resource = concat(
-        [local.web_bucket_arns, local.files_bucket_arns],
+        [local.web_bucket_arns, local.files_bucket_arns, local.shared_bucket_arns],
         [for bucket in [local.analytics_bucket_arns] : bucket if !local.prod],
         local.recovery_bucket_arns,
       )
@@ -523,6 +532,16 @@ locals {
         "s3:PutObject",
       ]
       Resource = "${local.files_bucket_arns}/*"
+    },
+    {
+      # The same for shared content.
+      Sid    = "NoSharedContent"
+      Effect = "Deny"
+      Action = [
+        "s3:DeleteObject", "s3:DeleteObjectVersion", "s3:GetObject", "s3:GetObjectVersion",
+        "s3:PutObject",
+      ]
+      Resource = "${local.shared_bucket_arns}/*"
     },
     {
       Sid    = "NoRoleSwitching"
@@ -834,8 +853,8 @@ locals {
 
   deploy_edge_statements = [
     {
-      # "PutBucket*" covers the many bucket settings, on the environment's web and files
-      # buckets, dev's analytics bucket, and production's recovery bucket.
+      # "PutBucket*" covers the many bucket settings, on the environment's web, files, and
+      # shared buckets, dev's analytics bucket, and production's recovery bucket.
       Sid    = "ManageWebBucket"
       Effect = "Allow"
       Action = [
@@ -843,7 +862,7 @@ locals {
         "s3:PutEncryptionConfiguration", "s3:PutLifecycleConfiguration",
       ]
       Resource = concat(
-        [local.web_bucket_arns, local.files_bucket_arns],
+        [local.web_bucket_arns, local.files_bucket_arns, local.shared_bucket_arns],
         [for bucket in [local.analytics_bucket_arns] : bucket if !local.prod],
         local.recovery_bucket_arns,
       )

@@ -48,6 +48,9 @@ playwright/.auth/
 # Local tool settings
 .claude/settings.local.json
 
+# Agents' worktrees
+.claude/worktrees/
+
 # Private local notes, such as AWS account details. Never commit these.
 *.local.md
 *.local.json

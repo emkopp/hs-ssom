@@ -40,6 +40,11 @@
       "settings": ["s3:GetBucketPolicy", "s3:PutBucketPolicy"],
       "inside": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
     },
+    "shared-bucket": {
+      "in": ["dev", "prod"],
+      "settings": ["s3:GetBucketPolicy", "s3:PutBucketPolicy"],
+      "inside": ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+    },
     "recovery-bucket": {
       "in": ["prod"],
       "settings": ["s3:GetBucketPolicy", "s3:PutBucketPolicy"],
@@ -257,6 +262,12 @@
     },
     "arn:aws:s3:::{prefix}-files-*/*": {
       "kinds": ["files-buckets"]
+    },
+    "arn:aws:s3:::{prefix}-shared-*": {
+      "kinds": ["shared-bucket"]
+    },
+    "arn:aws:s3:::{prefix}-shared-*/*": {
+      "kinds": ["shared-bucket"]
     },
     "arn:aws:s3:::{prefix}-recovery-*": {
       "kinds": ["recovery-bucket"]

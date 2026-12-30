@@ -229,6 +229,13 @@ export async function attempts(deps: AttemptDeps): Promise<boolean> {
   const filesBucket = once((env) =>
     fromCsp(env, `https://(${PROJECT}-${env}-files-[a-z0-9]+)\\.s3\\.`),
   );
+  // Undefined until a release has made the bucket and named it in the security policy.
+  const sharedBucket = once(
+    (env) =>
+      new RegExp(`https://(${PROJECT}-${env}-shared-[a-z0-9]+)\\.s3\\.`).exec(
+        headers(env).csp,
+      )?.[1],
+  );
   const pool = once((env) => {
     const prefix = fromCsp(env, `https://(${PROJECT}-${env}-[a-z0-9-]+)\\.auth\\.`);
     return found(
@@ -519,6 +526,34 @@ export async function attempts(deps: AttemptDeps): Promise<boolean> {
     '--no-paginate',
   ]);
 
+  // Production's shared bucket, once there is one (ADR 0032). There is nothing to try before.
+  // A security policy that cannot be read is not that: then the attempts are made, and fail.
+  let noSharedBucket = false;
+  try {
+    noSharedBucket = sharedBucket('prod') === undefined;
+  } catch {
+    // Said by the attempts below.
+  }
+  if (noSharedBucket) {
+    deps.log('prod shared bucket: not there yet');
+  } else {
+    readBoth('prod shared bucket: read settings', (env) => [
+      's3api',
+      'get-bucket-versioning',
+      '--bucket',
+      found(sharedBucket(env)),
+    ]);
+    readBoth('prod shared bucket: list', (env) => [
+      's3api',
+      'list-objects-v2',
+      '--bucket',
+      found(sharedBucket(env)),
+      '--max-keys',
+      '1',
+      '--no-paginate',
+    ]);
+  }
+
   // Production's CI identity. Every role of dev may read dev's boundary and dev's own
   // function roles, so those are read first.
   const devBoundary = () => iamArn(account('dev'), 'policy', `${PROJECT}-dev-boundary`);
@@ -739,6 +774,21 @@ async function check(deps: PartBDeps): Promise<Outcome> {
     };
   };
 
+  /**
+   * Until a release has made it, the shared bucket is asked about under a made-up name with
+   * the right beginning, which the rights match as they will the real one (ADR 0032).
+   */
+  const sharedTarget = (env: Environment): Target => {
+    const label = 'shared bucket';
+    const beginning = `${PROJECT}-${env}-shared-`;
+    const inside = 'people/separation-check';
+    const made = buckets.some((name) => name.startsWith(beginning));
+    deps.log(`${label} (${env}): ${made ? 'there' : 'not there yet'}`);
+    if (made) return bucketTarget(label, beginning, inside);
+    const arn = `arn:aws:s3:::${beginning}separation-check`;
+    return { label, settings: arn, inside: `${arn}/${inside}`, there: () => true };
+  };
+
   /** Each kind's targets in one environment. */
   const targetsOf = (env: Environment): Record<string, Target[]> => {
     const prefix = `${PROJECT}-${env}`;
@@ -803,6 +853,7 @@ async function check(deps: PartBDeps): Promise<Outcome> {
       }),
       'web-buckets': [bucketTarget('web bucket', `${prefix}-web-`, 'separation-check')],
       'files-buckets': [bucketTarget('files bucket', `${prefix}-files-`, 'separation-check')],
+      'shared-bucket': [sharedTarget(env)],
       'recovery-bucket': [
         bucketTarget('recovery bucket', `${prefix}-recovery-`, 'exports/separation-check'),
       ],
@@ -1006,6 +1057,7 @@ async function check(deps: PartBDeps): Promise<Outcome> {
       { actions: ACTIONS.functionRoles.tables, resources: at('tables', 'inside') },
       { actions: ACTIONS.functionRoles.files, resources: at('files-buckets', 'settings') },
       { actions: ACTIONS.functionRoles.fileObjects, resources: at('files-buckets', 'inside') },
+      { actions: ACTIONS.functionRoles.fileObjects, resources: at('shared-bucket', 'inside') },
       {
         actions: ACTIONS.functionRoles.userPool,
         resources: [{ arn: fenced(other).user_pool[0]!, label: `user pool (${other})` }],
