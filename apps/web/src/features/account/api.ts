@@ -11,6 +11,7 @@ import {
   linkTokenSchema,
   meSchema,
   personDetailSchema,
+  pictureSchema,
   queueSchema,
   signinSchema,
   yearListSchema,
@@ -40,6 +41,17 @@ const change = (method: 'PUT' | 'POST' | 'DELETE', body: unknown, idempotencyKey
 
 export const getCompletions = (auth: NotesAuth) =>
   request(auth, '/api/me/completions', completionsSchema);
+
+// A person's own picture (docs/specs/023-account-and-navigation/contracts/pictures.md).
+
+export const savePicture = (auth: NotesAuth, jpeg: string, idempotencyKey: string) =>
+  request(auth, '/api/me/picture', pictureSchema, change('PUT', { jpeg }, idempotencyKey));
+
+export const removePicture = (auth: NotesAuth, idempotencyKey: string) =>
+  requestNothing(auth, '/api/me/picture', {
+    method: 'DELETE',
+    headers: { 'idempotency-key': idempotencyKey },
+  });
 
 export function setName(auth: NotesAuth, name: string, idempotencyKey: string): Promise<Me> {
   return request(auth, '/api/me/name', meSchema, change('PUT', { name }, idempotencyKey));

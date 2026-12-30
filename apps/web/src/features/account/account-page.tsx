@@ -12,6 +12,7 @@ import { setName } from './api.ts';
 import { Completed } from './completed.tsx';
 import { ConnectQuestion, ConnectSteps } from './connect.tsx';
 import { ME_KEY } from './use-me.ts';
+import { YourPicture } from './your-picture.tsx';
 import './account.css';
 
 const TEXT: Record<Me['status'], string> = {
@@ -91,6 +92,7 @@ export function AccountPage({ auth, account }: { auth: Auth; account: Me }) {
         <ConnectSteps auth={auth} otherwise={TEXT.none} />
       )}
       {account.status === 'new' && <NameForm auth={auth} />}
+      {!account.session && <YourPicture auth={auth} account={account} />}
       {account.status === 'approved' && account.placements.length > 0 && (
         <>
           <h2>Class and year</h2>
