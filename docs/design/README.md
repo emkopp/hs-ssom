@@ -135,8 +135,9 @@ people typed are shown as typed.
 | Text field | Visible label above, 1 px Field line border |
 | Card | White, 1 px Line border |
 | Menu | Under 1024 px, a signed-in person's pages: three lines and the word "Menu", which open a white list with a 2 px Ink edge. The present page is on Peach with a Flame line |
-| Account button | At the right end of the header: a 36 px Deep flame circle with the person's initials, or a plain sign for a person. A Flame ring while its panel is open and on Your account |
-| Account panel | White, with a 2 px Ink edge: a cross to close, the circle at 80 px, the name, **Your account**, and **Sign out** |
+| Account button | At the right end of the header: a 36 px Deep flame circle with the person's picture, or their initials until it has loaded and when there is none, or a plain sign for a person. A Flame ring while its panel is open and on Your account |
+| Account panel | White, with a 2 px Ink edge: a cross to close, the circle at 80 px (for an approved person with a small round pencil, to their picture), the name, **Your account**, and **Sign out** |
+| Picture | Cut to a square from its middle and shown as a circle: 36 px, 80 px, and 96 px on Your account and on a person's page in Admin |
 | Section bar | Below the header in Admin, Support, and Your account, on Ink, when there are two pages or more: equal blocks with a title and a small line (title only under 600 px). The present page is on Deep flame, its title underlined. The fast tracks' bars use the same block |
 | Keyboard focus | 3 px Ink outline (white on Deep flame and Ink) |
 | Error | Alert color and a sentence saying what happened and what to do |

@@ -83,8 +83,8 @@ describe('the privacy page', () => {
       'If you teach, the course material you add.',
       'Notes you saved here before 2027, when the site still had notes. We keep them, but the ' +
         'site no longer shows them.',
-      'to decide what you may see, to show you your courses and what you completed, and to keep ' +
-        'the site working.',
+      'to decide what you may see, to show you your courses and what you completed, to show who ' +
+        'you are, and to keep the site working.',
       'to help with a problem. Each visit is recorded.',
       'Other members cannot see your details. No one can see saved notes on the site.',
     ]) {
@@ -126,6 +126,7 @@ function wholePage(environment?: 'dev' | 'prod'): string[] {
       'recognize your Amazon account. We ask Amazon for nothing else, and we never see your ' +
       'Amazon password.',
     'If you teach, the course material you add.',
+    'If you choose to add them, a picture of yourself, links to your pages on Facebook, X, LinkedIn, and Instagram, and whether those links are private. We keep only a small copy of the picture, without hidden details such as where it was taken.',
     ...(dev
       ? [
           'Notes you saved here before 2027, when the site still had notes. We keep them, but ' +
@@ -142,14 +143,16 @@ function wholePage(environment?: 'dev' | 'prod'): string[] {
       'address pass through Mailgun, an outside mail service.',
     'What we use it for',
     'To let you sign in, to decide what you may see, to show you your courses and what you ' +
-      'completed, and to keep the site working. We do not sell it, show advertising, or use it ' +
+      'completed, to show who you are, and to keep the site working. We do not sell it, show advertising, or use it ' +
       'to track you on other websites.',
     'Who can see it',
     'School administrators and support staff can see your name, email address, and account ' +
       'details. The people who run the site for the school can also reach the stored data and ' +
       'its backups.',
     'School support staff can look at the site as you see it, to help with a problem. Each ' +
-      'visit is recorded.',
+      'visit is recorded. They do not see links that are private.',
+    'Your picture takes the place of your initials on this site. Today it is shown only to you, school administrators, and support staff. We will change this page before anyone else can see it.',
+    'Links to your pages are private until you turn that off. While they are private, this site shows them only to you. If you turn it off, school administrators and support staff can see them too. Nothing is sent to those other sites until someone opens a link.',
     'Other members cannot see your details.' +
       (dev ? ' No one can see saved notes on the site.' : ''),
     'The site runs on Amazon Web Services in the United States, which stores the data for us.',
@@ -178,7 +181,9 @@ function wholePage(environment?: 'dev' | 'prod'): string[] {
     'You can ask the school to correct or delete your details, also if you were never approved. ' +
       'Write to info@hs-ssom.org. We may first write to the address of your account, to check ' +
       'that the request is yours.',
-    'We then delete your account and what the school recorded about you within 30 days. If you ' +
+    'On Your account, you can change or remove your picture and links, and make your links private again, at any time. A school administrator can remove your picture, and links that are not private. Copies that we keep to recover from mistakes are gone up to 35 days after that.',
+    'We then delete your account, your picture and links, and what the school recorded about ' +
+      'you within 30 days. If you ' +
       "changed something in another person's account, their history keeps an ID for yours, " +
       'without your name or address. Copies that we keep to recover from mistakes are gone up ' +
       'to 35 days after that. Course material you added stays with the school, unless you ask ' +

@@ -338,6 +338,12 @@ npm run people -- dev without-account
 - The school's note of the classes and semesters that a person completed is kept with their
   record, in the People table. It is in the daily copies and the backups, is deleted with the
   person, and a restore brings it back only for someone who has a record.
+- A person's links to their pages, private or not, are kept in an item of their own in the People
+  table. They are in the daily copies and the backups. Their picture is in the bucket of shared
+  content, which the daily copies do not hold; production keeps a replaced or removed one for 31
+  to 32 days. Both are deleted with the person, and a restore brings them back only for someone
+  who has a record. An administrator can remove a picture, or a link that is not private, on the
+  person's page.
 - `delete` removes everything kept about one person, after you type `delete`
   ([what it removes and what stays](specs/015-open-sign-up/contracts/deleting-a-person.md)). Take
   an administrator or support role away on the site first. The [daily copies](#analytics) still
