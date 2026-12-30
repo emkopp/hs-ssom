@@ -53,17 +53,17 @@ The service (T111 to T115) needs nothing from part 1. The pages (T116 to T119) c
   record, and `completions` in the counts.
   **Check**: `scripts/tests/restore.test.ts` and `integration/restore.test.ts`: back for someone with a record; none without
   one, also after an owner's "no", and what is there now goes
-- [ ] T116 `engineer` **The account's two pages** (contract, "The Pages of the Account"). The bar "Account pages"; new
+- [X] T116 `engineer` **The account's two pages** (contract, "The Pages of the Account"). The bar "Account pages"; new
   `/account/devices` with "Staying signed in" and the phone note, moved with their words and rules; the ring on both. Small
   lines as for part 3 alone.
   **Check**: web `account`, `kept-sign-in`, and browser `kept-sign-in` and `install`, **moved, not loosened**; staff on
   production inside the installed app: no bar, and the one sentence
-- [ ] T117 `engineer` **Completed, on Your account** (contract, "Part 3"; FR-020).
+- [X] T117 `engineer` **Completed, on Your account** (contract, "Part 3"; FR-020).
   **Check**: web tests for some, none, failed with **Retry**, someone not approved with and without, and a person view
-- [ ] T118 `engineer` **Completed and its form, in Admin** (contract, "One Person, in Admin"; FR-018).
+- [X] T118 `engineer` **Completed and its form, in Admin** (contract, "One Person, in Admin"; FR-018).
   **Check**: web tests for each row of the table of words, support staff without buttons, retired ones last, and the focus.
   Browser: recording takes one press for a person with one class; 320 px, 200% text, and the accessibility check
-- [ ] T119 `engineer` **Words and guides** (FR-024, FR-026). `routes/privacy.tsx`: the two sentences "With Part 3", **exactly** as
+- [X] T119 `engineer` **Words and guides** (FR-024, FR-026). `routes/privacy.tsx`: the two sentences "With Part 3", **exactly** as
   in the spec, and the date. `docs/production.md` and `docs/operations.md`: what is kept, deleted, and restored.
   [The deletion contract](../015-open-sign-up/contracts/deleting-a-person.md), place 4.
   **Check**: `privacy.test.tsx` has both sentences word for word

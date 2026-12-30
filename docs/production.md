@@ -359,8 +359,9 @@ Give the time **in UTC**, in that form. It then:
 
 1. Waits until the backup covers the present, about 5 minutes, and exports both tables. This
    takes minutes.
-2. Shows how many people, courses, texts, other records, and files it would add, change, and
-   remove.
+2. Shows how many people, courses, texts, completions, other records, and files it would add,
+   change, and remove. A person's completions come back with their record, and never for someone
+   who has no record.
 3. **Asks about each person who would gain access**: someone approved then and not now, or with a
    role or class then that is missing now. It shows both states. Only `yes` gives it back;
    anything else gives the lesser of the two: the present status and class, and only the roles
@@ -423,8 +424,8 @@ history may keep the address that you type.
 
    It first shows the sign-in accounts, the record, and how much history there is, and changes
    nothing until you type `prod`. It removes the accounts with their Amazon connection, the
-   record, the person's own history, the reserved address, and saved notes. An account of someone
-   else that shows this address from Amazon is named and not touched.
+   record, the person's completions and own history, the reserved address, and saved notes. An
+   account of someone else that shows this address from Amazon is named and not touched.
 4. It ends with "Nothing is left". If it names what is left, or stopped part way, run it again.
 5. Answer the person. Ask whether there is course material of theirs to delete too: a teacher or
    administrator does that on the site.
