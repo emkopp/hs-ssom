@@ -103,7 +103,20 @@ const courses = createCoursesApp({
 });
 const peopleTable = { client, tableName: 'people' };
 const profileLinks = createLinkStore(peopleTable);
-const pictures = createPictureStore({ ...peopleTable, files: createMemoryPictureFiles(files) });
+// Picture links lead to another address, as on the deployed site, so that its security rules
+// are what decides. A test answers for that address. Each link is new, as a signed one is.
+let signed = 0;
+const pictures = createPictureStore({
+  ...peopleTable,
+  files: {
+    ...createMemoryPictureFiles(files),
+    link: async (userId) => {
+      const [local = ''] = (await createMemoryPictureFiles(files).link(userId)).split('?');
+      signed += 1;
+      return `https://shared.example/${local.slice('/api/local-files/'.length)}?signed=${signed}`;
+    },
+  },
+});
 const profile = { links: profileLinks, pictures };
 const admin = createAdminApp({ ...shared, ...profile, store: people });
 // Only for links and the picture: "/api/me" and the completions are answered below.

@@ -5,27 +5,19 @@
 import type { SupportSessionView } from '@hs-ssom/shared';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { ROLE_NAMES } from '../features/admin/names.ts';
+import { Face, usePicture } from './face.tsx';
 import { initialsOf } from './initials.ts';
 import { useDisclosure } from './use-disclosure.ts';
-
-/** The initials, or without any, a plain sign for a person. */
-function Face({ letters, large }: { letters: string; large?: boolean }) {
-  return (
-    <span className={large ? 'face face-large' : 'face'} aria-hidden="true">
-      {letters || (
-        <svg viewBox="0 0 24 24">
-          <path d="M12 12a4.5 4.5 0 1 0 0-9 4.5 4.5 0 0 0 0 9Zm0 2c-4.4 0-8 2.2-8 5v2h16v-2c0-2.8-3.6-5-8-5Z" />
-        </svg>
-      )}
-    </span>
-  );
-}
 
 export function AccountButton(props: {
   /** null when there is none yet, undefined while it loads or cannot be read. */
   name: string | null | undefined;
   session: SupportSessionView | undefined;
   onSignOut: () => void;
+  pictureUrl: string | undefined;
+  onRenewPicture: () => void;
+  /** An approved person, outside a support view: their circle leads to "Your picture". */
+  mayChangePicture: boolean;
 }) {
   const { name, session, onSignOut } = props;
   const path = useRouterState({ select: (state) => state.location.pathname });
@@ -34,6 +26,7 @@ export function AccountButton(props: {
   const role = session?.role;
   // A role that is viewed has no person, whatever the account holds.
   const letters = role ? '' : initialsOf(name);
+  const picture = usePicture(role ? undefined : props.pictureUrl, props.onRenewPicture);
   const shownName = role ? `${ROLE_NAMES[role]} role` : name === null ? 'No name yet' : name;
 
   const closeToButton = () => {
@@ -47,14 +40,14 @@ export function AccountButton(props: {
         ref={button}
         type="button"
         className="account-button"
-        aria-label={letters ? `Your account, ${letters}` : 'Your account'}
+        aria-label={letters && !picture.shown ? `Your account, ${letters}` : 'Your account'}
         aria-expanded={open}
         aria-controls={contentId}
         // On either of the account's pages.
         data-here={path === '/account' || path === '/account/devices'}
         onClick={toggle}
       >
-        <Face letters={letters} />
+        <Face letters={letters} picture={picture} />
       </button>
       <div
         id={contentId}
@@ -69,7 +62,27 @@ export function AccountButton(props: {
           </svg>
         </button>
         <div className="account-who">
-          <Face letters={letters} large />
+          {props.mayChangePicture ? (
+            <Link
+              to="/account"
+              hash="your-picture"
+              className="account-picture"
+              aria-label="Change your picture"
+              onClick={close}
+            >
+              <Face letters={letters} picture={picture} size="large" />
+              <span className="account-pencil" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16">
+                  <path
+                    fill="currentcolor"
+                    d="M3 17.25V21h3.75L17.8 9.94l-3.75-3.75L3 17.25Zm17.7-10.2a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83Z"
+                  />
+                </svg>
+              </span>
+            </Link>
+          ) : (
+            <Face letters={letters} picture={picture} size="large" />
+          )}
           {shownName && <p className="account-name">{shownName}</p>}
           {session && (
             <p className="account-note">
