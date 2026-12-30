@@ -53,7 +53,7 @@ policy stays under AWS's 6,144 characters; the largest is 5,810. In this order:
 
 | Route | Function | Who | Answer |
 |---|---|---|---|
-| `GET /api/me` (as today) | people | As today. In a support view it is about the person viewed | Gains `picture`: `{"url": "..."}` or `null` |
+| `GET /api/me` (as today) | people | As today. In a support view it is about the person viewed | Gains `picture`: `{"url": "..."}`, left out when there is none ([D3](../plan-parts-2-and-3.md#decisions)) |
 | `PUT /api/me/picture` | people | Approved, and not in a support view | The same `picture` |
 | `DELETE /api/me/picture` | people | Anyone with a record, whatever its status, and not in a support view | 204, also when there was none |
 | `GET /api/admin/people/{userId}` (as today) | admin | `admin.view` | Gains `picture` |
