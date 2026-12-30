@@ -5,6 +5,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { NOTES_SHOWN } from '../../packages/shared/src/notes-shown.ts';
+import { openAccount } from './account-panel.ts';
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from './brand-checks.ts';
 import { emailField, signIn, statusFromPage, testUsers } from './sign-in.ts';
 
@@ -93,6 +94,7 @@ test('a member signs in, reaches only what they may use, and signs out', async (
   }
 
   await test.step('after sign-out, the account page needs a new sign-in', async () => {
+    await openAccount(page);
     await signOut.click();
     // In the headline panel: spec 021 took it out of the header.
     await expect(panelSignIn(page)).toBeVisible();
@@ -121,6 +123,7 @@ test('a member signs in, reaches only what they may use, and signs out', async (
       return value !== null;
     }, entry);
     expect(held).toBe(true);
+    await openAccount(other);
     await other.getByRole('button', { name: 'Sign out' }).click();
     await expect(panelSignIn(other)).toBeVisible();
     await expect(page.getByText('You are signed out.')).toBeVisible();

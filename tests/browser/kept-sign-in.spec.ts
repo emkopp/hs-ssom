@@ -2,6 +2,7 @@
 // (docs/specs/021-installable-app, part 2; ADR 0031). This test answers for the sign-in
 // service: its addresses do not exist. The tokens are made up, and each is the name of a
 // person the test server knows.
+import { openAccount } from '../e2e/account-panel.ts';
 import AxeBuilder from '@axe-core/playwright';
 import type { BrowserContext, Locator, Page } from '@playwright/test';
 import { NARROW_SCREEN, scrollsSideways } from '../e2e/brand-checks.ts';
@@ -135,6 +136,7 @@ test('signing out in one tab ends the kept sign-in in all of them', async ({ con
   expect(service.renewals).toBe(3);
 
   const [first, second, third] = pages as [Page, Page, Page];
+  await openAccount(first);
   await first.getByRole('button', { name: 'Sign out' }).click();
   await first.waitForURL(`${SIGN_IN}/logout?**`);
   for (const other of [second, third]) {
