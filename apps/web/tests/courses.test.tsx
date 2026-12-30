@@ -224,8 +224,9 @@ describe('a class', () => {
     course.mayEdit = true;
     open(PATH);
     await screen.findByRole('region', { name: 'Before class' });
-    const names = screen.getAllByRole('button').map((one) => one.textContent);
-    expect(names).toEqual(['Sign out']);
+    // The header's round button alone: the page itself has none.
+    const names = screen.getAllByRole('button').map((one) => one.getAttribute('aria-label'));
+    expect(names).toEqual(['Your account']);
     expect(screen.queryByText('This is what students see.')).toBeNull();
     expect(requests).toEqual([API, `${API}/sections/${TWO}`]);
   });

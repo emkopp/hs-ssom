@@ -231,8 +231,9 @@ describe('a class in Teach', () => {
     open(`${PATH}/weeks/${TWO}`);
     await heading('Praying');
     expect(screen.getByText('Week 2 is not open.')).toBeDefined();
-    const names = screen.getAllByRole('button').map((one) => one.textContent);
-    expect(names).toEqual(['Sign out']);
+    // The header's round button alone: the page itself has none.
+    const names = screen.getAllByRole('button').map((one) => one.getAttribute('aria-label'));
+    expect(names).toEqual(['Your account']);
   });
 
   it('says when access is refused', async () => {

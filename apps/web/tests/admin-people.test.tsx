@@ -106,7 +106,7 @@ describe('the way back to the list', () => {
 
   it('is there while the person is loading, and when that fails', async () => {
     const usual = vi.mocked(fetch).getMockImplementation()!;
-    let answer = (_: Response) => {};
+    let answer: (reply: Response) => void = () => {};
     vi.mocked(fetch).mockImplementation((input, init) =>
       String(input).includes(ID)
         ? new Promise<Response>((resolve) => {

@@ -1,14 +1,14 @@
-// The signed-in person's pages and the way out, in the header. In a narrow window they fold
-// behind "Menu"; in a wide one they stand in a row. One set of links serves both, and the style
+// The signed-in person's pages, in the header. In a narrow window they fold behind "Menu"; in a
+// wide one they stand in a row. One set of links serves both, and the style
 // file alone chooses (docs/design/header-and-footer.md "The menu"). It only chooses what to
 // show: the API decides access.
 import type { Ability } from '@hs-ssom/shared';
 import { Link, useRouterState } from '@tanstack/react-router';
 import { useEffect, type MouseEvent } from 'react';
-import { MemberLinks } from './member-links.tsx';
+import { MemberLinks, sitePages } from './member-links.tsx';
 import { useDisclosure } from './use-disclosure.ts';
 
-export function SiteMenu(props: { abilities: readonly Ability[]; onSignOut: () => void }) {
+export function SiteMenu(props: { abilities: readonly Ability[] }) {
   const path = useRouterState({ select: (state) => state.location.pathname });
   const { open, container, button, contentId, onBlur, toggle, close } =
     useDisclosure<HTMLElement>();
@@ -30,6 +30,9 @@ export function SiteMenu(props: { abilities: readonly Ability[]; onSignOut: () =
     // A new page starts at its top. On the same page the link is gone from sight.
     if (link.getAttribute('href') === path) button.current?.focus();
   };
+
+  // With nothing but Home, which the school's name leads to as well, there is no menu.
+  if (sitePages(props.abilities).length === 0) return null;
 
   return (
     <nav
@@ -57,11 +60,6 @@ export function SiteMenu(props: { abilities: readonly Ability[]; onSignOut: () =
           Home
         </Link>
         <MemberLinks abilities={props.abilities} />
-        <div className="site-menu-end">
-          <button type="button" onClick={props.onSignOut}>
-            Sign out
-          </button>
-        </div>
       </div>
     </nav>
   );

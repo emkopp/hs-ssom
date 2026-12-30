@@ -7,7 +7,7 @@ import { cleanup, fireEvent, render, screen, within } from '@testing-library/rea
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../src/app.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
-import { config, json, me, signedIn } from './support.ts';
+import { config, json, me, signedIn, openAccount } from './support.ts';
 
 const ID = '019a0000-0000-4000-8000-000000000002';
 
@@ -91,8 +91,7 @@ describe('the bar of Admin', () => {
   it('goes at once on signing out', async () => {
     open('/admin');
     await screen.findByRole('navigation', { name: 'Admin pages' });
-    const account = screen.queryByRole('button', { name: /^Your account/ });
-    if (account) fireEvent.click(account);
+    await openAccount();
     fireEvent.click(screen.getByRole('button', { name: 'Sign out' }));
     await screen.findByText('Signing out…');
     expect(bar('Admin pages')).toBeNull();

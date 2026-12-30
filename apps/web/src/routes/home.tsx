@@ -50,7 +50,7 @@ function MemberBands({ auth }: { auth: Auth }) {
       {abilities.includes('fasttracks.view') && <FastTrackBanner />}
       <nav className="home-links on-dark" aria-label="Quick links">
         <div className="home-width">
-          <MemberLinks abilities={abilities} />
+          <MemberLinks abilities={abilities} withAccount />
         </div>
       </nav>
     </>
