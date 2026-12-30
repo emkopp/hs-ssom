@@ -34,3 +34,55 @@
 .option-bar .option:is([aria-current], [aria-pressed='true']) small {
   color: var(--color-white);
 }
+
+/* The bar of a section. It also has the classes "option-bar" and "on-dark". */
+.section-bar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 6.25rem), 1fr));
+  overflow: clip; /* hides the first block's divider */
+  background: var(--color-ink);
+}
+
+.section-bar .option {
+  box-shadow: -1px -1px 0 var(--color-ink-line);
+}
+
+.section-bar .option:hover .option-title {
+  text-decoration: underline;
+}
+
+/* Underlined, so that the open page is not marked by color alone. */
+.section-bar .option[aria-current] .option-title {
+  text-decoration: underline 2px;
+  text-underline-offset: 0.2em;
+}
+
+.section-bar .option:focus-visible {
+  outline-offset: -6px;
+}
+
+.option-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.25rem 0.5rem;
+}
+
+.option-count {
+  font-family: var(--font-body);
+  font-size: var(--size-detail);
+  font-weight: 600;
+}
+
+/* Under 600 px at the usual text size. */
+@media (max-width: 37.4375em) {
+  .section-bar .option {
+    min-height: 3.5rem;
+    padding: 0.5rem;
+    font-size: 0.9375rem;
+  }
+
+  .section-bar .option small {
+    display: none;
+  }
+}

@@ -23,6 +23,8 @@ interface PageProps {
    * in a column; what the page itself shows sets its own width.
    */
   bands?: boolean;
+  /** The bar of the section's pages. Asked for only when the page shows its own content. */
+  section?: (auth: Auth, account: Me) => ReactNode;
   children: (auth: Auth, account: Me) => ReactNode;
 }
 
@@ -114,8 +116,22 @@ function Session(props: PageProps & { auth: Auth }) {
     />
   );
 
+  const showsContent =
+    !signingOut &&
+    signedIn &&
+    state !== 'checking' &&
+    state !== 'unreachable' &&
+    state !== 'expired' &&
+    state !== 'elsewhere';
+
   return (
-    <PageFrame title={title} wide={wide ?? false} bands={bands} action={actions || undefined}>
+    <PageFrame
+      title={title}
+      wide={wide ?? false}
+      bands={bands}
+      action={actions || undefined}
+      section={showsContent && account.data && props.section?.(auth, account.data)}
+    >
       {/* Checked first, so private things leave the screen as soon as the button is pressed. */}
       {signingOut ? (
         <Waiting heading={heading} column={bands}>

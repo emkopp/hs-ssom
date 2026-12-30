@@ -1,7 +1,12 @@
 // The approval queue: who is waiting, oldest first. Those who may change things approve
 // with a role or decline; others only look.
 import { ROLES, type Decision, type Queue, type Role } from '@hs-ssom/shared';
-import { useInfiniteQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import {
+  infiniteQueryOptions,
+  useInfiniteQuery,
+  useMutation,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { decide, getQueue } from '../account/api.ts';
 import { ApiError, SignInRequiredError, type NotesAuth } from '../notes/api.ts';
@@ -10,6 +15,15 @@ import { ROLE_NAMES } from './names.ts';
 import './admin.css';
 
 const QUEUE_KEY = ['admin', 'queue'] as const;
+
+/** One description of the list, for this page and for the count in the section's bar. */
+export const queueOptions = (auth: NotesAuth) =>
+  infiniteQueryOptions({
+    queryKey: QUEUE_KEY,
+    queryFn: ({ pageParam }) => getQueue(auth, pageParam),
+    initialPageParam: null as string | null,
+    getNextPageParam: (last) => last.nextCursor,
+  });
 
 type Person = Queue['people'][number];
 
@@ -91,12 +105,7 @@ function Applicant(props: {
 
 export function QueuePage({ auth, mayDecide }: { auth: NotesAuth; mayDecide: boolean }) {
   const [conflict, setConflict] = useState(false);
-  const queue = useInfiniteQuery({
-    queryKey: QUEUE_KEY,
-    queryFn: ({ pageParam }) => getQueue(auth, pageParam),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.nextCursor,
-  });
+  const queue = useInfiniteQuery(queueOptions(auth));
   const people = queue.data?.pages.flatMap((page) => page.people);
 
   return (

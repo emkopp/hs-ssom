@@ -1,9 +1,9 @@
 // The admin section: the approval queue at /admin, people under /admin/people, and classes
 // and year levels at /admin/classes. For those who may view it; whether they may change
 // things is passed on.
-import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import type { Auth } from '../auth/auth.ts';
+import { AdminBar } from '../features/admin/admin-bar.tsx';
 import { ClassesPage } from '../features/admin/classes-page.tsx';
 import { PeoplePage } from '../features/admin/people/people-page.tsx';
 import { PersonPage } from '../features/admin/people/person-page.tsx';
@@ -19,17 +19,17 @@ function AdminSection(
   props: RouteProps & { children: (auth: Auth, mayChange: boolean) => ReactNode },
 ) {
   return (
-    <SignedInPage navigate={props.navigate} title={pageTitle('Admin')} heading={<h1>Admin</h1>}>
+    <SignedInPage
+      navigate={props.navigate}
+      title={pageTitle('Admin')}
+      heading={<h1>Admin</h1>}
+      section={(auth, account) =>
+        account.abilities.includes('admin.view') && <AdminBar auth={auth} />
+      }
+    >
       {(auth, account) =>
         account.abilities.includes('admin.view') ? (
-          <>
-            <nav className="admin-links" aria-label="Admin pages">
-              <Link to="/admin">Approval requests</Link>
-              <Link to="/admin/people">People</Link>
-              <Link to="/admin/classes">Classes</Link>
-            </nav>
-            {props.children(auth, account.abilities.includes('admin.change'))}
-          </>
+          props.children(auth, account.abilities.includes('admin.change'))
         ) : (
           <>
             <h1>Admin</h1>
