@@ -27,9 +27,10 @@ From [the plan](plan-parts-2-and-3.md) (decisions D1 to D18), the [screens](cont
 - [ ] T104 `senior-engineer` **One review, merge, and release to dev.** After part 1 is merged, with the approval of ADR 0032 on
   the branch.
   **Check**: the plan on dev says **No changes**
-- [ ] T105 **OWNER** **[The six steps](plan-parts-2-and-3.md#the-owners-steps-between-a-and-c)**, in their order. No release to
+- [x] T105 **OWNER** **[The six steps](plan-parts-2-and-3.md#the-owners-steps-between-a-and-c)**, in their order. No release to
   dev is approved from step 2 until step 5 has passed.
-  **Check**: part B "passed", and every attempt of part A "refused"
+  **Check**: part B "passed", and every attempt of part A "refused". Done: the owner said "part B passed and I approved the
+  dev job" (2026-12-30)
 
 ## B. Part 3: Completions (no marker)
 
@@ -91,9 +92,9 @@ The service (T111 to T115) needs nothing from part 1. The pages (T116 to T119) c
   comparison. Guides: a removed picture or link may return.
   **Check**: added, replaced, removed since; no record; a record without its object; a "no"; private now and not then; no item
   now; run twice; no bucket yet
-- [ ] T205 `senior-engineer` **One review, merge, and release to dev.** First: has the owner said that T105 passed?
+- [x] T205 `senior-engineer` **One review, merge, and release to dev.** First: has the owner said that T105 passed?
   **Check**: the bucket and settings to add, the header policy changed **in place**, nothing destroyed; the site and course
-  pictures work on dev
+  pictures work on dev. Done: merged as 6d94055, release run 52850968197
 
 ## D. Part 2: Picture and Links (no marker). After B and C
 
