@@ -6,7 +6,6 @@
   --road-hill-middle: #e0752e;
   --road-pit: #5a2411;
   --road-side: #3a1a0e;
-  --road-divider: #4b423c;
   --road-quiet-on-dark: #d9cfc8;
   --road-hit: #ffd9a8;
 }
@@ -294,36 +293,19 @@
 }
 
 .didache .partbar button {
-  display: block;
-  min-height: 4.25rem;
-  padding: var(--space-related);
+  /* A long word at large text widens its block, as before the shared style. */
+  min-width: auto;
   border: 0;
-  border-left: 1px solid var(--road-divider);
-  border-radius: 0;
-  font-family: var(--font-heading);
-  font-weight: 800;
-  line-height: 1.25;
-  text-align: left;
+  border-left: 1px solid var(--color-ink-line);
 }
 
-.didache .partbar button small {
-  display: block;
-  color: var(--color-flame-light);
-  font-family: var(--font-body);
-  font-size: var(--size-detail);
-  font-weight: 400;
+/* No color of its own, so that the focus ring of the block beside it stays whole. */
+.didache .partbar button:not([aria-pressed='true']) {
+  background: transparent;
 }
 
 .didache .partbar button:first-child {
   border-left: 0;
-}
-
-.didache .partbar button[aria-pressed='true'] {
-  background: var(--color-deep-flame);
-}
-
-.didache .partbar button[aria-pressed='true'] small {
-  color: var(--color-white);
 }
 
 /* The chapters of the chosen part. Its classes start with "dd-". */

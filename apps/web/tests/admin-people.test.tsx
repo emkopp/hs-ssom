@@ -89,6 +89,46 @@ const box = (name: string) => screen.findByRole('checkbox', { name });
 const failure = (status: number, code: string) => () =>
   json({ error: { code, message: 'No.' }, correlationId: 'ref-9' }, status);
 
+describe('the way back to the list', () => {
+  const back = () => screen.findByRole('link', { name: '← People' });
+
+  it('stands above the person’s name, with People marked in the bar', async () => {
+    open(`/admin/people/${ID}`);
+    const heading = await screen.findByRole('heading', { level: 1, name: 'Ada' });
+    const link = await back();
+    expect(link.getAttribute('href')).toBe('/admin/people');
+    expect(link.nextElementSibling).toBe(heading);
+    const current = screen
+      .getByRole('navigation', { name: 'Admin pages' })
+      .querySelector('[aria-current="page"] .option-title');
+    expect(current?.textContent).toBe('People');
+  });
+
+  it('is there while the person is loading, and when that fails', async () => {
+    const usual = vi.mocked(fetch).getMockImplementation()!;
+    let answer: (reply: Response) => void = () => {};
+    vi.mocked(fetch).mockImplementation((input, init) =>
+      String(input).includes(ID)
+        ? new Promise<Response>((resolve) => {
+            answer = resolve;
+          })
+        : usual(input, init),
+    );
+    open(`/admin/people/${ID}`);
+    await screen.findByText('Loading…');
+    expect(await back()).toBeTruthy();
+    // A failed read is tried again before the page says so.
+    await vi.waitFor(
+      () => {
+        answer(failure(404, 'not_found')());
+        expect(screen.getByRole('alert')).toBeTruthy();
+      },
+      { timeout: 10_000 },
+    );
+    expect(await back()).toBeTruthy();
+  }, 15_000);
+});
+
 describe('/admin/people', () => {
   it('lists approved members, each linking to their page', async () => {
     open('/admin/people');

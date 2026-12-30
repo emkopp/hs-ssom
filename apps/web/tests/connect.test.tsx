@@ -6,7 +6,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App, createQueryClient } from '../src/app.tsx';
 import { createAppRouter } from '../src/routes/router.tsx';
-import { config, json, me, signedIn } from './support.ts';
+import { config, json, me, signedIn, openAccount } from './support.ts';
 
 const EMAIL = 'ada@example.com';
 const TOKEN = 'T'.repeat(43);
@@ -186,7 +186,8 @@ describe.each([
     open();
     expect(await screen.findByText(text)).toBeTruthy();
     expect(screen.queryByRole('textbox')).toBeNull();
-    // One in the page's header, and one under the explanation.
+    // One in the header's panel, and one under the explanation.
+    await openAccount();
     expect(screen.getAllByRole('button', { name: 'Sign out' })).toHaveLength(2);
   });
 });
@@ -211,6 +212,7 @@ describe('while sign-up is closed', () => {
       ),
     ).toBeTruthy();
     expect(screen.queryByText(/sign up/i)).toBeNull();
+    await openAccount();
     expect(screen.getAllByRole('button', { name: 'Sign out' })).toHaveLength(2);
   });
 });

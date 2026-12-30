@@ -1,20 +1,11 @@
 // What the header holds on the pages anyone may read: the home page, Privacy, and Page not found
 // (docs/design/header-and-footer.md "What the header holds"). A visitor is offered "Sign in" and
-// "Sign up", and someone signed in their pages. Nothing here waits to be drawn, and nothing
+// "Sign up", and someone signed in their pages and account button. Nothing here waits to be drawn, and nothing
 // starts a sign-in by itself. It only chooses what to show: the API decides access.
 import { useState, type ReactNode } from 'react';
-import type { Auth } from '../auth/auth.ts';
 import { hasKept } from '../auth/kept.ts';
 import { useSignInState, useSignUp, type AuthState } from '../auth/use-auth.ts';
-import { useStaffRule } from '../features/account/staff-rule.ts';
-import { useMe } from '../features/account/use-me.ts';
-import { SiteMenu } from '../ui/site-menu.tsx';
-
-function MemberMenu({ auth, onSignOut }: { auth: Auth; onSignOut: () => void }) {
-  const account = useMe(auth);
-  useStaffRule(auth, account.data);
-  return <SiteMenu abilities={account.data?.abilities ?? []} onSignOut={onSignOut} />;
-}
+import { HeaderEnd } from './header-end.tsx';
 
 export function usePublicHeader(state: AuthState) {
   const setting = useSignUp();
@@ -50,7 +41,7 @@ export function usePublicHeader(state: AuthState) {
   if (signingOut) action = undefined;
   else if (signedIn && auth) {
     action = (
-      <MemberMenu
+      <HeaderEnd
         auth={auth}
         onSignOut={() => {
           setSigningOut(true);

@@ -5,6 +5,7 @@
 // sign in, add a note, refresh, sign out and in, check that neither user sees or can
 // delete the other's notes, and delete. It writes test notes only, as test users, and
 // removes them when it passes.
+import { openAccount } from './account-panel.ts';
 import { expect, test, type Page } from '@playwright/test';
 import { randomUUID } from 'node:crypto';
 import { NOTES_SHOWN } from '../../packages/shared/src/notes-shown.ts';
@@ -93,6 +94,7 @@ test('a user keeps notes across a refresh and a new sign-in, and sees only their
   });
 
   await test.step('after sign-out, notes need a new sign-in', async () => {
+    await openAccount(page);
     await page.getByRole('button', { name: 'Sign out' }).click();
     // Back on the landing page, which offers sign-in again.
     // In the headline panel: spec 021 took it out of the header.

@@ -4,7 +4,6 @@
 .irenaeus {
   --ir-sky: #ffb35c;
   --ir-far: #f6a05a;
-  --ir-divider: #4b423c;
   --ir-hit: #ffd9a8;
 }
 
@@ -295,35 +294,11 @@
 }
 
 .irenaeus .ir-partbar button {
-  display: block;
   flex: 1 1 12.5rem;
-  min-height: 4.25rem;
-  padding: var(--space-related);
+  /* A long word at large text widens its block, as before the shared style. */
+  min-width: auto;
   border: 0;
-  border-left: 1px solid var(--ir-divider);
-  border-radius: 0;
-  background: var(--color-ink);
-  color: var(--color-white);
-  font-family: var(--font-heading);
-  font-weight: 800;
-  line-height: 1.25;
-  text-align: left;
-}
-
-.irenaeus .ir-partbar button small {
-  display: block;
-  color: var(--color-flame-light);
-  font-family: var(--font-body);
-  font-size: var(--size-detail);
-  font-weight: 400;
-}
-
-.irenaeus .ir-partbar button[aria-pressed='true'] {
-  background: var(--color-deep-flame);
-}
-
-.irenaeus .ir-partbar button[aria-pressed='true'] small {
-  color: var(--color-white);
+  border-left: 1px solid var(--color-ink-line);
 }
 
 /* The line under the picture, as wide as the page's text. */

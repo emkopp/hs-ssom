@@ -39,6 +39,11 @@ export function signedIn() {
   );
 }
 
+/** Opens the panel of the round button, where "Your account" and "Sign out" are. */
+export async function openAccount() {
+  fireEvent.click(await screen.findByRole('button', { name: /^Your account/ }));
+}
+
 /** Presses the one "Load again" on the page, and checks that the page is loaded again once. */
 export function pressLoadAgain() {
   const again = vi.spyOn(pageLoad, 'again').mockImplementation(() => {});

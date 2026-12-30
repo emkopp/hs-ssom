@@ -48,7 +48,7 @@
   text-decoration: none;
 }
 
-/* The signed-in person's pages and the way out: a row. */
+/* The signed-in person's pages: a row. */
 .site-menu-button {
   display: none;
 }
@@ -224,10 +224,6 @@
     stroke-width: 2.5;
   }
 
-  .site-menu {
-    margin-right: -0.75rem;
-  }
-
   .site-menu-list {
     position: absolute;
     top: calc(100% + 4px);
@@ -236,12 +232,10 @@
     overflow-y: auto;
     overscroll-behavior: contain;
     width: 20rem;
-    /* Also where the header does not stay, so that "Sign out" is seen when the list opens. */
     max-height: calc(100vh - var(--height-header));
     max-height: calc(100dvh - var(--height-header));
     max-width: 100%;
     padding: 0.5rem 0 0;
-    scroll-padding-bottom: 5rem;
     border: 2px solid var(--color-ink);
     border-top: 0;
     border-right: 0;
@@ -281,19 +275,6 @@
   .site-menu :focus-visible {
     outline-offset: -3px;
   }
-
-  .site-menu-end {
-    position: sticky;
-    bottom: 0;
-    margin-top: 0.5rem;
-    padding: 0.75rem 1.5rem;
-    border-top: 1px solid var(--color-line);
-    background: var(--color-white);
-  }
-
-  .site-menu-end button {
-    width: 100%;
-  }
 }
 
 /* A phone on its side: two columns, so that every page shows. */
@@ -306,10 +287,6 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 0;
-  }
-
-  .site-menu-end {
-    grid-column: 1 / -1;
   }
 }
 
@@ -347,10 +324,6 @@
     padding-inline: 0.625rem;
   }
 
-  .site-menu-end {
-    padding-inline: 1rem;
-  }
-
   .site-mark {
     gap: 0.5rem;
   }
@@ -372,5 +345,198 @@
 @media (max-width: 22.4375em) {
   .header-visitor .button-primary {
     display: none;
+  }
+}
+
+/* The right end of the header: the menu, the round button, and its panel. The panel is placed
+   against the header, so this has no position of its own. */
+.header-end {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  margin-left: auto;
+}
+
+.account-button,
+.account-button:hover {
+  width: var(--height-target);
+  height: var(--height-target);
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+}
+
+.account-button:is([aria-expanded='true'], [data-here='true']) .face {
+  box-shadow:
+    0 0 0 2px var(--color-white),
+    0 0 0 4px var(--color-flame);
+}
+
+/* The round initials. */
+.face {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  overflow: hidden;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--color-deep-flame);
+  color: var(--color-white);
+  font-family: var(--font-heading);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.face svg {
+  width: 60%;
+  height: 60%;
+  fill: currentcolor;
+}
+
+.face-large {
+  width: 5rem;
+  height: 5rem;
+  font-size: 1.75rem;
+}
+
+.account-panel {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  width: 20rem;
+  max-width: 100%;
+  max-height: calc(100vh - var(--height-header));
+  max-height: calc(100dvh - var(--height-header));
+  padding: var(--space-related) var(--space-section) 0;
+  border: 2px solid var(--color-ink);
+  border-top: 0;
+  border-right: 0;
+  border-radius: 0 0 0 var(--radius-card);
+  background: var(--color-white);
+  text-align: center;
+}
+
+.account-panel[hidden] {
+  display: none;
+}
+
+.account-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--height-target);
+  height: var(--height-target);
+  margin: 0 -0.75rem 0 auto;
+  padding: 0;
+  border-color: transparent;
+  color: var(--color-ink);
+}
+
+.account-close svg {
+  width: 1.5rem;
+  height: 1.5rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-linecap: round;
+  stroke-width: 2.5;
+}
+
+.account-name {
+  margin: var(--space-related) 0 0;
+  font-family: var(--font-heading);
+  font-size: var(--size-note);
+  font-weight: 800;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.account-note {
+  margin: 0;
+  color: var(--color-stone);
+  font-size: var(--size-detail);
+}
+
+/* Holds "Your account" and "Sign out", always in sight. */
+.account-end {
+  position: sticky;
+  bottom: 0;
+  padding-block: var(--space-related) var(--space-section);
+  background: var(--color-white);
+}
+
+.account-end > * {
+  width: 100%;
+  margin-top: var(--space-related);
+}
+
+/* Under 1024 px. The round button is now the header's right end. */
+@media (max-width: 63.9375em) {
+  .header-end {
+    gap: 0.25rem;
+  }
+
+  .site-menu {
+    margin-right: 0;
+  }
+}
+
+/* A phone on its side. */
+@media (min-width: 37.5em) and (max-width: 63.9375em) and (max-height: 30em) {
+  .account-panel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: center;
+    column-gap: var(--space-section);
+    width: 30rem;
+  }
+
+  .account-close {
+    grid-column: 1 / -1;
+  }
+
+  /* Holds the circle and the lines under it. */
+  .account-who {
+    padding-bottom: var(--space-related);
+  }
+
+  .account-end {
+    position: static;
+  }
+}
+
+/* Under 600 px. */
+@media (max-width: 37.4375em) {
+  .account-panel {
+    width: 100%;
+    padding-inline: 1rem;
+    border-inline: 0;
+    border-radius: 0 0 var(--radius-card) var(--radius-card);
+  }
+
+  .site-menu-button {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* Where the header does not stay, the panel is part of the page and scrolls with it. */
+@media (max-width: 16em), (max-height: 16em) {
+  .account-panel {
+    max-height: none;
+  }
+
+  .account-panel .face-large {
+    width: 2.75rem;
+    height: 2.75rem;
+    font-size: 1.125rem;
+  }
+
+  .account-end {
+    position: static;
   }
 }

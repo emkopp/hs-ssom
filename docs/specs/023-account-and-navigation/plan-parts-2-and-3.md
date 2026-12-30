@@ -174,7 +174,7 @@ approves a release to dev.**
 **1. Get the merged version.**
 
 ```powershell
-cd C:\Users\Eric\Projects\hs-ssom.org
+cd <your main checkout of the repository>
 git switch main
 git pull
 git status --short
