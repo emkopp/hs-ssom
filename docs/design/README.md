@@ -94,6 +94,7 @@ If the designer's original vector file turns up, it should replace these.
 | Line | `#E6E1DC` | Card and divider borders (decoration only) |
 | Alert | `#B3261E` | Errors, always with words |
 | Green | `#1E7B34` | "Read" only, in the fast tracks: always with its white ring and check |
+| Ink line | `#4B423C` | Between the blocks of a bar, on Ink (`--color-ink-line`) |
 
 Text pairs meet WCAG AA, which the tests check: Deep flame, Ink, Stone, and Alert on White
 and Peach; White on Deep flame and Ink; Light flame on Ink. Flame on White does not.
@@ -134,8 +135,14 @@ people typed are shown as typed.
 | Text field | Visible label above, 1 px Field line border |
 | Card | White, 1 px Line border |
 | Menu | Under 1024 px, a signed-in person's pages: three lines and the word "Menu", which open a white list with a 2 px Ink edge. The present page is on Peach with a Flame line |
+| Account button | At the right end of the header: a 36 px Deep flame circle with the person's initials, or a plain sign for a person. A Flame ring while its panel is open and on Your account |
+| Account panel | White, with a 2 px Ink edge: a cross to close, the circle at 80 px, the name, **Your account**, and **Sign out** |
+| Section bar | Below the header in Admin and Support, on Ink, when there are two pages or more: equal blocks with a title and a small line (title only under 600 px). The present page is on Deep flame, its title underlined. The fast tracks' bars use the same block |
 | Keyboard focus | 3 px Ink outline (white on Deep flame and Ink) |
 | Error | Alert color and a sentence saying what happened and what to do |
+
+The account button, the panel, and the section bar are drawn and described in
+[spec 023's screens](../specs/023-account-and-navigation/contracts/screens.md).
 
 ## Structure rules
 
@@ -166,7 +173,7 @@ start?" band; the footer. The words are fixed by the
 Hidden from the site since [spec 011](../specs/011-hide-notes/spec.md). This is how they look when
 shown.
 
-Header with **Sign out**. Title "Your notes", "Other students cannot see your notes.", the
+The signed-in header. Title "Your notes", "Other students cannot see your notes.", the
 new-note card with **Add**, then notes newest first. Each note shows its text, date, and
 **Delete**. **Load more** follows when there are older notes.
 

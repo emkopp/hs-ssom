@@ -33,8 +33,9 @@ now at most 106.
 - One link needs no navigation landmark or heading.
 
 **Home** is the dove and name at the top of every page, now always in sight, and also the first line of the menu. **Your
-account** is **Account** in the header or menu of every page for someone signed in. For someone signed out it is behind
-**Sign in**, which is now in the header of every page that can be read signed out.
+account** is in the panel behind the round button at the right of the header, on every page, for someone signed in
+([spec 023](../specs/023-account-and-navigation/contracts/screens.md#part-1-the-account-button-and-panel)). For someone signed
+out it is behind **Sign in**, which is now in the header of every page that can be read signed out.
 
 ## What the header holds
 
@@ -45,16 +46,19 @@ pages have.
 |-----|---------------|--------------|
 | Visitor on the home page, Privacy, or Page not found | **Sign in**, **Sign up**. Under 360 px, **Sign in** only | **Sign in**, **Sign up** |
 | The same, while sign-up is closed, or not known | **Sign in** | **Sign in** |
-| Guest | **Menu**: Home, Fast Tracks, Account, Sign out | The same in a row, without Home |
-| Student | **Menu**: Home, Fast Tracks, Courses, Account, Sign out | The same |
-| Teacher | **Menu**: Home, Fast Tracks, Courses, Teach, Account, Sign out | The same |
-| Administrator | **Menu**: Home, Fast Tracks, Courses, Teach, Account, Admin, Support, Sign out | The same |
-| Support | **Menu**: Home, Fast Tracks, Courses, Account, Admin, Support, Sign out | The same |
-| New, waiting, declined, or suspended; or the account is loading or cannot be read | **Menu**: Home, Account, Sign out | The same |
+| Guest | **Menu**: Home, Fast Tracks. The round button | The same in a row, without Home. The round button |
+| Student | **Menu**: Home, Fast Tracks, Courses. The round button | The same |
+| Teacher | **Menu**: Home, Fast Tracks, Courses, Teach. The round button | The same |
+| Administrator | **Menu**: Home, Fast Tracks, Courses, Teach, Admin, Support. The round button | The same |
+| Support | **Menu**: Home, Fast Tracks, Courses, Admin, Support. The round button | The same |
+| New, waiting, declined, or suspended; or the account is loading or cannot be read | The round button only | The same |
 | Support, during a view | What the person or role they view would see | The same |
 | A kept sign-in is being checked, or cannot be; signing out; Signing in, until it is finished; a member page whose sign-in ended | The dove and name only | The same |
 
 - The dove and name are always there, at the left.
+- **The round button** is at the far right. It opens a panel with the person's name, **Your account**, and **Sign out**:
+  [the screens contract](../specs/023-account-and-navigation/contracts/screens.md#part-1-the-account-button-and-panel).
+  **Menu** and the row show only when there is a page to put in them besides Home.
 - **Visitors get no menu.** They have two things to do, and both fit. A menu would add a tap to the most important buttons
   of the site. Under 360 px **Sign up** gives way: the home page has it twice, and the sign-in pages offer it too.
 - **1024 px**, because the longest row (administrator) with the school's name just fits there. One width for everyone keeps
@@ -64,8 +68,8 @@ pages have.
   the pages below it, such as a week under Courses. The dove's link and Home need `activeOptions={{ exact: true }}`, or they
   count as the present page everywhere.
 - The home page keeps its Ink bar of links: the owner chose it. From 1024 px it repeats the header, which does no harm.
-  The header's links are called "Your pages", and the bar "Quick links" (`aria-label`): the lists differ, because only the
-  header's has **Sign out**, and two landmarks on a page need two names.
+  The header's links are called "Your pages", and the bar "Quick links" (`aria-label`): two landmarks on a page need two
+  names.
 
 ## The header that stays
 
@@ -106,8 +110,7 @@ alone chooses.
   </button>
   <div class="site-menu-list" id="(id)">
     <a href="/" class="site-menu-home">Home</a>
-    <!-- MemberLinks, unchanged -->
-    <div class="site-menu-end"><button type="button">Sign out</button></div>
+    <!-- MemberLinks -->
   </div>
 </nav>
 ```
@@ -119,21 +122,23 @@ full width under 600 px, 20rem at the right above that. Rows are 48 px high, the
 | What happens | Result |
 |--------------|--------|
 | **Menu** is pressed | The list opens, or closes. The page does not move, and the focus stays on **Menu** |
-| Tab | Goes to Home and through the list. Going on past **Sign out**, or back past **Menu**, closes the list |
+| Tab | Goes to Home and through the list. Going on past the last link, or back past **Menu**, closes the list |
 | Escape | Closes it, with the focus on **Menu**. An open note stays open (`stopPropagation`, as the chapter bar does) |
 | A press outside (`pointerdown`) | Closes it. The focus is not moved, and what was pressed works |
 | A link is chosen | Closes it. A new page starts at its top, as with any link on the site. On the same page the focus goes to **Menu** |
 | Back or Forward | Closes it. Keep the address at which it was opened, and count it as open only there |
-| **Sign out** | As today: everything private goes at once |
+| The round button is pressed | Closes it and opens the panel. **Menu** does the same to the panel. Never both |
+
+**Sign out** is not in the menu: it is in the panel behind the round button. The menu and the panel behave alike, from one
+shared hook (`ui/use-disclosure.ts`).
 
 - **Close on Tab** only when `relatedTarget` is an element outside: Safari gives none when a button is tapped.
 - **Screen reader**: "Your pages, navigation", "Menu, button, collapsed" or "expanded", then the links, with "current page"
   on one. The word stays "Menu" when open, because the state is already spoken.
 - **Motion**: none, so there is nothing to reduce. The page behind is not dimmed or locked.
-- **Short screens**: the list scrolls inside itself, and **Sign out** stays at its lower edge, so it is always seen and a
-  cut row shows that there is more. On a phone on its side the links stand in two columns, and all of them fit. The list
-  is never taller than the window less the header, also where the header does not stay (200% text on a phone), so that
-  **Sign out** is seen there too.
+- **Short screens**: the list scrolls inside itself. On a phone on its side the links stand in two columns, and all of them
+  fit. The list is never taller than the window less the header, also where the header does not stay (200% text on a
+  phone).
 
 ## Styles
 
@@ -145,6 +150,9 @@ fast tracks use it: change its comment.
 | `courses.css`, `.week-list` | `top: calc(var(--height-cover) + 1rem)`; `max-height: calc(100vh - var(--height-cover) - 2rem)` |
 | `teach.css`, `.text-tools` | `top: var(--height-cover)`. Under 600 px it stays `static` |
 | `home.css` | `.home-header-actions` goes: `.header-visitor` takes its place, on every page |
+
+The styles of the round button and its panel, and what spec 023 changed here, are in
+[the screens contract](../specs/023-account-and-navigation/contracts/screens.md#part-1-styles).
 
 In `page-frame.css`, `.header-links` and the old footer rules go. These come in, in this order. The blocks for smaller
 screens stand at the end of the file, and the last two add to the block that is there now.
@@ -184,7 +192,7 @@ screens stand at the end of the file, and the last two add to the block that is 
   scroll-padding-top: var(--height-cover);
 }
 
-/* The signed-in person's pages and the way out: a row. */
+/* The signed-in person's pages: a row. */
 .site-menu-button {
   display: none;
 }
@@ -279,10 +287,6 @@ screens stand at the end of the file, and the last two add to the block that is 
     stroke-width: 2.5;
   }
 
-  .site-menu {
-    margin-right: -0.75rem;
-  }
-
   .site-menu-list {
     position: absolute;
     top: calc(100% + 4px);
@@ -291,12 +295,11 @@ screens stand at the end of the file, and the last two add to the block that is 
     overflow-y: auto;
     overscroll-behavior: contain;
     width: 20rem;
-    /* Also where the header does not stay, so that "Sign out" is seen when the list opens. */
+    /* Also where the header does not stay. */
     max-height: calc(100vh - var(--height-header));
     max-height: calc(100dvh - var(--height-header));
     max-width: 100%;
     padding: 0.5rem 0 0;
-    scroll-padding-bottom: 5rem;
     border: 2px solid var(--color-ink);
     border-top: 0;
     border-right: 0;
@@ -336,19 +339,6 @@ screens stand at the end of the file, and the last two add to the block that is 
   .site-menu :focus-visible {
     outline-offset: -3px;
   }
-
-  .site-menu-end {
-    position: sticky;
-    bottom: 0;
-    margin-top: 0.5rem;
-    padding: 0.75rem 1.5rem;
-    border-top: 1px solid var(--color-line);
-    background: var(--color-white);
-  }
-
-  .site-menu-end button {
-    width: 100%;
-  }
 }
 
 /* A phone on its side: two columns, so that every page shows. */
@@ -362,10 +352,6 @@ screens stand at the end of the file, and the last two add to the block that is 
     grid-template-columns: 1fr 1fr;
     gap: 0;
   }
-
-  .site-menu-end {
-    grid-column: 1 / -1;
-  }
 }
 
 /* Under 600 px at the usual text size. */
@@ -378,10 +364,6 @@ screens stand at the end of the file, and the last two add to the block that is 
 
   .site-menu-list a {
     padding-inline: 0.625rem;
-  }
-
-  .site-menu-end {
-    padding-inline: 1rem;
   }
 
   .site-mark {
