@@ -9,6 +9,7 @@ import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createAdminApp } from '../../src/routes/admin/app.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
+import { noProfile } from '../support/profile.ts';
 
 const CALLER = '019a0000-0000-4000-8000-000000000001';
 const MEMBER = '019a0000-0000-4000-8000-000000000002';
@@ -80,6 +81,7 @@ function setup({
   };
   const options = {
     authenticate: () => ({ userId: CALLER }),
+    ...noProfile(),
     metrics: createMetrics({ environment: 'test', write: () => undefined }),
     loggerFor: (correlationId: string) =>
       createLogger({ functionName: 'test', correlationId, write: (line) => lines.push(line) }),

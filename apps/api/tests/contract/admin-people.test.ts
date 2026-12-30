@@ -12,6 +12,7 @@ import type { PeopleStore, Person } from '../../src/data/people.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createAdminApp } from '../../src/routes/admin/app.ts';
+import { noProfile } from '../support/profile.ts';
 
 const CALLER = '019a0000-0000-4000-8000-000000000001';
 const TARGET = '91cb1234-a001-70a1-1234-0123456789ab';
@@ -78,6 +79,7 @@ function setup(caller: Person | undefined = person()) {
   const options = {
     authenticate: () => ({ userId: CALLER }),
     store,
+    ...noProfile(),
     metrics: createMetrics({ environment: 'test', write: () => {} }),
     loggerFor: (correlationId: string) =>
       createLogger({ functionName: 'test', correlationId, write: (line) => lines.push(line) }),

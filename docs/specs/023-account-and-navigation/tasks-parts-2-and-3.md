@@ -97,16 +97,16 @@ The service (T111 to T115) needs nothing from part 1. The pages (T116 to T119) c
 
 ## D. Part 2: Picture and Links (no marker). After B and C
 
-- [ ] T211 `engineer` **The rules for links** (plan, 2; FR-014). New `packages/shared/src/profile-links.ts`.
+- [x] T211 `engineer` **The rules for links** (plan, 2; FR-014). New `packages/shared/src/profile-links.ts`.
   **Check**: a table of right addresses with what is kept, and of wrong ones: `http:`, `javascript:`, other sites, look-alikes
   (`facebook.com.example`, `x.com@example`, letters of other alphabets), ports, and the sites' own pages (SC-007)
-- [ ] T212 `engineer` **The links' service** (D1 to D7; FR-013, FR-017, FR-029). New `apps/api/src/data/profile-links.ts`; the
+- [x] T212 `engineer` **The links' service** (D1 to D7; FR-013, FR-017, FR-029). New `apps/api/src/data/profile-links.ts`; the
   routes in `me/app.ts`, `admin/app.ts`, and `infra/modules/api/main.tf`.
   **Check**: contract tests for every kind of person and both views. **Byte for byte the same**: one person in Admin, and
   `/api/me/links` in a view, for no item, an empty item, and private links; the 409 for none and private. The record and
   history are untouched by the person's own changes. Integration: the box against a save, two windows, private turned off
   elsewhere
-- [ ] T213 `engineer` **The picture's service** (contract, "The Routes" and "The Order of Writing"; D3, D11, D12; FR-009, FR-011,
+- [x] T213 `engineer` **The picture's service** (contract, "The Routes" and "The Order of Writing"; D3, D11, D12; FR-009, FR-011,
   FR-012, FR-017). New `apps/api/src/data/person-pictures.ts`; `storedPictureSize` takes its limits as input, and course
   pictures keep theirs; the routes; `apps/api/src/local/server.ts` and `tests/browser/server.ts`.
   **Check**: the contract's list of tests; course pictures' tests unchanged; the old shape of `/api/me` accepts someone

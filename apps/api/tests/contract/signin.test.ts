@@ -15,6 +15,7 @@ import {
   passwordAccount,
   personFor,
 } from '../support/signin.ts';
+import { noProfile } from '../support/profile.ts';
 
 const EMAIL = 'ada@example.com';
 
@@ -31,6 +32,7 @@ function world(accounts: Account[] = [], people: Person[] = []) {
       authenticate: () => ({ ...caller }),
       store: { ...data.store, session: async () => session, completions: async () => [] },
       signin: { accounts: cognito.accounts, store: data.store },
+      ...noProfile(),
       metrics: createMetrics({ environment: 'test', write: (line) => metrics.push(line) }),
       loggerFor: (correlationId) =>
         createLogger({ functionName: 'people', correlationId, write: (line) => lines.push(line) }),

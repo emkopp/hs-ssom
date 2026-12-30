@@ -19,6 +19,8 @@ import { createCourseStore } from '../data/courses.ts';
 import { createMemoryFileStore } from '../data/files.ts';
 import { createNotesStore } from '../data/notes.ts';
 import { createPeopleStore, type PeopleStore } from '../data/people.ts';
+import { createMemoryPictureFiles, createPictureStore } from '../data/person-pictures.ts';
+import { createLinkStore } from '../data/profile-links.ts';
 import type { Authenticate } from '../lib/app.ts';
 import { createMetrics } from '../lib/metrics.ts';
 import { createAdminApp } from '../routes/admin/app.ts';
@@ -92,10 +94,14 @@ export function createLocalApi(env: Record<string, string | undefined>) {
     people,
     metrics,
   });
-  const me = createMeApp({ ...shared, store: people, metrics });
-  const admin = createAdminApp({ ...shared, store: people, metrics });
-  // Documents stay in memory here, and are gone when the server stops (research R8).
+  // Documents and pictures stay in memory here, and are gone when the server stops
+  // (research R8).
   const files = createMemoryFileStore();
+  const table = { client: database, tableName: 'hs-ssom-local-people' };
+  const links = createLinkStore(table);
+  const pictures = createPictureStore({ ...table, files: createMemoryPictureFiles(files) });
+  const me = createMeApp({ ...shared, store: people, links, pictures, metrics });
+  const admin = createAdminApp({ ...shared, store: people, links, pictures, metrics });
   const courses = createCoursesApp({
     ...shared,
     store: createCourseStore({ client: database, tableName: 'hs-ssom-local-courses', files }),

@@ -7,6 +7,7 @@ import { createMetrics } from '../../src/lib/metrics.ts';
 import { createAdminApp } from '../../src/routes/admin/app.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
 import { fakeStore, setupNotesApp } from '../support/notes-app.ts';
+import { noProfile } from '../support/profile.ts';
 
 // The site hides notes (spec 011). These tests show that they would work.
 vi.mock('../../../../packages/shared/src/notes-shown.ts', () => ({ NOTES_SHOWN: true }));
@@ -57,6 +58,7 @@ function setup(options: { session?: SupportSession; caller?: Role[] } = {}) {
   const shared = {
     authenticate: () => ({ userId: SUPPORT }),
     store,
+    ...noProfile(),
     metrics: createMetrics({ environment: 'test', write: () => {} }),
     loggerFor: (correlationId: string) =>
       createLogger({ functionName: 'test', correlationId, write: () => {} }),

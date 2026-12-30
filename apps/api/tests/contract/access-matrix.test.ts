@@ -12,6 +12,8 @@ import { createMetrics } from '../../src/lib/metrics.ts';
 import { createAdminApp } from '../../src/routes/admin/app.ts';
 import { createClassDeleteApp } from '../../src/routes/class-delete/app.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
+import { jpeg } from '../support/jpeg.ts';
+import { noProfile } from '../support/profile.ts';
 import { fakeAccounts, fakePeople } from '../support/signin.ts';
 import { createNotesApp } from '../../src/routes/notes/app.ts';
 
@@ -54,6 +56,10 @@ interface Route {
   /** The ability the route needs, or none for the caller's own account. */
   needs: Ability | null;
   success: number;
+  /** A change to the caller's own things that only an approved person may make. */
+  approvedOnly?: boolean;
+  /** One that anyone with a record may make, whatever their status. */
+  needsRecord?: boolean;
 }
 
 const ROUTES: Route[] = [
@@ -142,6 +148,22 @@ const ROUTES: Route[] = [
     body: { version: 1 },
     needs: 'admin.change',
     success: 200,
+  },
+  {
+    name: "remove someone's picture",
+    app: 'admin',
+    method: 'DELETE',
+    path: `/api/admin/people/${TARGET}/picture`,
+    needs: 'admin.change',
+    success: 204,
+  },
+  {
+    name: "remove someone's link",
+    app: 'admin',
+    method: 'DELETE',
+    path: `/api/admin/people/${TARGET}/links/x`,
+    needs: 'admin.change',
+    success: 204,
   },
   {
     name: 'list classes',
@@ -276,6 +298,62 @@ const ROUTES: Route[] = [
     needs: null,
     success: 200,
   },
+  {
+    name: 'read own links',
+    app: 'me',
+    method: 'GET',
+    path: '/api/me/links',
+    needs: null,
+    success: 200,
+  },
+  {
+    name: 'save own links',
+    app: 'me',
+    method: 'PUT',
+    path: '/api/me/links',
+    body: { links: {}, private: true, version: 0 },
+    needs: null,
+    success: 200,
+    approvedOnly: true,
+  },
+  {
+    name: 'set who sees own links',
+    app: 'me',
+    method: 'PUT',
+    path: '/api/me/links/private',
+    body: { private: false },
+    needs: null,
+    success: 200,
+    needsRecord: true,
+  },
+  {
+    name: 'remove own link',
+    app: 'me',
+    method: 'DELETE',
+    path: '/api/me/links/x',
+    needs: null,
+    success: 204,
+    needsRecord: true,
+  },
+  {
+    name: 'save own picture',
+    app: 'me',
+    method: 'PUT',
+    path: '/api/me/picture',
+    body: { jpeg: Buffer.from(jpeg({ width: 16, height: 16 })).toString('base64') },
+    needs: null,
+    success: 200,
+    approvedOnly: true,
+  },
+  {
+    name: 'remove own picture',
+    app: 'me',
+    method: 'DELETE',
+    path: '/api/me/picture',
+    needs: null,
+    success: 204,
+    needsRecord: true,
+  },
   // The sign-in routes are about the caller's own account, so no ability opens or closes
   // them. These callers signed in with a password and already have a record, which each
   // route refuses in its own way; contract/signin.test.ts covers the rest.
@@ -390,17 +468,20 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
     loggerFor: (id: string) =>
       createLogger({ functionName: 'test', correlationId: id, write: () => undefined }),
   };
+  const profile = noProfile();
   return {
     people,
     notes,
     deletes,
+    profile,
     apps: {
-      admin: createAdminApp({ ...shared, store: people }),
+      admin: createAdminApp({ ...shared, ...profile, store: people }),
       classDelete: createClassDeleteApp({ ...shared, store: deletes, people }),
       notes: createNotesApp({ ...shared, store: notes, people }),
       me: createMeApp({
         ...shared,
         authenticate: () => ({ userId: CALLER, username: CALLER }),
+        ...profile,
         store: people,
         signin: { accounts: fakeAccounts().accounts, store: { ...fakePeople().store, ...people } },
       }),
@@ -418,8 +499,20 @@ const call = (t: Setup, route: Route) =>
 
 /** A refusal must not have reached anything that changes or reads private data. */
 function untouched(t: Setup, route: Route) {
+  const { people, notes, deletes, profile } = t;
+  // A refused change to one's own, or to another's, links or picture reaches neither.
+  for (const fn of [
+    profile.links.save,
+    profile.links.setPrivate,
+    profile.links.removeOwn,
+    profile.links.removeByAdmin,
+    profile.pictures.save,
+    profile.pictures.removeOwn,
+    profile.pictures.removeByAdmin,
+  ]) {
+    expect(fn).not.toHaveBeenCalled();
+  }
   if (route.needs === null) return;
-  const { people, notes, deletes } = t;
   for (const fn of [
     people.decide,
     people.changeRoles,
@@ -477,8 +570,9 @@ describe('every role and status against every route', () => {
         const t = setup(person([...ROLES], { status }));
         const response = await call(t, route);
         // Only the caller's own account answers, whatever the status.
-        expect(response.status).toBe(route.needs === null ? route.success : 403);
-        untouched(t, route);
+        const allowed = route.needs === null && !route.approvedOnly;
+        expect(response.status).toBe(allowed ? route.success : 403);
+        if (!allowed) untouched(t, route);
       });
     });
   }
@@ -497,8 +591,9 @@ describe('every role and status against every route', () => {
         expect(response.status).toBe(403);
         return;
       }
-      expect(response.status).toBe(route.needs === null ? route.success : 403);
-      untouched(t, route);
+      const allowed = route.needs === null && !route.approvedOnly && !route.needsRecord;
+      expect(response.status).toBe(allowed ? route.success : 403);
+      if (!allowed) untouched(t, route);
     });
   });
 
@@ -511,10 +606,10 @@ describe('every role and status against every route', () => {
           createLogger({ functionName: 'test', correlationId: id, write: () => undefined }),
       };
       const closed = {
-        admin: createAdminApp({ ...shared, store: t.people }),
+        admin: createAdminApp({ ...shared, ...t.profile, store: t.people }),
         classDelete: createClassDeleteApp({ ...shared, store: t.deletes, people: t.people }),
         notes: createNotesApp({ ...shared, store: t.notes, people: t.people }),
-        me: createMeApp({ ...shared, store: t.people }),
+        me: createMeApp({ ...shared, ...t.profile, store: t.people }),
       };
       const response = await closed[route.app].request(route.path, { method: route.method });
       expect(response.status).toBe(401);
@@ -574,7 +669,7 @@ describe('a support person viewing', () => {
         expected = read && may([role], route.needs) ? route.success : 403;
       }
       expect(response.status).toBe(expected);
-      if (expected === 403 && route.needs !== null) untouched(t, route);
+      if (expected === 403) untouched(t, route);
     });
   });
 
@@ -592,7 +687,7 @@ describe('a support person viewing', () => {
       else if (route.needs === 'notes.own') expected = 403;
       else expected = read && shown && may([role], route.needs) ? route.success : 403;
       expect(response.status).toBe(expected);
-      if (expected === 403 && route.needs !== null) untouched(t, route);
+      if (expected === 403) untouched(t, route);
     });
   });
 
