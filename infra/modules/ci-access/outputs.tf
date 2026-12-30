@@ -47,6 +47,7 @@ output "arns" {
     boundary         = local.boundary_arn
     web_buckets      = local.web_bucket_arns
     files_buckets    = local.files_bucket_arns
+    shared_buckets   = local.shared_bucket_arns
     analytics_bucket = local.analytics_bucket_arns
     edge_functions   = local.cf_function_arns
     user_pools       = local.user_pool_arns

@@ -1,6 +1,6 @@
 # ADR 0032: A bucket for shared content, with people's pictures first
 
-- **Status**: Proposed. Only the owner approves it, before part 2 of spec 023 is merged
+- **Status**: Accepted (approved by the owner on 2026-12-30)
 - **Date**: 2026-12-30
 - **Detail**: [spec 023](../specs/023-account-and-navigation/spec.md), part 2;
   [contract](../specs/023-account-and-navigation/contracts/pictures.md)

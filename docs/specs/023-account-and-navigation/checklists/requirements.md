@@ -33,6 +33,6 @@
 
 - Building is approved by the owner's words of 2026-12-30, and so is production, in one release. How their answer on the
   picture is read is marked in the spec as a reading.
-- The privacy page's new words are proposed, not approved.
+- The owner approved the privacy page's new words and ADR 0032 on 2026-12-30.
 - Sizes in pixels and KB are limits that can be checked, not a choice of technology.
 - "Dependencies" and "Clarifications" name records and the site's present state, for the plan.
