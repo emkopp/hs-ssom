@@ -365,7 +365,8 @@ describe('a delete that stops', () => {
     }
     // The mark, the check, 2 files, the upload, 4 items, and the entry.
     expect(stopped).toBe(10);
-  });
+    // Longer than the usual 5 seconds: it runs a whole deletion for every change it makes.
+  }, 30_000);
 
   it('checks again when it stopped before the second check', async () => {
     const [id, year] = [await entry('class'), await entry('year')];

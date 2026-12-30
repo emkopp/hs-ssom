@@ -472,6 +472,7 @@ async function deletePerson(
     accounts: accountsLeft,
     records: after.records + newRecords,
   });
+  sayLinksLeft(after, userIds, deps);
   if (left) {
     throw new Error(
       `Still there: ${left}. Someone may have signed up with the address meanwhile. ` +
@@ -479,6 +480,20 @@ async function deletePerson(
     );
   }
   deps.log('Nothing is left.');
+}
+
+/**
+ * The privacy box can be pressed while the deletion runs, which makes the links item again.
+ * With the record gone, nothing leads to it, so running the command again would not find it:
+ * the owner is told where it is.
+ */
+function sayLinksLeft(after: Traces, userIds: string[], deps: Deps): void {
+  if (after.records > 0 || after.profileLinks === 0) return;
+  deps.log(
+    'Profile links were saved while this ran, and running it again will not find them. In ' +
+      'the DynamoDB console, delete from the people table the item with the sort key LINKS ' +
+      `under: ${userIds.map((userId) => `PERSON#${userId}`).join(', ')}.`,
+  );
 }
 
 async function savesToEnd(deps: Deps): Promise<void> {
@@ -534,6 +549,7 @@ async function withoutAccount(target: Environment, store: Store, deps: Deps): Pr
     const after = await deletion.look([userId], email);
     if (counted({ ...after })) {
       deps.log(`Still there for ${email}: ${counted({ ...after })}.`);
+      sayLinksLeft(after, [userId], deps);
       left += 1;
       unfinished += 1;
     } else deps.log(`Deleted ${email}.`);

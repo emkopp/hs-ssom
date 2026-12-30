@@ -764,6 +764,25 @@ describe('delete', () => {
     expect(t.lines.join('\n')).not.toContain('Nothing is left.');
   });
 
+  it('says where profile links are that were saved while it ran', async () => {
+    const t = agreed(deletionWorld([hers()], [passwordAccount('hers', HERS)]));
+    t.deletion.look.mockImplementation(async (userIds) => ({
+      ...NOTHING,
+      records: userIds.filter((id) => t.people.has(id)).length,
+      profileLinks: 1,
+    }));
+    await expect(runPeople(args, t.deps)).rejects.toThrow('Still there: 1 set of profile links');
+    expect(t.lines.join('\n')).toMatch(/will not find them.*sort key LINKS under: PERSON#hers\./);
+  });
+
+  it('says nothing of the kind while the record is still there', async () => {
+    const t = agreed(deletionWorld([hers()], [passwordAccount('hers', HERS)]));
+    t.deletion.look.mockResolvedValue({ ...NOTHING, records: 1, profileLinks: 1 });
+    t.deletion.erase.mockResolvedValue(undefined);
+    await expect(runPeople(args, t.deps)).rejects.toThrow('Still there');
+    expect(t.lines.join('\n')).not.toContain('will not find them');
+  });
+
   it('reports an account that was made with the address meanwhile, and keeps it', async () => {
     const t = agreed(deletionWorld([hers()], [passwordAccount('hers', HERS)]));
     const erase = t.deletion.erase.getMockImplementation()!;

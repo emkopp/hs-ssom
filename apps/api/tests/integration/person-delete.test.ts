@@ -21,6 +21,7 @@ import { createApprovedEmailsStore } from '../../src/data/approved-emails.ts';
 import { createNotesStore } from '../../src/data/notes.ts';
 import { createPeopleStore, key, reservationKey } from '../../src/data/people.ts';
 import { createPersonDeletion, type Target, type Traces } from '../../src/data/person-delete.ts';
+import { createLinkStore } from '../../src/data/profile-links.ts';
 
 const RUN = randomUUID();
 const PEOPLE = `hs-ssom-test-people-${RUN}`;
@@ -270,6 +271,39 @@ describe('deleting a person', () => {
     expect(stoppedAt).toBeGreaterThan(10);
     // Longer than the usual 5 seconds: it runs a whole deletion for every write it makes.
   }, 30_000);
+
+  // A closed record may still turn "private" off (docs/specs/023-account-and-navigation). A
+  // request that reads the record before it goes, and writes after its items were read,
+  // makes the links item again. The last look finds it.
+  it('finds links that the privacy box made while it ran', async () => {
+    const email = newAddress();
+    const userId = await everywhere(email);
+    await deletion.close(userId);
+    const links = createLinkStore({ client, tableName: PEOPLE });
+    let pressed = false;
+    const racing = {
+      send: async (command: unknown) => {
+        const isRecord =
+          command instanceof DeleteCommand &&
+          command.input.Key?.sk === 'PROFILE' &&
+          command.input.TableName === PEOPLE;
+        if (isRecord && !pressed) {
+          pressed = true;
+          await links.setPrivate(userId, false, randomUUID());
+        }
+        return client.send(command as never);
+      },
+    } as unknown as DynamoDBDocumentClient;
+    const slow = createPersonDeletion({ client: racing, ...tables, pictures });
+
+    await slow.erase([target(userId)], email);
+    expect(pressed).toBe(true);
+    expect(await deletion.look([userId], email)).toEqual({
+      ...NOTHING,
+      profileLinks: 1,
+      requests: 1,
+    });
+  });
 
   it('keeps another person, their mark, and other people histories', async () => {
     const email = newAddress();
