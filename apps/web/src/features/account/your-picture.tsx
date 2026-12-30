@@ -65,7 +65,8 @@ export function YourPicture({ auth, account }: { auth: NotesAuth; account: Me })
       setChosen(undefined);
       queryClient.setQueryData<Me>(ME_KEY, (held) => {
         if (!held) return held;
-        const { picture: _removed, ...rest } = held;
+        const rest = { ...held };
+        delete rest.picture;
         return rest;
       });
       setDone('removed');

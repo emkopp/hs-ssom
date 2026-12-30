@@ -16,7 +16,9 @@ test('one press records a completion for someone with one class, and they read i
   await expect(page.getByText('No completions yet.')).toBeVisible();
   const record = page.getByRole('button', { name: 'Record completion' });
   await record.click();
-  await expect(page.getByRole('status')).toHaveText('The completion is recorded.');
+  // The page has a status for each of its parts.
+  const completed = page.getByRole('region', { name: 'Completed' });
+  await expect(completed.getByRole('status')).toHaveText('The completion is recorded.');
   await expect(record).toBeFocused();
   await expect(page.getByRole('button', { name: `Remove ${NAME}` })).toBeVisible();
 

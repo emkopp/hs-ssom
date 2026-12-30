@@ -249,7 +249,7 @@ export function YourLinks({ auth, account }: { auth: NotesAuth; account: Me }) {
   const approved = account.status === 'approved';
   // A role that is viewed has no person, and so no links.
   const data = account.session?.role ? { links: {} } : query.data;
-  const own = data && 'private' in data ? data : undefined;
+  const own = query.data && 'private' in query.data ? query.data : undefined;
   const any = data !== undefined && Object.keys(data.links).length > 0;
   // Kept after the last one is removed, so that what happened is said.
   const [had, setHad] = useState(false);

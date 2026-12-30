@@ -105,7 +105,7 @@ describe('the picture in the header', () => {
     open();
     await openAccount();
     const panel = screen.getByRole('group', { name: 'Your account' });
-    const change = within(panel).getByRole('link', { name: 'Change your picture' });
+    const change = within(panel).getByRole('link', { name: /^Change your picture/ });
     expect(change.getAttribute('href')).toBe('/account#your-picture');
   });
 
@@ -113,7 +113,7 @@ describe('the picture in the header', () => {
     account = () => me({ name: 'Ada', status: 'waiting' });
     open();
     await openAccount();
-    expect(screen.queryByRole('link', { name: 'Change your picture' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Change your picture/ })).toBeNull();
   });
 
   it('shows no picture in a role view', async () => {
@@ -131,7 +131,7 @@ describe('the picture in the header', () => {
     await openAccount();
     await screen.findByText('You are viewing as this role. Sign out signs you out.');
     expect(images(document.querySelector('.account')!)).toHaveLength(0);
-    expect(screen.queryByRole('link', { name: 'Change your picture' })).toBeNull();
+    expect(screen.queryByRole('link', { name: /^Change your picture/ })).toBeNull();
   });
 });
 
@@ -344,7 +344,7 @@ describe('Your picture, on Your account', () => {
   it('takes the focus when the pencil leads there', async () => {
     open();
     await openAccount();
-    fireEvent.click(screen.getByRole('link', { name: 'Change your picture' }));
+    fireEvent.click(screen.getByRole('link', { name: /^Change your picture/ }));
     await waitFor(() => expect(focused()).toBe('Your picture'));
   });
 });

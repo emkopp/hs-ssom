@@ -112,21 +112,21 @@ The service (T111 to T115) needs nothing from part 1. The pages (T116 to T119) c
   pictures keep theirs; the routes; `apps/api/src/local/server.ts` and `tests/browser/server.ts`.
   **Check**: the contract's list of tests; course pictures' tests unchanged; the old shape of `/api/me` accepts someone
   without a picture; no link in a log line
-- [ ] T214 `engineer` **The picture on the site** (contract, "Part 2: The Picture"; FR-012). One component for circle, initials,
+- [x] T214 `engineer` **The picture on the site** (contract, "Part 2: The Picture"; FR-012). One component for circle, initials,
   and picture; the pencil; the initials until it has loaded; one new try; the present picture stays until the next has
   loaded.
   **Check**: browser, under the real security rules: shown, failed, an old link, a second person after the first, a role view
-- [ ] T215 `engineer` **Your picture** (contract; FR-009, FR-010). The square copy in new `features/account/`, made as
+- [x] T215 `engineer` **Your picture** (contract; FR-009, FR-010). The square copy in new `features/account/`, made as
   `teach/redraw.ts` makes its own, and shared with it where it is the same.
   **Check**: web tests for each state and problem. Browser: a photo with a place and turned on its side is saved upright, at
   most 256 px and 40 KB, with no details (SC-006)
-- [ ] T216 `engineer` **Your links** (contract, "Part 2: The Links"; FR-013, FR-015, FR-016, FR-029). `ui/keep.tsx` gets its label
+- [x] T216 `engineer` **Your links** (contract, "Part 2: The Links"; FR-013, FR-015, FR-016, FR-029). `ui/keep.tsx` gets its label
   from outside.
   **Check**: web tests for each row of the tables; the box does not change what is typed; focus. Browser: 320 px, 200% text,
   and the accessibility check. Nothing is sent to the four sites before a press (the test sees every request)
-- [ ] T217 `engineer` **Picture and links, in Admin** (contract, "One Person, in Admin"; FR-017).
+- [x] T217 `engineer` **Picture and links, in Admin** (contract, "One Person, in Admin"; FR-017).
   **Check**: "No links to show." for none and private; support staff without buttons; each word and focus
-- [ ] T218 `engineer` **Words and guides** (FR-024, FR-026). `privacy.tsx`: every sentence "With Part 2", **exactly**, and the date.
+- [x] T218 `engineer` **Words and guides** (FR-024, FR-026). `privacy.tsx`: every sentence "With Part 2", **exactly**, and the date.
   Small lines of the account's bar for both parts. The guides of T119, the daily copies on dev, the deletion contract, and
   `docs/design/README.md` (the picture).
   **Check**: `privacy.test.tsx`, word for word

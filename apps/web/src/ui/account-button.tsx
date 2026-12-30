@@ -67,7 +67,12 @@ export function AccountButton(props: {
               to="/account"
               hash="your-picture"
               className="account-picture"
-              aria-label="Change your picture"
+              // With the initials while they show, as they are what is read in the circle.
+              aria-label={
+                letters && !picture.shown
+                  ? `Change your picture, ${letters}`
+                  : 'Change your picture'
+              }
               onClick={close}
             >
               <Face letters={letters} picture={picture} size="large" />
