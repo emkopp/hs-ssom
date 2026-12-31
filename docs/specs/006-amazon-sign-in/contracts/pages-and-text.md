@@ -81,16 +81,16 @@ which it is.
 > [info@hs-ssom.org](mailto:info@hs-ssom.org). We may first write to the address of your account, to check that the request
 > is yours. *(From spec 015.)*
 >
-> On Your account, you can change or remove your picture and links, and make your links private again, at any time. A
-> school administrator can remove your picture, and links that are not private. Copies that we keep to recover from
-> mistakes are gone up to 35 days after that. *(Added by spec 023.)*
->
 > We then delete your account, your picture and links, and what the school recorded about you within 30 days. If you changed something in
 > another person's account, their history keeps an ID for yours, without your name or address. Copies that we keep to
 > recover from mistakes are gone up to 35 days after that. Course material you added stays with the school, unless you ask
 > us to remove it. The site does not record who added it, so tell us which it is. We keep your account, or your request
 > to join, until you ask us to delete it, also if it was declined or you never finished signing up.
 > *(Added by spec 015.)*
+>
+> On Your account, you can change or remove your picture and links, and make your links private again, at any time. A
+> school administrator can remove your picture, and links that are not private. Copies that we keep to recover from
+> mistakes are gone up to 35 days after that. *(Added by spec 023.)*
 >
 > Last updated: *(the date it is published; spec 023's parts 2 and 3 are 30 December 2026)*
 

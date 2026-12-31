@@ -146,12 +146,6 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
           your account, to check that the request is yours.
         </p>
         <p>
-          On Your account, you can change or remove your picture and links, and make your links
-          private again, at any time. A school administrator can remove your picture, and links that
-          are not private. Copies that we keep to recover from mistakes are gone up to 35 days after
-          that.
-        </p>
-        <p>
           We then delete your account, your picture and links, and what the school recorded about
           you within 30 days. If you changed something in another person's account, their history
           keeps an ID for yours, without your name or address. Copies that we keep to recover from
@@ -159,6 +153,12 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
           school, unless you ask us to remove it. The site does not record who added it, so tell us
           which it is. We keep your account, or your request to join, until you ask us to delete it,
           also if it was declined or you never finished signing up.
+        </p>
+        <p>
+          On Your account, you can change or remove your picture and links, and make your links
+          private again, at any time. A school administrator can remove your picture, and links that
+          are not private. Copies that we keep to recover from mistakes are gone up to 35 days after
+          that.
         </p>
 
         <p className="muted">Last updated: {UPDATED}</p>

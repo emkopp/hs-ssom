@@ -24,7 +24,7 @@ From [the plan](plan-parts-2-and-3.md) (decisions D1 to D18), the [screens](cont
   adds the bucket, part B once more), and `.claude/worktrees/` in `.gitignore`, or the bootstrap script refuses the owner's
   folder. Open the pull request, with the marker, its reason, and the text of each changed policy.
   **Check**: `gate` passes. The preview of `infra/bootstrap` shows 4 policies to change and nothing else
-- [ ] T104 `senior-engineer` **One review, merge, and release to dev.** After part 1 is merged, with the approval of ADR 0032 on
+- [x] T104 `senior-engineer` **One review, merge, and release to dev.** After part 1 is merged, with the approval of ADR 0032 on
   the branch.
   **Check**: the plan on dev says **No changes**
 - [x] T105 **OWNER** **[The six steps](plan-parts-2-and-3.md#the-owners-steps-between-a-and-c)**, in their order. No release to
@@ -68,7 +68,7 @@ The service (T111 to T115) needs nothing from part 1. The pages (T116 to T119) c
   in the spec, and the date. `docs/production.md` and `docs/operations.md`: what is kept, deleted, and restored.
   [The deletion contract](../015-open-sign-up/contracts/deleting-a-person.md), place 4.
   **Check**: `privacy.test.tsx` has both sentences word for word
-- [ ] T120 `senior-engineer` **One review, merge, and release to dev.** Look for: a moved test that proves less, and D12.
+- [x] T120 `senior-engineer` **One review, merge, and release to dev.** Look for: a moved test that proves less, and D12.
   **Check**: 3 routes and 1 permission to add and nothing destroyed (the cost check: under USD 0.01); the tests on dev pass
 - [ ] T121 **OWNER** Check 6 of the spec, on dev
 
@@ -130,7 +130,7 @@ The service (T111 to T115) needs nothing from part 1. The pages (T116 to T119) c
   Small lines of the account's bar for both parts. The guides of T119, the daily copies on dev, the deletion contract, and
   `docs/design/README.md` (the picture).
   **Check**: `privacy.test.tsx`, word for word
-- [ ] T219 `senior-engineer` **One review, merge, and release to dev.** Look for: risk 1 of the plan, `PUT` and `DELETE` in a view,
+- [x] T219 `senior-engineer` **One review, merge, and release to dev.** Look for: risk 1 of the plan, `PUT` and `DELETE` in a view,
   and an address in a log.
   **Check**: 8 routes to add and nothing destroyed (the cost check: about USD 0.01); the tests on dev pass
 - [ ] T220 **OWNER** Checks 3 to 5 of the spec, on dev

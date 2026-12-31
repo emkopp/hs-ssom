@@ -181,7 +181,6 @@ function wholePage(environment?: 'dev' | 'prod'): string[] {
     'You can ask the school to correct or delete your details, also if you were never approved. ' +
       'Write to info@hs-ssom.org. We may first write to the address of your account, to check ' +
       'that the request is yours.',
-    'On Your account, you can change or remove your picture and links, and make your links private again, at any time. A school administrator can remove your picture, and links that are not private. Copies that we keep to recover from mistakes are gone up to 35 days after that.',
     'We then delete your account, your picture and links, and what the school recorded about ' +
       'you within 30 days. If you ' +
       "changed something in another person's account, their history keeps an ID for yours, " +
@@ -190,6 +189,7 @@ function wholePage(environment?: 'dev' | 'prod'): string[] {
       'us to remove it. The site does not record who added it, so tell us which it is. We keep ' +
       'your account, or your request to join, until you ask us to delete it, also if it was ' +
       'declined or you never finished signing up.',
+    'On Your account, you can change or remove your picture and links, and make your links private again, at any time. A school administrator can remove your picture, and links that are not private. Copies that we keep to recover from mistakes are gone up to 35 days after that.',
     'Last updated: 30 December 2026',
   ];
 }

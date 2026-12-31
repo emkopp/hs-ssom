@@ -92,11 +92,11 @@ One pull request, marker **none**, not high-risk. Nothing is blocked. Paths with
   `--color-ink-line`. `docs/design/header-and-footer.md`: the table "What the header holds", "The menu" with its code and
   its row for **Sign out**, "Styles", and where **Account** is found; link to the screens contract, do not copy it.
   **Check**: no sentence in either still puts **Account** or **Sign out** in the row or **Menu**
-- [ ] T015 `engineer` **The pull request.** Everything of part 1, with the spec's documents. The description has the marker
+- [x] T015 `engineer` **The pull request.** Everything of part 1, with the spec's documents. The description has the marker
   (none) and its reason, "not high-risk" and its condition, the result of T004, and a list of every changed old test with
   what it still proves. No private details.
   **Check**: `gate` passes
-- [ ] T016 `senior-engineer` **Merge and release to dev**, with the `merge-and-release` skill, without a marker. A review
+- [x] T016 `senior-engineer` **Merge and release to dev**, with the `merge-and-release` skill, without a marker. A review
   only if T015 lists a check that was removed or loosened.
   **Check**: the plan on dev says **No changes** (this is also the cost check: USD 0); the smoke and end-to-end tests pass
 - [ ] T017 **OWNER** The checks 1 and 2 of the spec, on dev. The release to production waits for all three parts
