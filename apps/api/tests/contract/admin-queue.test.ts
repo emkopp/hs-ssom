@@ -7,6 +7,7 @@ import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createAdminApp } from '../../src/routes/admin/app.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
+import { noProfile } from '../support/profile.ts';
 
 const TARGET = '019a0000-0000-4000-8000-000000000002';
 const person = (over: Partial<Person> = {}): Person => ({
@@ -58,6 +59,7 @@ function setup(caller: Person = person()) {
   const options = {
     authenticate: () => ({ userId: 'caller' }),
     store,
+    ...noProfile(),
     metrics: createMetrics({ environment: 'test', write: (line) => metricLines.push(line) }),
     loggerFor: (correlationId: string) =>
       createLogger({ functionName: 'test', correlationId, write: (line) => lines.push(line) }),

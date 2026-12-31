@@ -41,7 +41,7 @@
   font: inherit;
 }
 
-/* Completions. The columns keep a long word from widening the page. */
+/* Completions and links. The columns keep a long word from widening the page. */
 .done-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -51,4 +51,17 @@
   padding: 0;
   list-style: none;
   overflow-wrap: anywhere;
+}
+
+.picture-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-section);
+}
+
+.picture-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-related);
 }

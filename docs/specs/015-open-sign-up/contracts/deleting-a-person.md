@@ -57,6 +57,9 @@ For FR-009 to FR-012 and FR-014. Only the owner runs these commands, with `AWS_P
 | 5 | Looks everywhere again, asking for each account by itself. Says what it removed, by kind and number, and "Nothing is left", or what is left, with exit code 1 | |
 
 - "Not found" while deleting counts as done.
+- A closed record may still use the box for private links (spec 023), so a press while the command runs can leave a `LINKS`
+  item behind. Step 5 finds it. No record or account leads to it any more, so the command names the key, and the owner
+  deletes that item in the DynamoDB console.
 - Where the environment has no bucket of shared content yet, the command goes on only for someone
   whose record names no picture. Otherwise it stops and changes nothing of theirs.
 - A record is deleted only with the ID that was shown. A new account with the same address, made meanwhile, is reported.

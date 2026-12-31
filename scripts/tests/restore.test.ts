@@ -798,6 +798,8 @@ describe('links', () => {
     private: { BOOL: !shown },
     version: n(1),
   });
+  /** As the privacy box makes it before any link is saved: no links, at version 0. */
+  const untouched = (shown: boolean): Item => ({ ...links(shown), version: n(0) });
   const restored = async (then: Item[], now: Item[]) => {
     const t = world({ people: [person('p'), ...then] }, { people: [person('p'), ...now] });
     await t.run();
@@ -831,6 +833,31 @@ describe('links', () => {
     const { t, item } = await restored([links(false, 'x')], [links(true, 'x')]);
     expect(item).toEqual(links(false, 'x'));
     expect(t.said()).toContain('Matches the chosen time');
+  });
+
+  it('of version 0 come back as they were for someone who shows them now', async () => {
+    const { t, item } = await restored([untouched(true)], [links(true, 'x')]);
+    expect(item).toEqual(untouched(true));
+    expect(t.said()).toContain('Matches the chosen time');
+  });
+
+  it.each<[string, Item[]]>([
+    ['private now', [links(false, 'x')]],
+    ['without an item now', []],
+  ])('of version 0, shared then and %s, come back private', async (_case, now) => {
+    const { t, item } = await restored([untouched(true)], now);
+    expect(item).toEqual(untouched(false));
+    expect(t.said()).toMatch(kept);
+  });
+
+  it.each<[string, Item[]]>([
+    ['there was no item then', []],
+    ['they were shared then', [links(true, 'facebook')]],
+    ['they were private then', [links(false, 'facebook')]],
+  ])('of version 0, private now, show staff nothing when %s', async (_case, then) => {
+    const { item } = await restored(then, [untouched(false)]);
+    // No item means private too.
+    expect(item).toEqual(then.length ? links(false, 'facebook') : undefined);
   });
 
   it('are removed when they were not there then', async () => {

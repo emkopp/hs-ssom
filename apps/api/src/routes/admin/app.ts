@@ -10,6 +10,7 @@ import {
   decisionSchema,
   entryIdSchema,
   idempotencyKeySchema,
+  linkServiceSchema,
   memberListSchema,
   memberQuerySchema,
   PEOPLE_BODY_MAX_BYTES,
@@ -30,6 +31,8 @@ import {
 } from '@hs-ssom/shared';
 import type { Context, MiddlewareHandler } from 'hono';
 import type { PeopleStore, Person } from '../../data/people.ts';
+import type { PictureStore } from '../../data/person-pictures.ts';
+import type { LinkStore } from '../../data/profile-links.ts';
 import { requireAbility } from '../../lib/access.ts';
 import { shown } from '../../lib/completions.ts';
 import { describeSession } from '../../lib/session-view.ts';
@@ -60,11 +63,13 @@ export type AdminAppOptions = AppOptions & {
     | 'startSession'
     | 'endSession'
   >;
+  links: Pick<LinkStore, 'get' | 'removeByAdmin'>;
+  pictures: Pick<PictureStore, 'link' | 'removeByAdmin'>;
   metrics: Metrics;
 };
 
 export function createAdminApp(options: AdminAppOptions) {
-  const { store, metrics } = options;
+  const { store, links, pictures, metrics } = options;
   const app = createApp(options);
 
   // The failure alarm counts server failures only, not refused requests.
@@ -132,6 +137,34 @@ export function createAdminApp(options: AdminAppOptions) {
     },
   );
 
+  /** The checked parts of a removal that sends no body. */
+  const removal = (c: Context<AppEnv>) => ({
+    actorId: c.get('userId'),
+    userId: userIdSchema.parse(c.req.param('userId')),
+    idempotencyKey: idempotencyKeySchema.parse(c.req.header('idempotency-key')),
+  });
+
+  app.delete(
+    '/api/admin/people/:userId/picture',
+    countFailures,
+    requireAbility(store, 'admin.change'),
+    async (c) => {
+      await pictures.removeByAdmin(removal(c));
+      return c.body(null, 204);
+    },
+  );
+
+  app.delete(
+    '/api/admin/people/:userId/links/:service',
+    countFailures,
+    requireAbility(store, 'admin.change'),
+    async (c) => {
+      const service = linkServiceSchema.parse(c.req.param('service'));
+      await links.removeByAdmin({ ...removal(c), service });
+      return c.body(null, 204);
+    },
+  );
+
   app.get(
     '/api/admin/people/:userId',
     countFailures,
@@ -140,10 +173,13 @@ export function createAdminApp(options: AdminAppOptions) {
       const userId = userIdSchema.parse(c.req.param('userId'));
       const person = await store.get(userId);
       if (!person) throw new AppError(404, 'not_found', 'There is no such person.');
-      const [changes, completions] = await Promise.all([
+      const [changes, completions, profile] = await Promise.all([
         store.changes(userId),
         store.completions(userId),
+        links.get(userId),
       ]);
+      // Private links are answered as no links (D4).
+      const seen = !profile.private && Object.keys(profile.links).length > 0;
 
       // Records hold account IDs. Show each one's name, or address while there is none.
       const actors = new Map<string, string | null>();
@@ -159,6 +195,10 @@ export function createAdminApp(options: AdminAppOptions) {
           createdAt: person.createdAt,
           // Left out when there are none, for pages that were open before there were any.
           ...(completions.length > 0 ? { completions: completions.map(shown) } : {}),
+          ...(person.picture === undefined
+            ? {}
+            : { picture: { url: await pictures.link(userId) } }),
+          ...(seen ? { links: profile.links } : {}),
           changes: changes.map(({ actor, ...change }) => ({ ...change, by: actors.get(actor) })),
         }),
         200,

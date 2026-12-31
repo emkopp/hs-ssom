@@ -2,6 +2,8 @@
 // follow docs/specs/004-roles-and-admin/data-model.md "Person".
 import { z } from 'zod';
 import { ABILITIES, MAX_PLACEMENTS, ROLES, STATUSES } from './access.ts';
+import { profileLinksSchema } from './profile-links.ts';
+import { pictureSchema } from './profile-picture.ts';
 
 export const NAME_MAX_LENGTH = 100;
 
@@ -43,6 +45,8 @@ export const meSchema = z.strictObject({
   placements: z
     .array(placementSchema.extend({ className: z.string(), yearName: z.string() }))
     .max(MAX_PLACEMENTS),
+  /** Left out when there is none: pages loaded before refuse an unknown field. */
+  picture: pictureSchema.optional(),
   /** Present only during a support session. The rest is then what the session views. */
   session: supportSessionSchema.optional(),
 });
@@ -133,6 +137,8 @@ export const CHANGE_ACTIONS = [
   'link-provider',
   'completion-add',
   'completion-remove',
+  'picture-remove',
+  'link-remove',
 ] as const;
 
 const standing = z.strictObject({
@@ -186,6 +192,13 @@ export const personDetailSchema = z.strictObject({
   createdAt: z.string(),
   /** Newest first. Left out when there are none: pages loaded before refuse an unknown field. */
   completions: completionList.optional(),
+  /** Left out when there is none. */
+  picture: pictureSchema.optional(),
+  /**
+   * Only links that are not private, and left out when there are none to show. Private links
+   * and no links give the same answer.
+   */
+  links: profileLinksSchema.optional(),
   /** Newest first. */
   changes: z.array(
     z.strictObject({

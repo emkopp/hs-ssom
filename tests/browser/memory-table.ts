@@ -43,6 +43,8 @@ export function createMemoryTable() {
         return !held;
       case '#version = :previous':
         return held?.version === values[':previous'];
+      case '#version = :version AND #private = :private':
+        return held?.version === values[':version'] && held?.private === values[':private'];
       case 'attribute_not_exists(pk) OR expiresAt <= :now':
         return !held || Number(held.expiresAt) <= Number(values[':now']);
       case 'attribute_not_exists(deleting)':

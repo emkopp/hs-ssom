@@ -97,7 +97,8 @@ describe('the way back to the list', () => {
     const heading = await screen.findByRole('heading', { level: 1, name: 'Ada' });
     const link = await back();
     expect(link.getAttribute('href')).toBe('/admin/people');
-    expect(link.nextElementSibling).toBe(heading);
+    // With the circle, which stands beside the name.
+    expect(link.nextElementSibling!.contains(heading)).toBe(true);
     const current = screen
       .getByRole('navigation', { name: 'Admin pages' })
       .querySelector('[aria-current="page"] .option-title');

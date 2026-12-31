@@ -25,7 +25,7 @@ export function AccountBar({ account }: { account: Me }) {
       title: 'Your account',
       line:
         account.status === 'approved'
-          ? 'Your class, and what you completed'
+          ? 'Your picture, class, and links'
           : 'Where your account stands',
       exact: true,
     },

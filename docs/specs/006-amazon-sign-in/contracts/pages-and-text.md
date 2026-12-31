@@ -30,6 +30,7 @@ which it is.
 >   recognize your Amazon account. We ask Amazon for nothing else, and we never see your
 >   Amazon password.
 > - If you teach, the course material you add.
+> - If you choose to add them, a picture of yourself, links to your pages on Facebook, X, LinkedIn, and Instagram, and whether those links are private. We keep only a small copy of the picture, without hidden details such as where it was taken. *(Spec 023.)*
 > - *(dev)* Notes you saved here before 2027, when the site still had notes. We keep them, but the site no
 >   longer shows them.
 > - What the school records about your account: whether it is approved, your role, your class
@@ -43,7 +44,7 @@ which it is.
 >
 > ## What we use it for
 >
-> To let you sign in, to decide what you may see, to show you your courses and what you completed, and to keep the
+> To let you sign in, to decide what you may see, to show you your courses and what you completed, to show who you are, and to keep the
 > site working. We do not sell it, show advertising, or use it to track you on other websites. *(Spec 023.)*
 >
 > ## Who can see it
@@ -51,7 +52,9 @@ which it is.
 > - School administrators and support staff can see your name, email address, and account details. The people who run
 >   the site for the school can also reach the stored data and its backups. *(Second sentence added by spec 015.)*
 > - School support staff can look at the site as you see it, to help with a problem. Each
->   visit is recorded.
+>   visit is recorded. They do not see links that are private. *(Last sentence added by spec 023.)*
+> - Your picture takes the place of your initials on this site. Today it is shown only to you, school administrators, and support staff. We will change this page before anyone else can see it. *(Spec 023.)*
+> - Links to your pages are private until you turn that off. While they are private, this site shows them only to you. If you turn it off, school administrators and support staff can see them too. Nothing is sent to those other sites until someone opens a link. *(Spec 023.)*
 > - Other members cannot see your details. *(dev)* No one can see saved notes on the site.
 > - The site runs on Amazon Web Services in the United States, which stores the data for us.
 > - Some course pages have videos from YouTube. Nothing is sent to YouTube until you press Play.
@@ -78,14 +81,18 @@ which it is.
 > [info@hs-ssom.org](mailto:info@hs-ssom.org). We may first write to the address of your account, to check that the request
 > is yours. *(From spec 015.)*
 >
-> We then delete your account and what the school recorded about you within 30 days. If you changed something in
+> On Your account, you can change or remove your picture and links, and make your links private again, at any time. A
+> school administrator can remove your picture, and links that are not private. Copies that we keep to recover from
+> mistakes are gone up to 35 days after that. *(Added by spec 023.)*
+>
+> We then delete your account, your picture and links, and what the school recorded about you within 30 days. If you changed something in
 > another person's account, their history keeps an ID for yours, without your name or address. Copies that we keep to
 > recover from mistakes are gone up to 35 days after that. Course material you added stays with the school, unless you ask
 > us to remove it. The site does not record who added it, so tell us which it is. We keep your account, or your request
 > to join, until you ask us to delete it, also if it was declined or you never finished signing up.
 > *(Added by spec 015.)*
 >
-> Last updated: *(the date it is published; spec 023's part 3 is 30 December 2026)*
+> Last updated: *(the date it is published; spec 023's parts 2 and 3 are 30 December 2026)*
 
 The address is the one that the owner allowed to be public, on the page and in this repository, on 2026-12-29
 ([spec 015](../../015-open-sign-up/spec.md#open-before-the-opening)). No other address may be added.

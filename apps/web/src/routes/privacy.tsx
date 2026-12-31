@@ -46,6 +46,11 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
             Amazon password.
           </li>
           <li>If you teach, the course material you add.</li>
+          <li>
+            If you choose to add them, a picture of yourself, links to your pages on Facebook, X,
+            LinkedIn, and Instagram, and whether those links are private. We keep only a small copy
+            of the picture, without hidden details such as where it was taken.
+          </li>
           {environment === 'dev' && (
             <li>
               Notes you saved here before 2027, when the site still had notes. We keep them, but the
@@ -69,8 +74,8 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
         <h2>What we use it for</h2>
         <p>
           To let you sign in, to decide what you may see, to show you your courses and what you
-          completed, and to keep the site working. We do not sell it, show advertising, or use it to
-          track you on other websites.
+          completed, to show who you are, and to keep the site working. We do not sell it, show
+          advertising, or use it to track you on other websites.
         </p>
 
         <h2>Who can see it</h2>
@@ -82,7 +87,17 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
           </li>
           <li>
             School support staff can look at the site as you see it, to help with a problem. Each
-            visit is recorded.
+            visit is recorded. They do not see links that are private.
+          </li>
+          <li>
+            Your picture takes the place of your initials on this site. Today it is shown only to
+            you, school administrators, and support staff. We will change this page before anyone
+            else can see it.
+          </li>
+          <li>
+            Links to your pages are private until you turn that off. While they are private, this
+            site shows them only to you. If you turn it off, school administrators and support staff
+            can see them too. Nothing is sent to those other sites until someone opens a link.
           </li>
           <li>
             Other members cannot see your details.
@@ -131,13 +146,19 @@ export function PrivacyPage({ navigate }: { navigate: (url: string) => void }) {
           your account, to check that the request is yours.
         </p>
         <p>
-          We then delete your account and what the school recorded about you within 30 days. If you
-          changed something in another person's account, their history keeps an ID for yours,
-          without your name or address. Copies that we keep to recover from mistakes are gone up to
-          35 days after that. Course material you added stays with the school, unless you ask us to
-          remove it. The site does not record who added it, so tell us which it is. We keep your
-          account, or your request to join, until you ask us to delete it, also if it was declined
-          or you never finished signing up.
+          On Your account, you can change or remove your picture and links, and make your links
+          private again, at any time. A school administrator can remove your picture, and links that
+          are not private. Copies that we keep to recover from mistakes are gone up to 35 days after
+          that.
+        </p>
+        <p>
+          We then delete your account, your picture and links, and what the school recorded about
+          you within 30 days. If you changed something in another person's account, their history
+          keeps an ID for yours, without your name or address. Copies that we keep to recover from
+          mistakes are gone up to 35 days after that. Course material you added stays with the
+          school, unless you ask us to remove it. The site does not record who added it, so tell us
+          which it is. We keep your account, or your request to join, until you ask us to delete it,
+          also if it was declined or you never finished signing up.
         </p>
 
         <p className="muted">Last updated: {UPDATED}</p>

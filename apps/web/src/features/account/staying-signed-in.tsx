@@ -23,6 +23,7 @@ export function StayingSignedIn({ auth }: { auth: Auth }) {
     <section className="staying">
       <h2>Staying signed in</h2>
       <Keep
+        label="Keep me signed in on this device"
         checked={kept}
         onChange={(keep) => setFailed(!auth.setKept(keep) && keep)}
         note={note}

@@ -1,10 +1,12 @@
-// The box "Keep me signed in on this device", on Your account
-// (docs/design/installable-app.md "The box"). The words are the owner's: spec 021 "Wording".
-// Right after signing in, the same is asked on a page of its own (routes/stay-signed-in.tsx).
+// A box that works at once, with a sentence under it: "Keep me signed in on this device"
+// (docs/design/installable-app.md "The box"; the words are the owner's: spec 021 "Wording"),
+// and "Keep my links private" (spec 023). Right after signing in, staying signed in is asked
+// on a page of its own (routes/stay-signed-in.tsx).
 import { useId, type ReactNode } from 'react';
 import './keep.css';
 
 export function Keep(props: {
+  label: string;
   checked: boolean;
   onChange: (checked: boolean) => void;
   /** What stands under the box. It is spoken when it changes. */
@@ -20,7 +22,7 @@ export function Keep(props: {
           aria-describedby={id}
           onChange={(event) => props.onChange(event.target.checked)}
         />
-        Keep me signed in on this device
+        {props.label}
       </label>
       <p id={id} role="status">
         {props.note}

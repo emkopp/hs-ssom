@@ -5,6 +5,7 @@ import type { Person } from '../../src/data/people.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
+import { noProfile } from '../support/profile.ts';
 
 // Both states of the switch that hides notes (spec 011).
 const notes = vi.hoisted(() => ({ shown: false }));
@@ -42,6 +43,7 @@ function setup(
         throw new Error('not used here');
       },
     },
+    ...noProfile(),
     metrics: createMetrics({ environment: 'test', write: () => {} }),
     loggerFor: (correlationId) =>
       createLogger({ functionName: 'people', correlationId, write: (line) => lines.push(line) }),

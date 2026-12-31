@@ -253,7 +253,7 @@ describe('staying signed in, on Sign-in and devices', () => {
     expect(screen.queryByRole('checkbox')).toBeNull();
     expect(
       screen.getAllByRole('heading', { level: 2 }).map((heading) => heading.textContent),
-    ).toEqual(['Class and year', 'Completed']);
+    ).toEqual(['Your picture', 'Class and year', 'Completed', 'Your links']);
   });
 
   it('keeps the sign-in at once when ticked, and says until when', async () => {
@@ -361,7 +361,7 @@ describe('the bar of the account', () => {
   const NOTHING = 'There is nothing to set here on this device.';
 
   it.each([
-    ['approved', 'Your class, and what you completed'],
+    ['approved', 'Your picture, class, and links'],
     ['waiting', 'Where your account stands'],
   ] as const)('has both pages for a person who is %s', async (status, line) => {
     account = me({ status });

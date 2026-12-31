@@ -17,6 +17,10 @@ export function HeaderEnd({ auth, onSignOut }: { auth: Auth; onSignOut: () => vo
         name={account.data?.name}
         session={account.data?.session}
         onSignOut={onSignOut}
+        pictureUrl={account.data?.picture?.url}
+        // A link works for a few minutes only.
+        onRenewPicture={() => void account.refetch({ cancelRefetch: false })}
+        mayChangePicture={account.data?.status === 'approved' && !account.data.session}
       />
     </div>
   );

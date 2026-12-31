@@ -226,6 +226,9 @@ test('the panel closes with Escape, Close, and by the keyboard passing its ends'
   await accountButton(page).press('Enter');
   await page.keyboard.press('Tab');
   await expect(close(page)).toBeFocused();
+  // The circle with its pencil, for an approved person.
+  await page.keyboard.press('Tab');
+  await expect(panel(page).getByRole('link', { name: /^Change your picture/ })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(toAccount(page)).toBeFocused();
   await page.keyboard.press('Tab');

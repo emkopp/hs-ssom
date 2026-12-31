@@ -27,9 +27,10 @@ From [the plan](plan-parts-2-and-3.md) (decisions D1 to D18), the [screens](cont
 - [ ] T104 `senior-engineer` **One review, merge, and release to dev.** After part 1 is merged, with the approval of ADR 0032 on
   the branch.
   **Check**: the plan on dev says **No changes**
-- [ ] T105 **OWNER** **[The six steps](plan-parts-2-and-3.md#the-owners-steps-between-a-and-c)**, in their order. No release to
+- [x] T105 **OWNER** **[The six steps](plan-parts-2-and-3.md#the-owners-steps-between-a-and-c)**, in their order. No release to
   dev is approved from step 2 until step 5 has passed.
-  **Check**: part B "passed", and every attempt of part A "refused"
+  **Check**: part B "passed", and every attempt of part A "refused". Done: the owner said "part B passed and I approved the
+  dev job" (2026-12-30)
 
 ## B. Part 3: Completions (no marker)
 
@@ -91,41 +92,41 @@ The service (T111 to T115) needs nothing from part 1. The pages (T116 to T119) c
   comparison. Guides: a removed picture or link may return.
   **Check**: added, replaced, removed since; no record; a record without its object; a "no"; private now and not then; no item
   now; run twice; no bucket yet
-- [ ] T205 `senior-engineer` **One review, merge, and release to dev.** First: has the owner said that T105 passed?
+- [x] T205 `senior-engineer` **One review, merge, and release to dev.** First: has the owner said that T105 passed?
   **Check**: the bucket and settings to add, the header policy changed **in place**, nothing destroyed; the site and course
-  pictures work on dev
+  pictures work on dev. Done: merged as 6d94055, release run 52850968197
 
 ## D. Part 2: Picture and Links (no marker). After B and C
 
-- [ ] T211 `engineer` **The rules for links** (plan, 2; FR-014). New `packages/shared/src/profile-links.ts`.
+- [x] T211 `engineer` **The rules for links** (plan, 2; FR-014). New `packages/shared/src/profile-links.ts`.
   **Check**: a table of right addresses with what is kept, and of wrong ones: `http:`, `javascript:`, other sites, look-alikes
   (`facebook.com.example`, `x.com@example`, letters of other alphabets), ports, and the sites' own pages (SC-007)
-- [ ] T212 `engineer` **The links' service** (D1 to D7; FR-013, FR-017, FR-029). New `apps/api/src/data/profile-links.ts`; the
+- [x] T212 `engineer` **The links' service** (D1 to D7; FR-013, FR-017, FR-029). New `apps/api/src/data/profile-links.ts`; the
   routes in `me/app.ts`, `admin/app.ts`, and `infra/modules/api/main.tf`.
   **Check**: contract tests for every kind of person and both views. **Byte for byte the same**: one person in Admin, and
   `/api/me/links` in a view, for no item, an empty item, and private links; the 409 for none and private. The record and
   history are untouched by the person's own changes. Integration: the box against a save, two windows, private turned off
   elsewhere
-- [ ] T213 `engineer` **The picture's service** (contract, "The Routes" and "The Order of Writing"; D3, D11, D12; FR-009, FR-011,
+- [x] T213 `engineer` **The picture's service** (contract, "The Routes" and "The Order of Writing"; D3, D11, D12; FR-009, FR-011,
   FR-012, FR-017). New `apps/api/src/data/person-pictures.ts`; `storedPictureSize` takes its limits as input, and course
   pictures keep theirs; the routes; `apps/api/src/local/server.ts` and `tests/browser/server.ts`.
   **Check**: the contract's list of tests; course pictures' tests unchanged; the old shape of `/api/me` accepts someone
   without a picture; no link in a log line
-- [ ] T214 `engineer` **The picture on the site** (contract, "Part 2: The Picture"; FR-012). One component for circle, initials,
+- [x] T214 `engineer` **The picture on the site** (contract, "Part 2: The Picture"; FR-012). One component for circle, initials,
   and picture; the pencil; the initials until it has loaded; one new try; the present picture stays until the next has
   loaded.
   **Check**: browser, under the real security rules: shown, failed, an old link, a second person after the first, a role view
-- [ ] T215 `engineer` **Your picture** (contract; FR-009, FR-010). The square copy in new `features/account/`, made as
+- [x] T215 `engineer` **Your picture** (contract; FR-009, FR-010). The square copy in new `features/account/`, made as
   `teach/redraw.ts` makes its own, and shared with it where it is the same.
   **Check**: web tests for each state and problem. Browser: a photo with a place and turned on its side is saved upright, at
   most 256 px and 40 KB, with no details (SC-006)
-- [ ] T216 `engineer` **Your links** (contract, "Part 2: The Links"; FR-013, FR-015, FR-016, FR-029). `ui/keep.tsx` gets its label
+- [x] T216 `engineer` **Your links** (contract, "Part 2: The Links"; FR-013, FR-015, FR-016, FR-029). `ui/keep.tsx` gets its label
   from outside.
   **Check**: web tests for each row of the tables; the box does not change what is typed; focus. Browser: 320 px, 200% text,
   and the accessibility check. Nothing is sent to the four sites before a press (the test sees every request)
-- [ ] T217 `engineer` **Picture and links, in Admin** (contract, "One Person, in Admin"; FR-017).
+- [x] T217 `engineer` **Picture and links, in Admin** (contract, "One Person, in Admin"; FR-017).
   **Check**: "No links to show." for none and private; support staff without buttons; each word and focus
-- [ ] T218 `engineer` **Words and guides** (FR-024, FR-026). `privacy.tsx`: every sentence "With Part 2", **exactly**, and the date.
+- [x] T218 `engineer` **Words and guides** (FR-024, FR-026). `privacy.tsx`: every sentence "With Part 2", **exactly**, and the date.
   Small lines of the account's bar for both parts. The guides of T119, the daily copies on dev, the deletion contract, and
   `docs/design/README.md` (the picture).
   **Check**: `privacy.test.tsx`, word for word

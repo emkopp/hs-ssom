@@ -106,7 +106,7 @@ Table `people`, partition `PERSON#<id>`:
 | Sort key | Attributes | Part |
 |---|---|---|
 | `PROFILE` | New, optional: `picture`, the time it was saved | 2 |
-| `LINKS` | `links`: a map of `facebook`, `x`, `linkedin`, `instagram`, each optional; `private`: true or false; `version`: from 1 | 2 |
+| `LINKS` | `links`: a map of `facebook`, `x`, `linkedin`, `instagram`, each optional; `private`: true or false; `version`: from 0, which is an item that the privacy box made before any link was saved (D6) | 2 |
 | `COMPLETIONS` | `completions`: a list of `id`, `classId`, `className`, `yearId`, `yearName`, `date` (`YYYY-MM-DD`), `semester` (optional, 1 to 40 characters), `recordedBy`, `recordedAt` | 3 |
 
 History gets four new actions: `completion-add`, `completion-remove`, `picture-remove`, `link-remove`. None says what was

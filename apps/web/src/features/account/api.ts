@@ -8,9 +8,12 @@ import {
   deleteResultSchema,
   materialSchema,
   memberListSchema,
+  linksAnswerSchema,
   linkTokenSchema,
   meSchema,
+  ownLinksSchema,
   personDetailSchema,
+  pictureSchema,
   queueSchema,
   signinSchema,
   yearListSchema,
@@ -18,6 +21,8 @@ import {
   type Decision,
   type ListEntry,
   type ListKind,
+  type LinkService,
+  type SaveLinks,
   type Placement,
   type Me,
   type MemberList,
@@ -40,6 +45,38 @@ const change = (method: 'PUT' | 'POST' | 'DELETE', body: unknown, idempotencyKey
 
 export const getCompletions = (auth: NotesAuth) =>
   request(auth, '/api/me/completions', completionsSchema);
+
+// A person's own picture (docs/specs/023-account-and-navigation/contracts/pictures.md).
+
+export const savePicture = (auth: NotesAuth, jpeg: string, idempotencyKey: string) =>
+  request(auth, '/api/me/picture', pictureSchema, change('PUT', { jpeg }, idempotencyKey));
+
+export const removePicture = (auth: NotesAuth, idempotencyKey: string) =>
+  requestNothing(auth, '/api/me/picture', {
+    method: 'DELETE',
+    headers: { 'idempotency-key': idempotencyKey },
+  });
+
+// A person's own links (docs/specs/023-account-and-navigation/plan-parts-2-and-3.md).
+
+export const getLinks = (auth: NotesAuth) => request(auth, '/api/me/links', linksAnswerSchema);
+
+export const saveLinks = (auth: NotesAuth, body: SaveLinks, idempotencyKey: string) =>
+  request(auth, '/api/me/links', ownLinksSchema, change('PUT', body, idempotencyKey));
+
+export const setLinksPrivate = (auth: NotesAuth, value: boolean, idempotencyKey: string) =>
+  request(
+    auth,
+    '/api/me/links/private',
+    ownLinksSchema,
+    change('PUT', { private: value }, idempotencyKey),
+  );
+
+export const removeOwnLink = (auth: NotesAuth, service: LinkService, idempotencyKey: string) =>
+  requestNothing(auth, `/api/me/links/${service}`, {
+    method: 'DELETE',
+    headers: { 'idempotency-key': idempotencyKey },
+  });
 
 export function setName(auth: NotesAuth, name: string, idempotencyKey: string): Promise<Me> {
   return request(auth, '/api/me/name', meSchema, change('PUT', { name }, idempotencyKey));
@@ -97,6 +134,23 @@ export function getMembers(
   const query = new URLSearchParams({ ...filter, ...(cursor === null ? {} : { cursor }) });
   return request(auth, `/api/admin/people?${query}`, memberListSchema);
 }
+
+export const removePersonPicture = (auth: NotesAuth, userId: string, idempotencyKey: string) =>
+  requestNothing(auth, `/api/admin/people/${encodeURIComponent(userId)}/picture`, {
+    method: 'DELETE',
+    headers: { 'idempotency-key': idempotencyKey },
+  });
+
+export const removePersonLink = (
+  auth: NotesAuth,
+  userId: string,
+  service: LinkService,
+  idempotencyKey: string,
+) =>
+  requestNothing(auth, `/api/admin/people/${encodeURIComponent(userId)}/links/${service}`, {
+    method: 'DELETE',
+    headers: { 'idempotency-key': idempotencyKey },
+  });
 
 export function getPerson(auth: NotesAuth, userId: string): Promise<PersonDetail> {
   return request(auth, `/api/admin/people/${encodeURIComponent(userId)}`, personDetailSchema);

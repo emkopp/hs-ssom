@@ -18,11 +18,17 @@ import { createDeleteStore } from '../../apps/api/src/data/class-delete.ts';
 import { createCourseStore } from '../../apps/api/src/data/courses.ts';
 import { createMemoryFileStore } from '../../apps/api/src/data/files.ts';
 import { createPeopleStore } from '../../apps/api/src/data/people.ts';
+import {
+  createMemoryPictureFiles,
+  createPictureStore,
+} from '../../apps/api/src/data/person-pictures.ts';
+import { createLinkStore } from '../../apps/api/src/data/profile-links.ts';
 import type { Authenticate } from '../../apps/api/src/lib/app.ts';
 import { createMetrics } from '../../apps/api/src/lib/metrics.ts';
 import { createAdminApp } from '../../apps/api/src/routes/admin/app.ts';
 import { createClassDeleteApp } from '../../apps/api/src/routes/class-delete/app.ts';
 import { createCoursesApp } from '../../apps/api/src/routes/courses/app.ts';
+import { createMeApp } from '../../apps/api/src/routes/me/app.ts';
 import { CLASS_NAME, OLD_CLASS, PEOPLE, TABLE_ITEMS, YEAR, YEAR_NAME } from './data.ts';
 import { createMemoryTable } from './memory-table.ts';
 import { securityHeaders } from './security-headers.ts';
@@ -95,7 +101,26 @@ const courses = createCoursesApp({
   store: createCourseStore({ client, tableName: 'courses', files }),
   people,
 });
-const admin = createAdminApp({ ...shared, store: people });
+const peopleTable = { client, tableName: 'people' };
+const profileLinks = createLinkStore(peopleTable);
+// Picture links lead to another address, as on the deployed site, so that its security rules
+// are what decides. A test answers for that address. Each link is new, as a signed one is.
+let signed = 0;
+const pictures = createPictureStore({
+  ...peopleTable,
+  files: {
+    ...createMemoryPictureFiles(files),
+    link: async (userId) => {
+      const [local = ''] = (await createMemoryPictureFiles(files).link(userId)).split('?');
+      signed += 1;
+      return `https://shared.example/${local.slice('/api/local-files/'.length)}?signed=${signed}`;
+    },
+  },
+});
+const profile = { links: profileLinks, pictures };
+const admin = createAdminApp({ ...shared, ...profile, store: people });
+// Only for links and the picture: "/api/me" and the completions are answered below.
+const me = createMeApp({ ...shared, ...profile, store: people });
 const classDelete = createClassDeleteApp({
   ...shared,
   store: createDeleteStore({
@@ -127,10 +152,12 @@ app.post('/test/environment/:name', (c) => {
   return c.body(null, 204);
 });
 
-app.get('/api/me', (c) => {
+app.get('/api/me', async (c) => {
   const person = personOf(c.req.header('authorization'));
   if (!person) return c.json({ message: 'Unauthorized' }, 401);
+  const saved = await people.get(person.userId);
   return c.json({
+    ...(saved?.picture ? { picture: { url: await pictures.link(person.userId) } } : {}),
     name: 'Test Person',
     status: person.status,
     roles: person.roles,
@@ -157,6 +184,10 @@ app.get('/api/me/completions', async (c) => {
     })),
   });
 });
+
+app.all('/api/me/links', (c) => me.fetch(c.req.raw));
+app.all('/api/me/links/*', (c) => me.fetch(c.req.raw));
+app.all('/api/me/picture', (c) => me.fetch(c.req.raw));
 
 // Stands in for the storage service, as the local server does.
 app.post('/api/local-files', async (c) => {

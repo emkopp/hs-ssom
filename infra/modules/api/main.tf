@@ -265,6 +265,12 @@ resource "aws_apigatewayv2_route" "me" {
     "GET /api/me",
     "PUT /api/me/name",
     "GET /api/me/completions",
+    "GET /api/me/links",
+    "PUT /api/me/links",
+    "PUT /api/me/links/private",
+    "DELETE /api/me/links/{service}",
+    "PUT /api/me/picture",
+    "DELETE /api/me/picture",
     "GET /api/me/signin",
     "POST /api/me/signin/code",
     "POST /api/me/signin/code/confirm",
@@ -300,6 +306,8 @@ resource "aws_apigatewayv2_route" "admin" {
     "PUT /api/admin/people/{userId}/placements",
     "POST /api/admin/people/{userId}/completions",
     "DELETE /api/admin/people/{userId}/completions/{completionId}",
+    "DELETE /api/admin/people/{userId}/picture",
+    "DELETE /api/admin/people/{userId}/links/{service}",
     "GET /api/admin/classes",
     "GET /api/admin/years",
     "PUT /api/admin/classes/{id}",
@@ -457,6 +465,30 @@ resource "aws_lambda_permission" "me_completions" {
   function_name = module.people.name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/me/completions"
+}
+
+resource "aws_lambda_permission" "me_links" {
+  statement_id  = "AllowThisApiLinks"
+  action        = "lambda:InvokeFunction"
+  function_name = module.people.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/me/links"
+}
+
+resource "aws_lambda_permission" "me_links_one" {
+  statement_id  = "AllowThisApiOneLink"
+  action        = "lambda:InvokeFunction"
+  function_name = module.people.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/me/links/*"
+}
+
+resource "aws_lambda_permission" "me_picture" {
+  statement_id  = "AllowThisApiPicture"
+  action        = "lambda:InvokeFunction"
+  function_name = module.people.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/me/picture"
 }
 
 resource "aws_lambda_permission" "me_signin" {

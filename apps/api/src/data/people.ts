@@ -48,6 +48,8 @@ export interface Person {
   placements: Placement[];
   createdAt: string;
   version: number;
+  /** When their picture was saved. Missing when they have none (person-pictures.ts). */
+  picture?: string | undefined;
 }
 
 export interface Standing {
@@ -238,8 +240,8 @@ const LINK_SECONDS = 10 * 60;
 const linkExpired = () =>
   new AppError(410, 'link_expired', 'That took too long. Choose Continue with Amazon again.');
 
-const noSuchPerson = () => new AppError(404, 'not_found', 'There is no such person.');
-const changedMeanwhile = () =>
+export const noSuchPerson = () => new AppError(404, 'not_found', 'There is no such person.');
+export const changedMeanwhile = () =>
   new AppError(409, 'conflict', 'Something else changed this first. Please try again.');
 
 const keyReused = () =>
@@ -257,7 +259,7 @@ const isAdministrator = (item: Item) =>
 /** How long a request key is remembered. */
 const IDEMPOTENCY_SECONDS = 24 * 60 * 60;
 
-type Item = Record<string, unknown>;
+export type Item = Record<string, unknown>;
 
 // A cursor holds only the two values that differ between queue items, so that a client
 // cannot use one to start a query anywhere else.
@@ -315,7 +317,7 @@ const notAllowed = () =>
 const samePlacement = (one: Placement, other: Placement) =>
   one.classId === other.classId && one.yearId === other.yearId;
 
-function toPerson(item: Item): Person {
+export function toPerson(item: Item): Person {
   return {
     userId: String(item.userId),
     email: String(item.email),
@@ -325,10 +327,15 @@ function toPerson(item: Item): Person {
     placements: item.placements as Placement[],
     createdAt: String(item.createdAt),
     version: Number(item.version),
+    ...(item.picture === undefined ? {} : { picture: String(item.picture) }),
   };
 }
 
-export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore {
+/**
+ * What every writer of this table needs: reading a person's record, writing only what is
+ * unchanged, remembering requests, and recording who changed what.
+ */
+export function tableTools(options: PeopleStoreOptions) {
   const { client, tableName: TableName } = options;
   const now = options.now ?? (() => new Date());
 
@@ -382,29 +389,6 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
     };
   };
 
-  /**
-   * The write that adds or takes away one administrator. Refuses to take the last one. Its
-   * condition makes two changes at once safe: only one finds the number it read.
-   */
-  async function countAdministrators(change: 1 | -1, mayBeNone = false) {
-    const { Item: counter } = await client.send(
-      new GetCommand({ TableName, Key: ADMIN_COUNT, ConsistentRead: true }),
-    );
-    const total = Number(counter?.total ?? 0);
-    if (change < 0 && total <= 1 && !mayBeNone) throw lastAdministrator();
-    return {
-      TableName,
-      Item: { ...ADMIN_COUNT, total: total + change },
-      ...(counter
-        ? {
-            ConditionExpression: '#total = :total',
-            ExpressionAttributeNames: { '#total': 'total' },
-            ExpressionAttributeValues: { ':total': total },
-          }
-        : { ConditionExpression: 'attribute_not_exists(pk)' }),
-    };
-  }
-
   const standingOf = ({ status, roles, placements }: Item) => ({ status, roles, placements });
 
   const changeRecord = (before: Item, after: Item, actor: string, action: ChangeAction) => {
@@ -435,6 +419,47 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
   }
 
   const put = (write: PutCommandInput) => ({ Put: write });
+
+  return {
+    read,
+    unchanged,
+    alreadyDone,
+    fingerprintOf,
+    rememberRequest,
+    changeRecord,
+    transact,
+  };
+}
+
+export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore {
+  const { client, tableName: TableName } = options;
+  const now = options.now ?? (() => new Date());
+  const tools = tableTools(options);
+  const { read, unchanged, alreadyDone, fingerprintOf, rememberRequest } = tools;
+  const { changeRecord, transact } = tools;
+
+  /**
+   * The write that adds or takes away one administrator. Refuses to take the last one. Its
+   * condition makes two changes at once safe: only one finds the number it read.
+   */
+  async function countAdministrators(change: 1 | -1, mayBeNone = false) {
+    const { Item: counter } = await client.send(
+      new GetCommand({ TableName, Key: ADMIN_COUNT, ConsistentRead: true }),
+    );
+    const total = Number(counter?.total ?? 0);
+    if (change < 0 && total <= 1 && !mayBeNone) throw lastAdministrator();
+    return {
+      TableName,
+      Item: { ...ADMIN_COUNT, total: total + change },
+      ...(counter
+        ? {
+            ConditionExpression: '#total = :total',
+            ExpressionAttributeNames: { '#total': 'total' },
+            ExpressionAttributeValues: { ':total': total },
+          }
+        : { ConditionExpression: 'attribute_not_exists(pk)' }),
+    };
+  }
 
   const isMember = (item: Item) => item.status === 'approved' || item.status === 'suspended';
 
@@ -797,7 +822,7 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
                   ConditionExpression: 'attribute_exists(pk)',
                 },
               },
-              ...(record ? [put(record)] : []),
+              ...(record ? [{ Put: record }] : []),
             ],
           }),
         );
