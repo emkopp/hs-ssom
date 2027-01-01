@@ -63,6 +63,15 @@ An administrator picks a program, a year level and a term, then adds a title, te
 2. **Given** a person's page, **When** an administrator adds a class there, **Then** the class's people include them.
 3. **Given** a student removed from a class, **When** they next ask for any of it, **Then** they are refused.
 
+### User Story 4 - Copy people from another class (P2)
+
+An administrator setting up AA, Spring 2027 brings over the people of AA, Fall 2026 in one step.
+
+1. **Given** a new class, **When** an administrator chooses "Copy people from another class" and picks one, **Then** they
+   see who would be added, and nothing changes until they confirm.
+2. **Given** they confirm, **Then** those teachers and students are attached to the new class, and stay in the old one.
+3. **Given** someone already attached to the new class, **Then** they are left as they are, not added twice.
+
 ## Requirements
 
 - **FR-001**: The system MUST keep four lists: programs, year levels, terms, and groups. Administrators add to them as
@@ -87,6 +96,10 @@ An administrator picks a program, a year level and a term, then adds a title, te
 - **FR-010**: Existing courses, their material, and where people are placed MUST survive the change: they become AA,
   Fall 2026 classes, each with the year level it has now.
 - **FR-011**: Completions already recorded MUST stay as they are.
+
+- **FR-013**: An administrator MUST be able to copy the people of one class into another, each as teacher or student as
+  before. Anyone who may not be attached that way now, such as a suspended person or a teacher who no longer has the
+  role, is left out and listed. Copying the same class again adds nobody twice. Only people are copied, not material.
 
 ### Access patterns and DynamoDB
 
@@ -116,7 +129,7 @@ next step), and changes to fast tracks.
 ## Delivery
 
 1. The term list, the renaming, and building a class.
-2. Attaching people, and courses shown from classes.
+2. Attaching people, copying them from another class, and courses shown from classes.
 3. Moving the existing courses and placements over, and removing the old ones.
 
 Parts 1 and 2 must not take access away from anyone before part 3 is done.
