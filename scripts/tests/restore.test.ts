@@ -865,3 +865,161 @@ describe('links', () => {
     expect(item).toBeUndefined();
   });
 });
+
+describe('people in built classes (spec 024)', () => {
+  const OFFERING: Item = { pk: s('LIST#OFFERING'), sk: s('o1'), version: n(1) };
+  const sides = (userId: string, as: string, offeringId = 'o1'): [Item, Item] => {
+    const kept = { as: s(as), addedBy: s('admin') };
+    return [
+      { pk: s(`PERSON#${userId}`), sk: s(`OFFERING#${offeringId}`), ...kept },
+      { pk: s(`OFFERING#${offeringId}`), sk: s(`MEMBER#${userId}`), ...kept },
+    ];
+  };
+
+  /** What is under the person and under the class, which must say the same. */
+  async function attached(t: ReturnType<typeof world>, userId: string) {
+    const items = await t.items(PEOPLE);
+    const person = items.get(`PERSON#${userId} OFFERING#o1`);
+    const member = items.get(`OFFERING#o1 MEMBER#${userId}`);
+    expect(person?.as?.S).toEqual(member?.as?.S);
+    return person?.as?.S;
+  }
+
+  /** Every write of a side is one transaction with the other. */
+  function neverAlone(t: ReturnType<typeof world>) {
+    for (const { name, input } of t.cloud.sent) {
+      if (name !== 'PutItem' && name !== 'DeleteItem') continue;
+      const key = (input.Item ?? input.Key) as Item;
+      expect(key.sk?.S).not.toMatch(/^(OFFERING#|MEMBER#)/);
+    }
+  }
+
+  const a = person('a', { roles: ['student', 'teacher'] });
+
+  it('asks about a person who would be in a class again, and gives it on "yes"', async () => {
+    const t = world(
+      { people: [a, OFFERING, ...sides('a', 'teacher'), count(0)] },
+      { people: [a, OFFERING, count(0)] },
+    );
+    t.answers.give = 'yes';
+    await t.run();
+    expect(t.questions[0]).toContain('built classes: 1');
+    expect(await attached(t, 'a')).toBe('teacher');
+    expect(t.said()).toMatch(/class memberships: 1 to add, 0 to change, 0 to remove/);
+    expect(t.said()).toContain('Matches the chosen time');
+    neverAlone(t);
+  });
+
+  it('gives no class back on "no"', async () => {
+    const t = world(
+      { people: [a, OFFERING, ...sides('a', 'student'), count(0)] },
+      { people: [a, OFFERING, count(0)] },
+    );
+    await t.run();
+    expect(await attached(t, 'a')).toBeUndefined();
+    expect(t.said()).toContain('people with less access than they had then: 1');
+  });
+
+  it('keeps on "no" the classes of now that the roles left allow', async () => {
+    const then = person('a', { roles: ['teacher'] });
+    const now = person('a', { roles: ['teacher', 'student'], status: 'suspended' });
+    const other: Item = { pk: s('LIST#OFFERING'), sk: s('o2'), version: n(1) };
+    const t = world(
+      { people: [then, OFFERING, other, ...sides('a', 'student', 'o2'), count(0)] },
+      // Teaching one class, which they keep, and studying another, whose role is not left.
+      {
+        people: [
+          now,
+          OFFERING,
+          other,
+          ...sides('a', 'teacher'),
+          ...sides('a', 'student', 'o2'),
+          count(0),
+        ],
+      },
+    );
+    await t.run();
+    expect(await attached(t, 'a')).toBe('teacher');
+    const items = await t.items(PEOPLE);
+    expect(items.has('PERSON#a OFFERING#o2')).toBe(false);
+    expect(items.has('OFFERING#o2 MEMBER#a')).toBe(false);
+    neverAlone(t);
+  });
+
+  it('removes a class joined since the chosen time, asking nothing', async () => {
+    const t = world(
+      { people: [a, OFFERING, count(0)] },
+      { people: [a, OFFERING, ...sides('a', 'student'), count(0)] },
+    );
+    await t.run();
+    expect(t.questions.some((one) => one.includes('Give this back'))).toBe(false);
+    expect(await attached(t, 'a')).toBeUndefined();
+    neverAlone(t);
+  });
+
+  it('leaves no class for someone who gets no record', async () => {
+    const t = world(
+      { people: [a, OFFERING, ...sides('a', 'student'), count(0)] },
+      { people: [OFFERING, count(0)] },
+    );
+    await t.run();
+    expect(await attached(t, 'a')).toBeUndefined();
+  });
+
+  it('leaves no place in a class that will not be there', async () => {
+    const t = world(
+      { people: [a, count(0)] },
+      // The class and the place were both made since, and "no" keeps only what still exists.
+      { people: [a, OFFERING, ...sides('a', 'student'), count(0)] },
+    );
+    await t.run();
+    expect(await attached(t, 'a')).toBeUndefined();
+    expect((await t.items(PEOPLE)).has('LIST#OFFERING o1')).toBe(false);
+  });
+
+  it('restores the class, its terms and groups, and the switch as records', async () => {
+    const records: Item[] = [
+      OFFERING,
+      { pk: s('LIST#TERM'), sk: s('t1'), name: s('Fall 2027') },
+      { pk: s('LIST#GROUP'), sk: s('g1'), name: s('A') },
+      { pk: s('SETTING#MOVE'), sk: s('MOVE'), state: s('moved') },
+    ];
+    const t = world({ people: [...records, count(0)] }, { people: [count(0)] });
+    await t.run();
+    const items = await t.items(PEOPLE);
+    expect(items.get('SETTING#MOVE MOVE')?.state?.S).toBe('moved');
+    expect(items.size).toBe(5);
+    expect(t.said()).toMatch(/other records: 4 to add/);
+  });
+
+  it('does not write one side alone when one is saved meanwhile', async () => {
+    const t = world(
+      { people: [a, OFFERING, ...sides('a', 'teacher'), count(0)] },
+      { people: [a, OFFERING, ...sides('a', 'student'), count(0)] },
+    );
+    t.answers.give = 'yes';
+    const [person1, member1] = sides('a', 'student', 'o1');
+    t.cloud.hooks.before = async (name) => {
+      if (name !== 'TransactWriteItems') return;
+      t.cloud.hooks.before = undefined;
+      // Someone changes the side under the class just before the write.
+      await t.backend.put(PEOPLE, { ...member1, addedBy: s('other') }, {});
+    };
+    await t.run();
+    const items = await t.items(PEOPLE);
+    expect(items.get('PERSON#a OFFERING#o1')).toEqual(person1);
+    expect(t.said()).toContain('saved during the restore');
+  });
+
+  it('counts and names the files of a built class', async () => {
+    const outlineOfClass = { ...outline(1, ['d1', 'document']), pk: s('COURSE#o1') };
+    const t = world({ courses: [outlineOfClass] }, { courses: [outlineOfClass] });
+    t.cloud.addFile('files/o1/d1', 'doc', BEFORE);
+    await t.run();
+    expect(t.said()).toContain('Matches the chosen time');
+    t.cloud.removeFile('files/o1/d1', AT);
+    t.lines.length = 0;
+    await t.run();
+    expect(t.said()).toContain('files that a course names and are missing: 1');
+  });
+});

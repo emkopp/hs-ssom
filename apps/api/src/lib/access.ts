@@ -24,6 +24,14 @@ export interface Access {
   session?: SupportSession;
 }
 
+/**
+ * Whose own things may be shown or used: classes, pictures, links. In a role view "person" is
+ * the support person's own record with another role, so nothing of theirs may be shown as the
+ * role's (spec 004).
+ */
+export const viewedPerson = ({ person, session }: Access) =>
+  session && 'role' in session ? undefined : person;
+
 export async function accessOf(people: PeopleLookup, userId: string): Promise<Access> {
   const caller = await people.get(userId);
   const own = { person: caller, abilities: abilitiesOf(caller) };

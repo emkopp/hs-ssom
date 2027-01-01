@@ -26,6 +26,7 @@ import {
   ExportTableToPointInTimeCommand,
   GetItemCommand,
   PutItemCommand,
+  TransactWriteItemsCommand,
   type AttributeValue,
   type DescribeContinuousBackupsCommandOutput,
   type DescribeExportCommandOutput,
@@ -186,13 +187,23 @@ function leaveOutThoseWithNoRecord(entries: Entry[]): void {
 const shortLived = (...items: (Item | undefined)[]) =>
   items.some((item) => item?.expiresAt !== undefined);
 
-const KINDS = ['people', 'courses', 'texts', 'completions', 'links', 'other records'] as const;
+const KINDS = [
+  'people',
+  'class memberships',
+  'courses',
+  'texts',
+  'completions',
+  'links',
+  'other records',
+] as const;
 type Kind = (typeof KINDS)[number];
 
 function kindOf(table: Table, item: Item): Kind {
   const sk = item.sk?.S ?? '';
   if (table === PEOPLE) {
     if (sk === 'PROFILE') return 'people';
+    // The two sides of a person in a built class (docs/specs/024-class-builder).
+    if (sk.startsWith('OFFERING#') || sk.startsWith('MEMBER#')) return 'class memberships';
     // One item of each for each person who has had one.
     if (sk === 'LINKS') return 'links';
     return sk === 'COMPLETIONS' ? 'completions' : 'other records';
@@ -278,11 +289,89 @@ function lesser(then: Item, now: Item | undefined): Item | undefined {
   return item;
 }
 
-const describePerson = (item: Item | undefined) =>
+const describePerson = (item: Item | undefined, built: string[]) =>
   item
     ? `${item.status?.S}; roles: ${rolesOf(item).join(', ') || '(none)'}; ` +
-      `classes: ${placementsOf(item).length}`
+      `classes: ${placementsOf(item).length}` +
+      (built.length > 0 ? `; built classes: ${built.length}` : '')
     : 'no record';
+
+// Built classes. A person in one is two items, one under each. A restore treats them as part of
+// the person's access, and never writes one side alone.
+
+interface Membership {
+  userId: string;
+  offeringId: string;
+  /** Under the person. It decides; the other is made the same. */
+  person: Entry;
+  /** Under the class. */
+  member: Entry;
+}
+
+const membershipKeys = (userId: string, offeringId: string) => ({
+  person: { pk: { S: `PERSON#${userId}` }, sk: { S: `OFFERING#${offeringId}` } },
+  member: { pk: { S: `OFFERING#${offeringId}` }, sk: { S: `MEMBER#${userId}` } },
+});
+
+/** The memberships among the entries, each with both its sides. */
+function membershipsOf(entries: Entry[]): Membership[] {
+  const byKey = new Map(
+    entries.filter((one) => one.table === PEOPLE).map((one) => [keyOf(one.key), one]),
+  );
+  const found = new Map<string, Membership>();
+  for (const entry of [...byKey.values()]) {
+    if (entry.kind !== 'class memberships') continue;
+    const [pk = '', sk = ''] = [entry.key.pk?.S, entry.key.sk?.S];
+    const underPerson = sk.startsWith('OFFERING#');
+    const userId = underPerson ? pk.slice('PERSON#'.length) : sk.slice('MEMBER#'.length);
+    const offeringId = underPerson ? sk.slice('OFFERING#'.length) : pk.slice('OFFERING#'.length);
+    const keys = membershipKeys(userId, offeringId);
+    const side = (key: Item): Entry => {
+      let one = byKey.get(keyOf(key));
+      if (!one) {
+        one = { table: PEOPLE, kind: 'class memberships', key };
+        entries.push(one);
+        byKey.set(keyOf(key), one);
+      }
+      return one;
+    };
+    found.set(`${userId} ${offeringId}`, {
+      userId,
+      offeringId,
+      person: side(keys.person),
+      member: side(keys.member),
+    });
+  }
+  return [...found.values()];
+}
+
+/**
+ * Makes both sides of every membership say the same, and leaves out those of a person who gets
+ * no record and those of a class that will not be there.
+ */
+function settleMemberships(entries: Entry[], memberships: Membership[]): void {
+  const there = new Set(
+    entries
+      .filter(({ table, target }) => table === PEOPLE && target)
+      .map(({ key }) => `${key.pk?.S} ${key.sk?.S}`),
+  );
+  for (const { userId, offeringId, person, member } of memberships) {
+    if (!there.has(`PERSON#${userId} PROFILE`) || !there.has(`LIST#OFFERING ${offeringId}`)) {
+      person.target = undefined;
+    }
+    member.target = person.target && {
+      ...person.target,
+      ...membershipKeys(userId, offeringId).member,
+    };
+  }
+}
+
+/** The classes a person was in at one time, each with how. */
+const classesAt = (memberships: Membership[], userId: string, at: 'then' | 'now') =>
+  memberships.flatMap(({ userId: of, offeringId, person }) => {
+    const item = person[at];
+    return of === userId && item ? [`${offeringId} ${item.as?.S}`] : [];
+  });
 
 // AWS.
 
@@ -511,8 +600,9 @@ function namedFiles(entries: Entry[]): Set<string> {
   const names = new Set<string>();
   for (const { table, kind, target } of entries) {
     if (table !== COURSES || !target) continue;
-    const [, classId, yearId] = (target.pk?.S ?? '').split('#');
-    const add = (id: string | undefined) => id && names.add(`files/${classId}/${yearId}/${id}`);
+    // The folder of a built class is its ID; of another course, its class and year level.
+    const [, ...ids] = (target.pk?.S ?? '').split('#');
+    const add = (id: string | undefined) => id && names.add(`files/${ids.join('/')}/${id}`);
     if (kind === 'courses') {
       for (const section of target.sections?.L ?? []) {
         for (const item of section.M?.items?.L ?? []) {
@@ -545,6 +635,31 @@ function stillAs(seen: Item | undefined) {
       attributes.map(([, value], i) => [`:a${i}`, value]),
     ),
   };
+}
+
+/** Writes or deletes both sides of a membership together. False as for one item. */
+async function applyBoth(deps: Deps, sides: Entry[]): Promise<boolean> {
+  const current = await Promise.all(sides.map((one) => currentItem(deps, one.table, one.key)));
+  if (sides.every((one, i) => same(current[i], one.target))) return true;
+  if (sides.some((one, i) => !same(current[i], one.target) && !same(current[i], one.now))) {
+    return false;
+  }
+  try {
+    await send(
+      deps.dynamo,
+      new TransactWriteItemsCommand({
+        TransactItems: sides.map((one, i) =>
+          one.target
+            ? { Put: { TableName: one.table, Item: one.target, ...stillAs(current[i]) } }
+            : { Delete: { TableName: one.table, Key: one.key, ...stillAs(current[i]) } },
+        ),
+      }),
+    );
+    return true;
+  } catch (error) {
+    if ((error as Error).name === 'TransactionCanceledException') return false;
+    throw error;
+  }
 }
 
 /** Writes or deletes one item. False when it was saved since the export of the present. */
@@ -654,7 +769,9 @@ function countChanges(entries: Entry[], objects: Record<'files' | 'pictures', Fi
   const count = (kind: string, what: 'added' | 'changed' | 'removed') => {
     (counts[kind] ??= { added: 0, changed: 0, removed: 0 })[what] += 1;
   };
-  for (const { kind, now, target } of entries) {
+  for (const { kind, key, now, target } of entries) {
+    // A membership is counted once, by its side under the person.
+    if (key.sk?.S?.startsWith('MEMBER#')) continue;
     if (!same(target, now)) count(kind, !now ? 'added' : !target ? 'removed' : 'changed');
   }
   for (const [what, changes] of Object.entries(objects)) {
@@ -740,8 +857,10 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
   // What would change. Worked out again after the answers, because a "no" can leave someone
   // without a record.
   let toPictures: FileChange[] = [];
+  const memberships = membershipsOf(entries);
   const settle = () => {
     leaveOutThoseWithNoRecord(entries);
+    settleMemberships(entries, memberships);
     keepLinksPrivate(entries);
     dropMissingPictures(entries, pictures, chosen);
     toPictures = pictureChanges(entries, pictures, chosen);
@@ -752,9 +871,17 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
   deps.log('\nThe restore would make these changes:');
   showCounts(deps, counts);
 
-  // Who would gain access.
+  // Who would gain access. Being in a built class is access, as a role is.
+  const gainsClass = (userId: string) => {
+    const now = classesAt(memberships, userId, 'now');
+    return classesAt(memberships, userId, 'then').some((one) => !now.includes(one));
+  };
+  const userOf = ({ key }: Entry) => (key.pk?.S ?? '').slice('PERSON#'.length);
   const gaining = entries.filter(
-    ({ kind, then, now }) => kind === 'people' && then && gainsAccess(then, now),
+    (entry) =>
+      entry.kind === 'people' &&
+      entry.then &&
+      (gainsAccess(entry.then, entry.now) || gainsClass(userOf(entry))),
   );
   let withheld = 0;
   if (gaining.length > 0) {
@@ -764,12 +891,18 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
     const then = entry.then!;
     const answer = await deps.ask(
       `${then.name?.S ?? then.email?.S} (${then.email?.S})\n` +
-        `  then: ${describePerson(then)}\n` +
-        `  now:  ${describePerson(entry.now)}\n` +
+        `  then: ${describePerson(then, classesAt(memberships, userOf(entry), 'then'))}\n` +
+        `  now:  ${describePerson(entry.now, classesAt(memberships, userOf(entry), 'now'))}\n` +
         'Give this back? (yes/no) ',
     );
     if (answer.trim() !== 'yes') {
       entry.target = lesser(then, entry.now);
+      // The classes of now stay, as far as the roles that are left allow.
+      const roles = rolesOf(entry.target);
+      for (const { userId, person } of memberships) {
+        if (userId !== userOf(entry)) continue;
+        person.target = roles.includes(person.now?.as?.S ?? '') ? person.now : undefined;
+      }
       withheld += 1;
     }
   }
@@ -837,8 +970,20 @@ async function restoreTo(deps: Deps, chosen: Date): Promise<void> {
         }),
       );
     }
-    // Items are written before any is deleted.
-    for (const entry of [...writes].sort((a, b) => Number(!a.target) - Number(!b.target))) {
+    // Items are written before any is deleted. The two sides of a membership go together.
+    const single = writes.filter((one) => one.kind !== 'class memberships');
+    const pairs = memberships
+      .map(({ person, member }) => [person, member])
+      .filter((sides) => sides.some((one) => writes.includes(one)));
+    for (const entry of single.filter((one) => one.target)) {
+      if (!(await apply(deps, entry))) meanwhile += 1;
+    }
+    // Both sides follow the one decision, so the first says whether a pair is put or deleted.
+    const removed = (sides: Entry[]) => (sides[0]?.target ? 0 : 1);
+    for (const sides of pairs.sort((a, b) => removed(a) - removed(b))) {
+      if (!(await applyBoth(deps, sides))) meanwhile += 1;
+    }
+    for (const entry of single.filter((one) => !one.target)) {
       if (!(await apply(deps, entry))) meanwhile += 1;
     }
     for (const { Bucket, key, then } of toBuckets) {

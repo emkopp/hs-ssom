@@ -6,6 +6,7 @@ import { S3Client } from '@aws-sdk/client-s3';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { handle } from '@hono/aws-lambda';
 import { createCognitoAccounts } from '../../data/accounts.ts';
+import { createOfferingStore } from '../../data/offerings.ts';
 import { createPeopleStore } from '../../data/people.ts';
 import { createPictureFiles, createPictureStore } from '../../data/person-pictures.ts';
 import { createLinkStore } from '../../data/profile-links.ts';
@@ -18,7 +19,7 @@ const fromGateway: Authenticate = (c) =>
   identityFromClaims(c.env?.requestContext?.authorizer?.jwt?.claims);
 
 export function createHandler(
-  options: Pick<MeAppOptions, 'store' | 'links' | 'pictures' | 'metrics' | 'signin'>,
+  options: Pick<MeAppOptions, 'store' | 'links' | 'pictures' | 'offerings' | 'metrics' | 'signin'>,
 ) {
   return handle(createMeApp({ ...options, authenticate: fromGateway }));
 }
@@ -42,6 +43,7 @@ export const handler: ReturnType<typeof createHandler> = (event, context) => {
     configured = createHandler({
       store,
       links: createLinkStore(table),
+      offerings: createOfferingStore(table),
       pictures: createPictureStore({ ...table, files }),
       signin: {
         store,

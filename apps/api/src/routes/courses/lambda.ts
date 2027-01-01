@@ -6,6 +6,7 @@ import { S3Client } from '@aws-sdk/client-s3';
 import { handle } from '@hono/aws-lambda';
 import { createCourseStore } from '../../data/courses.ts';
 import { createS3FileStore } from '../../data/files.ts';
+import { createOfferingStore } from '../../data/offerings.ts';
 import { createPeopleStore } from '../../data/people.ts';
 import type { Authenticate } from '../../lib/app.ts';
 import { identityFromClaims } from '../../lib/identity.ts';
@@ -15,7 +16,9 @@ import { createCoursesApp, type CoursesAppOptions } from './app.ts';
 const fromGateway: Authenticate = (c) =>
   identityFromClaims(c.env?.requestContext?.authorizer?.jwt?.claims);
 
-export function createHandler(options: Pick<CoursesAppOptions, 'store' | 'people' | 'metrics'>) {
+export function createHandler(
+  options: Pick<CoursesAppOptions, 'store' | 'people' | 'offerings' | 'metrics'>,
+) {
   return handle(createCoursesApp({ ...options, authenticate: fromGateway }));
 }
 
@@ -40,6 +43,7 @@ export const handler: ReturnType<typeof createHandler> = (event, context) => {
         }),
       }),
       people: createPeopleStore({ client, tableName: required('PEOPLE_TABLE_NAME') }),
+      offerings: createOfferingStore({ client, tableName: required('PEOPLE_TABLE_NAME') }),
       metrics: createMetrics({ environment: required('ENVIRONMENT') }),
     });
   }

@@ -48,41 +48,41 @@ moved.
 - [x] T007 `engineer` **Guides and observability** (plan 6). The `offering.save` and `entry.delete` log lines; `docs/operations.md`: the new lists and classes.
   Open the pull request with the marker's reason and any moved test named.
   **Check**: a contract test shows no name, title, or note in a log line; `gate` passes
-- [ ] T008 `senior-engineer` **One review, merge, release to dev.** Look for: notes reaching support, guards, moved tests.
+- [x] T008 `senior-engineer` **One review, merge, release to dev.** Look for: notes reaching support, guards, moved tests.
   **Cost check**: the plan adds only routes and 2 permissions, nothing destroyed, no function or table changed.
   **Check**: release and smoke test pass
 - [ ] T009 **OWNER** On dev: add the term "Fall 2027" and build a class (US1, US2)
 
 ## B. Part 2A: Attaching, `/api/classes`, and Owner Commands (PR 2A, no marker, high-risk)
 
-- [ ] T101 `engineer` **Access** (R5; D1; FR-005, FR-007, FR-008). `packages/shared/src/access.ts`: `classAccess`, limits
+- [x] T101 `engineer` **Access** (R5; D1; FR-005, FR-007, FR-008). `packages/shared/src/access.ts`: `classAccess`, limits
   40 and 200. `courseAccess` stays.
   **Check**: a table test of every row of R5, open and closed, each status, student attachment with teacher role
-- [ ] T102 `engineer` **Attach and remove** (R3; D5; FR-005, FR-006, FR-012). `data/offerings.ts` and `data/people.ts`: one
+- [x] T102 `engineer` **Attach and remove** (R3; D5; FR-005, FR-006, FR-012). `data/offerings.ts` and `data/people.ts`: one
   transaction of profile version, history, both sides, request key, guard; role change removes both sides of roles no
   longer held; suspend keeps them; `retire` removes all.
   **Check**: `integration/memberships.test.ts`: both sides or neither; not approved or no role refused; 41st class and
   201st person refused; role change with 40 classes and a new administrator (under 100 items); against a class delete
-- [ ] T103 `engineer` **Copy** (R4; FR-013). `data/offerings.ts`: preview and confirm, 20 people in each transaction.
+- [x] T103 `engineer` **Copy** (R4; FR-013). `data/offerings.ts`: preview and confirm, 20 people in each transaction.
   **Check**: integration: 200 people within 5 s locally; twice adds nobody; each left-out reason; a change midway leaves
   each person whole; someone not shown is not added
-- [ ] T104 `engineer` **Admin routes** (contract, "People of a Class"; FR-004). `routes/admin/app.ts`, `local/server.ts`, and
+- [x] T104 `engineer` **Admin routes** (contract, "People of a Class"; FR-004). `routes/admin/app.ts`, `local/server.ts`, and
   the log lines for attach, detach, and copy (plan 6).
   **Check**: contract tests: every role and view, support reads and cannot change, old person detail still parses for a
   person without class history, no name or address in a log line
-- [ ] T105 `engineer` **Courses by class** (R2, R5; D2, D3; FR-003, FR-007, FR-012). `data/courses.ts` and `files.ts`: a course
+- [x] T105 `engineer` **Courses by class** (R2, R5; D2, D3; FR-003, FR-007, FR-012). `data/courses.ts` and `files.ts`: a course
   is a pair or an offering, **and the offering is part of each request fingerprint**; `routes/courses/app.ts`: the 13
   `/api/classes` routes; `lib/access.ts`: the viewed person's attachments, none in a role view.
   **Check**: `class-access-matrix.test.ts` over all 13 routes: teacher, student, closed, support view, role view as
   teacher by an attached support person, deleting and hidden classes; notes only with a teaching view; the same key on
   two classes is refused, not repeated
-- [ ] T106 `engineer` **The switch** (contract, "The Switch"). `routes/courses/app.ts`, `routes/admin/app.ts`, `routes/me/app.ts`.
+- [x] T106 `engineer` **The switch** (contract, "The Switch"). `routes/courses/app.ts`, `routes/admin/app.ts`, `routes/me/app.ts`.
   **Check**: contract tests of the three states, including empty `placements` once moved
-- [ ] T107 `engineer` **Person deletion** (R7). `data/person-delete.ts`, `scripts/people.ts`,
+- [x] T107 `engineer` **Person deletion** (R7). `data/person-delete.ts`, `scripts/people.ts`,
   `docs/specs/015-open-sign-up/contracts/deleting-a-person.md`: classes counted as their own kind; each pair deleted
   together.
   **Check**: `person-delete.test.ts` and `scripts/tests/people.test.ts`: counted, both sides gone, a stopped run finished
-- [ ] T108 `engineer` **Restore** (R7; ADR 0028). `scripts/restore.ts` and `docs/production.md`: attachments are access, asked
+- [x] T108 `engineer` **Restore** (R7; ADR 0028). `scripts/restore.ts` and `docs/production.md`: attachments are access, asked
   about with it, both sides in one transaction on one answer; the lesser keeps present attachments that the roles allow;
   none for a person with no record; offerings, terms, groups, and the switch restore as records; `COURSE#<offeringId>`
   and `files/<offeringId>/` counted and named.

@@ -346,6 +346,7 @@ const NAMES: Record<keyof Traces | 'accounts', [string, string]> = {
   completions: ['completion entry', 'completion entries'],
   pictures: ['picture', 'pictures'],
   profileLinks: ['set of profile links', 'sets of profile links'],
+  classes: ['class membership', 'class memberships'],
   views: ['support view', 'support views'],
   requests: ['remembered request', 'remembered requests'],
   notes: ['note', 'notes'],
@@ -466,6 +467,8 @@ async function deletePerson(
   for (const kind of Object.keys(closed) as (keyof Traces)[]) {
     removed[kind] = closed[kind] - after[kind];
   }
+  // Closing a record already takes the person out of their classes, so count from before it.
+  removed.classes = found.classes - after.classes;
   deps.log(`Removed: ${counted(removed) || 'nothing'}.`);
   const left = counted({
     ...after,

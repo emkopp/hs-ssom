@@ -2,7 +2,7 @@
 // api.md, constitution IX.2). A built class is an "offering" in code, so that it is never
 // confused with a program, which is still stored as a "class".
 import { z } from 'zod';
-import { titleSchema } from './courses.ts';
+import { courseSchema, titleSchema, weekSummarySchema } from './courses.ts';
 
 /** How many characters a class's description, and its notes, may have. */
 export const CLASS_TEXT_MAX_LENGTH = 2000;
@@ -66,6 +66,44 @@ export const offeringListSchema = z.strictObject({
   offerings: z.array(offeringSchema),
 });
 
+const classNames = {
+  programName: z.string(),
+  yearName: z.string(),
+  termName: z.string(),
+  groupName: z.string().optional(),
+  title: z.string().optional(),
+  closed: z.boolean(),
+};
+
+/** One of a person's classes, as administrators see it. */
+export const personClassesSchema = z.strictObject({
+  classes: z.array(z.strictObject({ id: z.guid(), as: attachAsSchema, ...classNames })),
+});
+
+/** The classes that a member may open (GET /api/classes). */
+export const classListingSchema = z.strictObject({
+  classes: z.array(
+    z.strictObject({
+      id: z.guid(),
+      ...classNames,
+      mayEdit: z.boolean(),
+      /** For Teach, when the list is short enough to read each course. */
+      summary: weekSummarySchema.optional(),
+    }),
+  ),
+});
+
+/** One class with its material: a course, with what only a class has. */
+export const builtCourseSchema = courseSchema.extend({
+  termName: z.string(),
+  groupName: z.string().optional(),
+  title: z.string().optional(),
+  closed: z.boolean(),
+  description: z.string().optional(),
+  /** Only with a teaching view, and never in a support view. */
+  notes: z.string().optional(),
+});
+
 export interface ClassNames {
   programName: string;
   yearName: string;
@@ -77,6 +115,9 @@ export interface ClassNames {
 export const classLine = ({ programName, yearName, termName, groupName }: ClassNames) =>
   [programName, yearName, termName, ...(groupName === undefined ? [] : [groupName])].join(' · ');
 
+export type PersonClasses = z.infer<typeof personClassesSchema>;
+export type ClassListing = z.infer<typeof classListingSchema>;
+export type BuiltCourse = z.infer<typeof builtCourseSchema>;
 export type SaveOffering = z.infer<typeof saveOfferingSchema>;
 export type Offering = z.infer<typeof offeringSchema>;
 export type OfferingList = z.infer<typeof offeringListSchema>;

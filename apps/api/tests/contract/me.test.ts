@@ -5,6 +5,7 @@ import type { Person } from '../../src/data/people.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
+import { noClasses } from '../support/offerings.ts';
 import { noProfile } from '../support/profile.ts';
 
 // Both states of the switch that hides notes (spec 011).
@@ -33,6 +34,7 @@ function setup(
   const lines: string[] = [];
   const getPerson = vi.fn(get);
   const app = createMeApp({
+    ...noClasses(),
     ...(signedIn ? { authenticate: () => ({ userId: 'user-1' }) } : {}),
     store: {
       get: getPerson,

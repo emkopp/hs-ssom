@@ -12,6 +12,7 @@ import {
   PutCommand,
   QueryCommand,
   TransactWriteCommand,
+  type DeleteCommandInput,
   type DynamoDBDocumentClient,
   type PutCommandInput,
 } from '@aws-sdk/lib-dynamodb';
@@ -223,7 +224,58 @@ export const LIST_KEYS: Record<ListKind, string> = {
   term: 'LIST#TERM',
   group: 'LIST#GROUP',
 };
+export const OFFERING_LIST = 'LIST#OFFERING';
 const ADMIN_COUNT = { pk: 'COUNT#ADMIN', sk: 'COUNT' };
+
+// An attachment of a person to a built class is two items, one under each, written and removed
+// together (ADR 0033, 3).
+export const MEMBERSHIP_PREFIX = 'OFFERING#';
+export const MEMBER_PREFIX = 'MEMBER#';
+export const membershipKey = (userId: string, offeringId: string) => ({
+  pk: `PERSON#${userId}`,
+  sk: `${MEMBERSHIP_PREFIX}${offeringId}`,
+});
+export const memberKey = (offeringId: string, userId: string) => ({
+  pk: `${MEMBERSHIP_PREFIX}${offeringId}`,
+  sk: `${MEMBER_PREFIX}${userId}`,
+});
+
+export interface Membership {
+  offeringId: string;
+  as: AttachAs;
+}
+
+/** A person's classes, whatever their status. */
+export async function membershipsOf(
+  { client, tableName }: Pick<PeopleStoreOptions, 'client' | 'tableName'>,
+  userId: string,
+): Promise<Membership[]> {
+  const found: Membership[] = [];
+  let from: Item | undefined;
+  do {
+    const page = await client.send(
+      new QueryCommand({
+        TableName: tableName,
+        KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
+        ExpressionAttributeValues: { ':pk': key(userId).pk, ':prefix': MEMBERSHIP_PREFIX },
+        ConsistentRead: true,
+        ExclusiveStartKey: from,
+      }),
+    );
+    for (const item of page.Items ?? []) {
+      const offeringId = String(item.sk).slice(MEMBERSHIP_PREFIX.length);
+      found.push({ offeringId, as: item.as as AttachAs });
+    }
+    from = page.LastEvaluatedKey;
+  } while (from);
+  return found;
+}
+
+/** The two deletes that take a person out of a class. */
+export const removals = (TableName: string, userId: string, offeringId: string): Write[] => [
+  { Delete: { TableName, Key: membershipKey(userId, offeringId) } },
+  { Delete: { TableName, Key: memberKey(offeringId, userId) } },
+];
 const CHANGE_PREFIX = 'CHANGE#';
 const completionsKey = (userId: string) => ({ pk: `PERSON#${userId}`, sk: 'COMPLETIONS' });
 const sessionKey = (supportId: string) => ({ pk: `PERSON#${supportId}`, sk: 'SESSION' });
@@ -268,6 +320,8 @@ const isAdministrator = (item: Item) =>
 const IDEMPOTENCY_SECONDS = 24 * 60 * 60;
 
 export type Item = Record<string, unknown>;
+/** One write of a transaction: an item to put, or one to delete. */
+export type Write = PutCommandInput | { Delete: DeleteCommandInput };
 
 // A cursor holds only the two values that differ between queue items, so that a client
 // cannot use one to start a query anywhere else.
@@ -399,7 +453,13 @@ export function tableTools(options: PeopleStoreOptions) {
 
   const standingOf = ({ status, roles, placements }: Item) => ({ status, roles, placements });
 
-  const changeRecord = (before: Item, after: Item, actor: string, action: ChangeAction) => {
+  const changeRecord = (
+    before: Item,
+    after: Item,
+    actor: string,
+    action: ChangeAction,
+    offering?: ChangeRecord['offering'],
+  ) => {
     const at = now().toISOString();
     return {
       TableName,
@@ -411,12 +471,13 @@ export function tableTools(options: PeopleStoreOptions) {
         before: standingOf(before),
         after: standingOf(after),
         at,
+        ...(offering ? { offering } : {}),
       },
     };
   };
 
   /** Writes all or nothing. Returns false when a condition was not met. */
-  async function transact(items: PutCommandInput[]): Promise<boolean> {
+  async function transact(items: Write[]): Promise<boolean> {
     try {
       await client.send(new TransactWriteCommand({ TransactItems: items.map(put) }));
       return true;
@@ -426,7 +487,7 @@ export function tableTools(options: PeopleStoreOptions) {
     }
   }
 
-  const put = (write: PutCommandInput) => ({ Put: write });
+  const put = (write: Write) => ('Delete' in write ? write : { Put: write });
 
   return {
     read,
@@ -484,7 +545,7 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
     {
       allowed = isMember,
       beside,
-    }: { allowed?: (item: Item) => boolean; beside?: () => Promise<PutCommandInput[]> } = {},
+    }: { allowed?: (item: Item) => boolean; beside?: () => Promise<Write[]> } = {},
   ): Promise<Person> {
     const current = async () => {
       const item = await read(userId);
@@ -626,9 +687,13 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
         version: Number(item.version) + 1,
       };
       delete next.queue;
+      // At most 40 classes, so this stays under the 100 items of one transaction. One added
+      // meanwhile raises the version, which refuses the whole.
+      const classes = await membershipsOf({ client, tableName: TableName }, userId);
       const written = await transact([
         unchanged(next, item.version),
         changeRecord(item, next, actor, 'suspend'),
+        ...classes.flatMap((one) => removals(TableName, userId, one.offeringId)),
         ...(isAdministrator(item) ? [await countAdministrators(-1, true)] : []),
       ]);
       if (!written) throw changedMeanwhile();
@@ -844,6 +909,18 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
       const fingerprint = fingerprintOf(kind, id, name, retired, order);
       const repeated = () => alreadyDone(actorId, idempotencyKey, fingerprint);
       if (await repeated()) return;
+      // A program's files are under "files/<its ID>/", where a built class keeps its own. With
+      // the same ID, deleting the one would delete the other's.
+      if (kind === 'class') {
+        const { Item: built } = await client.send(
+          new GetCommand({
+            TableName,
+            Key: { pk: OFFERING_LIST, sk: id },
+            ConsistentRead: true,
+          }),
+        );
+        if (built) throw new AppError(400, 'invalid_request', 'This ID is already in use.');
+      }
       // A page that does not send the place in the order keeps the stored one (D7).
       const kept = order ?? (await entry(kind, id))?.order;
       const written = await transact([
@@ -925,11 +1002,25 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
 
     async changeRoles({ roles, ...input }) {
       const fingerprint = fingerprintOf('roles', input.userId, input.version, roles);
-      return changeMember(input, fingerprint, 'roles', (item) => {
-        // Placements go when the new roles no longer have room for them.
-        const held = item.placements as Placement[];
-        return { roles, placements: held.length > placementLimit(roles) ? [] : held };
-      });
+      return changeMember(
+        input,
+        fingerprint,
+        'roles',
+        (item) => {
+          // Placements go when the new roles no longer have room for them.
+          const held = item.placements as Placement[];
+          return { roles, placements: held.length > placementLimit(roles) ? [] : held };
+        },
+        {
+          // Attachments as a role that is no longer held go too, both sides of each (R3).
+          beside: async () => {
+            const classes = await membershipsOf({ client, tableName: TableName }, input.userId);
+            return classes
+              .filter((one) => !roles.includes(one.as))
+              .flatMap((one) => removals(TableName, input.userId, one.offeringId));
+          },
+        },
+      );
     },
 
     async completions(userId) {

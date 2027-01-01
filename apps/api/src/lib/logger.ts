@@ -27,6 +27,15 @@ export interface LogFields {
   entryId?: string;
   /** The ID of a built class, never its title or notes (docs/specs/024-class-builder). */
   offeringId?: string;
+  /** The class that people were copied from. */
+  fromOfferingId?: string;
+  /** A person's account ID, which is the only way a person is named in a log. */
+  userId?: string;
+  /** "teacher" or "student". */
+  as?: string;
+  /** How many people a copy added and left out. */
+  added?: number;
+  leftOut?: number;
   /** Only the error's name and stack frames are written, never its message. */
   error?: unknown;
 }
@@ -63,6 +72,11 @@ const ALLOWED_FIELDS = [
   'count',
   'entryId',
   'offeringId',
+  'fromOfferingId',
+  'userId',
+  'as',
+  'added',
+  'leftOut',
 ] as const;
 
 // Event names are fixed identifiers, so free text (which could hold data) is refused.

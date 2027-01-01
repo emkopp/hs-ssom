@@ -125,6 +125,15 @@ export const courseSchema = z.strictObject({
 
 const namedWeekSchema = z.strictObject({ id: z.guid(), title: z.string(), topic: z.string() });
 
+/** How far a course has come, for a list of them in Teach. */
+export const weekSummarySchema = z.strictObject({
+  sections: z.number().int().min(0),
+  open: z.number().int().min(0),
+  thisWeek: namedWeekSchema.nullable(),
+  /** The first unopened week after this week. */
+  next: namedWeekSchema.nullable(),
+});
+
 export const courseListSchema = z.strictObject({
   courses: z.array(
     z.strictObject({
@@ -134,15 +143,7 @@ export const courseListSchema = z.strictObject({
       yearName: z.string(),
       mayEdit: z.boolean(),
       /** For Teach, when the list is short enough to read each course. */
-      summary: z
-        .strictObject({
-          sections: z.number().int().min(0),
-          open: z.number().int().min(0),
-          thisWeek: namedWeekSchema.nullable(),
-          /** The first unopened week after this week. */
-          next: namedWeekSchema.nullable(),
-        })
-        .optional(),
+      summary: weekSummarySchema.optional(),
     }),
   ),
 });

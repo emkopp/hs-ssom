@@ -316,6 +316,57 @@ const ROUTES: Route[] = [
     success: 200,
   },
   {
+    name: 'the people of a class',
+    app: 'admin',
+    method: 'GET',
+    path: `/api/admin/offerings/${ENTRY}/people`,
+    needs: 'admin.view',
+    success: 200,
+  },
+  {
+    name: 'add a person to a class',
+    app: 'admin',
+    method: 'PUT',
+    path: `/api/admin/offerings/${ENTRY}/people/${TARGET}`,
+    body: { version: 1, as: 'student' },
+    needs: 'admin.change',
+    success: 200,
+  },
+  {
+    name: 'remove a person from a class',
+    app: 'admin',
+    method: 'DELETE',
+    path: `/api/admin/offerings/${ENTRY}/people/${TARGET}`,
+    body: { version: 1 },
+    needs: 'admin.change',
+    success: 200,
+  },
+  {
+    name: 'preview a copy',
+    app: 'admin',
+    method: 'GET',
+    path: `/api/admin/offerings/${ENTRY}/copy?from=${ENTRY}`,
+    needs: 'admin.view',
+    success: 200,
+  },
+  {
+    name: 'copy the people of a class',
+    app: 'admin',
+    method: 'POST',
+    path: `/api/admin/offerings/${ENTRY}/copy`,
+    body: { from: ENTRY, userIds: [TARGET] },
+    needs: 'admin.change',
+    success: 200,
+  },
+  {
+    name: 'the classes of a person',
+    app: 'admin',
+    method: 'GET',
+    path: `/api/admin/people/${TARGET}/classes`,
+    needs: 'admin.view',
+    success: 200,
+  },
+  {
     name: 'list notes',
     app: 'notes',
     method: 'GET',
@@ -562,6 +613,17 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
     closed: false,
     version: 1,
   }));
+  const changed = {
+    userId: TARGET,
+    email: 'target@example.com',
+    status: 'approved' as const,
+    roles: ['student' as const],
+    placements: [],
+    createdAt: '2026-12-08T12:00:00.000Z',
+    version: 2,
+  };
+  classes.offerings.attach.mockResolvedValue(changed);
+  classes.offerings.detach.mockResolvedValue(changed);
   return {
     classes,
     people,
@@ -573,6 +635,7 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
       classDelete: createClassDeleteApp({ ...shared, store: deletes, people }),
       notes: createNotesApp({ ...shared, store: notes, people }),
       me: createMeApp({
+        ...noClasses(),
         ...shared,
         authenticate: () => ({ userId: CALLER, username: CALLER }),
         ...profile,
@@ -611,6 +674,12 @@ function untouched(t: Setup, route: Route) {
     t.classes.offerings.list,
     t.classes.offerings.save,
     t.classes.offerings.deleteEntry,
+    t.classes.offerings.people,
+    t.classes.offerings.attach,
+    t.classes.offerings.detach,
+    t.classes.offerings.previewCopy,
+    t.classes.offerings.copy,
+    t.classes.offerings.attachments,
     people.decide,
     people.changeRoles,
     people.changeStatus,
@@ -706,7 +775,7 @@ describe('every role and status against every route', () => {
         admin: createAdminApp({ ...shared, ...t.profile, ...t.classes, store: t.people }),
         classDelete: createClassDeleteApp({ ...shared, store: t.deletes, people: t.people }),
         notes: createNotesApp({ ...shared, store: t.notes, people: t.people }),
-        me: createMeApp({ ...shared, ...t.profile, store: t.people }),
+        me: createMeApp({ ...shared, ...t.profile, ...noClasses(), store: t.people }),
       };
       const response = await closed[route.app].request(route.path, { method: route.method });
       expect(response.status).toBe(401);

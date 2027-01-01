@@ -10,6 +10,7 @@ import type { PeopleStore, Person, SupportSession } from '../../src/data/people.
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createCoursesApp } from '../../src/routes/courses/app.ts';
+import { noClasses } from '../support/offerings.ts';
 
 const CALLER = '019a0000-0000-4000-8000-000000000001';
 const MEMBER = '019a0000-0000-4000-8000-000000000002';
@@ -236,6 +237,7 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
     pictureLinks: vi.fn<CourseStore['pictureLinks']>(async () => ({})),
   };
   const app = createCoursesApp({
+    ...noClasses(),
     authenticate: () => ({ userId: CALLER }),
     store,
     people,
@@ -382,6 +384,7 @@ describe('someone the service does not know', () => {
   it.each(ROUTES)('is refused without signing in: $method $name', async (route) => {
     const t = setup(person(['administrator']));
     const signedOut = createCoursesApp({
+      ...noClasses(),
       store: t.store,
       people: { get: vi.fn(), session: vi.fn(), entries: vi.fn() },
       metrics: createMetrics({ environment: 'test', write: () => undefined }),
