@@ -61,6 +61,8 @@ export interface FileStore {
 export const pendingKey = (uploadId: string) => `pending/${uploadId}`;
 export const fileKey = (classId: string, yearId: string, itemId: string) =>
   `files/${classId}/${yearId}/${itemId}`;
+/** A built class keeps its files under its own ID (spec 024). */
+export const classFileKey = (offeringId: string, itemId: string) => `files/${offeringId}/${itemId}`;
 
 /** The header that makes a browser save the file, with a name that is safe in a header. */
 export function dispositionFor(use: LinkUse, name: string): string {

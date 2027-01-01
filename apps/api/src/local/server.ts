@@ -101,13 +101,14 @@ export function createLocalApi(env: Record<string, string | undefined>) {
   const table = { client: database, tableName: 'hs-ssom-local-people' };
   const links = createLinkStore(table);
   const pictures = createPictureStore({ ...table, files: createMemoryPictureFiles(files) });
-  const me = createMeApp({ ...shared, store: people, links, pictures, metrics });
   const offerings = createOfferingStore(table);
+  const me = createMeApp({ ...shared, store: people, links, pictures, offerings, metrics });
   const admin = createAdminApp({ ...shared, store: people, offerings, links, pictures, metrics });
   const courses = createCoursesApp({
     ...shared,
     store: createCourseStore({ client: database, tableName: 'hs-ssom-local-courses', files }),
     people,
+    offerings,
     metrics,
   });
   const classDelete = createClassDeleteApp({
@@ -160,6 +161,8 @@ export function createLocalApi(env: Record<string, string | undefined>) {
   });
   app.all('/api/courses', (c) => courses.fetch(c.req.raw));
   app.all('/api/courses/*', (c) => courses.fetch(c.req.raw));
+  app.all('/api/classes', (c) => courses.fetch(c.req.raw));
+  app.all('/api/classes/*', (c) => courses.fetch(c.req.raw));
   app.all('*', (c) => notes.fetch(c.req.raw));
   return { app, signInConfigured: authenticate !== undefined };
 }

@@ -8,6 +8,7 @@ import { AppError } from '../../src/lib/errors.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createCoursesApp } from '../../src/routes/courses/app.ts';
+import { noClasses } from '../support/offerings.ts';
 
 const CALLER = '019a0000-0000-4000-8000-000000000001';
 const MEMBER = '019a0000-0000-4000-8000-000000000002';
@@ -88,6 +89,7 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
     pictureLinks: vi.fn<CourseStore['pictureLinks']>(async () => ({})),
   };
   const app = createCoursesApp({
+    ...noClasses(),
     authenticate: () => ({ userId: CALLER }),
     store,
     people,

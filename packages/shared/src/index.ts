@@ -1,5 +1,6 @@
 // Zod schemas and types shared by the API and web app (constitution IX.2, IX.3).
 export * from './access.ts';
+export * from './class-people.ts';
 export * from './config.ts';
 export * from './course-files.ts';
 export * from './course-pictures.ts';

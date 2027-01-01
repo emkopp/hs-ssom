@@ -37,12 +37,17 @@ import {
 import { createHash } from 'node:crypto';
 import { AppError } from '../lib/errors.ts';
 import { isAcceptedFile } from '../lib/file-check.ts';
-import { fileKey, pendingKey, type FileForm, type FileStore, type StoredType } from './files.ts';
+import {
+  classFileKey,
+  fileKey,
+  pendingKey,
+  type FileForm,
+  type FileStore,
+  type StoredType,
+} from './files.ts';
 
-export interface CourseId {
-  classId: string;
-  yearId: string;
-}
+/** A course is that of a class and year level, or that of a built class (an offering). */
+export type CourseId = { classId: string; yearId: string } | { offeringId: string };
 
 export type Outline = StoredOutline;
 
@@ -133,7 +138,18 @@ const invalid = () => new AppError(400, 'invalid_request', 'The request is not v
 const tooLarge = () =>
   new AppError(400, 'too_large', 'This class has too many long names to save.');
 
-const courseKey = ({ classId, yearId }: CourseId) => `COURSE#${classId}#${yearId}`;
+/** The IDs that name a course, and nothing else that came with them. */
+const idsOf = (course: CourseId): string[] =>
+  'offeringId' in course ? [course.offeringId] : [course.classId, course.yearId];
+const courseOf = (input: CourseId): CourseId =>
+  'offeringId' in input
+    ? { offeringId: input.offeringId }
+    : { classId: input.classId, yearId: input.yearId };
+const courseKey = (course: CourseId) => `COURSE#${idsOf(course).join('#')}`;
+const storedFile = (course: CourseId, itemId: string) =>
+  'offeringId' in course
+    ? classFileKey(course.offeringId, itemId)
+    : fileKey(course.classId, course.yearId, itemId);
 const outlineKey = (course: CourseId) => ({ pk: courseKey(course), sk: 'OUTLINE' });
 const textKey = (course: CourseId, itemId: string) => ({
   pk: courseKey(course),
@@ -154,10 +170,11 @@ const notFound = (what: string) => new AppError(404, 'not_found', `There is no s
 
 /**
  * An ID that comes from the request's key, so that the same request always makes the same
- * one. Shaped like a random (version 4) UUID.
+ * one. Shaped like a random (version 4) UUID. A seed that differs gives another ID.
  */
-function idFrom(actorId: string, idempotencyKey: string): string {
-  const hex = createHash('sha256').update(`${actorId}\n${idempotencyKey}`).digest('hex');
+function idFrom(actorId: string, idempotencyKey: string, ...seed: string[]): string {
+  const from = [actorId, idempotencyKey, ...seed].join('\n');
+  const hex = createHash('sha256').update(from).digest('hex');
   const variant = ((parseInt(hex.slice(16, 17), 16) & 3) | 8).toString(16);
   return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-4${hex.slice(13, 16)}-${variant}${hex.slice(17, 20)}-${hex.slice(20, 32)}`;
 }
@@ -267,7 +284,13 @@ export function createCourseStore(options: {
           ExpressionAttributeValues: { ':previous': version },
         };
 
-  const pictureKey = ({ classId, yearId }: CourseId, id: string) => fileKey(classId, yearId, id);
+  const pictureKey = storedFile;
+  /**
+   * An upload's ID. It waits in one place for every course, so for a built class the class is
+   * part of it: the same key on two classes must not be one upload.
+   */
+  const uploadIdFrom = (course: CourseId, actorId: string, idempotencyKey: string) =>
+    idFrom(actorId, idempotencyKey, ...('offeringId' in course ? [course.offeringId] : []));
 
   /** The record of a file that this person may still add here, or nothing. */
   async function uploadOf(course: CourseId, uploadId: string, actorId: string) {
@@ -438,17 +461,23 @@ export function createCourseStore(options: {
     syllabus,
     text,
 
-    async saveSyllabus({ classId, yearId, version, body, actorId, idempotencyKey }) {
-      const course = { classId, yearId };
+    async saveSyllabus(input) {
+      const { version, body, actorId, idempotencyKey } = input;
+      const course = courseOf(input);
       const key = syllabusKey(course);
       const asked = request(actorId, idempotencyKey, [key.pk, key.sk, version, body]);
       return saveWritten({ course, key, actorId }, version, body, asked);
     },
 
-    async saveOutline({ classId, yearId, actorId, idempotencyKey, ...change }) {
-      const course = { classId, yearId };
-      const { version, thisWeek, syllabusOpen, every, sections } = change;
-      const asked = request(actorId, idempotencyKey, [classId, yearId, change]);
+    async saveOutline(input) {
+      const { version, thisWeek, syllabusOpen, every, sections, actorId, idempotencyKey } = input;
+      const course = courseOf(input);
+      // The order of these fields is that of the request, which the fingerprint covers.
+      const change: Record<string, unknown> = { ...input };
+      for (const name of ['classId', 'yearId', 'offeringId', 'actorId', 'idempotencyKey']) {
+        delete change[name];
+      }
+      const asked = request(actorId, idempotencyKey, [...idsOf(course), change]);
       if (await asked.repeated()) return outline(course);
 
       const current = await outline(course);
@@ -470,10 +499,12 @@ export function createCourseStore(options: {
       return next;
     },
 
-    async addText({ classId, yearId, sectionId, title, body, actorId, idempotencyKey }) {
-      const course = { classId, yearId };
+    async addText(input) {
+      const { sectionId, title, body, actorId, idempotencyKey } = input;
+      const course = courseOf(input);
       const id = idFrom(actorId, idempotencyKey);
-      const asked = request(actorId, idempotencyKey, [classId, yearId, sectionId, title, body]);
+      const content = [...idsOf(course), sectionId, title, body];
+      const asked = request(actorId, idempotencyKey, content);
       const done = async () => ({ id, version: (await text(course, id))?.version ?? 1 });
       if (await asked.repeated()) return done();
 
@@ -502,23 +533,26 @@ export function createCourseStore(options: {
       return { id, version: 1 };
     },
 
-    async saveText({ classId, yearId, itemId, version, body, actorId, idempotencyKey }) {
-      const course = { classId, yearId };
-      const asked = request(actorId, idempotencyKey, [classId, yearId, itemId, version, body]);
+    async saveText(input) {
+      const { itemId, version, body, actorId, idempotencyKey } = input;
+      const course = courseOf(input);
+      const content = [...idsOf(course), itemId, version, body];
+      const asked = request(actorId, idempotencyKey, content);
       if (!(await asked.repeated()) && !(await text(course, itemId))) throw notFound('text');
       const key = textKey(course, itemId);
       return saveWritten({ course, key, actorId }, version, body, asked);
     },
 
-    async startUpload({ classId, yearId, sectionId, fileType, actorId, idempotencyKey }) {
-      const course = { classId, yearId };
+    async startUpload(input) {
+      const { sectionId, fileType, actorId, idempotencyKey } = input;
+      const course = courseOf(input);
       const current = await outline(course);
       const section = current.sections.find((one) => one.id === sectionId);
       if (!section) throw notFound('section');
       if (section.items.length >= MAX_SECTION_ITEMS) throw invalid();
 
       // The same request key gives the same ID, so a retry does not leave two uploads.
-      const uploadId = idFrom(actorId, idempotencyKey);
+      const uploadId = uploadIdFrom(course, actorId, idempotencyKey);
       const form = await files.uploadForm(pendingKey(uploadId), fileType);
       await client.send(
         new PutCommand({
@@ -535,10 +569,12 @@ export function createCourseStore(options: {
       return { uploadId, ...form };
     },
 
-    async addDocument({ classId, yearId, sectionId, uploadId, title, actorId, idempotencyKey }) {
-      const course = { classId, yearId };
+    async addDocument(input) {
+      const { sectionId, uploadId, title, actorId, idempotencyKey } = input;
+      const course = courseOf(input);
       const id = idFrom(actorId, idempotencyKey);
-      const asked = request(actorId, idempotencyKey, [classId, yearId, sectionId, uploadId, title]);
+      const content = [...idsOf(course), sectionId, uploadId, title];
+      const asked = request(actorId, idempotencyKey, content);
       const done = async () => ({ id, version: (await outline(course)).version });
       if (await asked.repeated()) return done();
 
@@ -564,7 +600,7 @@ export function createCourseStore(options: {
       }
 
       // A copy, so that a form that is still valid cannot change the file once it is checked.
-      const to = fileKey(classId, yearId, id);
+      const to = storedFile(course, id);
       await files.copy(from, to);
       const next = withItem(current, sectionId, { id, kind: 'document', title, fileType, size });
       const written = await transact([
@@ -584,16 +620,17 @@ export function createCourseStore(options: {
     async documentLink(course, item, use) {
       if (item.kind !== 'document' || !item.fileType) return undefined;
       if (use === 'view' && item.fileType !== 'pdf') throw invalid();
-      return files.link(fileKey(course.classId, course.yearId, item.id), {
+      return files.link(storedFile(course, item.id), {
         use,
         name: downloadName(item.title, item.fileType),
         type: item.fileType,
       });
     },
 
-    async startPicture({ classId, yearId, actorId, idempotencyKey }) {
-      const course = { classId, yearId };
-      const id = idFrom(actorId, idempotencyKey);
+    async startPicture(input) {
+      const { actorId, idempotencyKey } = input;
+      const course = courseOf(input);
+      const id = uploadIdFrom(course, actorId, idempotencyKey);
       const form = await files.uploadForm(pendingKey(id), 'jpeg');
       await client.send(
         new PutCommand({

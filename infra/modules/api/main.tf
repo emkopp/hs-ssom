@@ -321,6 +321,12 @@ resource "aws_apigatewayv2_route" "admin" {
     "DELETE /api/admin/groups/{id}",
     "GET /api/admin/offerings",
     "PUT /api/admin/offerings/{id}",
+    "GET /api/admin/offerings/{id}/people",
+    "PUT /api/admin/offerings/{id}/people/{userId}",
+    "DELETE /api/admin/offerings/{id}/people/{userId}",
+    "GET /api/admin/offerings/{id}/copy",
+    "POST /api/admin/offerings/{id}/copy",
+    "GET /api/admin/people/{userId}/classes",
     "PUT /api/support/session",
     "DELETE /api/support/session",
   ])
@@ -382,6 +388,19 @@ resource "aws_apigatewayv2_route" "courses" {
     "POST /api/courses/{classId}/{yearId}/sections/{sectionId}/uploads",
     "POST /api/courses/{classId}/{yearId}/sections/{sectionId}/documents",
     "GET /api/courses/{classId}/{yearId}/documents/{itemId}/link",
+    "GET /api/classes",
+    "GET /api/classes/{offeringId}",
+    "PUT /api/classes/{offeringId}",
+    "GET /api/classes/{offeringId}/syllabus",
+    "PUT /api/classes/{offeringId}/syllabus",
+    "POST /api/classes/{offeringId}/pictures",
+    "GET /api/classes/{offeringId}/sections/{sectionId}",
+    "POST /api/classes/{offeringId}/sections/{sectionId}/texts",
+    "GET /api/classes/{offeringId}/texts/{itemId}",
+    "PUT /api/classes/{offeringId}/texts/{itemId}",
+    "POST /api/classes/{offeringId}/sections/{sectionId}/uploads",
+    "POST /api/classes/{offeringId}/sections/{sectionId}/documents",
+    "GET /api/classes/{offeringId}/documents/{itemId}/link",
   ])
 
   api_id    = aws_apigatewayv2_api.this.id
@@ -566,6 +585,22 @@ resource "aws_lambda_permission" "course" {
   function_name = module.courses.name
   principal     = "apigateway.amazonaws.com"
   source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/courses/*"
+}
+
+resource "aws_lambda_permission" "classes" {
+  statement_id  = "AllowThisApiClasses"
+  action        = "lambda:InvokeFunction"
+  function_name = module.courses.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/classes"
+}
+
+resource "aws_lambda_permission" "one_class" {
+  statement_id  = "AllowThisApiOneClass"
+  action        = "lambda:InvokeFunction"
+  function_name = module.courses.name
+  principal     = "apigateway.amazonaws.com"
+  source_arn    = "${aws_apigatewayv2_api.this.execution_arn}/*/*/api/classes/*"
 }
 
 moved {

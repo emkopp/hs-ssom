@@ -360,8 +360,8 @@ Give the time **in UTC**, in that form. It then:
 
 1. Waits until the backup covers the present, about 5 minutes, and exports both tables. This
    takes minutes.
-2. Shows how many people, courses, texts, completions, links, other records, files, and
-   pictures it would add, change, and remove. A person's completions, links, and picture come back
+2. Shows how many people, class memberships, courses, texts, completions, links, other records,
+   files, and pictures it would add, change, and remove. A person's completions, links, and picture come back
    with their record, and never for someone who has no record. **A picture or a link that the
    person removed since the chosen time may return.**
    - A picture comes back only if the record that is written names one and the picture was there
@@ -371,10 +371,14 @@ Give the time **in UTC**, in that form. It then:
      no links item now. The end says how many stayed so.
    - Until a release has made the bucket of shared content, it runs without it, and stops if a
      record names a picture.
+   - A person in a built class is written on both sides, under the person and under the class, or
+     on neither. Classes, terms, groups, and the move's switch come back as other records, and a
+     built class's course and files with the others.
 3. **Asks about each person who would gain access**: someone approved then and not now, or with a
-   role or class then that is missing now. It shows both states. Only `yes` gives it back;
-   anything else gives the lesser of the two: the present status and class, and only the roles
-   held at both times. Check each one: you may have removed that access on purpose. Someone who
+   role, a class, or a place in a built class then that is missing now. It shows both states. Only
+   `yes` gives it back; anything else gives the lesser of the two: the present status and class,
+   only the roles held at both times, and the built classes they are in now that those roles
+   allow. Check each one: you may have removed that access on purpose. Someone who
    has no record now, and gets no `yes`, gets nothing back.
 4. Asks you to type `prod`, writes, and compares the result.
 5. Ends with "Matches the chosen time", or each difference with its count, and the time to use as

@@ -8,11 +8,19 @@ import {
   DeleteCommand,
   GetCommand,
   QueryCommand,
+  TransactWriteCommand,
   type DynamoDBDocumentClient,
   type QueryCommandInput,
 } from '@aws-sdk/lib-dynamodb';
 import { createApprovedEmailsStore, normalizeEmail } from './approved-emails.ts';
-import { createPeopleStore, key, permitKey, reservationKey } from './people.ts';
+import {
+  createPeopleStore,
+  key,
+  MEMBERSHIP_PREFIX,
+  permitKey,
+  removals,
+  reservationKey,
+} from './people.ts';
 import type { PictureObjects } from './person-pictures.ts';
 
 /** How much there is of each kind. Items that expire by themselves count until they are gone. */
@@ -25,6 +33,8 @@ export interface Traces {
   pictures: number;
   /** Their links to their pages on other sites, and who may see them. */
   profileLinks: number;
+  /** The built classes they are in. Each is two items, counted once (spec 024). */
+  classes: number;
   /** Support views that this person ran. */
   views: number;
   /** What remembers requests that they made. */
@@ -199,6 +209,7 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
         completions: 0,
         pictures: 0,
         profileLinks: 0,
+        classes: 0,
         views: 0,
         requests: 0,
         notes: 0,
@@ -220,7 +231,9 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
         }
         const profileLinks = person.filter((item) => item.sk === 'LINKS').length;
         traces.profileLinks += profileLinks;
-        traces.history += person.length - views - completions.length - profileLinks;
+        const classes = person.filter(isClass).length;
+        traces.classes += classes;
+        traces.history += person.length - views - completions.length - profileLinks - classes;
         traces.requests += requests.length + notes.filter(isRequest).length;
         traces.notes += notes.filter((item) => !isRequest(item)).length;
       }
@@ -269,7 +282,19 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
         // Before the record, which leads to the rest if a run stops.
         await pictures?.remove(userId);
         for (const { sk } of notes) await remove(notesTable, { userId, sk });
-        for (const { pk, sk } of [...requests, ...person]) await remove(peopleTable, { pk, sk });
+        // Both sides of each class together, so that neither is ever left without the other.
+        for (const { sk } of person.filter(isClass)) {
+          const offeringId = String(sk).slice(MEMBERSHIP_PREFIX.length);
+          await client.send(
+            new TransactWriteCommand({
+              TransactItems: removals(peopleTable, userId, offeringId) as NonNullable<
+                ConstructorParameters<typeof TransactWriteCommand>[0]['TransactItems']
+              >,
+            }),
+          );
+        }
+        const rest = person.filter((item) => !isClass(item));
+        for (const { pk, sk } of [...requests, ...rest]) await remove(peopleTable, { pk, sk });
       }
       for (const { userId, record } of targets) if (record) await removeRecord(userId);
     },
@@ -277,3 +302,4 @@ export function createPersonDeletion(options: PersonDeletionOptions) {
 }
 
 const isRequest = (item: Item) => String(item.sk).startsWith('IDEM#');
+const isClass = (item: Item) => String(item.sk).startsWith(MEMBERSHIP_PREFIX);

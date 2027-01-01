@@ -14,6 +14,7 @@ import type { PeopleStore, Person, SupportSession } from '../../src/data/people.
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
+import { noClasses } from '../support/offerings.ts';
 import { DETAILS, jpeg } from '../support/jpeg.ts';
 import { noProfile } from '../support/profile.ts';
 
@@ -47,6 +48,7 @@ function setup({ caller = person(CALLER, ['student']), session }: Who = {}) {
   const links = { facebook: 'https://www.facebook.com/theirs' };
   profile.links.get.mockImplementation(async () => ({ links, private: false, version: 4 }));
   const app = createMeApp({
+    ...noClasses(),
     authenticate: () => ({ userId: CALLER }),
     store: {
       get: async (id) =>

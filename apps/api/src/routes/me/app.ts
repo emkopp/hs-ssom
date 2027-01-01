@@ -30,7 +30,8 @@ import type { Context, MiddlewareHandler } from 'hono';
 import type { PeopleStore, Person } from '../../data/people.ts';
 import type { PictureStore } from '../../data/person-pictures.ts';
 import type { LinkStore } from '../../data/profile-links.ts';
-import { accessOf, refuseDuringSession, type Access } from '../../lib/access.ts';
+import { accessOf, refuseDuringSession, viewedPerson, type Access } from '../../lib/access.ts';
+import type { OfferingStore } from '../../data/offerings.ts';
 import { createApp, type AppEnv, type AppOptions } from '../../lib/app.ts';
 import { shown } from '../../lib/completions.ts';
 import { readJson } from '../../lib/body.ts';
@@ -43,6 +44,8 @@ export type MeAppOptions = AppOptions & {
   store: Pick<PeopleStore, 'get' | 'session' | 'setName' | 'entry' | 'completions'>;
   links: Pick<LinkStore, 'get' | 'save' | 'setPrivate' | 'removeOwn'>;
   pictures: Pick<PictureStore, 'link' | 'save' | 'removeOwn'>;
+  /** Once the old courses have moved, placements say nothing. */
+  offerings: Pick<OfferingStore, 'move'>;
   metrics: Metrics;
   /** Absent on the local server, which has no Cognito to ask. */
   signin?: SigninOptions;
@@ -65,13 +68,6 @@ async function named(store: MeAppOptions['store'], person: Person | undefined) {
   return all.flat();
 }
 
-/**
- * Whose own things may be shown. In a role view "person" is the support person's own record
- * with another role, so nothing of theirs may be shown as the role's (D12).
- */
-const viewedPerson = ({ person, session }: Access) =>
-  session && 'role' in session ? undefined : person;
-
 /** The typed addresses as they are kept. A refused one is never repeated in the answer. */
 function keptAddresses(typed: SaveLinks['links']): ProfileLinks {
   const kept: ProfileLinks = {};
@@ -93,6 +89,13 @@ function keptAddresses(typed: SaveLinks['links']): ProfileLinks {
   return kept;
 }
 
+/** The person's placements, or none once the old courses have moved (spec 024). */
+async function placementsNow({ store, offerings }: MeAppOptions, person: Person | undefined) {
+  // Read only for someone who has one, so most people cost no more than before.
+  if (!person?.placements.length || (await offerings.move()) === 'moved') return [];
+  return named(store, person);
+}
+
 const badPicture = () => new AppError(400, 'invalid_request', 'This picture cannot be used.');
 
 async function summary(options: MeAppOptions, access: Access): Promise<Me> {
@@ -104,7 +107,7 @@ async function summary(options: MeAppOptions, access: Access): Promise<Me> {
     status: person?.status ?? 'none',
     roles: person?.roles ?? [],
     abilities,
-    placements: await named(store, person),
+    placements: await placementsNow(options, person),
     ...(viewed?.picture === undefined
       ? {}
       : { picture: { url: await pictures.link(viewed.userId) } }),

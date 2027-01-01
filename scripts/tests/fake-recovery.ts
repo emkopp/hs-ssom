@@ -25,7 +25,13 @@ export interface Backend {
   /** Throws an error named ConditionalCheckFailedException when the condition fails. */
   put(table: TableName, item: Item, condition: Condition): Promise<void>;
   delete(table: TableName, key: Item, condition: Condition): Promise<void>;
+  /** Every write or none. Throws an error named TransactionCanceledException when refused. */
+  transact(writes: TransactWrite[]): Promise<void>;
 }
+
+export type TransactWrite = Condition & { TableName: TableName } & (
+    { Item: Item; Key?: undefined } | { Key: Item; Item?: undefined }
+  );
 
 const keyOf = (key: Item) => JSON.stringify([key.pk?.S, key.sk?.S]);
 const same = (one: unknown, other: unknown): boolean => {
@@ -69,6 +75,19 @@ export function memoryBackend(): Backend & { set(table: TableName, items: Item[]
     async delete(table, key, condition) {
       check(of(table).get(keyOf(key)), condition);
       of(table).delete(keyOf(key));
+    },
+    async transact(writes) {
+      try {
+        for (const write of writes) {
+          check(of(write.TableName).get(keyOf(write.Item ?? write.Key!)), write);
+        }
+      } catch {
+        throw Object.assign(new Error('refused'), { name: 'TransactionCanceledException' });
+      }
+      for (const write of writes) {
+        if (write.Item) of(write.TableName).set(keyOf(write.Item), structuredClone(write.Item));
+        else of(write.TableName).delete(keyOf(write.Key!));
+      }
     },
   };
 }
@@ -168,6 +187,11 @@ export function fakeCloud(backend: Backend, start = new Date('2027-01-20T12:00:3
       case 'DeleteItem':
         await backend.delete(table, input.Key as unknown as Item, input);
         return {};
+      case 'TransactWriteItems': {
+        const items = input.TransactItems as unknown as Record<string, TransactWrite>[];
+        await backend.transact(items.map((one) => (one.Put ?? one.Delete)!));
+        return {};
+      }
       case 'ListObjectVersions': {
         // Two keys a page, so that paging is exercised.
         const keys = [...files.keys()]

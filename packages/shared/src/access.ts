@@ -86,6 +86,36 @@ export function courseAccess(
   return null;
 }
 
+/**
+ * What a person may do with a built class (docs/specs/024-class-builder/research.md R5).
+ * "edit" changes its material, "view" sees what teachers see and changes nothing, and "read"
+ * sees what students see.
+ */
+export type ClassAccess = 'edit' | 'view' | 'read' | null;
+
+/**
+ * "as" is how the person is attached to this class, or nothing. An attachment counts only while
+ * the person holds its role and is approved. With several, the most wins, except that one
+ * attached as a student cannot change it, whatever other roles that person has, apart from
+ * administrator.
+ */
+export function classAccess(
+  person: { status: Status; roles: readonly Role[] } | undefined,
+  as: 'teacher' | 'student' | undefined,
+  closed: boolean,
+): ClassAccess {
+  if (person?.status !== 'approved') return null;
+  const { roles } = person;
+  if (roles.includes('administrator')) return 'edit';
+  const attached = as !== undefined && roles.includes(as) ? as : undefined;
+  if (attached === 'teacher') return closed ? 'view' : 'edit';
+  return attached === 'student' || roles.includes('support') ? 'read' : null;
+}
+
+/** The most classes one person can be in, and the most people one class can have. */
+export const MAX_CLASSES_PER_PERSON = 40;
+export const MAX_CLASS_PEOPLE = 200;
+
 export const MAX_PLACEMENTS = 20;
 
 /** How many class and year placements the roles allow. */

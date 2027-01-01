@@ -35,6 +35,7 @@ const NOTHING: Traces = {
   completions: 0,
   pictures: 0,
   profileLinks: 0,
+  classes: 0,
   views: 0,
   requests: 0,
   notes: 0,
@@ -608,6 +609,24 @@ describe.each([
     const said = t.lines.join('\n');
     expect(said).toContain('Also: 1 picture, 1 set of profile links.');
     expect(said).toContain('1 record, 1 picture, 1 set of profile links.');
+  });
+
+  it('counts class memberships by themselves before asking, and as removed', async () => {
+    const t = deletionWorld([hers()], [connected()]);
+    // Closing the record already takes the person out, so the count is from before it.
+    let closed = false;
+    t.deletion.close.mockImplementation(async () => {
+      closed = true;
+    });
+    t.deletion.look.mockImplementation(async (userIds) => {
+      const held = userIds.filter((id) => t.people.has(id)).length;
+      return { ...NOTHING, records: held, classes: closed ? 0 : held * 2 };
+    });
+    t.deps.ask = vi.fn(async () => word);
+    await runPeople(args, t.deps);
+    const said = t.lines.join('\n');
+    expect(said).toContain('Also: 2 class memberships.');
+    expect(said).toContain('1 record, 2 class memberships.');
   });
 
   it('counts completions by themselves before asking, and as removed', async () => {

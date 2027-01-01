@@ -20,6 +20,7 @@ import { AppError } from '../../src/lib/errors.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createCoursesApp } from '../../src/routes/courses/app.ts';
+import { noClasses } from '../support/offerings.ts';
 
 const id = (end: string) => `019a0000-0000-4000-8000-${end.padStart(12, '0')}`;
 const CALLER = id('1');
@@ -93,6 +94,7 @@ function setup(caller: Person, open = true) {
     pictureLinks: vi.fn<CourseStore['pictureLinks']>(async () => ({ [PICTURE]: LINK })),
   };
   const app = createCoursesApp({
+    ...noClasses(),
     authenticate: () => ({ userId: CALLER }),
     store,
     people,

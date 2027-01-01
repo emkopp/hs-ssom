@@ -17,6 +17,7 @@ For FR-009 to FR-012 and FR-014. Only the owner runs these commands, with `AWS_P
 | 7 | `people`, `notes` | `IDEM#...` of this person: hashes only. Short-lived | The person's key | Yes |
 | 8 | Table `notes` | Saved notes. Only dev has any | The ID | Yes |
 | 9 | Table `approved-emails` | An address from the time before approval (specs 001 to 004). No longer used | The address | Yes |
+| 11 | Table `people` | `PERSON#<id>` / `OFFERING#<class>` with `OFFERING#<class>` / `MEMBER#<id>`: the person in a built class ([spec 024](../../024-class-builder/spec.md)) | The person's key | Yes, both together |
 | 10 | Bucket of shared content | The person's picture, `people/<one-way code of the ID>` ([ADR 0032](../../../adr/0032-a-bucket-for-shared-content.md)). Production keeps its old version for 31 to 32 days | The ID, whether a record names it or not | Yes, before the record |
 
 **What stays** (FR-012), for the guides:
@@ -44,15 +45,15 @@ For FR-009 to FR-012 and FR-014. Only the owner runs these commands, with `AWS_P
    site first." The site itself refuses to take away the last administrator, so the last one can never be deleted.
 5. If there is nothing, it says so and ends.
 6. Shows each account (password, Amazon, both, unfinished), each record (name, status, roles, number of classes, date), and
-   the number of history entries and notes. Then it asks. On production the owner types `prod`; on dev, `delete`.
+   the number of history entries and notes. It counts the built classes they are in as their own kind. Then it asks. On production the owner types `prod`; on dev, `delete`.
 
 **Then, in this order:**
 
 | Step | Does | If it stops here |
 |---|---|---|
-| 1 | Suspends each record and takes its roles and classes, in one conditional write that again refuses staff. Then waits 15 seconds, so that anything the person was saving has finished | The person is refused at once. Run again |
+| 1 | Suspends each record and takes its roles, classes, and places in built classes (both sides), in one conditional write that again refuses staff. Then waits 15 seconds, so that anything the person was saving has finished | The person is refused at once. Run again |
 | 2 | First deletes what is kept under the ID of an account that no record with this address leads to. Then deletes the Amazon accounts that stand alone, among them one left beside a connected account, and then removes each Amazon connection and deletes the other accounts | Accounts that are left are found again by the address or by the record's ID |
-| 3 | Deletes places 5 to 9, then place 10 and the rest of place 4 apart from the record | The record is still there and leads to the rest |
+| 3 | Deletes places 5 to 9, then place 10, place 11, and the rest of place 4 apart from the record | The record is still there and leads to the rest |
 | 4 | Deletes the record, only if it is still as step 1 left it | Run again |
 | 5 | Looks everywhere again, asking for each account by itself. Says what it removed, by kind and number, and "Nothing is left", or what is left, with exit code 1 | |
 

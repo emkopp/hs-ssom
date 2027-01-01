@@ -9,6 +9,7 @@ import {
   GetItemCommand,
   PutItemCommand,
   ScanCommand,
+  TransactWriteItemsCommand,
   waitUntilTableExists,
   type CreateTableCommandInput,
 } from '@aws-sdk/client-dynamodb';
@@ -93,6 +94,17 @@ const backend = {
         ConditionExpression,
         ExpressionAttributeNames,
         ExpressionAttributeValues,
+      }),
+    );
+  },
+  async transact(writes: any[]) {
+    await raw.send(
+      new TransactWriteItemsCommand({
+        TransactItems: writes.map(({ TableName, ...write }) =>
+          write.Item
+            ? { Put: { ...write, TableName: tables[TableName] } }
+            : { Delete: { ...write, TableName: tables[TableName] } },
+        ),
       }),
     );
   },
@@ -269,6 +281,34 @@ describe('a restore', () => {
     expect(JSON.stringify(await t.courses.text(t.course, t.kept.id))).toContain('meanwhile');
     expect(t.lines.join('\n')).toMatch(/not overwritten/);
     expect(t.lines.join('\n')).not.toContain('Matches the chosen time');
+  });
+
+  it('puts a person back in a built class, both sides together', async () => {
+    const t = await world();
+    const people = 'hs-ssom-prod-people';
+    const guest = (await backend.all(people)).find((item) =>
+      item.roles?.L?.some((role: { S?: string }) => role.S === 'guest'),
+    )!;
+    const userId = String(guest.pk?.S).slice('PERSON#'.length);
+    const offeringId = randomUUID();
+    const kept = { as: { S: 'student' }, addedBy: { S: 'owner' } };
+    const person = { pk: { S: `PERSON#${userId}` }, sk: { S: `OFFERING#${offeringId}` } };
+    const member = { pk: { S: `OFFERING#${offeringId}` }, sk: { S: `MEMBER#${userId}` } };
+    const offering = { pk: { S: 'LIST#OFFERING' }, sk: { S: offeringId }, version: { N: '1' } };
+    for (const item of [offering, { ...person, ...kept }, { ...member, ...kept }]) {
+      await backend.put(people, item, {});
+    }
+    const at = new Date(Math.floor(t.cloud.now().getTime() / 60_000) * 60_000);
+    await t.cloud.capture(at);
+    const chosen = await snapshot();
+
+    await backend.transact([
+      { TableName: people, Key: person },
+      { TableName: people, Key: member },
+    ]);
+    t.cloud.advance(10 * 60 * 1000);
+    await restore.runRestore(['prod', `${at.toISOString().slice(0, 16)}Z`], t.deps);
+    expect(await snapshot()).toEqual(chosen);
   });
 
   it('is ended by "confirm", which deletes the exports', async () => {

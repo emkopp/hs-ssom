@@ -97,12 +97,14 @@ const metrics = createMetrics({ environment: 'test', write: quiet });
 const { client } = table;
 const people = createPeopleStore({ client, tableName: 'people' });
 const shared = { authenticate, metrics };
+const peopleTable = { client, tableName: 'people' };
+const offerings = createOfferingStore(peopleTable);
 const courses = createCoursesApp({
   ...shared,
   store: createCourseStore({ client, tableName: 'courses', files }),
   people,
+  offerings,
 });
-const peopleTable = { client, tableName: 'people' };
 const profileLinks = createLinkStore(peopleTable);
 // Picture links lead to another address, as on the deployed site, so that its security rules
 // are what decides. A test answers for that address. Each link is new, as a signed one is.
@@ -119,10 +121,9 @@ const pictures = createPictureStore({
   },
 });
 const profile = { links: profileLinks, pictures };
-const offerings = createOfferingStore(peopleTable);
 const admin = createAdminApp({ ...shared, ...profile, store: people, offerings });
 // Only for links and the picture: "/api/me" and the completions are answered below.
-const me = createMeApp({ ...shared, ...profile, store: people });
+const me = createMeApp({ ...shared, ...profile, store: people, offerings });
 const classDelete = createClassDeleteApp({
   ...shared,
   store: createDeleteStore({
@@ -212,6 +213,8 @@ for (const list of ['classes', 'years', 'offerings']) {
 app.all('/api/admin/*', (c) => admin.fetch(c.req.raw));
 app.all('/api/courses', (c) => courses.fetch(c.req.raw));
 app.all('/api/courses/*', (c) => courses.fetch(c.req.raw));
+app.all('/api/classes', (c) => courses.fetch(c.req.raw));
+app.all('/api/classes/*', (c) => courses.fetch(c.req.raw));
 app.all('/api/*', (c) => c.json({ message: 'Not Found' }, 404));
 
 // Instead of any configuration that was on this computer when the site was built.

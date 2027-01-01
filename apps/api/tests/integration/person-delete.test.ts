@@ -19,7 +19,13 @@ import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createApprovedEmailsStore } from '../../src/data/approved-emails.ts';
 import { createNotesStore } from '../../src/data/notes.ts';
-import { createPeopleStore, key, reservationKey } from '../../src/data/people.ts';
+import {
+  createPeopleStore,
+  key,
+  memberKey,
+  membershipKey,
+  reservationKey,
+} from '../../src/data/people.ts';
 import { createPersonDeletion, type Target, type Traces } from '../../src/data/person-delete.ts';
 import { createLinkStore } from '../../src/data/profile-links.ts';
 
@@ -77,6 +83,7 @@ const NOTHING: Traces = {
   completions: 0,
   pictures: 0,
   profileLinks: 0,
+  classes: 0,
   views: 0,
   requests: 0,
   notes: 0,
@@ -156,6 +163,9 @@ async function everywhere(email: string, roles: Role[] = ['support']): Promise<s
     email,
   });
   await listed.add(email);
+  // Two classes, each as its two items.
+  await inClass(userId);
+  await inClass(userId);
   // A picture, as the record names it, and links.
   await namePicture(userId);
   pictured.add(userId);
@@ -166,6 +176,15 @@ async function everywhere(email: string, roles: Role[] = ['support']): Promise<s
     }),
   );
   return userId;
+}
+
+/** Puts the person in a class, as the site writes it: two items. */
+async function inClass(userId: string): Promise<string> {
+  const offeringId = randomUUID();
+  for (const key of [membershipKey(userId, offeringId), memberKey(offeringId, userId)]) {
+    await client.send(new PutCommand({ TableName: PEOPLE, Item: { ...key, as: 'student' } }));
+  }
+  return offeringId;
 }
 
 /** Says on the record that there is a picture, as saving one will. */
@@ -212,6 +231,7 @@ describe('deleting a person', () => {
       completions: 2,
       pictures: 1,
       profileLinks: 1,
+      classes: 2,
       views: 1,
       requests: expect.any(Number),
       notes: 1,
@@ -234,6 +254,45 @@ describe('deleting a person', () => {
     expect(await store.allByEmail(email)).toEqual([]);
     expect(await store.reservedBy(email)).toBeUndefined();
     expect(await store.permitValid(email)).toBe(false);
+  });
+
+  it('deletes both sides of each class together, wherever it stopped', async () => {
+    const email = newAddress();
+    for (const stopAt of [0, 1, 2]) {
+      const userId = randomUUID();
+      await store.createIfAbsent({ userId, email: newAddress() });
+      const classes = [await inClass(userId), await inClass(userId)];
+      let writes = 0;
+      const stopping = createPersonDeletion({
+        client: {
+          send: async (command: never) => {
+            if ((command as object).constructor.name === 'TransactWriteCommand') {
+              if (writes++ === stopAt) throw new Error('stopped');
+            }
+            return client.send(command);
+          },
+        } as unknown as typeof client,
+        ...tables,
+        pictures,
+      });
+      const run = stopping.erase([{ userId, record: false }], email);
+      if (stopAt < 2) await expect(run).rejects.toThrow('stopped');
+      else await run;
+
+      // Never one side alone.
+      const left = await everything();
+      for (const offeringId of classes) {
+        const sides = [membershipKey(userId, offeringId), memberKey(offeringId, userId)].filter(
+          ({ pk, sk }) => left.some((item) => item.includes(pk) && item.includes(`"${sk}"`)),
+        );
+        expect([0, 2]).toContain(sides.length);
+      }
+      await deletion.erase([{ userId, record: false }], email);
+      expect((await deletion.look([userId], email)).classes).toBe(0);
+      expect(await about(userId, 'no address')).toEqual(
+        expect.arrayContaining([expect.stringContaining('PROFILE')]),
+      );
+    }
   });
 
   it('finishes when it is run again, wherever it stopped', async () => {

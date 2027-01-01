@@ -4,9 +4,15 @@ import {
   abilitiesOf,
   addCompletionSchema,
   classLine,
+  classPeopleSchema,
   classListSchema,
   classSchema,
   completionIdSchema,
+  COPY_BODY_MAX_BYTES,
+  copyPreviewSchema,
+  copyQuerySchema,
+  copyResultSchema,
+  copySchema,
   decisionResultSchema,
   decisionSchema,
   entryIdSchema,
@@ -21,15 +27,18 @@ import {
   offeringListSchema,
   offeringSchema,
   PEOPLE_BODY_MAX_BYTES,
+  personClassesSchema,
   personDetailSchema,
   queueQuerySchema,
   queueSchema,
   removeCompletionSchema,
+  removeMemberSchema,
   saveClassSchema,
   saveGroupSchema,
   saveOfferingSchema,
   saveTermSchema,
   saveYearSchema,
+  setMemberSchema,
   setPlacementsSchema,
   setRolesSchema,
   setStatusSchema,
@@ -48,11 +57,13 @@ import type { PeopleStore, Person } from '../../data/people.ts';
 import type { PictureStore } from '../../data/person-pictures.ts';
 import type { LinkStore } from '../../data/profile-links.ts';
 import { requireAbility } from '../../lib/access.ts';
+import { classNaming } from '../../lib/class-names.ts';
 import { shown } from '../../lib/completions.ts';
 import { describeSession } from '../../lib/session-view.ts';
 import { createApp, type AppEnv, type AppOptions } from '../../lib/app.ts';
 import { readJson } from '../../lib/body.ts';
 import { AppError } from '../../lib/errors.ts';
+import type { LogFields } from '../../lib/logger.ts';
 import type { Metrics } from '../../lib/metrics.ts';
 
 const DELETED_CLASS = 'A deleted class';
@@ -186,25 +197,11 @@ export function createAdminApp(options: AdminAppOptions) {
   async function classNamesOf(ids: string[]) {
     const names = new Map<string, string>();
     if (ids.length === 0) return names;
-    const lists = await Promise.all(
-      (['class', 'year', 'term', 'group'] as const).map((kind) => store.entries(kind)),
-    );
-    const name = (list: number, id: string) =>
-      lists[list]?.find((one) => one.id === id)?.name ?? '…';
+    const naming = await classNaming(store);
     await Promise.all(
       [...new Set(ids)].map(async (id) => {
         const found = await offerings.get(id);
-        if (!found) return;
-        names.set(
-          id,
-          found.title ??
-            classLine({
-              programName: name(0, found.programId),
-              yearName: name(1, found.yearId),
-              termName: name(2, found.termId),
-              ...(found.groupId === undefined ? {} : { groupName: name(3, found.groupId) }),
-            }),
-        );
+        if (found) names.set(id, found.title ?? classLine(naming.names(found)));
       }),
     );
     return names;
@@ -240,7 +237,11 @@ export function createAdminApp(options: AdminAppOptions) {
       return c.json(
         personDetailSchema.parse({
           ...summaryOf(person),
-          placements: person.placements,
+          // Once the old courses have moved, placements say nothing (spec 024).
+          placements:
+            person.placements.length > 0 && (await offerings.move()) !== 'moved'
+              ? person.placements
+              : [],
           createdAt: person.createdAt,
           // Left out when there are none, for pages that were open before there were any.
           ...(completions.length > 0 ? { completions: completions.map(shown) } : {}),
@@ -300,6 +301,10 @@ export function createAdminApp(options: AdminAppOptions) {
     async (c) => {
       const { body, who } = await changeRequest(c);
       const change = { ...setPlacementsSchema.parse(body), ...who };
+      // While the old courses move, and from then on, placements no longer change.
+      if ((await offerings.move()) !== 'none') {
+        throw new AppError(409, 'courses_moving', 'People are placed in classes now.');
+      }
       return c.json(resultOf(await store.changePlacements(change)), 200);
     },
   );
@@ -405,6 +410,130 @@ export function createAdminApp(options: AdminAppOptions) {
       }
       log('saved');
       return c.json(offeringSchema.parse(saved), 200);
+    },
+  );
+
+  // The people of a class (contracts/api.md, Part 2). Log lines carry IDs and counts only.
+  const peopleOf = '/api/admin/offerings/:id/people';
+
+  app.get(peopleOf, countFailures, requireAbility(store, 'admin.view'), async (c) => {
+    const id = offeringIdSchema.parse(c.req.param('id'));
+    const people = (await offerings.people(id)).map(({ as, ...person }) => ({
+      ...summaryOf(person),
+      as,
+    }));
+    return c.json(classPeopleSchema.parse({ people }), 200);
+  });
+
+  /** Runs one change to a class's people, and logs how it went. */
+  async function logged<T>(
+    c: Context<AppEnv>,
+    event: string,
+    fields: LogFields,
+    work: () => Promise<T>,
+    done: (result: T) => LogFields = () => ({}),
+  ): Promise<T> {
+    const log = (outcome: string, more: LogFields = {}) =>
+      c.get('logger').info(event, { ...fields, ...more, outcome });
+    let result: T;
+    try {
+      result = await work();
+    } catch (error) {
+      log(error instanceof AppError ? error.code : 'failed');
+      throw error;
+    }
+    log('done', done(result));
+    return result;
+  }
+
+  /** The checked parts of a change to one person in one class. */
+  async function memberRequest(c: Context<AppEnv>) {
+    const offeringId = offeringIdSchema.parse(c.req.param('id'));
+    const userId = userIdSchema.parse(c.req.param('userId'));
+    const body = await readJson(c, PEOPLE_BODY_MAX_BYTES);
+    const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+    return { body, who: { offeringId, userId, actorId: c.get('userId'), idempotencyKey } };
+  }
+
+  app.put(
+    `${peopleOf}/:userId`,
+    countFailures,
+    requireAbility(store, 'admin.change'),
+    async (c) => {
+      const { body, who } = await memberRequest(c);
+      const change = { ...setMemberSchema.parse(body), ...who };
+      const { offeringId, userId, as } = change;
+      const person = await logged(c, 'offering.attach', { offeringId, userId, as }, () =>
+        offerings.attach(change),
+      );
+      return c.json(resultOf(person), 200);
+    },
+  );
+
+  app.delete(
+    `${peopleOf}/:userId`,
+    countFailures,
+    requireAbility(store, 'admin.change'),
+    async (c) => {
+      const { body, who } = await memberRequest(c);
+      const change = { ...removeMemberSchema.parse(body), ...who };
+      const { offeringId, userId } = change;
+      const person = await logged(c, 'offering.detach', { offeringId, userId }, () =>
+        offerings.detach(change),
+      );
+      return c.json(resultOf(person), 200);
+    },
+  );
+
+  const copyOf = '/api/admin/offerings/:id/copy';
+
+  app.get(copyOf, countFailures, requireAbility(store, 'admin.view'), async (c) => {
+    const id = offeringIdSchema.parse(c.req.param('id'));
+    const { from } = copyQuerySchema.parse(c.req.query());
+    return c.json(copyPreviewSchema.parse(await offerings.previewCopy(id, from)), 200);
+  });
+
+  app.post(copyOf, countFailures, requireAbility(store, 'admin.change'), async (c) => {
+    const offeringId = offeringIdSchema.parse(c.req.param('id'));
+    const body = await readJson(c, COPY_BODY_MAX_BYTES);
+    const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+    const change = copySchema.parse(body);
+    const result = await logged(
+      c,
+      'offering.copy',
+      { offeringId, fromOfferingId: change.from },
+      () => offerings.copy({ ...change, offeringId, actorId: c.get('userId'), idempotencyKey }),
+      ({ added, leftOut }) => ({ added: added.length, leftOut: leftOut.length }),
+    );
+    return c.json(copyResultSchema.parse(result), 200);
+  });
+
+  app.get(
+    '/api/admin/people/:userId/classes',
+    countFailures,
+    requireAbility(store, 'admin.view'),
+    async (c) => {
+      const userId = userIdSchema.parse(c.req.param('userId'));
+      if (!(await store.get(userId))) {
+        throw new AppError(404, 'not_found', 'There is no such person.');
+      }
+      const [held, { offerings: all }, naming] = await Promise.all([
+        offerings.attachments(userId),
+        offerings.list(),
+        classNaming(store),
+      ]);
+      const as = new Map(held.map((one) => [one.offeringId, one.as]));
+      const classes = all
+        .filter((one) => as.has(one.id))
+        .sort(naming.compare)
+        .map((one) => ({
+          id: one.id,
+          as: as.get(one.id),
+          ...naming.names(one),
+          ...(one.title === undefined ? {} : { title: one.title }),
+          closed: one.closed,
+        }));
+      return c.json(personClassesSchema.parse({ classes }), 200);
     },
   );
 

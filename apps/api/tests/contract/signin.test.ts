@@ -7,6 +7,7 @@ import type { Person, SupportSession } from '../../src/data/people.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
+import { noClasses } from '../support/offerings.ts';
 import {
   amazonAccount,
   fakeAccounts,
@@ -29,6 +30,7 @@ function world(accounts: Account[] = [], people: Person[] = []) {
   /** The service as one signed-in account sees it. */
   function as(caller: { userId: string; username?: string }) {
     const app = createMeApp({
+      ...noClasses(),
       authenticate: () => ({ ...caller }),
       store: { ...data.store, session: async () => session, completions: async () => [] },
       signin: { accounts: cognito.accounts, store: data.store },

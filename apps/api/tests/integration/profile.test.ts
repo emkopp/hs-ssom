@@ -110,7 +110,10 @@ function as(userId: string) {
     loggerFor: (correlationId: string) =>
       createLogger({ functionName: 'test', correlationId, write: () => undefined }),
   };
-  const me = createMeApp(options);
+  const me = createMeApp({
+    ...options,
+    offerings: createOfferingStore({ client, tableName: TABLE }),
+  });
   const admin = createAdminApp({
     ...options,
     offerings: createOfferingStore({ client, tableName: TABLE }),

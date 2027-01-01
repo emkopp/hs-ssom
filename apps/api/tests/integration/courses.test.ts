@@ -7,7 +7,7 @@ import { MAX_SECTION_ITEMS, OUTLINE_MAX_BYTES, type SaveCourse } from '@hs-ssom/
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createCourseStore } from '../../src/data/courses.ts';
-import { createMemoryFileStore } from '../../src/data/files.ts';
+import { createMemoryFileStore, pendingKey } from '../../src/data/files.ts';
 
 const TABLE = 'hs-ssom-local-courses';
 const ENDPOINT = 'http://127.0.0.1:8000';
@@ -242,5 +242,60 @@ describe('a course outline', () => {
     const { version, sections: kept } = await store.outline(where);
     expect(kept).toHaveLength(40);
     expect(version).toBeGreaterThan(2);
+  });
+});
+
+describe('the course of a built class (spec 024)', () => {
+  const files = createMemoryFileStore();
+  const classes = createCourseStore({ client, tableName: TABLE, files });
+  const words = { type: 'doc' as const, content: [{ type: 'paragraph' as const }] };
+  const pdf = new TextEncoder().encode('%PDF-1.7\nmade up\n%%EOF');
+
+  async function offering() {
+    const offeringId = randomUUID();
+    const sectionId = randomUUID();
+    await classes.saveOutline({
+      offeringId,
+      ...rest,
+      version: 0,
+      sections: [section('One', sectionId)],
+      actorId: 'teacher-1',
+      idempotencyKey: randomUUID(),
+    });
+    return { offeringId, sectionId };
+  }
+
+  it('is kept under the class ID, and its files under files/<the class ID>/', async () => {
+    const { offeringId, sectionId } = await offering();
+    const by = () => ({ offeringId, actorId: 'teacher-1', idempotencyKey: randomUUID() });
+    const { uploadId } = await classes.startUpload({ ...by(), sectionId, fileType: 'pdf' });
+    files.put(pendingKey(uploadId), pdf);
+    const added = await classes.addDocument({ ...by(), sectionId, uploadId, title: 'Plan' });
+
+    expect(files.keys()).toContain(`files/${offeringId}/${added.id}`);
+    const { Item } = await client.send(
+      new GetCommand({ TableName: TABLE, Key: { pk: `COURSE#${offeringId}`, sk: 'OUTLINE' } }),
+    );
+    expect(Item).toBeDefined();
+    expect((await classes.outline({ offeringId })).sections[0]?.items).toHaveLength(1);
+  });
+
+  it('does not take one request key as the same request on two classes', async () => {
+    const [one, two] = [await offering(), await offering()];
+    const idempotencyKey = randomUUID();
+    const add = (where: typeof one) =>
+      classes.addText({
+        ...where,
+        title: 'Notes',
+        body: words,
+        actorId: 'teacher-1',
+        idempotencyKey,
+      });
+    await add(one);
+    await expect(add(two)).rejects.toMatchObject({ status: 409 });
+
+    const upload = (where: typeof one) =>
+      classes.startUpload({ ...where, fileType: 'pdf', actorId: 'teacher-1', idempotencyKey });
+    expect((await upload(one)).uploadId).not.toBe((await upload(two)).uploadId);
   });
 });

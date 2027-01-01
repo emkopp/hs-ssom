@@ -389,6 +389,8 @@ added to a class yet, and the courses that people see still come from programs a
   version from before spec 024 cannot list programs. Fix forward instead of going back.
 - A value that any class has cannot be deleted: "A class uses this."
 - The log lines `offering.save` and `entry.delete` carry IDs only, never a title or notes.
+- `offering.attach` and `offering.detach` carry the class's ID and the person's account ID, and
+  `offering.copy` the two class IDs and how many were added and left out. Never a name or address.
 
 ### Deleting a program or year level
 
