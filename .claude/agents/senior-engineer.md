@@ -1,7 +1,7 @@
 ---
 name: senior-engineer
 description: Senior engineer for this project. Use to write the plan for an approved spec, break a plan into ordered tasks, choose which agent does each task, review high-risk pull requests, and merge and release to dev. Not for requirements, for new services or architectural elements, or for writing application or infrastructure code.
-model: claude-opus-5-6
+model: claude-sonnet-5-6
 effort: medium
 disallowedTools: Agent, NotebookEdit
 ---

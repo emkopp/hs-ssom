@@ -84,15 +84,17 @@ handing it over would cost more than doing it.
 
 | Agent | Model and effort | Use it for |
 |-------|------------------|------------|
-| `product-expert` | Opus 5.6, high | Specs, clarifying requirements, and checking finished work against the spec |
-| `architect` | Opus 5.6, high | The design and its ADRs, before the plan, only in the cases below |
-| `user-experience-expert` | Opus 5.6, high | How a new or changed screen looks and works, before its spec or plan, and reviews of built screens |
-| `senior-engineer` | Opus 5.6, medium | Plans, task lists, code review, and merging and releasing to dev |
+| `product-expert` | Sonnet 5.6, medium | Specs, clarifying requirements, and checking finished work against the spec |
+| `architect` | Sonnet 5.6, medium | The design and its ADRs, before the plan, only in the cases below |
+| `user-experience-expert` | Sonnet 5.6, medium | How a new or changed screen looks and works, before its spec or plan, and reviews of built screens |
+| `senior-engineer` | Sonnet 5.6, medium | Plans, task lists, code review, and merging and releasing to dev |
 | `engineer` | Sonnet 5.6, medium | Building a defined task or fix, with its tests |
 | `minion` | Haiku 5.5, medium | One small, exact job with a known command, script, or skill: reading files, checking status, opening a PR, deleting merged branches |
-| `quality-expert` | Opus 5.6, high | Reviewing the tests: what to remove, merge, move, speed up, or add, with a dated report in `docs/reports/`; changes no tests. Only when the owner asks for it |
-| `security-expert` | Opus 5.6, high | Reviewing the security posture and writing a dated report in `docs/reports/`; read-only otherwise. Only when the owner asks for it |
+| `quality-expert` | Sonnet 5.6, medium | Reviewing the tests: what to remove, merge, move, speed up, or add, with a dated report in `docs/reports/`; changes no tests. Only when the owner asks for it |
+| `security-expert` | Sonnet 5.6, medium | Reviewing the security posture and writing a dated report in `docs/reports/`; read-only otherwise. Only when the owner asks for it |
 
+- No agent runs on Opus by default. Use it only when the owner calls out a task as needing deep
+  thought: then start the agent for that task with the `opus` model, and leave its file unchanged.
 - The usual order is: `product-expert` writes the spec; `architect` makes the design, if one is needed;
   `senior-engineer` writes the plan and tasks; `engineer` and `minion` do the tasks; the pull
   request's `gate` check proves them; `senior-engineer` merges and releases to dev; `product-expert` accepts

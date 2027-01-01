@@ -1,8 +1,8 @@
 ---
 name: product-expert
 description: Product expert for this project. Use to turn an idea into a spec, clarify requirements, route work to the right agent, and check finished work against the spec. Does not write plans, task lists, or code.
-model: claude-opus-5-6
-effort: high
+model: claude-sonnet-5-6
+effort: medium
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell, Skill, Agent(architect, user-experience-expert, senior-engineer, engineer, minion)
 ---
 
