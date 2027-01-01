@@ -1,4 +1,6 @@
-// Deletes a retired class or year level with all its courses (docs/specs/013-class-cleanup).
+// Deletes a retired class or year level with all its courses (docs/specs/013-class-cleanup),
+// and a closed built class with nobody in it, with all its material (docs/specs/024-class-builder).
+// A class or year level that a built class uses is refused.
 //
 // A placement or a course save that passed its own check just before the delete began can
 // still arrive a moment later. So the entry is first marked, which closes it to both. Then
@@ -16,11 +18,12 @@ import {
   TransactWriteCommand,
   type DynamoDBDocumentClient,
 } from '@aws-sdk/lib-dynamodb';
-import { entryIdSchema, STATUSES, type ListKind, type Material } from '@hs-ssom/shared';
+import { entryIdSchema, STATUSES, type CourseListKind, type Material } from '@hs-ssom/shared';
 import { createHash } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { AppError } from '../lib/errors.ts';
 import { pendingKey, type FileStore } from './files.ts';
+import { inUse, OFFERING_LIST, offeringItems } from './offerings.ts';
 import { LIST_KEYS, type PeopleStore, type Person } from './people.ts';
 
 /** Longer than any request that may still place someone or save a course (infra/modules/api). */
@@ -30,18 +33,32 @@ export const WORK_SECONDS = 22;
 /** How many files, items, or people are handled at the same time. */
 const AT_ONCE = 25;
 
-const RECORD_KEYS: Record<ListKind, string> = { class: 'DELETED#CLASS', year: 'DELETED#YEAR' };
+/** What can be deleted here: an entry of the two course lists, or a built class. */
+export type DeleteKind = CourseListKind | 'offering';
+
+const RECORD_KEYS: Record<DeleteKind, string> = {
+  class: 'DELETED#CLASS',
+  year: 'DELETED#YEAR',
+  offering: 'DELETED#OFFERING',
+};
+const PARTITIONS: Record<DeleteKind, string> = {
+  class: LIST_KEYS.class,
+  year: LIST_KEYS.year,
+  offering: OFFERING_LIST,
+};
+/** The field of a class that names an entry of a course list. */
+const FIELDS: Record<CourseListKind, string> = { class: 'programId', year: 'yearId' };
 const UPLOAD = 'UPLOAD#';
 
 export interface DeleteStore {
-  /** What deleting a retired entry would lose. */
-  material(kind: ListKind, id: string): Promise<Material>;
+  /** What deleting a retired entry, or a closed class, would lose. */
+  material(kind: DeleteKind, id: string): Promise<Material>;
   /**
    * Deletes a retired entry that is still in `state`, or goes on with a delete that was begun,
    * whoever began it. False means that it is going well and needs another request.
    */
   remove(input: {
-    kind: ListKind;
+    kind: DeleteKind;
     id: string;
     state: string;
     actorId: string;
@@ -67,10 +84,11 @@ interface Mark {
   /** Set once people and material were checked again. Things may be lost from here on. */
   checked?: true;
 }
-type EntryItem = Record<string, unknown> & { name: string; deleting?: Mark };
+type EntryItem = Record<string, unknown> & { deleting?: Mark };
 
 const notFound = () => new AppError(404, 'not_found', 'There is no such entry.');
 const notRetired = () => new AppError(409, 'not_retired', 'Only a retired entry can be deleted.');
+const notClosed = () => new AppError(409, 'not_closed', 'Only a closed class can be deleted.');
 const changed = () =>
   new AppError(409, 'conflict', 'Something else changed this first. Please try again.');
 const peoplePlaced = (count: number) =>
@@ -78,6 +96,12 @@ const peoplePlaced = (count: number) =>
     409,
     'people_placed',
     count === 1 ? '1 person is placed here.' : `${count} people are placed here.`,
+  );
+const peopleAttached = (count: number) =>
+  new AppError(
+    409,
+    'people_attached',
+    count === 1 ? '1 person is in this class.' : `${count} people are in this class.`,
   );
 
 /**
@@ -119,8 +143,24 @@ export function createDeleteStore(options: {
     );
     return Item;
   }
-  const readEntry = async (kind: ListKind, id: string) =>
-    (await read(LIST_KEYS[kind], checkedId(id))) as EntryItem | undefined;
+  const readEntry = async (kind: DeleteKind, id: string) =>
+    (await read(PARTITIONS[kind], checkedId(id))) as EntryItem | undefined;
+
+  /** Refuses what may not be deleted, and a class that the move made and still hides. */
+  async function ready(kind: DeleteKind, entry: EntryItem) {
+    if (kind !== 'offering') {
+      if (entry.retired !== true) throw notRetired();
+      return;
+    }
+    if (entry.from !== undefined && (await read('SETTING#MOVE', 'MOVE'))?.state !== 'moved') {
+      throw notFound();
+    }
+    if (entry.closed !== true) throw notClosed();
+  }
+
+  /** What a delete is confirmed against: an entry by its name, a class by its version. */
+  const labelOf = (kind: DeleteKind, entry: EntryItem) =>
+    String(kind === 'offering' ? entry.version : entry.name);
 
   /** Runs `work` for each one, a few at a time, until `stop` says so. */
   async function each<T>(all: T[], work: (one: T) => Promise<unknown>, stop = () => false) {
@@ -130,7 +170,7 @@ export function createDeleteStore(options: {
   }
 
   /** How many people of any status are placed in it. */
-  async function countPlaced(kind: ListKind, id: string): Promise<number> {
+  async function countPlaced(kind: CourseListKind, id: string): Promise<number> {
     const found = await Promise.all(STATUSES.map((status) => people.listByStatus(status)));
     // The lists may be a moment behind, so each person's own record decides.
     const ids = new Set(found.flat().map(({ userId }) => userId));
@@ -143,8 +183,38 @@ export function createDeleteStore(options: {
     return count;
   }
 
+  /** The people in a built class, of whatever status. */
+  async function countMembers(id: string): Promise<number> {
+    let count = 0;
+    let from: Record<string, unknown> | undefined;
+    do {
+      const page = await client.send(
+        new QueryCommand({
+          TableName: peopleTable,
+          KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
+          ExpressionAttributeValues: { ':pk': `OFFERING#${id}`, ':prefix': 'MEMBER#' },
+          ConsistentRead: true,
+          ExclusiveStartKey: from,
+        }),
+      );
+      count += page.Items?.length ?? 0;
+      from = page.LastEvaluatedKey;
+    } while (from);
+    return count;
+  }
+
+  /** The people who would lose something, and whether a built class uses the entry. */
+  async function holding(kind: DeleteKind, id: string) {
+    if (kind === 'offering') return { people: await countMembers(checkedId(id)), used: false };
+    const [count, classes] = await Promise.all([
+      countPlaced(kind, id),
+      offeringItems({ client, tableName: peopleTable }),
+    ]);
+    return { people: count, used: classes.some((one) => one[FIELDS[kind]] === id) };
+  }
+
   /** The items of one course, without the words of its texts. */
-  async function itemsOf(classId: string, yearId: string): Promise<CourseItem[]> {
+  async function itemsOf(course: string): Promise<CourseItem[]> {
     const items: CourseItem[] = [];
     let from: Record<string, unknown> | undefined;
     do {
@@ -152,7 +222,7 @@ export function createDeleteStore(options: {
         new QueryCommand({
           TableName: coursesTable,
           KeyConditionExpression: 'pk = :pk',
-          ExpressionAttributeValues: { ':pk': `COURSE#${classId}#${yearId}` },
+          ExpressionAttributeValues: { ':pk': `COURSE#${course}` },
           ProjectionExpression: 'pk, sk, #version, sections',
           ExpressionAttributeNames: { '#version': 'version' },
           ConsistentRead: true,
@@ -166,8 +236,11 @@ export function createDeleteStore(options: {
   }
 
   /** Everything that belongs to the entry: a class at every year level, or the other way round. */
-  async function everything(kind: ListKind, id: string) {
+  async function everything(kind: DeleteKind, id: string) {
     checkedId(id);
+    if (kind === 'offering') {
+      return { items: await itemsOf(id), files: await files.list(`files/${id}/`) };
+    }
     const others = await people.entries(kind === 'class' ? 'year' : 'class');
     const courses = others.map((other) =>
       kind === 'class'
@@ -181,7 +254,9 @@ export function createDeleteStore(options: {
         : courses.map(({ classId, yearId }) => `files/${classId}/${yearId}/`);
     const items: CourseItem[] = [];
     const stored: StoredFile[] = [];
-    await each(courses, async (one) => items.push(...(await itemsOf(one.classId, one.yearId))));
+    await each(courses, async (one) =>
+      items.push(...(await itemsOf(`${one.classId}#${one.yearId}`))),
+    );
     await each(folders, async (folder) => stored.push(...(await files.list(folder))));
     return { items, files: stored };
   }
@@ -210,13 +285,20 @@ export function createDeleteStore(options: {
     }
   }
 
-  const setMark = (entry: EntryItem, deleting: Mark) =>
-    writeEntry(
-      { ...entry, deleting },
-      'retired = :yes AND #name = :name AND attribute_not_exists(deleting)',
-      { ':yes': true, ':name': entry.name },
-      { '#name': 'name' },
-    );
+  const setMark = (kind: DeleteKind, entry: EntryItem, deleting: Mark) =>
+    kind === 'offering'
+      ? writeEntry(
+          { ...entry, deleting },
+          'closed = :yes AND #version = :version AND attribute_not_exists(deleting)',
+          { ':yes': true, ':version': entry.version },
+          { '#version': 'version' },
+        )
+      : writeEntry(
+          { ...entry, deleting },
+          'retired = :yes AND #name = :name AND attribute_not_exists(deleting)',
+          { ':yes': true, ':name': entry.name },
+          { '#name': 'name' },
+        );
 
   /** Replaces a mark, or takes it off, unless things may already have been lost under it. */
   const changeMark = (entry: EntryItem, mark: Mark, next: Mark | undefined) => {
@@ -232,7 +314,7 @@ export function createDeleteStore(options: {
 
   /** Deletes the entry and writes who did it and when. False when another request was first. */
   async function finish(
-    kind: ListKind,
+    kind: DeleteKind,
     id: string,
     mark: Mark,
     actorId: string,
@@ -245,7 +327,7 @@ export function createDeleteStore(options: {
             {
               Delete: {
                 TableName: peopleTable,
-                Key: { pk: LIST_KEYS[kind], sk: id },
+                Key: { pk: PARTITIONS[kind], sk: id },
                 ConditionExpression: 'attribute_exists(deleting.checked)',
               },
             },
@@ -277,15 +359,15 @@ export function createDeleteStore(options: {
     async material(kind, id) {
       const entry = await readEntry(kind, id);
       if (!entry) throw notFound();
-      if (entry.retired !== true) throw notRetired();
-      const [placed, found] = await Promise.all([countPlaced(kind, id), everything(kind, id)]);
+      await ready(kind, entry);
+      const [held, found] = await Promise.all([holding(kind, id), everything(kind, id)]);
       const { items } = found;
       return {
-        people: placed,
+        people: held.people,
         weeks: items.reduce((sum, { sections }) => sum + (sections?.length ?? 0), 0),
         texts: items.filter(({ sk }) => sk.startsWith('TEXT#') || sk === 'SYLLABUS').length,
         files: found.files.length,
-        state: stateOf(entry.name, items, found.files),
+        state: stateOf(labelOf(kind, entry), items, found.files),
         deleting: entry.deleting !== undefined,
       };
     },
@@ -303,7 +385,7 @@ export function createDeleteStore(options: {
           if ((await read(RECORD_KEYS[kind], id))?.requestKey === requestKey) return true;
           throw notFound();
         }
-        if (entry.retired !== true) throw notRetired();
+        await ready(kind, entry);
         const mark = entry.deleting;
 
         if (!mark?.checked) {
@@ -312,17 +394,21 @@ export function createDeleteStore(options: {
             const left = settled - now().getTime();
             if (left > 0) await wait(left);
           }
-          const [placed, found] = await Promise.all([countPlaced(kind, id), everything(kind, id)]);
+          const [held, found] = await Promise.all([holding(kind, id), everything(kind, id)]);
+          const { people: attached, used } = held;
           const confirmed = mark ? mark.state : state;
-          const same = stateOf(entry.name, found.items, found.files) === confirmed;
-          if (placed > 0 || !same) {
+          const same = stateOf(labelOf(kind, entry), found.items, found.files) === confirmed;
+          if (used || attached > 0 || !same) {
             // Nothing is lost yet. If the mark cannot come off, a delete has begun: join it.
             if (mark && !(await changeMark(entry, mark, undefined))) continue;
-            throw placed > 0 ? peoplePlaced(placed) : changed();
+            if (used) throw inUse();
+            if (attached === 0) throw changed();
+            throw kind === 'offering' ? peopleAttached(attached) : peoplePlaced(attached);
           }
           if (mark) await changeMark(entry, mark, { ...mark, checked: true });
           else {
-            await setMark(entry, { requestKey, by: actorId, at: now().toISOString(), state });
+            const at = now().toISOString();
+            await setMark(kind, entry, { requestKey, by: actorId, at, state });
           }
           continue;
         }

@@ -1,5 +1,5 @@
-// The journey of spec 013: an administrator retires a class and deletes it for good. The other
-// class stays as it was. The dialog is checked for accessibility, on a wide and a narrow screen.
+// The journey of spec 013: an administrator retires a program and deletes it for good. The other
+// program stays as it was. The dialog is checked for accessibility, on a wide and a narrow screen.
 import { NARROW_SCREEN, scrollsSideways, seriousAccessibilityFaults } from '../e2e/brand-checks.ts';
 import { CLASS_NAME, OLD_CLASS_NAME, YEAR_NAME } from './data.ts';
 import { expect, signInAs, test } from './site.ts';
@@ -10,8 +10,8 @@ test('an administrator deletes a retired class, and nothing else', async ({ page
   await page.goto('/teach');
   await expect(inTeach(OLD_CLASS_NAME)).toBeVisible();
 
-  await page.goto('/admin/classes');
-  const classes = page.getByRole('region', { name: 'Classes' });
+  await page.goto('/admin/lists');
+  const classes = page.getByRole('region', { name: 'Programs' });
   const old = classes
     .getByRole('listitem')
     .filter({ has: page.locator(`[value="${OLD_CLASS_NAME}"]`) });
@@ -43,7 +43,7 @@ test('an administrator deletes a retired class, and nothing else', async ({ page
   await expect(dialog).toBeVisible();
   await expect(classes.getByText(`${OLD_CLASS_NAME} was deleted.`)).toBeVisible();
   await expect(dialog).toBeHidden();
-  await expect(classes.getByRole('heading', { name: 'Classes' })).toBeFocused();
+  await expect(classes.getByRole('heading', { name: 'Programs' })).toBeFocused();
   await expect(old).toHaveCount(0);
 
   await page.goto('/teach');
@@ -54,9 +54,9 @@ test('an administrator deletes a retired class, and nothing else', async ({ page
 
 test('a class with people in it cannot be deleted', async ({ page }) => {
   await signInAs(page, 'administrator');
-  await page.goto('/admin/classes');
-  const first = page.getByRole('region', { name: 'Classes' }).getByRole('listitem').first();
-  await expect(first.getByRole('textbox', { name: 'Class name' })).toHaveValue(CLASS_NAME);
+  await page.goto('/admin/lists');
+  const first = page.getByRole('region', { name: 'Programs' }).getByRole('listitem').first();
+  await expect(first.getByRole('textbox', { name: 'Program name' })).toHaveValue(CLASS_NAME);
   await first.getByRole('button', { name: 'Retire' }).click();
   await first.getByRole('button', { name: 'Delete' }).click();
   const dialog = page.getByRole('dialog');

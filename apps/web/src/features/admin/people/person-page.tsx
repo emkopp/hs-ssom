@@ -40,6 +40,8 @@ const ACTION_NAMES: Record<ChangeAction, string> = {
   'completion-remove': 'Completion removed',
   'picture-remove': 'Picture removed',
   'link-remove': 'Link removed',
+  'class-add': 'Added to a class',
+  'class-remove': 'Removed from a class',
 };
 
 const roleList = (roles: Role[]) => roles.map((one) => ROLE_NAMES[one]).join(', ');
@@ -253,7 +255,7 @@ export function PersonPage(props: { auth: NotesAuth; userId: string; mayChange: 
         {!props.mayChange && person.roles.length > 0 && ` · Roles: ${roleList(person.roles)}`}
       </p>
       {!props.mayChange && person.placements.length > 0 && (
-        <p>Class and year: {placementList(person.placements)}</p>
+        <p>Program and year: {placementList(person.placements)}</p>
       )}
       {props.mayChange && <Controls person={person} auth={auth} />}
       <Completions auth={auth} person={person} mayChange={props.mayChange} />
@@ -281,11 +283,13 @@ export function PersonPage(props: { auth: NotesAuth; userId: string; mayChange: 
                   })}
                 </time>
                 {change.action === 'placements'
-                  ? ` · Class and year: ${placementList(change.after.placements)}`
-                  : // A support view changes nothing about the person.
-                    !/-(start|end)$/.test(change.action) &&
-                    change.after.roles.length > 0 &&
-                    ` · Roles: ${roleList(change.after.roles)}`}
+                  ? ` · Program and year: ${placementList(change.after.placements)}`
+                  : change.class
+                    ? ` · Class: ${change.class.name} (${ROLE_NAMES[change.class.as]})`
+                    : // A support view changes nothing about the person.
+                      !/-(start|end)$/.test(change.action) &&
+                      change.after.roles.length > 0 &&
+                      ` · Roles: ${roleList(change.after.roles)}`}
               </p>
             </li>
           ))}

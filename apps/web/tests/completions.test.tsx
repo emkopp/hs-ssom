@@ -199,18 +199,18 @@ describe('Completed, on one person’s page', () => {
     vi.setSystemTime(new Date(2026, 11, 30, 12));
   });
 
-  it('stands between Class and year and History', async () => {
+  it('stands between Program and year and History', async () => {
     open(page);
     await record();
     const headings = screen.getAllByRole('heading', { level: 2 }).map((one) => one.textContent);
-    expect(headings).toEqual(['Class and year', 'Completed', 'Links', 'History']);
+    expect(headings).toEqual(['Program and year', 'Completed', 'Links', 'History']);
   });
 
-  it('starts with their class and year and today, and records with one press', async () => {
+  it('starts with their program and year and today, and records with one press', async () => {
     open(page);
     await record();
     expect(screen.getByText('No completions yet.')).toBeTruthy();
-    expect(field('Class').value).toBe(CLASS);
+    expect(field('Program').value).toBe(CLASS);
     expect(field('Year level').value).toBe(YEAR);
     expect(field('Date completed').value).toBe('2026-12-30');
     expect(field('Semester (optional)').getAttribute('aria-describedby')).toBe('semester-example');
@@ -231,7 +231,7 @@ describe('Completed, on one person’s page', () => {
       },
     ]);
     // The form keeps what it has, and the focus stays.
-    expect(field('Class').value).toBe(CLASS);
+    expect(field('Program').value).toBe(CLASS);
     expect(document.activeElement).toBe(button);
   });
 
@@ -254,14 +254,14 @@ describe('Completed, on one person’s page', () => {
     };
     open(page);
     await press();
-    expect(screen.getByRole('alert').textContent).toBe('Choose a class and a year level.');
+    expect(screen.getByRole('alert').textContent).toBe('Choose a program and a year level.');
     expect(changes).toEqual([]);
   });
 
   it('puts retired ones last, and says so', async () => {
     open(page);
     await record();
-    const options = [...field('Class').querySelectorAll('option')].map((one) => one.textContent);
+    const options = [...field('Program').querySelectorAll('option')].map((one) => one.textContent);
     expect(options).toEqual(['Choose…', 'Foundations', 'Pilot (retired)']);
   });
 

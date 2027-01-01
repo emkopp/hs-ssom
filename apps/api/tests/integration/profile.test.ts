@@ -28,6 +28,7 @@ import {
 import { createLinkStore } from '../../src/data/profile-links.ts';
 import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
+import { createOfferingStore } from '../../src/data/offerings.ts';
 import { createAdminApp } from '../../src/routes/admin/app.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
 import { jpeg } from '../support/jpeg.ts';
@@ -110,7 +111,10 @@ function as(userId: string) {
       createLogger({ functionName: 'test', correlationId, write: () => undefined }),
   };
   const me = createMeApp(options);
-  const admin = createAdminApp(options);
+  const admin = createAdminApp({
+    ...options,
+    offerings: createOfferingStore({ client, tableName: TABLE }),
+  });
   const send = (app: typeof me, method: string, path: string, body?: unknown, key?: string) =>
     app.request(path, {
       method,

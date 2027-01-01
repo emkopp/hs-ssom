@@ -371,25 +371,44 @@ npm run people -- dev without-account
 For local development, run `npm run dev`, sign in, then `npm run people -- local make-admin`.
 It uses only the local database.
 
-## Classes and year levels
+## Lists and classes
 
-Any administrator can add, rename, and retire them on **Classes and year levels**, and delete a retired
-one for good ([spec 013](specs/013-class-cleanup/spec.md)).
+Any administrator keeps four lists on **Lists** ([spec 024](specs/024-class-builder/spec.md)):
+**programs** (AA, BA, MA; the site used to call these classes), **year levels**, **terms** (Fall
+2027), and **groups** (optional; no screen asks for one while there is none). Entries can be added,
+renamed, ordered, and retired. A retired one is not offered for a new class, and classes that have it
+keep it.
+
+On **Classes** an administrator builds a class from a program, a year level, and a term, with an
+optional group, title, description, and notes. Notes are shown only to administrators (later also to
+the class's teachers), not to support. **Close** keeps a class readable but not changeable; only a
+closed class with nobody in it can be deleted, with its material. In this first part nobody can be
+added to a class yet, and the courses that people see still come from programs and year levels.
+
+- **Once a program has been given a place in the order** (with **Up** or **Down**), a release of the
+  version from before spec 024 cannot list programs. Fix forward instead of going back.
+- A value that any class has cannot be deleted: "A class uses this."
+- The log lines `offering.save` and `entry.delete` carry IDs only, never a title or notes.
+
+### Deleting a program or year level
+
+A retired program or year level that no class uses can be deleted for good
+([spec 013](specs/013-class-cleanup/spec.md)).
 
 - **A delete cannot be undone on the site.** It removes every week, text, syllabus, picture, and
-  document of the class at every year level, or of the year level in every class. The site keeps no
+  document of the program at every year level, or of the year level in every program. The site keeps no
   copy. On dev, only the [daily copies](#analytics) still hold the texts, for up to 30 days, and never
   the files. On production you can [restore](production.md#restoring-data) texts and files for 30
   days, which returns **everything** to that time, not one class.
 - **People come first.** One with anyone placed in it, of any status, is refused. Take them out on
   their own pages.
 - **"The delete is not finished."** The page was closed or something failed. Press **Finish
-  deleting**. Until then the class is closed to teachers and students. If someone is still placed,
-  it is refused, nothing is lost, and the class can be restored.
+  deleting**. Until then it is closed to teachers and students. If someone is still placed,
+  it is refused, nothing is lost, and the entry can be restored.
 - **"The numbers could not be loaded" every time**: check that the bootstrap update with
   `ListCourseFiles` was applied. Without it, nothing can be deleted.
 - **Do not delete while a release runs.** For those minutes, a course that a teacher is saving could be
-  lost with the class.
+  lost with it.
 - **Who deleted what**: the People table keeps a record for each, with the IDs of the administrators
   and the times, and no name. It is in the daily copies too.
 

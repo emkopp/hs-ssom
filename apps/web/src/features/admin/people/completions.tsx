@@ -48,7 +48,7 @@ function RecordForm(props: {
   const { auth, person, busy } = props;
   const classes = useEntries(auth, 'class');
   const years = useEntries(auth, 'year');
-  // Their own class and year, if they have exactly one, so that most need one press.
+  // Their own program and year, if they have exactly one, so that most need one press.
   const own = person.placements.length === 1 ? person.placements[0] : undefined;
   const [classId, setClassId] = useState(own?.classId ?? '');
   const [yearId, setYearId] = useState(own?.yearId ?? '');
@@ -61,7 +61,7 @@ function RecordForm(props: {
     if (busy) return;
     const wrong =
       !classId || !yearId
-        ? 'Choose a class and a year level.'
+        ? 'Choose a program and a year level.'
         : !/^\d{4}-\d{2}-\d{2}$/.test(date)
           ? 'Choose a date.'
           : date > today()
@@ -83,7 +83,7 @@ function RecordForm(props: {
   return (
     // The page says what is wrong itself, in the same words in every browser.
     <form onSubmit={record} noValidate>
-      <Choice label="Class" value={classId} entries={classes.data} onChange={setClassId} />
+      <Choice label="Program" value={classId} entries={classes.data} onChange={setClassId} />
       <Choice label="Year level" value={yearId} entries={years.data} onChange={setYearId} />
       <label>
         Date completed

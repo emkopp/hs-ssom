@@ -93,7 +93,7 @@ export function PeoplePage({ auth }: { auth: NotesAuth }) {
             </option>
           ))}
         </select>
-        <label htmlFor="filter-class">Class</label>
+        <label htmlFor="filter-class">Program</label>
         <select
           id="filter-class"
           value={classId}
@@ -102,7 +102,7 @@ export function PeoplePage({ auth }: { auth: NotesAuth }) {
             setEmail('');
           }}
         >
-          <option value="">All classes</option>
+          <option value="">All programs</option>
           {classes.data?.map((one) => (
             <option key={one.id} value={one.id}>
               {one.name}

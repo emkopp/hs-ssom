@@ -59,6 +59,21 @@ export function createMemoryTable() {
         );
       case 'attribute_exists(deleting.checked)':
         return markOf(held)?.checked !== undefined;
+      // Built classes and their values (docs/specs/024-class-builder).
+      case '#version = :previous AND attribute_not_exists(deleting)':
+        return held?.version === values[':previous'] && !markOf(held);
+      case '#name = :name AND retired = :retired AND #order = :order AND attribute_not_exists(deleting)':
+      case '#name = :name AND retired = :retired AND attribute_not_exists(#order) AND attribute_not_exists(deleting)':
+        return (
+          held?.name === values[':name'] &&
+          held?.retired === values[':retired'] &&
+          held?.order === values[':order'] &&
+          !markOf(held)
+        );
+      case 'closed = :yes AND #version = :version AND attribute_not_exists(deleting)':
+        return held?.closed === true && held.version === values[':version'] && !markOf(held);
+      case 'deleting.requestKey = :key AND deleting.#at = :at':
+        return markOf(held)?.requestKey === values[':key'] && markOf(held)?.at === values[':at'];
       default:
         throw new Error(`Unknown condition: ${write.ConditionExpression}`);
     }

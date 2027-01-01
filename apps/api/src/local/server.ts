@@ -18,6 +18,7 @@ import { createDeleteStore } from '../data/class-delete.ts';
 import { createCourseStore } from '../data/courses.ts';
 import { createMemoryFileStore } from '../data/files.ts';
 import { createNotesStore } from '../data/notes.ts';
+import { createOfferingStore } from '../data/offerings.ts';
 import { createPeopleStore, type PeopleStore } from '../data/people.ts';
 import { createMemoryPictureFiles, createPictureStore } from '../data/person-pictures.ts';
 import { createLinkStore } from '../data/profile-links.ts';
@@ -101,7 +102,8 @@ export function createLocalApi(env: Record<string, string | undefined>) {
   const links = createLinkStore(table);
   const pictures = createPictureStore({ ...table, files: createMemoryPictureFiles(files) });
   const me = createMeApp({ ...shared, store: people, links, pictures, metrics });
-  const admin = createAdminApp({ ...shared, store: people, links, pictures, metrics });
+  const offerings = createOfferingStore(table);
+  const admin = createAdminApp({ ...shared, store: people, offerings, links, pictures, metrics });
   const courses = createCoursesApp({
     ...shared,
     store: createCourseStore({ client: database, tableName: 'hs-ssom-local-courses', files }),
@@ -124,7 +126,7 @@ export function createLocalApi(env: Record<string, string | undefined>) {
   const app = new Hono();
   app.all('/api/me', (c) => me.fetch(c.req.raw));
   app.all('/api/me/*', (c) => me.fetch(c.req.raw));
-  for (const list of ['classes', 'years']) {
+  for (const list of ['classes', 'years', 'offerings']) {
     app.get(`/api/admin/${list}/:id/material`, (c) => classDelete.fetch(c.req.raw));
     app.delete(`/api/admin/${list}/:id`, (c) => classDelete.fetch(c.req.raw));
   }

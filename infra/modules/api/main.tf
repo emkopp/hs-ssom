@@ -157,7 +157,8 @@ module "courses" {
   permissions_boundary_arn = var.permissions_boundary_arn
 }
 
-# Deletes a retired class or year level with all its courses (docs/specs/013-class-cleanup). It is
+# Deletes a retired class or year level with all its courses (docs/specs/013-class-cleanup), and a
+# built class with its material (docs/specs/024-class-builder). It is
 # the only function that may list files, so no other can find or remove a whole class.
 module "class_delete" {
   source = "../function"
@@ -312,6 +313,14 @@ resource "aws_apigatewayv2_route" "admin" {
     "GET /api/admin/years",
     "PUT /api/admin/classes/{id}",
     "PUT /api/admin/years/{id}",
+    "GET /api/admin/terms",
+    "GET /api/admin/groups",
+    "PUT /api/admin/terms/{id}",
+    "PUT /api/admin/groups/{id}",
+    "DELETE /api/admin/terms/{id}",
+    "DELETE /api/admin/groups/{id}",
+    "GET /api/admin/offerings",
+    "PUT /api/admin/offerings/{id}",
     "PUT /api/support/session",
     "DELETE /api/support/session",
   ])
@@ -338,6 +347,8 @@ resource "aws_apigatewayv2_route" "class_delete" {
     "GET /api/admin/years/{id}/material",
     "DELETE /api/admin/classes/{id}",
     "DELETE /api/admin/years/{id}",
+    "GET /api/admin/offerings/{id}/material",
+    "DELETE /api/admin/offerings/{id}",
   ])
 
   api_id    = aws_apigatewayv2_api.this.id
@@ -522,6 +533,8 @@ resource "aws_lambda_permission" "class_delete" {
     LookAtYear  = "GET/api/admin/years/*/material"
     DeleteClass = "DELETE/api/admin/classes/*"
     DeleteYear  = "DELETE/api/admin/years/*"
+    LookAtOffer = "GET/api/admin/offerings/*/material"
+    DeleteOffer = "DELETE/api/admin/offerings/*"
   }
 
   statement_id  = "AllowThisApi${each.key}"

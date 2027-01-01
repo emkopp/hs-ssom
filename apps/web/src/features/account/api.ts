@@ -6,6 +6,12 @@ import {
   completionsSchema,
   decisionResultSchema,
   deleteResultSchema,
+  groupListSchema,
+  groupSchema,
+  offeringListSchema,
+  offeringSchema,
+  termListSchema,
+  termSchema,
   materialSchema,
   memberListSchema,
   linksAnswerSchema,
@@ -21,6 +27,9 @@ import {
   type Decision,
   type ListEntry,
   type ListKind,
+  type OfferingList,
+  type Offering,
+  type SaveOffering,
   type LinkService,
   type SaveLinks,
   type Placement,
@@ -214,11 +223,15 @@ export const removeCompletion = (
     change('DELETE', { version }, idempotencyKey),
   );
 
-const LIST_PATHS = { class: '/api/admin/classes', year: '/api/admin/years' } as const;
+const LISTS = {
+  class: { path: '/api/admin/classes', list: classListSchema, one: classSchema },
+  year: { path: '/api/admin/years', list: yearListSchema, one: yearSchema },
+  term: { path: '/api/admin/terms', list: termListSchema, one: termSchema },
+  group: { path: '/api/admin/groups', list: groupListSchema, one: groupSchema },
+} as const;
 
 export async function getEntries(auth: NotesAuth, kind: ListKind): Promise<ListEntry[]> {
-  const schema = kind === 'class' ? classListSchema : yearListSchema;
-  return (await request(auth, LIST_PATHS[kind], schema)).items;
+  return (await request(auth, LISTS[kind].path, LISTS[kind].list)).items;
 }
 
 export function saveEntry(
@@ -227,26 +240,46 @@ export function saveEntry(
   { id, ...entry }: ListEntry,
   idempotencyKey: string,
 ): Promise<ListEntry> {
-  return request(
-    auth,
-    `${LIST_PATHS[kind]}/${encodeURIComponent(id)}`,
-    kind === 'class' ? classSchema : yearSchema,
-    change('PUT', entry, idempotencyKey),
-  );
+  return request(auth, entryPath(kind, id), LISTS[kind].one, change('PUT', entry, idempotencyKey));
 }
 
-// Deleting a class or year level (docs/specs/013-class-cleanup/contracts/api.md).
+// Deleting an entry or a class (docs/specs/013-class-cleanup/contracts/api.md and
+// docs/specs/024-class-builder/contracts/api.md).
 
-const entryPath = (kind: ListKind, id: string) => `${LIST_PATHS[kind]}/${encodeURIComponent(id)}`;
+const OFFERINGS = '/api/admin/offerings';
+
+/** The entries of the four lists, and built classes ("offering"), have addresses alike. */
+export type Deletable = ListKind | 'offering';
+
+const entryPath = (kind: Deletable, id: string) =>
+  `${kind === 'offering' ? OFFERINGS : LISTS[kind].path}/${encodeURIComponent(id)}`;
 
 /** What a delete would lose, and the state that the delete must confirm. */
-export const getMaterial = (auth: NotesAuth, kind: ListKind, id: string) =>
+export const getMaterial = (auth: NotesAuth, kind: Deletable, id: string) =>
   request(auth, `${entryPath(kind, id)}/material`, materialSchema);
+
+/** For a term or group, which has no material. */
+export const deleteOption = (auth: NotesAuth, kind: 'term' | 'group', id: string, key: string) =>
+  requestNothing(auth, entryPath(kind, id), {
+    method: 'DELETE',
+    headers: { 'idempotency-key': key },
+  });
+
+export const getOfferings = (auth: NotesAuth): Promise<OfferingList> =>
+  request(auth, OFFERINGS, offeringListSchema);
+
+export const saveOffering = (
+  auth: NotesAuth,
+  id: string,
+  body: SaveOffering,
+  idempotencyKey: string,
+): Promise<Offering> =>
+  request(auth, entryPath('offering', id), offeringSchema, change('PUT', body, idempotencyKey));
 
 /** Not done means that the same request, with the same key, must be sent again. */
 export const deleteEntry = (
   auth: NotesAuth,
-  kind: ListKind,
+  kind: Deletable,
   id: string,
   { state, key }: { state: string; key: string },
 ) =>

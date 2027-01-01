@@ -1,10 +1,12 @@
-// The admin section: the approval queue at /admin, people under /admin/people, and classes
-// and year levels at /admin/classes. For those who may view it; whether they may change
-// things is passed on.
+// The admin section: the approval queue at /admin, people under /admin/people, classes under
+// /admin/classes, and the lists they are built from at /admin/lists. For those who may view
+// it; whether they may change things is passed on.
 import type { ReactNode } from 'react';
 import type { Auth } from '../auth/auth.ts';
 import { AdminBar } from '../features/admin/admin-bar.tsx';
 import { ClassesPage } from '../features/admin/classes-page.tsx';
+import { ListsPage } from '../features/admin/lists-page.tsx';
+import { OfferingPage } from '../features/admin/offering-page.tsx';
 import { PeoplePage } from '../features/admin/people/people-page.tsx';
 import { PersonPage } from '../features/admin/people/person-page.tsx';
 import { QueuePage } from '../features/admin/queue-page.tsx';
@@ -68,6 +70,25 @@ export function ClassesRoute({ navigate }: RouteProps) {
   return (
     <AdminSection navigate={navigate}>
       {(auth, mayChange) => <ClassesPage auth={auth} mayChange={mayChange} />}
+    </AdminSection>
+  );
+}
+
+export function ListsRoute({ navigate }: RouteProps) {
+  return (
+    <AdminSection navigate={navigate}>
+      {(auth, mayChange) => <ListsPage auth={auth} mayChange={mayChange} />}
+    </AdminSection>
+  );
+}
+
+export function OfferingRoute({ navigate, offeringId }: RouteProps & { offeringId: string }) {
+  return (
+    <AdminSection navigate={navigate}>
+      {(auth, mayChange) => (
+        // A new page for each class, so nothing typed for one carries to another.
+        <OfferingPage key={offeringId} auth={auth} offeringId={offeringId} mayChange={mayChange} />
+      )}
     </AdminSection>
   );
 }

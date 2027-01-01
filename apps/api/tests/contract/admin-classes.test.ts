@@ -7,6 +7,7 @@ import { createLogger } from '../../src/lib/logger.ts';
 import { createMetrics } from '../../src/lib/metrics.ts';
 import { createAdminApp } from '../../src/routes/admin/app.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
+import { noClasses } from '../support/offerings.ts';
 import { noProfile } from '../support/profile.ts';
 
 const CALLER = '019a0000-0000-4000-8000-000000000001';
@@ -61,6 +62,7 @@ function setup(caller: Person = person()) {
     authenticate: () => ({ userId: CALLER }),
     store,
     ...noProfile(),
+    ...noClasses(),
     metrics: createMetrics({ environment: 'test', write: () => {} }),
     loggerFor: (correlationId: string) =>
       createLogger({ functionName: 'test', correlationId, write: () => {} }),
@@ -123,7 +125,13 @@ describe('the lists', () => {
     ['a mark of a delete', `classes/${CLASS}`, { name: 'x', retired: true, deleting: true }],
     ['an empty name', `classes/${CLASS}`, { name: ' ', retired: false }],
     ['no retired mark', `classes/${CLASS}`, { name: 'x' }],
-    ['an order for a class', `classes/${CLASS}`, { name: 'x', retired: false, order: 1 }],
+    // A program may have a place in the order (spec 024), within the same limits as a year's.
+    ['an order too high', `classes/${CLASS}`, { name: 'x', retired: false, order: 1000 }],
+    [
+      'an order that is no whole number',
+      `classes/${CLASS}`,
+      { name: 'x', retired: false, order: 1.5 },
+    ],
     ['a year with no order', `years/${YEAR}`, { name: 'x', retired: false }],
     ['a made-up ID', 'classes/abc', { name: 'x', retired: false }],
   ])('refuses %s with 400', async (_what, path, body) => {

@@ -7,6 +7,7 @@ import { createMetrics } from '../../src/lib/metrics.ts';
 import { createAdminApp } from '../../src/routes/admin/app.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
 import { fakeStore, setupNotesApp } from '../support/notes-app.ts';
+import { noClasses } from '../support/offerings.ts';
 import { noProfile } from '../support/profile.ts';
 
 // The site hides notes (spec 011). These tests show that they would work.
@@ -59,6 +60,7 @@ function setup(options: { session?: SupportSession; caller?: Role[] } = {}) {
     authenticate: () => ({ userId: SUPPORT }),
     store,
     ...noProfile(),
+    ...noClasses(),
     metrics: createMetrics({ environment: 'test', write: () => {} }),
     loggerFor: (correlationId: string) =>
       createLogger({ functionName: 'test', correlationId, write: () => {} }),

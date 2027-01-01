@@ -64,6 +64,7 @@ const results = (lines: string[]) =>
 describe.each([
   ['classes', 'class'],
   ['years', 'year'],
+  ['offerings', 'offering'],
 ] as const)('/api/admin/%s', (list, kind) => {
   const path = `/api/admin/${list}/${ID}`;
 
@@ -100,6 +101,9 @@ describe.each([
     [409, 'not_retired'],
     [409, 'people_placed'],
     [409, 'conflict'],
+    [409, 'in_use'],
+    [409, 'not_closed'],
+    [409, 'people_attached'],
   ] as const)('passes on the refusal %i %s, which is no failure', async (status, code) => {
     const t = setup();
     t.store.remove.mockRejectedValue(new AppError(status, code, '3 people are placed here.'));

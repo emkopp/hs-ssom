@@ -1,5 +1,6 @@
-// Deleting a class or year level for good (docs/specs/013-class-cleanup/contracts/api.md). It has a
-// function of its own, because no other may both change classes and delete their files.
+// Deleting a class or year level for good (docs/specs/013-class-cleanup/contracts/api.md), and a
+// built class (docs/specs/024-class-builder/contracts/api.md). It has a function of its own,
+// because no other may both change classes and delete their files.
 import {
   deleteEntryQuerySchema,
   deleteResultSchema,
@@ -34,6 +35,7 @@ export function createClassDeleteApp(options: ClassDeleteAppOptions) {
   for (const [list, kind] of [
     ['classes', 'class'],
     ['years', 'year'],
+    ['offerings', 'offering'],
   ] as const) {
     app.get(`/api/admin/${list}/:id/material`, countFailures, administrator, async (c) => {
       const id = entryIdSchema.parse(c.req.param('id'));

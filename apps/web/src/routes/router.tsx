@@ -9,7 +9,14 @@ import {
 } from '@tanstack/react-router';
 import { CALLBACK_PATH } from '../auth/auth.ts';
 import { AccountRoute, DevicesRoute } from './account.tsx';
-import { AdminRoute, ClassesRoute, PeopleRoute, PersonRoute } from './admin.tsx';
+import {
+  AdminRoute,
+  ClassesRoute,
+  ListsRoute,
+  OfferingRoute,
+  PeopleRoute,
+  PersonRoute,
+} from './admin.tsx';
 import { ArchitectureRoute } from './architecture.tsx';
 import { ArrivalRoute } from './arrival.tsx';
 import { AuthCallbackRoute } from './auth-callback.tsx';
@@ -124,6 +131,21 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     getParentRoute: () => rootRoute,
     path: '/admin/classes',
     component: () => <ClassesRoute navigate={navigate} />,
+  });
+
+  const offeringRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/admin/classes/$offeringId',
+    component: function OneOffering() {
+      const { offeringId } = offeringRoute.useParams();
+      return <OfferingRoute navigate={navigate} offeringId={offeringId} />;
+    },
+  });
+
+  const listsRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/admin/lists',
+    component: () => <ListsRoute navigate={navigate} />,
   });
 
   const supportRoute = createRoute({
@@ -243,6 +265,8 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     peopleRoute,
     personRoute,
     classesRoute,
+    offeringRoute,
+    listsRoute,
     supportRoute,
     architectureRoute,
     coursesRoute,
