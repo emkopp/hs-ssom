@@ -2,17 +2,17 @@
 import type { Course } from '@hs-ssom/shared';
 import { Link } from '@tanstack/react-router';
 import { goToHeading } from './new-heading.ts';
+import { weekLink, type CourseAt } from './place.ts';
 import { shownDate } from './words.ts';
 
 interface Props {
-  classId: string;
-  yearId: string;
+  at: CourseAt;
   course: Course;
   teaching?: boolean;
   preview?: boolean;
 }
 
-export function Schedule({ classId, yearId, course, teaching = false, preview }: Props) {
+export function Schedule({ at, course, teaching = false, preview }: Props) {
   if (course.sections.length === 0) return null;
   return (
     <section aria-labelledby="schedule">
@@ -32,12 +32,7 @@ export function Schedule({ classId, yearId, course, teaching = false, preview }:
               <th scope="row">
                 {teaching || week.open ? (
                   <Link
-                    to={
-                      teaching
-                        ? '/teach/$classId/$yearId/weeks/$sectionId'
-                        : '/courses/$classId/$yearId/weeks/$sectionId'
-                    }
-                    params={{ classId, yearId, sectionId: week.id }}
+                    {...weekLink(at, week.id, teaching)}
                     search={preview ? { preview: 1 } : {}}
                     onClick={goToHeading}
                   >

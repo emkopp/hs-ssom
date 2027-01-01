@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRef, useState, type ReactNode } from 'react';
 import { askAgainWith, getSyllabus, type CoursePlace } from '../courses/api.ts';
 import { useNewHeading } from '../courses/new-heading.ts';
+import { keyOf } from '../courses/place.ts';
 import { Schedule } from '../courses/schedule.tsx';
 import { TextReader } from '../courses/text-reader.tsx';
 import { referenceOf } from '../notes/reference.ts';
@@ -89,13 +90,13 @@ function EditSyllabus(props: {
 }
 
 function SyllabusToPrepare({ place, outline, say, addWeeks }: Props & { addWeeks: ReactNode }) {
-  const { classId, yearId } = place;
+  const { at } = place;
   const { course } = outline;
   const heading = useNewHeading('syllabus');
   const [editing, setEditing] = useState(false);
   const editButton = useFocusBack(editing);
   const syllabus = useQuery({
-    queryKey: ['teach-syllabus', classId, yearId],
+    queryKey: ['teach-syllabus', ...keyOf(at)],
     queryFn: () => getSyllabus(place, true),
   });
   const askAgain = askAgainWith(syllabus);
@@ -113,7 +114,7 @@ function SyllabusToPrepare({ place, outline, say, addWeeks }: Props & { addWeeks
       </div>
       {course.sections.length === 0 && (
         <div>
-          <p>This class has no weeks yet. Add the first ones to start.</p>
+          <p>This class has no weeks yet.{course.mayEdit && ' Add the first ones to start.'}</p>
           <div className="course-actions">{addWeeks}</div>
         </div>
       )}
@@ -141,13 +142,13 @@ function SyllabusToPrepare({ place, outline, say, addWeeks }: Props & { addWeeks
             askAgain={askAgain}
           />
         ))}
-      <Schedule classId={classId} yearId={yearId} course={course} teaching />
+      <Schedule at={at} course={course} teaching />
     </>
   );
 }
 
-export function TeachSyllabusPage({ auth, classId, yearId }: CoursePlace) {
-  const place = { auth, classId, yearId };
+export function TeachSyllabusPage({ auth, at }: CoursePlace) {
+  const place = { auth, at };
   return (
     <TeachLayout place={place} currentOf={() => 'syllabus'}>
       {(outline, say, addWeeks) => (

@@ -7,6 +7,7 @@ import { referenceOf } from '../notes/reference.ts';
 import { askAgainWith, getText } from './api.ts';
 import { CourseNotShown, useCourse } from './class-layout.tsx';
 import { DocumentView } from './document-view.tsx';
+import { courseLink, keyOf, weekLink } from './place.ts';
 import { ReadingLayout, type ReadingProps } from './reading-layout.tsx';
 import { TextReader } from './text-reader.tsx';
 import { weekName } from './words.ts';
@@ -14,9 +15,9 @@ import { weekName } from './words.ts';
 type Props = ReadingProps & { itemId: string };
 
 function TextView(props: Props) {
-  const { classId, yearId, itemId } = props;
+  const { at, itemId } = props;
   const text = useQuery({
-    queryKey: ['text', classId, yearId, itemId],
+    queryKey: ['text', ...keyOf(at), itemId],
     queryFn: () => getText(props, itemId),
   });
   if (text.data) {
@@ -47,7 +48,7 @@ function TextView(props: Props) {
 }
 
 export function ItemPage(props: Props) {
-  const { classId, yearId, itemId, preview } = props;
+  const { at, itemId, preview } = props;
   const search = preview ? { preview: 1 as const } : {};
   const query = useCourse(props);
   const course = query.data;
@@ -57,24 +58,12 @@ export function ItemPage(props: Props) {
   const item = week?.items.find(({ id }) => id === itemId);
   if (!week || !item) {
     // Deleted, or in a week that is not open: to the reader it is simply not there.
-    return (
-      <Navigate
-        to="/courses/$classId/$yearId"
-        params={{ classId, yearId }}
-        search={search}
-        replace
-      />
-    );
+    return <Navigate {...courseLink(at)} search={search} replace />;
   }
   return (
     <ReadingLayout {...props} course={course} current={week.id}>
       <p>
-        <Link
-          className="way-back"
-          to="/courses/$classId/$yearId/weeks/$sectionId"
-          params={{ classId, yearId, sectionId: week.id }}
-          search={search}
-        >
+        <Link className="way-back" {...weekLink(at, week.id)} search={search}>
           ← {weekName(week)}
         </Link>
       </p>

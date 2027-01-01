@@ -6,16 +6,17 @@ import { referenceOf } from '../notes/reference.ts';
 import { askAgainWith, getSyllabus } from './api.ts';
 import { CourseNotShown, useCourse } from './class-layout.tsx';
 import { useNewHeading } from './new-heading.ts';
+import { courseLink, keyOf } from './place.ts';
 import { ReadingLayout, type ReadingProps } from './reading-layout.tsx';
 import { Schedule } from './schedule.tsx';
 import { TextReader } from './text-reader.tsx';
 
 /** For a class whose syllabus is open. */
 export function OpenSyllabus(props: ReadingProps & { course: Course }) {
-  const { classId, yearId, course, preview } = props;
+  const { at, course, preview } = props;
   const heading = useNewHeading('syllabus');
   const syllabus = useQuery({
-    queryKey: ['syllabus', classId, yearId],
+    queryKey: ['syllabus', ...keyOf(at)],
     queryFn: () => getSyllabus(props),
   });
   return (
@@ -32,26 +33,19 @@ export function OpenSyllabus(props: ReadingProps & { course: Course }) {
       ) : (
         <p className="muted">Loading…</p>
       )}
-      <Schedule classId={classId} yearId={yearId} course={course} preview={preview} />
+      <Schedule at={at} course={course} preview={preview} />
     </ReadingLayout>
   );
 }
 
 export function SyllabusPage(props: ReadingProps) {
-  const { classId, yearId, preview } = props;
+  const { at, preview } = props;
   const query = useCourse(props);
   const course = query.data;
   if (!course) return <CourseNotShown heading="Courses" query={query} />;
   if (!course.syllabusOpen) {
     // To the reader it is simply not there.
-    return (
-      <Navigate
-        to="/courses/$classId/$yearId"
-        params={{ classId, yearId }}
-        search={preview ? { preview: 1 } : {}}
-        replace
-      />
-    );
+    return <Navigate {...courseLink(at)} search={preview ? { preview: 1 } : {}} replace />;
   }
   return <OpenSyllabus {...props} course={course} />;
 }

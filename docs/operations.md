@@ -380,10 +380,16 @@ renamed, ordered, and retired. A retired one is not offered for a new class, and
 keep it.
 
 On **Classes** an administrator builds a class from a program, a year level, and a term, with an
-optional group, title, description, and notes. Notes are shown only to administrators (later also to
-the class's teachers), not to support. **Close** keeps a class readable but not changeable; only a
-closed class with nobody in it can be deleted, with its material. In this first part nobody can be
-added to a class yet, and the courses that people see still come from programs and year levels.
+optional group, title, description, and notes. Notes are shown only to administrators and the
+class's teachers, not to support. **Close** keeps a class readable but not changeable, by its
+teachers too; only a closed class with nobody in it can be deleted, with its material.
+
+On a class's page, **Add a teacher** and **Add a student** list the approved people with that role,
+and find one by email. **Remove** takes a person out. A person's page has the same under
+**Classes**. **Copy people from another class** shows who would be added and who is left out before
+anything changes; if it stops part way, press **Add these people** again. A class takes 200 people,
+and a person 40 classes. Members find their classes under **Courses**, and teachers theirs under
+**Teach**, after the courses of programs and year levels.
 
 - **Once a program has been given a place in the order** (with **Up** or **Down**), a release of the
   version from before spec 024 cannot list programs. Fix forward instead of going back.

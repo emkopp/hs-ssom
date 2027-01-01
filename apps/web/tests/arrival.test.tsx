@@ -27,6 +27,7 @@ beforeEach(() => {
       if (pathname === '/config.json') return json(config);
       if (pathname === '/api/me') return accountReply();
       if (pathname === '/api/courses') return json({ courses: [] });
+      if (pathname === '/api/classes') return json({ classes: [] });
       if (pathname === '/api/me/completions') return json({ completions: [] });
       if (pathname === '/api/me/links') return json({ links: {}, private: true, version: 0 });
       // A password account with no record has nothing to set up with Amazon.

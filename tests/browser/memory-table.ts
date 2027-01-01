@@ -62,6 +62,8 @@ export function createMemoryTable() {
       // Built classes and their values (docs/specs/024-class-builder).
       case '#version = :previous AND attribute_not_exists(deleting)':
         return held?.version === values[':previous'] && !markOf(held);
+      case '#version = :version AND attribute_not_exists(deleting)':
+        return held?.version === values[':version'] && !markOf(held);
       case '#name = :name AND retired = :retired AND #order = :order AND attribute_not_exists(deleting)':
       case '#name = :name AND retired = :retired AND attribute_not_exists(#order) AND attribute_not_exists(deleting)':
         return (
@@ -110,15 +112,24 @@ export function createMemoryTable() {
       return {};
     }
     if (command instanceof QueryCommand) {
-      const { KeyConditionExpression: asked, ExpressionAttributeValues: values = {} } =
-        command.input;
+      const {
+        KeyConditionExpression: asked,
+        FilterExpression: filter,
+        ExpressionAttributeValues: values = {},
+      } = command.input;
+      if (filter !== undefined && filter !== 'contains(#roles, :role)') {
+        throw new Error(`Unknown filter: ${filter}`);
+      }
       const found = [...items.values()].filter((item) => {
         if (asked === 'pk = :pk') return item.pk === values[':pk'];
         // The history of one person.
         if (asked === 'pk = :pk AND begins_with(sk, :prefix)') {
           return item.pk === values[':pk'] && String(item.sk).startsWith(String(values[':prefix']));
         }
-        if (asked === '#status = :status') return item.status === values[':status'];
+        if (asked === '#status = :status') {
+          const held = item.roles as unknown[] | undefined;
+          return item.status === values[':status'] && (!filter || held?.includes(values[':role']));
+        }
         throw new Error(`Unknown query: ${asked}`);
       });
       // Newest first, when asked so.

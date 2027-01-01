@@ -102,6 +102,7 @@ beforeEach(() => {
       }
       requests.push(url.pathname + url.search);
       if (url.pathname === '/api/courses') return json({ courses: summaries });
+      if (url.pathname === '/api/classes') return json({ classes: [] });
       if (url.pathname.includes('/sections/')) {
         return json({
           section: course.sections.find((one) => url.pathname.endsWith(one.id)),
@@ -160,7 +161,7 @@ describe('/teach', () => {
     expect(card.getByRole('link', { name: 'Get Week 4 ready' }).getAttribute('href')).toBe(
       `${PATH}/weeks/${TWO}`,
     );
-    expect(requests).toEqual(['/api/courses?teaching=true']);
+    expect(requests).toEqual(['/api/courses?teaching=true', '/api/classes?teaching=true']);
   });
 
   it('says when no week is open, when there are no weeks, and when it was not counted', async () => {

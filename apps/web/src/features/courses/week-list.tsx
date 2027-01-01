@@ -5,11 +5,11 @@ import { thisWeekOf, type Course, type Section } from '@hs-ssom/shared';
 import { Link } from '@tanstack/react-router';
 import { useState, type ReactNode } from 'react';
 import { goToHeading } from './new-heading.ts';
+import { syllabusLink, weekLink, type CourseAt } from './place.ts';
 import { shownDate } from './words.ts';
 
 interface Props {
-  classId: string;
-  yearId: string;
+  at: CourseAt;
   course: Course;
   /** The week being shown, or the one that holds the item being shown, or "syllabus". */
   current?: string | undefined;
@@ -28,7 +28,7 @@ function stateOf(week: Section, isThisWeek: boolean, teaching: boolean) {
 }
 
 export function WeekList(props: Props) {
-  const { classId, yearId, course, current, teaching = false, preview, children } = props;
+  const { at, course, current, teaching = false, preview, children } = props;
   // Only a narrow screen folds the list away; the style file shows it always on a wide one.
   const [shown, setShown] = useState(false);
   const hasWeeks = course.sections.length > 0;
@@ -61,10 +61,7 @@ export function WeekList(props: Props) {
         <nav aria-label="Class">
           {hasSyllabus && (
             <Link
-              to={
-                teaching ? '/teach/$classId/$yearId/syllabus' : '/courses/$classId/$yearId/syllabus'
-              }
-              params={{ classId, yearId }}
+              {...syllabusLink(at, teaching)}
               search={search}
               className="week-link"
               aria-current={current === 'syllabus' ? 'page' : undefined}
@@ -93,12 +90,7 @@ export function WeekList(props: Props) {
                 <li key={week.id} data-line={line} data-now={week.id === thisWeek}>
                   {week.open || teaching ? (
                     <Link
-                      to={
-                        teaching
-                          ? '/teach/$classId/$yearId/weeks/$sectionId'
-                          : '/courses/$classId/$yearId/weeks/$sectionId'
-                      }
-                      params={{ classId, yearId, sectionId: week.id }}
+                      {...weekLink(at, week.id, teaching)}
                       search={search}
                       className="week-link"
                       aria-current={week.id === current ? 'page' : undefined}

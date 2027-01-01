@@ -17,6 +17,8 @@ import { ApiError, SignInRequiredError, type NotesAuth } from '../../notes/api.t
 import { referenceOf } from '../../notes/reference.ts';
 import { ROLE_NAMES, STATUS_NAMES } from '../names.ts';
 import { usePlacementNames } from '../use-entries.ts';
+import { usePlacementsUsed } from '../use-offerings.ts';
+import { PersonClassList } from './person-classes.tsx';
 import { Completions } from './completions.tsx';
 import { PlacementForm } from './placement-form.tsx';
 import { PersonHead, PersonLinks } from './profile.tsx';
@@ -96,6 +98,7 @@ const wayBack = (
 
 function Controls(props: { person: PersonDetail; auth: NotesAuth }) {
   const { person, auth } = props;
+  const placementsUsed = usePlacementsUsed(auth);
   const queryClient = useQueryClient();
   const [role, setRole] = useState<Role>('guest');
   const [none, setNone] = useState(false);
@@ -156,7 +159,7 @@ function Controls(props: { person: PersonDetail; auth: NotesAuth }) {
           </button>
         </>
       )}
-      {member && placementLimit(person.roles) > 0 && (
+      {member && placementsUsed && placementLimit(person.roles) > 0 && (
         <PlacementForm
           key={`placements-${version}`}
           auth={auth}
@@ -198,6 +201,8 @@ function Controls(props: { person: PersonDetail; auth: NotesAuth }) {
         <p role="alert">Choose at least one role.</p>
       ) : code === 'last_administrator' ? (
         <p role="alert">The last administrator cannot be removed or suspended.</p>
+      ) : code === 'courses_moving' ? (
+        <p role="alert">Courses are being moved. Placements cannot be changed now.</p>
       ) : code === 'conflict' ? (
         <p role="alert">This person was changed by someone else. The page has been refreshed.</p>
       ) : send.error && !(send.error instanceof SignInRequiredError) ? (
@@ -258,6 +263,12 @@ export function PersonPage(props: { auth: NotesAuth; userId: string; mayChange: 
         <p>Program and year: {placementList(person.placements)}</p>
       )}
       {props.mayChange && <Controls person={person} auth={auth} />}
+      <PersonClassList
+        key={`classes-${person.userId}`}
+        auth={auth}
+        person={person}
+        mayChange={props.mayChange}
+      />
       <Completions auth={auth} person={person} mayChange={props.mayChange} />
       <PersonLinks
         key={`links-${person.userId}`}

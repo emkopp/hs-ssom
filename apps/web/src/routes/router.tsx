@@ -172,7 +172,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     validateSearch: previewSearch,
     component: function OneClass() {
       const preview = classRoute.useSearch().preview === 1;
-      return <ClassRoute {...classRoute.useParams()} navigate={navigate} preview={preview} />;
+      return <ClassRoute at={classRoute.useParams()} navigate={navigate} preview={preview} />;
     },
   });
 
@@ -182,7 +182,8 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     validateSearch: previewSearch,
     component: function OneWeek() {
       const preview = weekRoute.useSearch().preview === 1;
-      return <ClassRoute {...weekRoute.useParams()} navigate={navigate} preview={preview} />;
+      const { sectionId, ...at } = weekRoute.useParams();
+      return <ClassRoute at={at} sectionId={sectionId} navigate={navigate} preview={preview} />;
     },
   });
 
@@ -192,7 +193,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     validateSearch: previewSearch,
     component: function OneSyllabus() {
       const preview = syllabusRoute.useSearch().preview === 1;
-      return <SyllabusRoute {...syllabusRoute.useParams()} navigate={navigate} preview={preview} />;
+      return <SyllabusRoute at={syllabusRoute.useParams()} navigate={navigate} preview={preview} />;
     },
   });
 
@@ -202,7 +203,8 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     validateSearch: previewSearch,
     component: function OneItem() {
       const preview = itemRoute.useSearch().preview === 1;
-      return <ItemRoute {...itemRoute.useParams()} navigate={navigate} preview={preview} />;
+      const { itemId, ...at } = itemRoute.useParams();
+      return <ItemRoute at={at} itemId={itemId} navigate={navigate} preview={preview} />;
     },
   });
 
@@ -216,7 +218,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     getParentRoute: () => rootRoute,
     path: '/teach/$classId/$yearId',
     component: function TeachClass() {
-      return <TeachWeekRoute {...teachClassRoute.useParams()} navigate={navigate} />;
+      return <TeachWeekRoute at={teachClassRoute.useParams()} navigate={navigate} />;
     },
   });
 
@@ -224,7 +226,8 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     getParentRoute: () => rootRoute,
     path: '/teach/$classId/$yearId/weeks/$sectionId',
     component: function TeachWeek() {
-      return <TeachWeekRoute {...teachWeekRoute.useParams()} navigate={navigate} />;
+      const { sectionId, ...at } = teachWeekRoute.useParams();
+      return <TeachWeekRoute at={at} sectionId={sectionId} navigate={navigate} />;
     },
   });
 
@@ -232,7 +235,7 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     getParentRoute: () => rootRoute,
     path: '/teach/$classId/$yearId/syllabus',
     component: function TeachSyllabus() {
-      return <TeachSyllabusRoute {...teachSyllabusRoute.useParams()} navigate={navigate} />;
+      return <TeachSyllabusRoute at={teachSyllabusRoute.useParams()} navigate={navigate} />;
     },
   });
 
@@ -240,7 +243,97 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     getParentRoute: () => rootRoute,
     path: '/teach/$classId/$yearId/items/$itemId',
     component: function TeachItem() {
-      return <TeachDocumentRoute {...teachItemRoute.useParams()} navigate={navigate} />;
+      const { itemId, ...at } = teachItemRoute.useParams();
+      return <TeachDocumentRoute at={at} itemId={itemId} navigate={navigate} />;
+    },
+  });
+
+  const builtClassRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/classes/$offeringId',
+    validateSearch: previewSearch,
+    component: function BuiltClass() {
+      const preview = builtClassRoute.useSearch().preview === 1;
+      const { offeringId } = builtClassRoute.useParams();
+      return <ClassRoute at={{ offeringId }} navigate={navigate} preview={preview} />;
+    },
+  });
+
+  const builtWeekRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/classes/$offeringId/weeks/$sectionId',
+    validateSearch: previewSearch,
+    component: function BuiltWeek() {
+      const preview = builtWeekRoute.useSearch().preview === 1;
+      const { offeringId, sectionId } = builtWeekRoute.useParams();
+      return (
+        <ClassRoute
+          at={{ offeringId }}
+          sectionId={sectionId}
+          navigate={navigate}
+          preview={preview}
+        />
+      );
+    },
+  });
+
+  const builtSyllabusRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/classes/$offeringId/syllabus',
+    validateSearch: previewSearch,
+    component: function BuiltSyllabus() {
+      const preview = builtSyllabusRoute.useSearch().preview === 1;
+      const { offeringId } = builtSyllabusRoute.useParams();
+      return <SyllabusRoute at={{ offeringId }} navigate={navigate} preview={preview} />;
+    },
+  });
+
+  const builtItemRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/classes/$offeringId/items/$itemId',
+    validateSearch: previewSearch,
+    component: function BuiltItem() {
+      const preview = builtItemRoute.useSearch().preview === 1;
+      const { offeringId, itemId } = builtItemRoute.useParams();
+      return (
+        <ItemRoute at={{ offeringId }} itemId={itemId} navigate={navigate} preview={preview} />
+      );
+    },
+  });
+
+  const builtTeachRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/teach/classes/$offeringId',
+    component: function BuiltTeach() {
+      const { offeringId } = builtTeachRoute.useParams();
+      return <TeachWeekRoute at={{ offeringId }} navigate={navigate} />;
+    },
+  });
+
+  const builtTeachWeekRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/teach/classes/$offeringId/weeks/$sectionId',
+    component: function BuiltTeachWeek() {
+      const { offeringId, sectionId } = builtTeachWeekRoute.useParams();
+      return <TeachWeekRoute at={{ offeringId }} sectionId={sectionId} navigate={navigate} />;
+    },
+  });
+
+  const builtTeachSyllabusRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/teach/classes/$offeringId/syllabus',
+    component: function BuiltTeachSyllabus() {
+      const { offeringId } = builtTeachSyllabusRoute.useParams();
+      return <TeachSyllabusRoute at={{ offeringId }} navigate={navigate} />;
+    },
+  });
+
+  const builtTeachItemRoute = createRoute({
+    getParentRoute: () => rootRoute,
+    path: '/teach/classes/$offeringId/items/$itemId',
+    component: function BuiltTeachItem() {
+      const { offeringId, itemId } = builtTeachItemRoute.useParams();
+      return <TeachDocumentRoute at={{ offeringId }} itemId={itemId} navigate={navigate} />;
     },
   });
 
@@ -279,6 +372,14 @@ export function createAppRouter(history?: RouterHistory, options: RouterOptions 
     teachWeekRoute,
     teachSyllabusRoute,
     teachItemRoute,
+    builtClassRoute,
+    builtWeekRoute,
+    builtSyllabusRoute,
+    builtItemRoute,
+    builtTeachRoute,
+    builtTeachWeekRoute,
+    builtTeachSyllabusRoute,
+    builtTeachItemRoute,
     callbackRoute,
   ]);
   return createRouter({ routeTree, ...(history ? { history } : {}) });

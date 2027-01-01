@@ -1,15 +1,20 @@
 // Reading courses (docs/specs/005-course-management/contracts/api.md and
 // docs/specs/010-teach-and-weeks/contracts/api.md). Changing them is in features/teach.
 //
-// "teaching" asks for unopened weeks too. The Courses pages never ask, so they show a teacher
+// A course is that of a program and year level, or of a built class (spec 024): same pages, and
+// routes alike. "teaching" asks for unopened weeks too. The Courses pages never ask, so they show a teacher
 // exactly what a student sees.
 import {
+  builtCourseSchema,
+  classListingSchema,
   courseListSchema,
   courseSchema,
   documentLinkSchema,
   syllabusSchema,
   textSchema,
   weekSchema,
+  type BuiltCourse,
+  type ClassListing,
   type Course,
   type CourseSummary,
   type LinkUse,
@@ -18,16 +23,22 @@ import {
   type Week,
 } from '@hs-ssom/shared';
 import { ApiError, request, type NotesAuth } from '../notes/api.ts';
+import { isBuilt, type CourseAt } from './place.ts';
 
 /** A course in an address, and the sign-in to read it with. */
 export interface CoursePlace {
   auth: NotesAuth;
-  classId: string;
-  yearId: string;
+  at: CourseAt;
 }
 
-export const pathOf = ({ classId, yearId }: CoursePlace, rest = '') =>
-  `/api/courses/${encodeURIComponent(classId)}/${encodeURIComponent(yearId)}${rest}`;
+export const pathOf = ({ at }: CoursePlace, rest = '') =>
+  isBuilt(at)
+    ? `/api/classes/${encodeURIComponent(at.offeringId)}${rest}`
+    : `/api/courses/${encodeURIComponent(at.classId)}/${encodeURIComponent(at.yearId)}${rest}`;
+
+/** The two replies differ, and each is strict about its own fields. */
+export const courseSchemaOf = ({ at }: CoursePlace) =>
+  isBuilt(at) ? builtCourseSchema : courseSchema;
 
 const query = (values: Record<string, string>, teaching: boolean) => {
   const text = new URLSearchParams({ ...values, ...(teaching ? { teaching: 'true' } : {}) });
@@ -38,8 +49,20 @@ export async function getCourses(auth: NotesAuth, teaching = false): Promise<Cou
   return (await request(auth, `/api/courses${query({}, teaching)}`, courseListSchema)).courses;
 }
 
-export function getCourse(place: CoursePlace, teaching = false): Promise<Course> {
-  return request(place.auth, pathOf(place, query({}, teaching)), courseSchema);
+/** The built classes that the caller may open, or with "teaching", may teach. */
+export async function getClasses(
+  auth: NotesAuth,
+  teaching = false,
+): Promise<ClassListing['classes']> {
+  return (await request(auth, `/api/classes${query({}, teaching)}`, classListingSchema)).classes;
+}
+
+export function getCourse(place: CoursePlace, teaching = false): Promise<Course | BuiltCourse> {
+  return request<Course | BuiltCourse>(
+    place.auth,
+    pathOf(place, query({}, teaching)),
+    courseSchemaOf(place),
+  );
 }
 
 /** A week with the words of all its texts. */

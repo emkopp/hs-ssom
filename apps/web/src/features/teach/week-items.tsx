@@ -14,6 +14,7 @@ import { useRef, useState, type ChangeEvent, type FormEvent } from 'react';
 import { askAgainWith, getWeek, type CoursePlace } from '../courses/api.ts';
 import { TextReader } from '../courses/text-reader.tsx';
 import { documentKind } from '../courses/words.ts';
+import { itemLink, keyOf } from '../courses/place.ts';
 import { ApiError, SignInRequiredError } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
 import { Action, useFocusBack } from './action.tsx';
@@ -296,12 +297,7 @@ function ItemBlock(props: Props & { item: Item; text: SavedText | undefined }) {
             {item.fileType === 'pdf' ? 'PDF' : 'Word'}
           </span>
           <div>
-            <Link
-              id={headingId}
-              to="/teach/$classId/$yearId/items/$itemId"
-              params={{ classId: place.classId, yearId: place.yearId, itemId: item.id }}
-              className="course-title"
-            >
+            <Link id={headingId} {...itemLink(place.at, item.id, true)} className="course-title">
               {item.title}
             </Link>
             <p className="muted">{documentKind(item)}</p>
@@ -330,7 +326,7 @@ function ItemBlock(props: Props & { item: Item; text: SavedText | undefined }) {
 export function WeekItems(props: Props) {
   const { place, outline, week } = props;
   const content = useQuery({
-    queryKey: ['teach-week', place.classId, place.yearId, week.id],
+    queryKey: ['teach-week', ...keyOf(place.at), week.id],
     queryFn: () => getWeek(place, week.id, true),
     enabled: week.items.some((item) => item.kind === 'text'),
   });

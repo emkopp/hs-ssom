@@ -11,6 +11,16 @@ export const OFFERINGS_KEY = ['admin', 'offerings'] as const;
 export const useOfferings = (auth: NotesAuth) =>
   useQuery({ queryKey: OFFERINGS_KEY, queryFn: () => getOfferings(auth) });
 
+/**
+ * Whether people are still placed by program and year level, which ends with the move of the old
+ * courses (plan D8). Assumed so if the answer cannot be read: the service refuses what is not
+ * allowed.
+ */
+export function usePlacementsUsed(auth: NotesAuth): boolean {
+  const { data, isPending } = useOfferings(auth);
+  return data ? data.move !== 'moved' : !isPending;
+}
+
 /** The four lists, or nothing while one is loading or if one failed. */
 export function useLists(auth: NotesAuth) {
   const programs = useEntries(auth, 'class');

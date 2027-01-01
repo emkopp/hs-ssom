@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import type { Auth } from '../auth/auth.ts';
 import { ClassPage } from '../features/courses/class-page.tsx';
 import { CoursesPage } from '../features/courses/courses-page.tsx';
+import { keyOf, type CourseAt } from '../features/courses/place.ts';
 import { ItemPage } from '../features/courses/item-page.tsx';
 import { SyllabusPage } from '../features/courses/syllabus-page.tsx';
 import { pageTitle } from '../ui/school.ts';
@@ -15,8 +16,7 @@ interface RouteProps {
 }
 
 interface ClassProps extends RouteProps {
-  classId: string;
-  yearId: string;
+  at: CourseAt;
   /** From "See as a student". It only adds a banner, for those who may teach. */
   preview: boolean;
 }
@@ -58,7 +58,12 @@ export function ClassRoute(props: ClassProps & { sectionId?: string | undefined 
   return (
     <CoursesSection navigate={navigate} wide>
       {(auth, account) => (
-        <ClassPage auth={auth} {...place} preview={preview && mayTeach(account)} />
+        <ClassPage
+          key={keyOf(place.at).join(' ')}
+          auth={auth}
+          {...place}
+          preview={preview && mayTeach(account)}
+        />
       )}
     </CoursesSection>
   );
@@ -80,7 +85,7 @@ export function ItemRoute(props: ClassProps & { itemId: string }) {
     <CoursesSection navigate={navigate} wide>
       {(auth, account) => (
         <ItemPage
-          key={place.itemId}
+          key={`${keyOf(place.at).join(' ')} ${place.itemId}`}
           auth={auth}
           {...place}
           preview={preview && mayTeach(account)}

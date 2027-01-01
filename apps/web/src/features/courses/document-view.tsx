@@ -7,6 +7,7 @@ import { SignInRequiredError } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
 import { getDocumentLink, type CoursePlace } from './api.ts';
 import { downloads } from './downloads.ts';
+import { keyOf } from './place.ts';
 import './courses.css';
 
 // Loaded only when a PDF is opened.
@@ -23,11 +24,11 @@ interface Props {
 const LINK_STALE_MS = 3 * 60 * 1000;
 
 export function DocumentView({ place, item, teaching = false }: Props) {
-  const { auth, classId, yearId } = place;
+  const { auth, at } = place;
   const isPdf = item.fileType === 'pdf';
   const [unreadable, setUnreadable] = useState(false);
   const view = useQuery({
-    queryKey: ['document-link', classId, yearId, item.id, 'view', teaching],
+    queryKey: ['document-link', ...keyOf(at), item.id, 'view', teaching],
     queryFn: () => getDocumentLink(place, item.id, 'view', teaching),
     enabled: isPdf,
     staleTime: LINK_STALE_MS,

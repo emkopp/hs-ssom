@@ -591,3 +591,14 @@ div.week-link strong {
     display: block;
   }
 }
+
+/* A built class's description, and its notes, above the weeks. */
+.class-about {
+  margin-bottom: var(--space-section);
+}
+
+/* Keeps the line breaks that were typed. */
+.class-about .class-text {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
