@@ -13,6 +13,7 @@ const ADMIN = [
   { title: 'Approval requests', path: '/admin' },
   { title: 'People', path: '/admin/people' },
   { title: 'Classes', path: '/admin/classes' },
+  { title: 'Lists', path: '/admin/lists' },
 ];
 const SUPPORT = [
   { title: 'View as someone', path: '/support' },
@@ -65,7 +66,7 @@ const WAITING = {
   version: 1,
 };
 
-test('Admin’s three pages lead to each other at every width', async ({ page }) => {
+test('Admin’s pages lead to each other at every width', async ({ page }) => {
   // The table of the test server cannot answer the query of the list.
   await page.route('**/api/admin/queue*', (route) =>
     route.fulfill({ json: { people: [WAITING], nextCursor: null } }),
@@ -164,8 +165,7 @@ test('with text at 200% the bar cuts nothing off', async ({ page }) => {
         expect(x, at).toBeGreaterThanOrEqual(0);
         expect(x + width, at).toBeLessThanOrEqual(size.width);
       }
-      // The form on Classes is wider than 320 px at this size, with a bar or without.
-      if (path !== '/admin/classes') expect(await scrollsSideways(page), at).toBe(false);
+      expect(await scrollsSideways(page), at).toBe(false);
     }
   }
 });

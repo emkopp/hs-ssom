@@ -13,6 +13,7 @@ import { createAdminApp } from '../../src/routes/admin/app.ts';
 import { createClassDeleteApp } from '../../src/routes/class-delete/app.ts';
 import { createMeApp } from '../../src/routes/me/app.ts';
 import { jpeg } from '../support/jpeg.ts';
+import { noClasses } from '../support/offerings.ts';
 import { noProfile } from '../support/profile.ts';
 import { fakeAccounts, fakePeople } from '../support/signin.ts';
 import { createNotesApp } from '../../src/routes/notes/app.ts';
@@ -228,6 +229,89 @@ const ROUTES: Route[] = [
     app: 'classDelete',
     method: 'DELETE',
     path: `/api/admin/years/${ENTRY}?state=${'a'.repeat(32)}`,
+    needs: 'admin.change',
+    success: 200,
+  },
+  {
+    name: 'list terms',
+    app: 'admin',
+    method: 'GET',
+    path: '/api/admin/terms',
+    needs: 'admin.view',
+    success: 200,
+  },
+  {
+    name: 'save a term',
+    app: 'admin',
+    method: 'PUT',
+    path: `/api/admin/terms/${ENTRY}`,
+    body: { name: 'Fall', order: 1, retired: false },
+    needs: 'admin.change',
+    success: 200,
+  },
+  {
+    name: 'delete a term',
+    app: 'admin',
+    method: 'DELETE',
+    path: `/api/admin/terms/${ENTRY}`,
+    needs: 'admin.change',
+    success: 204,
+  },
+  {
+    name: 'list groups',
+    app: 'admin',
+    method: 'GET',
+    path: '/api/admin/groups',
+    needs: 'admin.view',
+    success: 200,
+  },
+  {
+    name: 'save a group',
+    app: 'admin',
+    method: 'PUT',
+    path: `/api/admin/groups/${ENTRY}`,
+    body: { name: 'Fall', order: 1, retired: false },
+    needs: 'admin.change',
+    success: 200,
+  },
+  {
+    name: 'delete a group',
+    app: 'admin',
+    method: 'DELETE',
+    path: `/api/admin/groups/${ENTRY}`,
+    needs: 'admin.change',
+    success: 204,
+  },
+  {
+    name: 'list built classes',
+    app: 'admin',
+    method: 'GET',
+    path: '/api/admin/offerings',
+    needs: 'admin.view',
+    success: 200,
+  },
+  {
+    name: 'save a built class',
+    app: 'admin',
+    method: 'PUT',
+    path: `/api/admin/offerings/${ENTRY}`,
+    body: { programId: ENTRY, yearId: ENTRY, termId: ENTRY, closed: false, version: 0 },
+    needs: 'admin.change',
+    success: 200,
+  },
+  {
+    name: 'what deleting a built class loses',
+    app: 'classDelete',
+    method: 'GET',
+    path: `/api/admin/offerings/${ENTRY}/material`,
+    needs: 'admin.change',
+    success: 200,
+  },
+  {
+    name: 'delete a built class',
+    app: 'classDelete',
+    method: 'DELETE',
+    path: `/api/admin/offerings/${ENTRY}?state=${'a'.repeat(32)}`,
     needs: 'admin.change',
     success: 200,
   },
@@ -469,13 +553,23 @@ function setup(caller: Person | undefined, session?: SupportSession, member?: Pe
       createLogger({ functionName: 'test', correlationId: id, write: () => undefined }),
   };
   const profile = noProfile();
+  const classes = noClasses();
+  classes.offerings.save.mockImplementation(async ({ programId, yearId, termId }) => ({
+    id: ENTRY,
+    programId,
+    yearId,
+    termId,
+    closed: false,
+    version: 1,
+  }));
   return {
+    classes,
     people,
     notes,
     deletes,
     profile,
     apps: {
-      admin: createAdminApp({ ...shared, ...profile, store: people }),
+      admin: createAdminApp({ ...shared, ...profile, ...classes, store: people }),
       classDelete: createClassDeleteApp({ ...shared, store: deletes, people }),
       notes: createNotesApp({ ...shared, store: notes, people }),
       me: createMeApp({
@@ -514,6 +608,9 @@ function untouched(t: Setup, route: Route) {
   }
   if (route.needs === null) return;
   for (const fn of [
+    t.classes.offerings.list,
+    t.classes.offerings.save,
+    t.classes.offerings.deleteEntry,
     people.decide,
     people.changeRoles,
     people.changeStatus,
@@ -606,7 +703,7 @@ describe('every role and status against every route', () => {
           createLogger({ functionName: 'test', correlationId: id, write: () => undefined }),
       };
       const closed = {
-        admin: createAdminApp({ ...shared, ...t.profile, store: t.people }),
+        admin: createAdminApp({ ...shared, ...t.profile, ...t.classes, store: t.people }),
         classDelete: createClassDeleteApp({ ...shared, store: t.deletes, people: t.people }),
         notes: createNotesApp({ ...shared, store: t.notes, people: t.people }),
         me: createMeApp({ ...shared, ...t.profile, store: t.people }),

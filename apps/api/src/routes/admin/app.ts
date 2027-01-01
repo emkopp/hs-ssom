@@ -3,33 +3,47 @@
 import {
   abilitiesOf,
   addCompletionSchema,
+  classLine,
   classListSchema,
   classSchema,
   completionIdSchema,
   decisionResultSchema,
   decisionSchema,
   entryIdSchema,
+  groupListSchema,
+  groupSchema,
   idempotencyKeySchema,
   linkServiceSchema,
   memberListSchema,
   memberQuerySchema,
+  OFFERING_BODY_MAX_BYTES,
+  offeringIdSchema,
+  offeringListSchema,
+  offeringSchema,
   PEOPLE_BODY_MAX_BYTES,
   personDetailSchema,
   queueQuerySchema,
   queueSchema,
   removeCompletionSchema,
   saveClassSchema,
+  saveGroupSchema,
+  saveOfferingSchema,
+  saveTermSchema,
   saveYearSchema,
   setPlacementsSchema,
   setRolesSchema,
   setStatusSchema,
   startSessionSchema,
   supportSessionSchema,
+  termListSchema,
+  termSchema,
   userIdSchema,
   yearListSchema,
   yearSchema,
+  type Offering,
 } from '@hs-ssom/shared';
 import type { Context, MiddlewareHandler } from 'hono';
+import type { OfferingStore } from '../../data/offerings.ts';
 import type { PeopleStore, Person } from '../../data/people.ts';
 import type { PictureStore } from '../../data/person-pictures.ts';
 import type { LinkStore } from '../../data/profile-links.ts';
@@ -40,6 +54,8 @@ import { createApp, type AppEnv, type AppOptions } from '../../lib/app.ts';
 import { readJson } from '../../lib/body.ts';
 import { AppError } from '../../lib/errors.ts';
 import type { Metrics } from '../../lib/metrics.ts';
+
+const DELETED_CLASS = 'A deleted class';
 
 export type AdminAppOptions = AppOptions & {
   store: Pick<
@@ -63,13 +79,14 @@ export type AdminAppOptions = AppOptions & {
     | 'startSession'
     | 'endSession'
   >;
+  offerings: OfferingStore;
   links: Pick<LinkStore, 'get' | 'removeByAdmin'>;
   pictures: Pick<PictureStore, 'link' | 'removeByAdmin'>;
   metrics: Metrics;
 };
 
 export function createAdminApp(options: AdminAppOptions) {
-  const { store, links, pictures, metrics } = options;
+  const { store, offerings, links, pictures, metrics } = options;
   const app = createApp(options);
 
   // The failure alarm counts server failures only, not refused requests.
@@ -165,6 +182,34 @@ export function createAdminApp(options: AdminAppOptions) {
     },
   );
 
+  /** Each class's title, or else its line. Names are not copied into history (research R2). */
+  async function classNamesOf(ids: string[]) {
+    const names = new Map<string, string>();
+    if (ids.length === 0) return names;
+    const lists = await Promise.all(
+      (['class', 'year', 'term', 'group'] as const).map((kind) => store.entries(kind)),
+    );
+    const name = (list: number, id: string) =>
+      lists[list]?.find((one) => one.id === id)?.name ?? '…';
+    await Promise.all(
+      [...new Set(ids)].map(async (id) => {
+        const found = await offerings.get(id);
+        if (!found) return;
+        names.set(
+          id,
+          found.title ??
+            classLine({
+              programName: name(0, found.programId),
+              yearName: name(1, found.yearId),
+              termName: name(2, found.termId),
+              ...(found.groupId === undefined ? {} : { groupName: name(3, found.groupId) }),
+            }),
+        );
+      }),
+    );
+    return names;
+  }
+
   app.get(
     '/api/admin/people/:userId',
     countFailures,
@@ -188,6 +233,10 @@ export function createAdminApp(options: AdminAppOptions) {
         actors.set(actor, found ? (found.name ?? found.email) : null);
       }
 
+      const classes = await classNamesOf(
+        changes.flatMap(({ offering }) => (offering ? [offering.id] : [])),
+      );
+
       return c.json(
         personDetailSchema.parse({
           ...summaryOf(person),
@@ -199,7 +248,13 @@ export function createAdminApp(options: AdminAppOptions) {
             ? {}
             : { picture: { url: await pictures.link(userId) } }),
           ...(seen ? { links: profile.links } : {}),
-          changes: changes.map(({ actor, ...change }) => ({ ...change, by: actors.get(actor) })),
+          changes: changes.map(({ actor, offering, ...change }) => ({
+            ...change,
+            by: actors.get(actor),
+            ...(offering
+              ? { class: { name: classes.get(offering.id) ?? DELETED_CLASS, as: offering.as } }
+              : {}),
+          })),
         }),
         200,
       );
@@ -258,6 +313,14 @@ export function createAdminApp(options: AdminAppOptions) {
       save: saveClassSchema,
     },
     { path: 'years', kind: 'year', list: yearListSchema, one: yearSchema, save: saveYearSchema },
+    { path: 'terms', kind: 'term', list: termListSchema, one: termSchema, save: saveTermSchema },
+    {
+      path: 'groups',
+      kind: 'group',
+      list: groupListSchema,
+      one: groupSchema,
+      save: saveGroupSchema,
+    },
   ] as const;
 
   for (const { path, kind, list, one, save } of lists) {
@@ -279,6 +342,71 @@ export function createAdminApp(options: AdminAppOptions) {
       },
     );
   }
+
+  // Terms and groups have no material, so deleting one stays in this function. Programs and
+  // year levels are deleted by the class-delete function.
+  for (const [path, kind] of [
+    ['terms', 'term'],
+    ['groups', 'group'],
+  ] as const) {
+    app.delete(
+      `/api/admin/${path}/:id`,
+      countFailures,
+      requireAbility(store, 'admin.change'),
+      async (c) => {
+        const id = entryIdSchema.parse(c.req.param('id'));
+        const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+        const log = (outcome: string) =>
+          c.get('logger').info('entry.delete', { operation: kind, entryId: id, outcome });
+        try {
+          await offerings.deleteEntry({ kind, id, actorId: c.get('userId'), idempotencyKey });
+        } catch (error) {
+          log(error instanceof AppError ? error.code : 'failed');
+          throw error;
+        }
+        log('deleted');
+        return c.body(null, 204);
+      },
+    );
+  }
+
+  /** Notes are left out for all but administrators, and in every support view (D3). */
+  const seen = (c: Context<AppEnv>, { notes, ...offering }: Offering): Offering => {
+    const access = c.get('access');
+    const mayRead = !access?.session && access?.abilities.includes('admin.change');
+    return mayRead && notes !== undefined ? { ...offering, notes } : offering;
+  };
+
+  app.get('/api/admin/offerings', countFailures, requireAbility(store, 'admin.view'), async (c) => {
+    const { move, offerings: all } = await offerings.list();
+    const shownTo = all.map((one) => seen(c, one));
+    return c.json(offeringListSchema.parse({ move, offerings: shownTo }), 200);
+  });
+
+  app.put(
+    '/api/admin/offerings/:id',
+    countFailures,
+    requireAbility(store, 'admin.change'),
+    async (c) => {
+      const id = offeringIdSchema.parse(c.req.param('id'));
+      const body = await readJson(c, OFFERING_BODY_MAX_BYTES);
+      const idempotencyKey = idempotencyKeySchema.parse(c.req.header('idempotency-key'));
+      const change = saveOfferingSchema.parse(body);
+      // IDs only: no title, description, or notes in a log line (plan 6).
+      const log = (outcome: string) =>
+        c.get('logger').info('offering.save', { offeringId: id, outcome });
+      let saved: Offering;
+      try {
+        const actorId = c.get('userId');
+        saved = await offerings.save({ ...change, id, actorId, idempotencyKey });
+      } catch (error) {
+        log(error instanceof AppError ? error.code : 'failed');
+        throw error;
+      }
+      log('saved');
+      return c.json(offeringSchema.parse(saved), 200);
+    },
+  );
 
   // Support sessions. These check the caller's own record rather than requireAbility,
   // which during a session answers for what is being viewed and refuses every change.

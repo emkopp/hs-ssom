@@ -1,4 +1,4 @@
-// The class and year placements of a student or teacher.
+// The program and year placements of a student or teacher.
 import type { ListEntry, Placement } from '@hs-ssom/shared';
 import { useRef, useState, type FormEvent } from 'react';
 import type { NotesAuth } from '../../notes/api.ts';
@@ -47,7 +47,7 @@ export function PlacementForm(props: {
   function save(event: FormEvent) {
     event.preventDefault();
     if (rows.some((one) => !one.classId || !one.yearId)) {
-      return setProblem('Choose a class and a year level.');
+      return setProblem('Choose a program and a year level.');
     }
     if (new Set(rows.map((one) => `${one.classId} ${one.yearId}`)).size !== rows.length) {
       return setProblem('Each placement can be given once.');
@@ -58,13 +58,13 @@ export function PlacementForm(props: {
 
   return (
     <section aria-labelledby="placement-heading">
-      <h2 id="placement-heading">Class and year</h2>
+      <h2 id="placement-heading">Program and year</h2>
       {classes.data && years.data ? (
         <form onSubmit={save}>
           {rows.map((one) => (
             <div key={one.row} className="entry-row">
               <Choice
-                label="Class"
+                label="Program"
                 value={one.classId}
                 entries={classes.data}
                 onChange={(classId) => set(one.row, { classId })}

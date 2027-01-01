@@ -58,11 +58,12 @@ describe('the bar of Admin', () => {
     ['/admin', 'Approval requests'],
     ['/admin/people', 'People'],
     ['/admin/classes', 'Classes'],
+    ['/admin/lists', 'Lists'],
     [`/admin/people/${ID}`, 'People'],
   ])('at %s marks %s and nothing else', async (address, title) => {
     open(address);
     const nav = await screen.findByRole('navigation', { name: 'Admin pages' });
-    expect(titles(nav)).toEqual(['Approval requests', 'People', 'Classes']);
+    expect(titles(nav)).toEqual(['Approval requests', 'People', 'Classes', 'Lists']);
     expect(present(nav)).toEqual([title]);
     expect(within(nav).getAllByRole('link')[0]!.getAttribute('href')).toBe('/admin');
   });

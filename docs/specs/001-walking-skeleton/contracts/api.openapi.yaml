@@ -184,5 +184,11 @@ components:
                 - too_many_requests
                 - link_expired
                 - already_recorded
+                - in_use
+                - not_closed
+                - people_attached
+                - class_full
+                - too_many_classes
+                - courses_moving
             message: { type: string }
         correlationId: { type: string }

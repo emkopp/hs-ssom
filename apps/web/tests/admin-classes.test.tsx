@@ -1,4 +1,4 @@
-// The class and year lists, placing a person, filtering by placement, and the placement on
+// The program and year lists, placing a person, filtering by placement, and the placement on
 // the account page.
 import type { Ability, ListEntry, Material, Me, PersonDetail } from '@hs-ssom/shared';
 import { createMemoryHistory } from '@tanstack/react-router';
@@ -87,6 +87,9 @@ beforeEach(() => {
       if (url.pathname === '/api/admin/years') {
         return json({ items: years });
       }
+      if (url.pathname === '/api/admin/terms' || url.pathname === '/api/admin/groups') {
+        return json({ items: [] });
+      }
       if (url.pathname === '/api/admin/people') {
         listed.push(url.search);
         return json({ people: [], nextCursor: null });
@@ -112,11 +115,11 @@ function open(address: string) {
 const choose = (box: HTMLElement, value: string) => fireEvent.change(box, { target: { value } });
 const region = async (name: string) => within(await screen.findByRole('region', { name }));
 
-describe('/admin/classes', () => {
-  it('adds a class', async () => {
-    open('/admin/classes');
-    const classes = await region('Classes');
-    choose(classes.getByRole('textbox', { name: 'New class' }), '2027-28');
+describe('/admin/lists', () => {
+  it('adds a program', async () => {
+    open('/admin/lists');
+    const classes = await region('Programs');
+    choose(classes.getByRole('textbox', { name: 'New program' }), '2027-28');
     fireEvent.click(classes.getByRole('button', { name: 'Add' }));
     await vi.waitFor(() => expect(changes).toHaveLength(1));
     expect(changes[0]?.path).toMatch(/^\/api\/admin\/classes\/[0-9a-f-]{36}$/);
@@ -124,7 +127,7 @@ describe('/admin/classes', () => {
   });
 
   it('adds a year level after the ones there are', async () => {
-    open('/admin/classes');
+    open('/admin/lists');
     const years = await region('Year levels');
     await years.findByDisplayValue('First year');
     choose(years.getByRole('textbox', { name: 'New year level' }), 'Second year');
@@ -134,8 +137,8 @@ describe('/admin/classes', () => {
   });
 
   it('renames and retires', async () => {
-    open('/admin/classes');
-    const classes = await region('Classes');
+    open('/admin/lists');
+    const classes = await region('Programs');
     choose(await classes.findByDisplayValue('2026-27'), 'Intake 2026');
     fireEvent.click(classes.getByRole('button', { name: 'Rename' }));
     await vi.waitFor(() => expect(changes).toHaveLength(1));
@@ -150,8 +153,8 @@ describe('/admin/classes', () => {
 
   it('lets support look but not change', async () => {
     abilities = ['notes.own', 'admin.view'];
-    open('/admin/classes');
-    const classes = await region('Classes');
+    open('/admin/lists');
+    const classes = await region('Programs');
     expect(await classes.findByText('2026-27')).toBeTruthy();
     expect(classes.queryByRole('button')).toBeNull();
   });
@@ -169,8 +172,8 @@ describe('deleting', () => {
   /** Opens the dialog of the one class, which is retired, and waits for its numbers. */
   async function openDialog() {
     classes = [{ id: CLASS, name: 'Test', retired: true }];
-    open('/admin/classes');
-    const opener = await (await region('Classes')).findByRole('button', { name: 'Delete' });
+    open('/admin/lists');
+    const opener = await (await region('Programs')).findByRole('button', { name: 'Delete' });
     fireEvent.click(opener);
     return { dialog: screen.getByRole('dialog', { name: 'Delete "Test"?' }), opener };
   }
@@ -186,12 +189,13 @@ describe('deleting', () => {
       { id: YEAR, name: 'Stopped', retired: true, deleting: true },
     ];
     years = [{ id: YEAR, name: 'First year', order: 1, retired: true }];
-    open('/admin/classes');
-    const list = await region('Classes');
+    open('/admin/lists');
+    const list = await region('Programs');
     await list.findByText('The delete is not finished.');
     expect(names(list)).toEqual([
-      ...['Rename', 'Retire'],
-      ...['Rename', 'Restore', 'Delete'],
+      // "Up" and "Down" change an entry's place. One that is being deleted cannot be moved.
+      ...['Rename', 'Retire', 'Up', 'Down'],
+      ...['Rename', 'Restore', 'Up', 'Down', 'Delete'],
       'Finish deleting',
     ]);
     expect(names(await region('Year levels'))).toEqual(['Rename', 'Restore', 'Delete']);
@@ -200,8 +204,8 @@ describe('deleting', () => {
   it('offers support nothing', async () => {
     abilities = ['notes.own', 'admin.view'];
     classes = [{ id: CLASS, name: 'Stopped', retired: true, deleting: true }];
-    open('/admin/classes');
-    const list = await region('Classes');
+    open('/admin/lists');
+    const list = await region('Programs');
     await list.findByText('Stopped');
     expect(list.queryByRole('button')).toBeNull();
   });
@@ -219,11 +223,11 @@ describe('deleting', () => {
 
   it("says that a year level's courses go in every class", async () => {
     years = [{ id: YEAR, name: 'First year', order: 1, retired: true }];
-    open('/admin/classes');
+    open('/admin/lists');
     fireEvent.click(await (await region('Year levels')).findByRole('button', { name: 'Delete' }));
     expect(
       await screen.findByText(
-        'This will be lost for good, in every class: 2 weeks, 1 text, and 3 files.',
+        'This will be lost for good, in every program: 2 weeks, 1 text, and 3 files.',
       ),
     ).toBeTruthy();
     await confirm();
@@ -278,7 +282,7 @@ describe('deleting', () => {
     ];
     await openDialog();
     await confirm();
-    const list = await region('Classes');
+    const list = await region('Programs');
     expect(await list.findByText('Test was deleted.')).toBeTruthy();
     expect(await list.findByText('None yet.')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
@@ -286,7 +290,7 @@ describe('deleting', () => {
     expect(deleted[0]).toMatchObject({ path: `/api/admin/classes/${CLASS}`, state: STATE });
     expect(deleted[0]?.key).toMatch(/^[0-9a-f-]{36}$/);
     expect(new Set(deleted.map((one) => one.key)).size).toBe(1);
-    expect(document.activeElement).toBe(list.getByRole('heading', { name: 'Classes' }));
+    expect(document.activeElement).toBe(list.getByRole('heading', { name: 'Programs' }));
   });
 
   it('cannot be closed while it runs', async () => {
@@ -344,7 +348,7 @@ describe('deleting', () => {
       // The list is loaded again.
       classes = [];
       fireEvent.click(button('Close'));
-      expect(await (await region('Classes')).findByText('None yet.')).toBeTruthy();
+      expect(await (await region('Programs')).findByText('None yet.')).toBeTruthy();
       cleanup();
     }
   });
@@ -379,7 +383,7 @@ describe('deleting', () => {
     await screen.findByRole('alert');
     classes = [{ id: CLASS, name: 'Test', retired: true, deleting: true }];
     fireEvent.click(button('Close'));
-    const list = await region('Classes');
+    const list = await region('Programs');
     const finish = await list.findByRole('button', { name: 'Finish deleting' });
     // The same button as before, so the focus stays on it.
     expect(document.activeElement).toBe(finish);
@@ -394,11 +398,11 @@ describe('deleting', () => {
 describe('placing a person', () => {
   it('places a student', async () => {
     open(`/admin/people/${ID}`);
-    const form = await region('Class and year');
+    const form = await region('Program and year');
     fireEvent.click(await form.findByRole('button', { name: 'Add a placement' }));
     // A student has room for one.
     expect(form.queryByRole('button', { name: 'Add a placement' })).toBeNull();
-    choose(form.getByRole('combobox', { name: 'Class' }), CLASS);
+    choose(form.getByRole('combobox', { name: 'Program' }), CLASS);
     choose(form.getByRole('combobox', { name: 'Year level' }), YEAR);
     fireEvent.click(form.getByRole('button', { name: 'Save placement' }));
     await vi.waitFor(() => expect(changes).toHaveLength(1));
@@ -411,7 +415,7 @@ describe('placing a person', () => {
   it('removes a placement', async () => {
     ada.placements = [{ classId: CLASS, yearId: YEAR }];
     open(`/admin/people/${ID}`);
-    const form = await region('Class and year');
+    const form = await region('Program and year');
     fireEvent.click(await form.findByRole('button', { name: 'Remove' }));
     fireEvent.click(form.getByRole('button', { name: 'Save placement' }));
     await vi.waitFor(() => expect(changes).toHaveLength(1));
@@ -422,7 +426,7 @@ describe('placing a person', () => {
     ada.roles = ['guest'];
     open(`/admin/people/${ID}`);
     await screen.findByRole('heading', { level: 1, name: 'Ada' });
-    expect(screen.queryByRole('region', { name: 'Class and year' })).toBeNull();
+    expect(screen.queryByRole('region', { name: 'Program and year' })).toBeNull();
   });
 });
 
@@ -431,7 +435,7 @@ describe('filtering by placement', () => {
     open('/admin/people');
     await screen.findByRole('option', { name: '2026-27' });
     await screen.findByRole('option', { name: 'First year' });
-    choose(screen.getByRole('combobox', { name: 'Class' }), CLASS);
+    choose(screen.getByRole('combobox', { name: 'Program' }), CLASS);
     choose(screen.getByRole('combobox', { name: 'Year level' }), YEAR);
     await vi.waitFor(() =>
       expect(listed.at(-1)).toBe(`?status=approved&classId=${CLASS}&yearId=${YEAR}`),

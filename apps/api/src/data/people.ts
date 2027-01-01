@@ -23,6 +23,7 @@ import {
   QUEUE_PAGE_SIZE,
   SUPPORT_SESSION_MINUTES,
   supportTarget,
+  type AttachAs,
   type ChangeAction,
   type Completion,
   type Decision,
@@ -60,6 +61,8 @@ export interface Standing {
 
 export interface ChangeRecord {
   actor: string;
+  /** The class that was added or removed (spec 024). Named when read, never copied. */
+  offering?: { id: string; as: AttachAs } | undefined;
   action: ChangeAction;
   at: string;
   before: Standing;
@@ -214,7 +217,12 @@ export interface PeopleStoreOptions {
 }
 
 export const key = (userId: string) => ({ pk: `PERSON#${userId}`, sk: 'PROFILE' });
-export const LIST_KEYS: Record<ListKind, string> = { class: 'LIST#CLASS', year: 'LIST#YEAR' };
+export const LIST_KEYS: Record<ListKind, string> = {
+  class: 'LIST#CLASS',
+  year: 'LIST#YEAR',
+  term: 'LIST#TERM',
+  group: 'LIST#GROUP',
+};
 const ADMIN_COUNT = { pk: 'COUNT#ADMIN', sk: 'COUNT' };
 const CHANGE_PREFIX = 'CHANGE#';
 const completionsKey = (userId: string) => ({ pk: `PERSON#${userId}`, sk: 'COMPLETIONS' });
@@ -294,7 +302,7 @@ function decodeMemberCursor(cursor: string, status: Status): Item {
   throw badCursor();
 }
 
-const toEntry = (item: Item): ListEntry => ({
+export const toEntry = (item: Item): ListEntry => ({
   id: String(item.sk),
   name: String(item.name),
   retired: item.retired === true,
@@ -836,6 +844,8 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
       const fingerprint = fingerprintOf(kind, id, name, retired, order);
       const repeated = () => alreadyDone(actorId, idempotencyKey, fingerprint);
       if (await repeated()) return;
+      // A page that does not send the place in the order keeps the stored one (D7).
+      const kept = order ?? (await entry(kind, id))?.order;
       const written = await transact([
         {
           TableName,
@@ -844,7 +854,7 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
             sk: id,
             name,
             retired,
-            ...(order === undefined ? {} : { order }),
+            ...(kept === undefined ? {} : { order: kept }),
           },
           ConditionExpression: 'attribute_not_exists(deleting)',
         },
@@ -949,7 +959,7 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
             entry('year', yearId),
           ]);
           if (!inClass || !year) {
-            throw new AppError(400, 'invalid_request', 'There is no such class or year level.');
+            throw new AppError(400, 'invalid_request', 'There is no such program or year level.');
           }
           const there = kept.some(
             (one) =>
@@ -1183,6 +1193,9 @@ export function createPeopleStore(options: PeopleStoreOptions): OwnerPeopleStore
       );
       return Items.map((item) => ({
         actor: String(item.actor),
+        ...(item.offering === undefined
+          ? {}
+          : { offering: item.offering as NonNullable<ChangeRecord['offering']> }),
         action: item.action as ChangeAction,
         at: String(item.at),
         before: item.before as Standing,

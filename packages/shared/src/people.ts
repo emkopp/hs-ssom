@@ -2,6 +2,7 @@
 // follow docs/specs/004-roles-and-admin/data-model.md "Person".
 import { z } from 'zod';
 import { ABILITIES, MAX_PLACEMENTS, ROLES, STATUSES } from './access.ts';
+import { attachAsSchema } from './offerings.ts';
 import { profileLinksSchema } from './profile-links.ts';
 import { pictureSchema } from './profile-picture.ts';
 
@@ -139,6 +140,8 @@ export const CHANGE_ACTIONS = [
   'completion-remove',
   'picture-remove',
   'link-remove',
+  'class-add',
+  'class-remove',
 ] as const;
 
 const standing = z.strictObject({
@@ -208,6 +211,8 @@ export const personDetailSchema = z.strictObject({
       by: z.string().nullable(),
       before: standing,
       after: standing,
+      /** The class that was added or removed, named when read. */
+      class: z.strictObject({ name: z.string(), as: attachAsSchema }).optional(),
     }),
   ),
 });
@@ -259,14 +264,23 @@ export const setPlacementsSchema = z.strictObject({
     ),
 });
 
-export const LIST_KINDS = ['class', 'year'] as const;
+/** The lists that a class is built from. A "class" entry is a program, on screen. */
+export const LIST_KINDS = ['class', 'year', 'term', 'group'] as const;
 export const entryIdSchema = z.guid();
 
 const order = z.number().int().min(0).max(999);
 
 /** What saving a class sends: the whole entry, apart from its ID. */
-export const saveClassSchema = z.strictObject({ name: personNameSchema, retired: z.boolean() });
+export const saveClassSchema = z.strictObject({
+  name: personNameSchema,
+  retired: z.boolean(),
+  /** Left out, the stored one is kept. */
+  order: order.optional(),
+});
 export const saveYearSchema = saveClassSchema.extend({ order });
+/** Terms and groups are saved as year levels are. */
+export const saveTermSchema = saveYearSchema;
+export const saveGroupSchema = saveYearSchema;
 
 // "deleting" is there only while a delete is under way or was not finished. Pages loaded before
 // it existed refuse a reply with it, so it is left out otherwise.
@@ -275,6 +289,10 @@ export const classSchema = saveClassSchema.extend(listed);
 export const yearSchema = saveYearSchema.extend(listed);
 export const classListSchema = z.strictObject({ items: z.array(classSchema) });
 export const yearListSchema = z.strictObject({ items: z.array(yearSchema) });
+export const termSchema = yearSchema;
+export const groupSchema = yearSchema;
+export const termListSchema = yearListSchema;
+export const groupListSchema = yearListSchema;
 
 const amount = z.number().int().min(0);
 
@@ -297,7 +315,9 @@ export const deleteResultSchema = z.strictObject({ done: z.boolean() });
 export type Material = z.infer<typeof materialSchema>;
 export type DeleteResult = z.infer<typeof deleteResultSchema>;
 export type ListKind = (typeof LIST_KINDS)[number];
-/** A class, or a year level, which also has its place in the order. */
+/** The lists that old courses are made of. Deleting one of these removes its courses. */
+export type CourseListKind = Extract<ListKind, 'class' | 'year'>;
+/** An entry of any list. A program has a place in the order only once one was given. */
 export type ListEntry = z.infer<typeof classSchema> & { order?: number | undefined };
 
 export const userIdTargetSchema = z.strictObject({ userId: userIdSchema });

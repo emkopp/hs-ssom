@@ -9,7 +9,7 @@ import {
   PutCommand,
   QueryCommand,
 } from '@aws-sdk/lib-dynamodb';
-import { STATUSES, type ListKind, type Status } from '@hs-ssom/shared';
+import { STATUSES, type CourseListKind, type Status } from '@hs-ssom/shared';
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createDeleteStore } from '../../src/data/class-delete.ts';
@@ -43,7 +43,7 @@ const LISTS = { class: 'LIST#CLASS', year: 'LIST#YEAR' } as const;
 const put = (TableName: string, Item: Record<string, unknown>) =>
   client.send(new PutCommand({ TableName, Item }));
 
-async function entry(kind: ListKind, over: Record<string, unknown> = {}) {
+async function entry(kind: CourseListKind, over: Record<string, unknown> = {}) {
   const id: string = randomUUID();
   await put(PEOPLE, {
     pk: LISTS[kind],
@@ -110,7 +110,7 @@ const contents = async (classId: string, yearId: string) => ({
 });
 const EMPTY = { items: [], files: [] };
 
-const recordOf = async (kind: ListKind, id: string) => {
+const recordOf = async (kind: CourseListKind, id: string) => {
   const pk = kind === 'class' ? 'DELETED#CLASS' : 'DELETED#YEAR';
   const { Item } = await client.send(
     new GetCommand({ TableName: PEOPLE, Key: { pk, sk: id }, ConsistentRead: true }),
@@ -156,7 +156,7 @@ function setup({ duringWait, onChange, slow = 0 }: Setup = {}) {
     },
   });
   const remove = async (
-    kind: ListKind,
+    kind: CourseListKind,
     id: string,
     { state, key = randomUUID() as string }: { state?: string; key?: string } = {},
   ) =>
@@ -484,5 +484,159 @@ describe('deleting a year level', () => {
       }
     }
     expect(await contents(id2, year2)).toEqual(EMPTY);
+  });
+});
+
+// Built classes (docs/specs/024-class-builder/research.md R3).
+
+async function offering(over: Record<string, unknown> = {}) {
+  const id: string = randomUUID();
+  await put(PEOPLE, {
+    pk: 'LIST#OFFERING',
+    sk: id,
+    programId: randomUUID(),
+    yearId: randomUUID(),
+    termId: randomUUID(),
+    closed: true,
+    version: 1,
+    ...over,
+  });
+  return id;
+}
+
+/** Material of a built class: one week, one text, a syllabus, a file, and an upload. */
+async function material(id: string) {
+  const pk = `COURSE#${id}`;
+  const uploadId = randomUUID();
+  await put(COURSES, { pk, sk: 'OUTLINE', version: 1, sections: [{ id: 1 }] });
+  await put(COURSES, { pk, sk: 'SYLLABUS', version: 1, body: 'words' });
+  await put(COURSES, { pk, sk: `TEXT#${randomUUID()}`, version: 1, body: 'words' });
+  await put(COURSES, { pk, sk: `UPLOAD#${uploadId}`, uploaderId: 'teacher-1' });
+  files.put(`files/${id}/${randomUUID()}`, bytes(3));
+  files.put(pendingKey(uploadId), bytes(5));
+  return uploadId;
+}
+
+const held = async (id: string) => ({
+  items: await itemsOf(`COURSE#${id}`),
+  files: await files.list(`files/${id}/`),
+});
+const offeringOf = async (id: string) =>
+  (
+    await client.send(
+      new GetCommand({
+        TableName: PEOPLE,
+        Key: { pk: 'LIST#OFFERING', sk: id },
+        ConsistentRead: true,
+      }),
+    )
+  ).Item;
+const member = (id: string) =>
+  put(PEOPLE, { pk: `OFFERING#${id}`, sk: `MEMBER#${randomUUID()}`, as: 'student' });
+
+async function removeClass(id: string, options: Setup = {}, state?: string) {
+  const made = setup(options);
+  return made.store.remove({
+    kind: 'offering',
+    id,
+    state: state ?? (await made.store.material('offering', id)).state,
+    actorId: 'admin-1',
+    requestKey: randomUUID(),
+  });
+}
+
+const ATTACHED = { status: 409, code: 'people_attached' };
+const IN_USE = { status: 409, code: 'in_use' };
+
+describe('deleting a built class', () => {
+  it('says what would be lost, and removes all of it and nothing else', async () => {
+    const [gone, kept] = [await offering(), await offering()];
+    const uploadId = await material(gone);
+    await material(kept);
+    const before = await held(kept);
+    expect(await setup().store.material('offering', gone)).toMatchObject({
+      people: 0,
+      weeks: 1,
+      texts: 2,
+      files: 1,
+      deleting: false,
+    });
+    expect(await removeClass(gone)).toBe(true);
+    expect(await held(gone)).toEqual(EMPTY);
+    expect(files.get(pendingKey(uploadId))).toBeUndefined();
+    expect(await offeringOf(gone)).toBeUndefined();
+    expect(await held(kept)).toEqual(before);
+  });
+
+  it('is refused for an open one, and for one with people', async () => {
+    const open = await offering({ closed: false });
+    await expect(setup().store.material('offering', open)).rejects.toMatchObject({
+      status: 409,
+      code: 'not_closed',
+    });
+    await expect(removeClass(open, {}, 'a'.repeat(32))).rejects.toMatchObject({
+      code: 'not_closed',
+    });
+    const id = await offering();
+    await material(id);
+    await member(id);
+    const before = await held(id);
+    await expect(removeClass(id)).rejects.toMatchObject(ATTACHED);
+    expect(await held(id)).toEqual(before);
+    expect(await offeringOf(id)).not.toHaveProperty('deleting');
+  });
+
+  it.each([
+    ['someone is added', ATTACHED, (id: string) => member(id)],
+    ['a file is added', CONFLICT, async (id: string) => files.put(`files/${id}/late`, bytes(1))],
+  ])('stops when %s during the wait, and loses nothing', async (_what, refusal, arrives) => {
+    const id = await offering();
+    await material(id);
+    await expect(removeClass(id, { duringWait: () => arrives(id) })).rejects.toMatchObject(refusal);
+    expect((await held(id)).items).toHaveLength(4);
+    expect(await offeringOf(id)).not.toHaveProperty('deleting');
+  });
+
+  it('is finished by another request when it stopped', async () => {
+    const id = await offering();
+    await material(id);
+    const { state } = await setup().store.material('offering', id);
+    await expect(
+      removeClass(id, { duringWait: () => Promise.reject(new Error('stopped')) }, state),
+    ).rejects.toThrow('stopped');
+    expect(await offeringOf(id)).toHaveProperty('deleting');
+    expect(await removeClass(id, {}, state)).toBe(true);
+    expect(await held(id)).toEqual(EMPTY);
+  });
+
+  it('is not found while the move hides it', async () => {
+    const id = await offering({ from: { classId: randomUUID(), yearId: randomUUID() } });
+    await expect(setup().store.material('offering', id)).rejects.toMatchObject(NOT_FOUND);
+  });
+});
+
+describe('a program or year level that a class uses', () => {
+  it.each([
+    ['class', 'programId'],
+    ['year', 'yearId'],
+  ] as const)('cannot be deleted: %s', async (kind, field) => {
+    const id = await entry(kind);
+    await offering({ [field]: id, closed: false });
+    await expect(setup().remove(kind, id)).rejects.toMatchObject(IN_USE);
+    expect(await people.entry(kind, id)).not.toHaveProperty('deleting');
+  });
+
+  it.each([
+    ['class', 'programId'],
+    ['year', 'yearId'],
+  ] as const)('is kept when a class is built during the wait: %s', async (kind, field) => {
+    const id = await entry(kind);
+    const other = await entry(kind === 'class' ? 'year' : 'class');
+    await course(kind === 'class' ? id : other, kind === 'class' ? other : id);
+    const refused = setup({ duringWait: () => offering({ [field]: id }) });
+    await expect(refused.remove(kind, id)).rejects.toMatchObject(IN_USE);
+    const [classId, yearId] = kind === 'class' ? [id, other] : [other, id];
+    expect((await contents(classId, yearId)).items).toHaveLength(4);
+    expect(await people.entry(kind, id)).not.toHaveProperty('deleting');
   });
 });

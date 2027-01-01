@@ -10,32 +10,37 @@ dev or production, or releases production.
 **Can start now**: T001 and T002. **Blocked**: section D on T115; section E on T204 (**OWNER** moves dev), T220, and T221
 (**OWNER** moves both environments).
 
+**Release scope (the owner, 2027-01-01)**: this goes to **dev only**, with no production release, unless releasing in
+steps to production is needed to avoid conflicts. That changes the plan's "Order with production", T220, T221, T224 and
+T226, which wait for the owner to ask for production. The removal (3B) must not reach an environment that has not been
+moved.
+
 ## A. Part 1: Lists and Building Classes (PR 1, no marker, high-risk)
 
 - [ ] T001 `product-expert` **Spec fixes** (plan, "Gaps"). `spec.md`: `OFFERING#` in the access table; the feature goes to
   production; confirm or change the three choices (People filters, account and completion defaults, privacy words).
   **Check**: the spec and ADR 0033 use the same keys; the spec names production
-- [ ] T002 `engineer` **Shapes** (contract, Part 1; D6, D7). New `packages/shared/src/offerings.ts` and `index.ts`;
+- [x] T002 `engineer` **Shapes** (contract, Part 1; D6, D7). New `packages/shared/src/offerings.ts` and `index.ts`;
   `people.ts`: terms and groups lists, optional `order`, actions `class-add` and `class-remove`, optional `class` on a
   change; `errors.ts`: six codes.
   **Check**: unit tests of limits, of line breaks in description and notes, and that today's replies still parse
-- [ ] T003 `engineer` **Keeping lists and classes** (R2, R3; D4). `apps/api/src/data/people.ts` (terms, groups, order kept
+- [x] T003 `engineer` **Keeping lists and classes** (R2, R3; D4). `apps/api/src/data/people.ts` (terms, groups, order kept
   when left out) and new `data/offerings.ts`: create and change with guards on every chosen value, the `move` switch
   read, hidden `from` classes, delete of a term or group (mark, query, delete or take the mark off). US1, US2, FR-001,
   FR-002. No `ConditionCheck`.
   **Check**: new `integration/offerings.test.ts`: retired value refused for a new choice and kept on an old one; a
   delete against a save at the same moment; a guard never undoes a rename; version conflict; repeated key; a
   client that fails on any `ConditionCheck`
-- [ ] T004 `engineer` **Deleting** (R3; FR-009). `data/class-delete.ts` and `routes/class-delete/app.ts`: an offering (closed,
+- [x] T004 `engineer` **Deleting** (R3; FR-009). `data/class-delete.ts` and `routes/class-delete/app.ts`: an offering (closed,
   nobody in `OFFERING#o`, flow of spec 013 with `COURSE#o` and `files/o/`, checked again after the wait); a program or
   year level that any offering uses is refused, also after the wait.
   **Check**: `class-delete` unit, contract, and integration tests: `not_closed`, `people_attached`, `in_use`, a stopped
   delete finished, a class built during the wait
-- [ ] T005 `engineer` **Routes** (FR-003, FR-004). `routes/admin/app.ts`; `data/people.ts` `changes()` and the admin reply
+- [x] T005 `engineer` **Routes** (FR-003, FR-004). `routes/admin/app.ts`; `data/people.ts` `changes()` and the admin reply
   carry `class`; `local/server.ts`; 10 routes and 2 permissions in `infra/modules/api/main.tf`.
   **Check**: `access-matrix.test.ts` and new `admin-offerings.test.ts`: every role and view; **support gets no notes**;
   today's pages' schemas accept every old route
-- [ ] T006 `engineer` **Screens** (screens, Part 1; SC-001). `apps/web/src/features/admin/`, `routes/admin.tsx`,
+- [x] T006 `engineer` **Screens** (screens, Part 1; SC-001). `apps/web/src/features/admin/`, `routes/admin.tsx`,
   `router.tsx`: Lists, Classes, a class's page, the admin bar, "Program" wherever a program was called a class. Move
   today's tests with their page, not loosened.
   **Check**: web tests including no group field while no group exists; browser test: build a class, delete a value in

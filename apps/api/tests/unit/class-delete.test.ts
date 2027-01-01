@@ -141,3 +141,14 @@ describe('what protects a delete', () => {
     },
   );
 });
+
+describe('the state of a built class (spec 024)', () => {
+  const items = [{ pk: `COURSE#${CLASS}`, sk: 'OUTLINE', version: 1 }];
+
+  it('changes with the version of the class, and with its material', () => {
+    const shown = stateOf('1', items, []);
+    expect(stateOf('1', [...items], [])).toBe(shown);
+    expect(stateOf('2', items, [])).not.toBe(shown);
+    expect(stateOf('1', items, [{ key: `files/${CLASS}/one`, size: 3 }])).not.toBe(shown);
+  });
+});

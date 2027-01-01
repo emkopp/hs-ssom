@@ -17,6 +17,7 @@ import {
 import { createDeleteStore } from '../../apps/api/src/data/class-delete.ts';
 import { createCourseStore } from '../../apps/api/src/data/courses.ts';
 import { createMemoryFileStore } from '../../apps/api/src/data/files.ts';
+import { createOfferingStore } from '../../apps/api/src/data/offerings.ts';
 import { createPeopleStore } from '../../apps/api/src/data/people.ts';
 import {
   createMemoryPictureFiles,
@@ -118,7 +119,8 @@ const pictures = createPictureStore({
   },
 });
 const profile = { links: profileLinks, pictures };
-const admin = createAdminApp({ ...shared, ...profile, store: people });
+const offerings = createOfferingStore(peopleTable);
+const admin = createAdminApp({ ...shared, ...profile, store: people, offerings });
 // Only for links and the picture: "/api/me" and the completions are answered below.
 const me = createMeApp({ ...shared, ...profile, store: people });
 const classDelete = createClassDeleteApp({
@@ -203,8 +205,10 @@ app.get('/api/local-files/*', (c) => {
   const type = c.req.query('picture') ? 'image/jpeg' : 'application/octet-stream';
   return c.body(Uint8Array.from(bytes), 200, { 'content-type': type });
 });
-app.get('/api/admin/classes/:id/material', (c) => classDelete.fetch(c.req.raw));
-app.delete('/api/admin/classes/:id', (c) => classDelete.fetch(c.req.raw));
+for (const list of ['classes', 'years', 'offerings']) {
+  app.get(`/api/admin/${list}/:id/material`, (c) => classDelete.fetch(c.req.raw));
+  app.delete(`/api/admin/${list}/:id`, (c) => classDelete.fetch(c.req.raw));
+}
 app.all('/api/admin/*', (c) => admin.fetch(c.req.raw));
 app.all('/api/courses', (c) => courses.fetch(c.req.raw));
 app.all('/api/courses/*', (c) => courses.fetch(c.req.raw));

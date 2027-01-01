@@ -26,7 +26,8 @@ export function AdminBar({ auth }: { auth: NotesAuth }) {
           count,
         },
         { to: '/admin/people', title: 'People', line: 'Find a person' },
-        { to: '/admin/classes', title: 'Classes', line: 'Classes and year levels' },
+        { to: '/admin/classes', title: 'Classes', line: 'Classes people attend' },
+        { to: '/admin/lists', title: 'Lists', line: 'Programs, years, and terms' },
       ]}
     />
   );

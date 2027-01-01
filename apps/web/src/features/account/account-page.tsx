@@ -96,7 +96,7 @@ export function AccountPage({ auth, account }: { auth: Auth; account: Me }) {
       {!account.session && <YourPicture auth={auth} account={account} />}
       {account.status === 'approved' && account.placements.length > 0 && (
         <>
-          <h2>Class and year</h2>
+          <h2>Program and year</h2>
           {account.placements.map((one) => (
             <p key={`${one.classId} ${one.yearId}`}>
               {one.className} · {one.yearName}

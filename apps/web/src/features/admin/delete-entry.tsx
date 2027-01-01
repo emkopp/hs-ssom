@@ -1,9 +1,10 @@
-// "Delete" for a retired class or year level: what will be lost, a word to type, and the
-// delete itself (docs/specs/013-class-cleanup/contracts/pages.md).
-import type { ListEntry, ListKind, Material } from '@hs-ssom/shared';
-import { useQueryClient } from '@tanstack/react-query';
+// "Delete" for a retired program or year level, or a closed class: what will be lost, a word
+// to type, and the delete itself (docs/specs/013-class-cleanup/contracts/pages.md and
+// docs/specs/024-class-builder/contracts/screens.md).
+import type { Material } from '@hs-ssom/shared';
+import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
-import { deleteEntry, getMaterial } from '../account/api.ts';
+import { deleteEntry, getMaterial, type Deletable } from '../account/api.ts';
 import { ApiError, SignInRequiredError, type NotesAuth } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
 
@@ -16,31 +17,40 @@ type View =
   | { at: 'running' }
   | { at: 'failed'; error: Error; state: string }
   | { at: 'not-retired' }
+  | { at: 'in-use' }
   | { at: 'gone' };
 
 const counted = (count: number, one: string) => `${count} ${one}${count === 1 ? '' : 's'}`;
 
-function lossOf(kind: ListKind, { weeks, texts, files }: Material): string {
+function lossOf(kind: Deletable, { weeks, texts, files }: Material): string {
   if (weeks + texts + files === 0) return 'It has no weeks, texts, or files.';
-  const where = kind === 'year' ? ', in every class' : '';
+  const where = kind === 'year' ? ', in every program' : '';
   const what = `${counted(weeks, 'week')}, ${counted(texts, 'text')}, and ${counted(files, 'file')}`;
   return `This will be lost for good${where}: ${what}.`;
 }
 
-const placedWords = (people: number) =>
-  people === 1
+const peopleWords = (kind: Deletable, people: number) => {
+  if (kind === 'offering') {
+    return people === 1
+      ? '1 person is in this class. Take them out first.'
+      : `${people} people are in this class. Take them out first.`;
+  }
+  return people === 1
     ? '1 person is placed here. Take them out on their own page first.'
     : `${people} people are placed here. Take them out on their own pages first.`;
+};
 
 interface Props {
   auth: NotesAuth;
-  kind: ListKind;
-  entry: ListEntry;
+  kind: Deletable;
+  entry: { id: string; name: string; deleting?: boolean | undefined };
+  /** The list to load again after a change. */
+  listKey: QueryKey;
   /** Called when the entry is no longer there, with what to say about it. */
   onGone: (message: string) => void;
 }
 
-export function DeleteEntry({ auth, kind, entry, onGone }: Props) {
+export function DeleteEntry({ auth, kind, entry, listKey, onGone }: Props) {
   const queryClient = useQueryClient();
   const dialog = useRef<HTMLDialogElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -61,13 +71,14 @@ export function DeleteEntry({ auth, kind, entry, onGone }: Props) {
     if (current?.open && !current.contains(document.activeElement)) heading.current?.focus();
   }, [view]);
 
-  const reload = () => queryClient.invalidateQueries({ queryKey: ['admin', 'list', kind] });
+  const reload = () => queryClient.invalidateQueries({ queryKey: listKey });
 
   /** What an error means here, whichever request it answers. */
   function refused(error: unknown, otherwise: (error: Error) => View): View {
     if (error instanceof SignInRequiredError) auth.signIn();
     const code = error instanceof ApiError ? error.code : undefined;
-    if (code === 'not_retired') return { at: 'not-retired' };
+    if (code === 'not_retired' || code === 'not_closed') return { at: 'not-retired' };
+    if (code === 'in_use') return { at: 'in-use' };
     if (code === 'not_found') return { at: 'gone' };
     return otherwise(error instanceof Error ? error : new ApiError());
   }
@@ -92,7 +103,9 @@ export function DeleteEntry({ auth, kind, entry, onGone }: Props) {
       while (!result.done);
     } catch (error) {
       const code = error instanceof ApiError ? error.code : undefined;
-      if (code === 'conflict' || code === 'people_placed') return load(true);
+      if (code === 'conflict' || code === 'people_placed' || code === 'people_attached') {
+        return load(true);
+      }
       return setView(refused(error, (one) => ({ at: 'failed', error: one, state })));
     }
     // Closed first, so that the focus goes back to the page before it is moved there.
@@ -158,6 +171,13 @@ export function DeleteEntry({ auth, kind, entry, onGone }: Props) {
             </div>
           </>
         );
+      case 'in-use':
+        return (
+          <>
+            <p role="alert">A class uses this. It cannot be deleted.</p>
+            <div className="applicant-actions">{button('Close', close)}</div>
+          </>
+        );
       case 'not-retired':
       case 'gone':
         return (
@@ -165,7 +185,9 @@ export function DeleteEntry({ auth, kind, entry, onGone }: Props) {
             <p role="alert">
               {view.at === 'gone'
                 ? 'This was already deleted.'
-                : 'This is no longer retired. Nothing was deleted.'}
+                : kind === 'offering'
+                  ? 'This is no longer closed. Nothing was deleted.'
+                  : 'This is no longer retired. Nothing was deleted.'}
             </p>
             <div className="applicant-actions">{button('Close', close)}</div>
           </>
@@ -175,7 +197,7 @@ export function DeleteEntry({ auth, kind, entry, onGone }: Props) {
         if (material.people > 0) {
           return (
             <>
-              <p>{placedWords(material.people)}</p>
+              <p>{peopleWords(kind, material.people)}</p>
               <div className="applicant-actions">{button('Close', close)}</div>
             </>
           );

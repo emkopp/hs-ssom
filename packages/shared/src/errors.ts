@@ -21,6 +21,12 @@ export const errorCodeSchema = z.enum([
   'too_many_requests',
   'link_expired',
   'already_recorded',
+  'in_use',
+  'not_closed',
+  'people_attached',
+  'class_full',
+  'too_many_classes',
+  'courses_moving',
 ]);
 
 export const errorBodySchema = z.strictObject({

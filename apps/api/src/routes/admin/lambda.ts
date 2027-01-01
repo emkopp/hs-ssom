@@ -4,6 +4,7 @@ import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { S3Client } from '@aws-sdk/client-s3';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
 import { handle } from '@hono/aws-lambda';
+import { createOfferingStore } from '../../data/offerings.ts';
 import { createPeopleStore } from '../../data/people.ts';
 import { createPictureFiles, createPictureStore } from '../../data/person-pictures.ts';
 import { createLinkStore } from '../../data/profile-links.ts';
@@ -16,7 +17,7 @@ const fromGateway: Authenticate = (c) =>
   identityFromClaims(c.env?.requestContext?.authorizer?.jwt?.claims);
 
 export function createHandler(
-  options: Pick<AdminAppOptions, 'store' | 'links' | 'pictures' | 'metrics'>,
+  options: Pick<AdminAppOptions, 'store' | 'offerings' | 'links' | 'pictures' | 'metrics'>,
 ) {
   return handle(createAdminApp({ ...options, authenticate: fromGateway }));
 }
@@ -38,6 +39,7 @@ export const handler: ReturnType<typeof createHandler> = (event, context) => {
     const files = createPictureFiles(new S3Client({}), required('SHARED_BUCKET_NAME'));
     configured = createHandler({
       store: createPeopleStore(table),
+      offerings: createOfferingStore(table),
       links: createLinkStore(table),
       pictures: createPictureStore({ ...table, files }),
       metrics: createMetrics({ environment: required('ENVIRONMENT') }),
