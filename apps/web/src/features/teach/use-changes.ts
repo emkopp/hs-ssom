@@ -12,6 +12,7 @@ import {
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef } from 'react';
 import type { CoursePlace } from '../courses/api.ts';
+import { keyOf } from '../courses/place.ts';
 import { ApiError, SignInRequiredError } from '../notes/api.ts';
 import {
   addDocument,
@@ -37,20 +38,22 @@ function useKeys() {
   };
 }
 
-function useAfterwards({ auth, classId, yearId }: CoursePlace) {
+function useAfterwards({ auth, at }: CoursePlace) {
   const queryClient = useQueryClient();
   const reread = (...names: string[]) =>
     Promise.all(
-      names.map((name) => queryClient.invalidateQueries({ queryKey: [name, classId, yearId] })),
+      names.map((name) => queryClient.invalidateQueries({ queryKey: [name, ...keyOf(at)] })),
     );
   return {
-    saved: (course: Course) => queryClient.setQueryData(['teach-course', classId, yearId], course),
+    saved: (course: Course) => queryClient.setQueryData(['teach-course', ...keyOf(at)], course),
     rereadTeaching: () => reread('teach-course', 'teach-week', 'teach-syllabus'),
     /** What readers see is asked for again when someone next looks at it. */
     forgetReading() {
       void reread('course', 'week', 'text', 'syllabus');
       void queryClient.invalidateQueries({ queryKey: ['courses'] });
       void queryClient.invalidateQueries({ queryKey: ['teach-courses'] });
+      void queryClient.invalidateQueries({ queryKey: ['classes'] });
+      void queryClient.invalidateQueries({ queryKey: ['teach-classes'] });
     },
     failed(error: Error) {
       if (error instanceof SignInRequiredError) auth.signIn();

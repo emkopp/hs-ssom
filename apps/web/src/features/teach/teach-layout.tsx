@@ -6,6 +6,7 @@ import { useState, type ReactNode } from 'react';
 import type { CoursePlace } from '../courses/api.ts';
 import { ClassLayout, CourseNotShown, useCourse } from '../courses/class-layout.tsx';
 import { goToHeading } from '../courses/new-heading.ts';
+import { courseLink, syllabusLink, weekLink } from '../courses/place.ts';
 import { WeekList } from '../courses/week-list.tsx';
 import { AddWeeks } from './add-weeks.tsx';
 import { Failure } from './failure.tsx';
@@ -21,8 +22,7 @@ interface Props {
 }
 
 function TeachClass({ place, currentOf, children, course }: Props & { course: Course }) {
-  const { classId, yearId } = place;
-  const params = { classId, yearId };
+  const { at } = place;
   const navigate = useNavigate();
   const outline = useOutline(place, course);
   const [said, setSaid] = useState({ message: '', count: 0 });
@@ -38,31 +38,19 @@ function TeachClass({ place, currentOf, children, course }: Props & { course: Co
       onAdded={(sectionId) => {
         say('Weeks added.');
         goToHeading();
-        void navigate({
-          to: '/teach/$classId/$yearId/weeks/$sectionId',
-          params: { ...params, sectionId },
-        });
+        void navigate(weekLink(at, sectionId, true));
       }}
     />
   );
   const asStudent = { search: { preview: 1 }, className: 'button' } as const;
   // Students cannot open an unopened week or syllabus, so from there it shows the class.
-  const seeAsStudent = week?.open ? (
+  const seeAsStudent = (
     <Link
-      to="/courses/$classId/$yearId/weeks/$sectionId"
-      params={{ ...params, sectionId: week.id }}
-      {...asStudent}
-    >
-      See as a student
-    </Link>
-  ) : (
-    <Link
-      to={
-        current === 'syllabus' && course.syllabusOpen
-          ? '/courses/$classId/$yearId/syllabus'
-          : '/courses/$classId/$yearId'
-      }
-      params={params}
+      {...(week?.open
+        ? weekLink(at, week.id)
+        : current === 'syllabus' && course.syllabusOpen
+          ? syllabusLink(at)
+          : courseLink(at))}
       {...asStudent}
     >
       See as a student
@@ -75,7 +63,7 @@ function TeachClass({ place, currentOf, children, course }: Props & { course: Co
         course={course}
         action={seeAsStudent}
         weeks={
-          <WeekList {...params} teaching course={course} current={current}>
+          <WeekList at={at} teaching course={course} current={current}>
             {!empty && addWeeks}
           </WeekList>
         }

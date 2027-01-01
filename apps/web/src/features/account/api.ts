@@ -2,6 +2,11 @@
 // (docs/specs/004-roles-and-admin/contracts/api.md).
 import {
   classListSchema,
+  classPeopleSchema,
+  copyPreviewSchema,
+  copyResultSchema,
+  personClassesSchema,
+  type AttachAs,
   classSchema,
   completionsSchema,
   decisionResultSchema,
@@ -287,3 +292,62 @@ export const deleteEntry = (
     method: 'DELETE',
     headers: { 'idempotency-key': key },
   });
+
+// The people of a built class, and one person's classes
+// (docs/specs/024-class-builder/contracts/api.md, "People of a Class").
+
+const peoplePath = (offeringId: string) => `${entryPath('offering', offeringId)}/people`;
+const memberPath = (offeringId: string, userId: string) =>
+  `${peoplePath(offeringId)}/${encodeURIComponent(userId)}`;
+
+export const getClassPeople = (auth: NotesAuth, offeringId: string) =>
+  request(auth, peoplePath(offeringId), classPeopleSchema);
+
+export const addMember = (
+  auth: NotesAuth,
+  offeringId: string,
+  userId: string,
+  body: { version: number; as: AttachAs },
+  idempotencyKey: string,
+) =>
+  request(
+    auth,
+    memberPath(offeringId, userId),
+    decisionResultSchema,
+    change('PUT', body, idempotencyKey),
+  );
+
+export const removeMember = (
+  auth: NotesAuth,
+  offeringId: string,
+  userId: string,
+  version: number,
+  idempotencyKey: string,
+) =>
+  request(
+    auth,
+    memberPath(offeringId, userId),
+    decisionResultSchema,
+    change('DELETE', { version }, idempotencyKey),
+  );
+
+const copyPath = (offeringId: string) => `${entryPath('offering', offeringId)}/copy`;
+
+export const previewCopy = (auth: NotesAuth, offeringId: string, from: string) =>
+  request(auth, `${copyPath(offeringId)}?${new URLSearchParams({ from })}`, copyPreviewSchema);
+
+export const copyPeople = (
+  auth: NotesAuth,
+  offeringId: string,
+  body: { from: string; userIds: string[] },
+  idempotencyKey: string,
+) => request(auth, copyPath(offeringId), copyResultSchema, change('POST', body, idempotencyKey));
+
+export const getPersonClasses = async (auth: NotesAuth, userId: string) =>
+  (
+    await request(
+      auth,
+      `/api/admin/people/${encodeURIComponent(userId)}/classes`,
+      personClassesSchema,
+    )
+  ).classes;

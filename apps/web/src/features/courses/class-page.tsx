@@ -7,6 +7,7 @@ import { referenceOf } from '../notes/reference.ts';
 import { askAgainWith, getWeek } from './api.ts';
 import { CourseNotShown, isCode, useCourse } from './class-layout.tsx';
 import { goToHeading, useNewHeading } from './new-heading.ts';
+import { courseLink, itemLink, keyOf, weekLink } from './place.ts';
 import { ReadingLayout, type ReadingProps } from './reading-layout.tsx';
 import { OpenSyllabus } from './syllabus-page.tsx';
 import { TextReader } from './text-reader.tsx';
@@ -29,9 +30,9 @@ function WeekHeading({ course, week }: { course: Course; week: Section }) {
 }
 
 function OpenWeek(props: Props) {
-  const { classId, yearId, week, preview } = props;
+  const { at, week, preview } = props;
   const content = useQuery({
-    queryKey: ['week', classId, yearId, week.id],
+    queryKey: ['week', ...keyOf(at), week.id],
     queryFn: () => getWeek(props, week.id),
     retry: (count, error) => count < 3 && !isCode(error, 'not_found'),
   });
@@ -63,8 +64,7 @@ function OpenWeek(props: Props) {
         </span>
         <div>
           <Link
-            to="/courses/$classId/$yearId/items/$itemId"
-            params={{ classId, yearId, itemId: item.id }}
+            {...itemLink(at, item.id)}
             search={preview ? { preview: 1 } : {}}
             className="course-title"
           >
@@ -78,17 +78,12 @@ function OpenWeek(props: Props) {
 }
 
 /** The open weeks before and after this one. */
-function Neighbors({ classId, yearId, course, week, preview }: Props) {
+function Neighbors({ at, course, week, preview }: Props) {
   const open = course.sections.filter((one) => one.open);
   const place = open.findIndex((one) => one.id === week.id);
   const [before, after] = [open[place - 1], open[place + 1]];
   const to = (one: Section, words: string) => (
-    <Link
-      to="/courses/$classId/$yearId/weeks/$sectionId"
-      params={{ classId, yearId, sectionId: one.id }}
-      search={preview ? { preview: 1 } : {}}
-      onClick={goToHeading}
-    >
+    <Link {...weekLink(at, one.id)} search={preview ? { preview: 1 } : {}} onClick={goToHeading}>
       {words}
     </Link>
   );
@@ -102,7 +97,7 @@ function Neighbors({ classId, yearId, course, week, preview }: Props) {
 }
 
 export function ClassPage(props: ReadingProps & { sectionId?: string | undefined }) {
-  const { classId, yearId, sectionId, preview } = props;
+  const { at, sectionId, preview } = props;
   const query = useCourse(props);
   const course = query.data;
   if (!course) return <CourseNotShown heading="Courses" query={query} />;
@@ -111,14 +106,7 @@ export function ClassPage(props: ReadingProps & { sectionId?: string | undefined
   const week = course.sections.find((one) => one.id === shown);
   if (sectionId && !week) {
     // Deleted, or never there.
-    return (
-      <Navigate
-        to="/courses/$classId/$yearId"
-        params={{ classId, yearId }}
-        search={preview ? { preview: 1 } : {}}
-        replace
-      />
-    );
+    return <Navigate {...courseLink(at)} search={preview ? { preview: 1 } : {}} replace />;
   }
   if (!week && course.syllabusOpen) return <OpenSyllabus {...props} course={course} />;
   return (

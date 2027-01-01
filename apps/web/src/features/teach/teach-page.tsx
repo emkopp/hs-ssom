@@ -1,24 +1,39 @@
-// The classes a person teaches, with how far each has come.
-import type { CourseSummary } from '@hs-ssom/shared';
+// The classes a person teaches, with how far each has come: the courses of programs and year
+// levels, then the built classes (docs/specs/024-class-builder/contracts/screens.md).
+import { classLine, type WeekSummary } from '@hs-ssom/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { getCourses } from '../courses/api.ts';
+import { getClasses, getCourses } from '../courses/api.ts';
+import { courseLink, keyOf, weekLink, type CourseAt } from '../courses/place.ts';
 import { weekName } from '../courses/words.ts';
 import type { NotesAuth } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
 import '../courses/courses.css';
 import './teach.css';
 
-function ClassCard({ course }: { course: CourseSummary }) {
-  const { classId, yearId, className, yearName, summary } = course;
-  const nameId = `class-${classId}-${yearId}`;
+interface Card {
+  at: CourseAt;
+  name: string;
+  /** Under the name, for a built class with a title. */
+  line?: string | undefined;
+  /** A closed class. Only those who may still change it get what leads to a change. */
+  closed?: boolean;
+  mayEdit: boolean;
+  summary?: WeekSummary | undefined;
+}
+
+function ClassCard({ at, name, line, closed, mayEdit, summary }: Card) {
+  const nameId = `class-${keyOf(at).join('-')}`;
+  const locked = closed && !mayEdit;
   return (
     <li className="card teach-card">
-      <h2 id={nameId}>
-        {className} · {yearName}
-      </h2>
+      <div>
+        <h2 id={nameId}>{name}</h2>
+        {line && <p className="muted">{line}</p>}
+        {closed && <p className="muted">Closed</p>}
+      </div>
       {summary && summary.sections === 0 && (
-        <p>This class has no weeks yet. Add the first ones to start.</p>
+        <p>This class has no weeks yet.{!locked && ' Add the first ones to start.'}</p>
       )}
       {summary && summary.sections > 0 && (
         <>
@@ -44,18 +59,12 @@ function ClassCard({ course }: { course: CourseSummary }) {
         </>
       )}
       <div className="course-actions">
-        <Link
-          to="/teach/$classId/$yearId"
-          params={{ classId, yearId }}
-          className="button button-primary"
-          aria-describedby={nameId}
-        >
+        <Link {...courseLink(at, true)} className="button button-primary" aria-describedby={nameId}>
           Go to class
         </Link>
-        {summary?.next && (
+        {summary?.next && !locked && (
           <Link
-            to="/teach/$classId/$yearId/weeks/$sectionId"
-            params={{ classId, yearId, sectionId: summary.next.id }}
+            {...weekLink(at, summary.next.id, true)}
             className="button"
             aria-describedby={nameId}
           >
@@ -72,18 +81,41 @@ export function TeachPage({ auth }: { auth: NotesAuth }) {
     queryKey: ['teach-courses'],
     queryFn: () => getCourses(auth, true),
   });
+  const classes = useQuery({
+    queryKey: ['teach-classes'],
+    queryFn: () => getClasses(auth, true),
+  });
+  const error = courses.error ?? classes.error;
+  const cards: Card[] = [
+    ...(courses.data ?? []).map((course) => ({
+      at: { classId: course.classId, yearId: course.yearId },
+      name: `${course.className} · ${course.yearName}`,
+      mayEdit: course.mayEdit,
+      summary: course.summary,
+    })),
+    ...(classes.data ?? []).map((one) => ({
+      at: { offeringId: one.id },
+      name: one.title ?? classLine(one),
+      line: one.title ? classLine(one) : undefined,
+      closed: one.closed,
+      mayEdit: one.mayEdit,
+      summary: one.summary,
+    })),
+  ];
   return (
     <>
       <h1>Teach</h1>
-      {courses.isPending && <p className="muted">Loading courses…</p>}
-      {courses.error && (
-        <p role="alert">The courses could not be loaded.{referenceOf(courses.error)}</p>
+      {!error && (courses.isPending || classes.isPending) && (
+        <p className="muted">Loading courses…</p>
       )}
-      {courses.data?.length === 0 && <p className="muted">You have no classes to teach yet.</p>}
-      {courses.data && courses.data.length > 0 && (
+      {error && <p role="alert">The courses could not be loaded.{referenceOf(error)}</p>}
+      {courses.data && classes.data && cards.length === 0 && (
+        <p className="muted">You have no classes to teach yet.</p>
+      )}
+      {cards.length > 0 && (
         <ul className="teach-cards">
-          {courses.data.map((course) => (
-            <ClassCard key={`${course.classId} ${course.yearId}`} course={course} />
+          {cards.map((card) => (
+            <ClassCard key={keyOf(card.at).join(' ')} {...card} />
           ))}
         </ul>
       )}

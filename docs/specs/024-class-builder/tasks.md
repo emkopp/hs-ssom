@@ -87,25 +87,25 @@ moved.
   none for a person with no record; offerings, terms, groups, and the switch restore as records; `COURSE#<offeringId>`
   and `files/<offeringId>/` counted and named.
   **Check**: `restore.test.ts` and `integration/restore.test.ts`: yes, no, no record, never one side, a class file named
-- [ ] T109 `engineer` **Routes and level** (plan 4; ADR 0033, 10). `infra/modules/api/main.tf`: 19 routes, 2 permissions;
+- [x] T109 `engineer` **Routes and level** (plan 4; ADR 0033, 10). `infra/modules/api/main.tf`: 19 routes, 2 permissions;
   `infra/envs/prod/compatibility.json`: 4. Open the pull request.
   **Check**: `gate` passes; the level tests pass
-- [ ] T110 `senior-engineer` **One review, merge, release to dev.** Look for: role view, notes, closed classes, one side
+- [x] T110 `senior-engineer` **One review, merge, release to dev.** Look for: role view, notes, closed classes, one side
   written alone, restore giving access unasked, guards. **Cost check**: only routes and permissions added.
   **Check**: release and smoke test pass
 
 ## C. Part 2B: Screens (PR 2B, no marker)
 
-- [ ] T111 `engineer` **People of a class and of a person** (screens, Part 2; US3, US4, FR-013). `features/admin/`.
+- [x] T111 `engineer` **People of a class and of a person** (screens, Part 2; US3, US4, FR-013). `features/admin/`.
   **Check**: web tests of add, remove, copy preview and confirm, every refusal; browser: a class with a teacher and a
   student (SC-001), 320 px, 200% text, accessibility
-- [ ] T112 `engineer` **Courses and Teach from classes** (US2.3, US2.4, US3.1, SC-002). `features/courses`, `features/teach`,
+- [x] T112 `engineer` **Courses and Teach from classes** (US2.3, US2.4, US3.1, SC-002). `features/courses`, `features/teach`,
   `routes/courses.tsx`, `routes/teach.tsx`, `router.tsx` (D9): one set of pages for a pair or a class.
   **Check**: web tests: a teacher sees only their classes; closed; description and notes; present course tests unchanged
-- [ ] T113 `engineer` **After the move** (D8; screens). Admin person and People pages, account page, completion form.
+- [x] T113 `engineer` **After the move** (D8; screens). Admin person and People pages, account page, completion form.
   **Check**: web tests for each of `none` and `moved`; Your account shows the viewed member's classes, and none in a
   role view
-- [ ] T114 `engineer` **Privacy, guides, local data**. `routes/privacy.tsx` only if T001 gave words;
+- [x] T114 `engineer` **Privacy, guides, local data**. `routes/privacy.tsx` only if T001 gave words;
   `docs/operations.md`; the browser tests' data. Open the pull request.
   **Check**: `gate` passes
 - [ ] T115 `senior-engineer` **Merge and release to dev** (review only if a check was removed or loosened). **Cost check**:

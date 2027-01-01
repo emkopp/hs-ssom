@@ -10,6 +10,7 @@ import { SignInRequiredError, type NotesAuth } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
 import { setName } from './api.ts';
 import { Completed } from './completed.tsx';
+import { YourClasses } from './your-classes.tsx';
 import { ConnectQuestion, ConnectSteps } from './connect.tsx';
 import { ME_KEY } from './use-me.ts';
 import { YourLinks } from './your-links.tsx';
@@ -104,6 +105,7 @@ export function AccountPage({ auth, account }: { auth: Auth; account: Me }) {
           ))}
         </>
       )}
+      <YourClasses auth={auth} account={account} />
       <Completed auth={auth} account={account} />
       <YourLinks auth={auth} account={account} />
       {account.abilities.includes('notes.own') && (

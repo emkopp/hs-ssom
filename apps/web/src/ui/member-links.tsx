@@ -1,7 +1,7 @@
 // The pages a member may open, as links. The header's menu and the home page's quick-links bar
 // both use this, so they cannot differ. It only chooses what to show: the API decides access.
 import type { Ability } from '@hs-ssom/shared';
-import { Link, type LinkProps } from '@tanstack/react-router';
+import { Link, useRouterState, type LinkProps } from '@tanstack/react-router';
 
 interface SitePage {
   to: NonNullable<LinkProps['to']>;
@@ -32,12 +32,20 @@ export function MemberLinks(props: {
   withAccount?: boolean;
 }) {
   const pages = sitePages(props.abilities);
+  const inClass = useRouterState({
+    select: (state) => state.location.pathname.startsWith('/classes/'),
+  });
   if (props.withAccount) {
     const at = pages.findIndex((page) => page.to === '/admin' || page.title === 'Support');
     pages.splice(at < 0 ? pages.length : at, 0, { to: '/account', title: 'Account' });
   }
   return pages.map((page) => (
-    <Link key={page.to} to={page.to}>
+    // A built class's pages are under /classes (spec 024), and are courses all the same.
+    <Link
+      key={page.to}
+      to={page.to}
+      {...(page.to === '/courses' && inClass ? { 'aria-current': 'page' as const } : {})}
+    >
       {page.title}
     </Link>
   ));

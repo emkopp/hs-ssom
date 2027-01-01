@@ -5,6 +5,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { ApiError, SignInRequiredError, type NotesAuth } from '../notes/api.ts';
 import { referenceOf } from '../notes/reference.ts';
 import { ClassForm } from './class-form.tsx';
+import { ClassPeopleParts } from './class-people.tsx';
 import { DeleteEntry } from './delete-entry.tsx';
 import {
   lineOf,
@@ -41,8 +42,9 @@ function OneClass(props: {
   mayChange: boolean;
   lists: Lists;
   offering: Offering;
+  others: Offering[];
 }) {
-  const { auth, mayChange, lists, offering } = props;
+  const { auth, mayChange, lists, offering, others } = props;
   const save = useSaveOffering(auth);
   const navigate = useNavigate();
   const line = lineOf(lists, offering);
@@ -101,6 +103,13 @@ function OneClass(props: {
       ) : save.error && !(save.error instanceof SignInRequiredError) ? (
         <p role="alert">The change was not saved. Try again.{referenceOf(save.error)}</p>
       ) : null}
+      <ClassPeopleParts
+        auth={auth}
+        offering={offering}
+        lists={lists}
+        others={others}
+        mayChange={mayChange}
+      />
     </>
   );
 }
@@ -131,7 +140,12 @@ export function OfferingPage(props: { auth: NotesAuth; offeringId: string; mayCh
           <p>There is no such class.</p>
         </>
       ) : (
-        <OneClass {...props} lists={lists.data} offering={offering} />
+        <OneClass
+          {...props}
+          lists={lists.data}
+          offering={offering}
+          others={classes.data.offerings.filter((one) => one.id !== offeringId && !one.deleting)}
+        />
       )}
     </>
   );

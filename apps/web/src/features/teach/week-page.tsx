@@ -13,6 +13,7 @@ import { useRef, useState, type FormEvent } from 'react';
 import type { CoursePlace } from '../courses/api.ts';
 import { goToHeading, useNewHeading } from '../courses/new-heading.ts';
 import { shownDate } from '../courses/words.ts';
+import { syllabusLink, weekLink } from '../courses/place.ts';
 import { Action, useFocusBack } from './action.tsx';
 import { moved } from './moved.ts';
 import { TeachLayout } from './teach-layout.tsx';
@@ -198,8 +199,8 @@ function Week(props: WeekProps & { place: CoursePlace }) {
 }
 
 export function TeachWeekPage(props: CoursePlace & { sectionId?: string | undefined }) {
-  const { auth, classId, yearId, sectionId } = props;
-  const place = { auth, classId, yearId };
+  const { auth, at, sectionId } = props;
+  const place = { auth, at };
   return (
     <TeachLayout place={place} currentOf={() => sectionId}>
       {(outline, say) => {
@@ -212,13 +213,9 @@ export function TeachWeekPage(props: CoursePlace & { sectionId?: string | undefi
         // No week was asked for, or it was deleted.
         const instead = course.thisWeek ?? course.sections[0]?.id;
         return instead ? (
-          <Navigate
-            to="/teach/$classId/$yearId/weeks/$sectionId"
-            params={{ classId, yearId, sectionId: instead }}
-            replace
-          />
+          <Navigate {...weekLink(at, instead, true)} replace />
         ) : (
-          <Navigate to="/teach/$classId/$yearId/syllabus" params={{ classId, yearId }} replace />
+          <Navigate {...syllabusLink(at, true)} replace />
         );
       }}
     </TeachLayout>

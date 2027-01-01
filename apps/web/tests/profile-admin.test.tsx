@@ -60,6 +60,12 @@ beforeEach(() => {
       if (pathname === '/api/me') return json(me({ abilities }));
       if (pathname === '/api/admin/classes') return json({ items: [] });
       if (pathname === '/api/admin/years') return json({ items: [] });
+      if (pathname === '/api/admin/terms' || pathname === '/api/admin/groups') {
+        return json({ items: [] });
+      }
+      if (pathname === '/api/admin/offerings') return json({ move: 'none', offerings: [] });
+      if (pathname.endsWith('/classes') && pathname.includes('/people/'))
+        return json({ classes: [] });
       if (!init?.method) return json(ada);
       const key = new Headers(init.headers).get('idempotency-key');
       sent.push({ method: init.method, path: pathname, key });

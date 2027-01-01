@@ -3,11 +3,12 @@ import { Link, Navigate } from '@tanstack/react-router';
 import type { CoursePlace } from '../courses/api.ts';
 import { DocumentView } from '../courses/document-view.tsx';
 import { weekName } from '../courses/words.ts';
+import { courseLink, weekLink } from '../courses/place.ts';
 import { TeachLayout } from './teach-layout.tsx';
 
 export function TeachDocumentPage(props: CoursePlace & { itemId: string }) {
-  const { auth, classId, yearId, itemId } = props;
-  const place = { auth, classId, yearId };
+  const { auth, at, itemId } = props;
+  const place = { auth, at };
   const holds = ({ items }: { items: { id: string }[] }) => items.some(({ id }) => id === itemId);
   return (
     <TeachLayout place={place} currentOf={({ sections }) => sections.find(holds)?.id}>
@@ -15,20 +16,15 @@ export function TeachDocumentPage(props: CoursePlace & { itemId: string }) {
         const week = course.sections.find(holds);
         const item = week?.items.find(({ id }) => id === itemId);
         if (!week || !item) {
-          return <Navigate to="/teach/$classId/$yearId" params={{ classId, yearId }} replace />;
+          return <Navigate {...courseLink(at, true)} replace />;
         }
-        const params = { classId, yearId, sectionId: week.id };
         if (item.kind !== 'document') {
-          return <Navigate to="/teach/$classId/$yearId/weeks/$sectionId" params={params} replace />;
+          return <Navigate {...weekLink(at, week.id, true)} replace />;
         }
         return (
           <>
             <p>
-              <Link
-                className="way-back"
-                to="/teach/$classId/$yearId/weeks/$sectionId"
-                params={params}
-              >
+              <Link className="way-back" {...weekLink(at, week.id, true)}>
                 ← {weekName(week)}
               </Link>
             </p>

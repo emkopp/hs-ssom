@@ -77,6 +77,12 @@ beforeEach(() => {
           ],
         });
       }
+      if (pathname === '/api/admin/terms' || pathname === '/api/admin/groups') {
+        return json({ items: [] });
+      }
+      if (pathname === '/api/admin/offerings') return json({ move: 'none', offerings: [] });
+      if (pathname.endsWith('/classes') && pathname.includes('/people/'))
+        return json({ classes: [] });
       if (pathname === '/api/admin/years') {
         return json({ items: [{ id: YEAR, name: 'Year 1', order: 1, retired: false }] });
       }
@@ -203,7 +209,7 @@ describe('Completed, on one person’s page', () => {
     open(page);
     await record();
     const headings = screen.getAllByRole('heading', { level: 2 }).map((one) => one.textContent);
-    expect(headings).toEqual(['Program and year', 'Completed', 'Links', 'History']);
+    expect(headings).toEqual(['Program and year', 'Classes', 'Completed', 'Links', 'History']);
   });
 
   it('starts with their program and year and today, and records with one press', async () => {

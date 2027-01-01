@@ -1,7 +1,6 @@
 // Changing courses (docs/specs/005-course-management/contracts/api.md and
 // docs/specs/010-teach-and-weeks/contracts/api.md). Reading them is in features/courses.
 import {
-  courseSchema,
   createdDocumentSchema,
   createdTextSchema,
   pictureFormSchema,
@@ -9,6 +8,7 @@ import {
   uploadFormSchema,
   type AddDocument,
   type AddText,
+  type BuiltCourse,
   type Course,
   type SaveCourse,
   type SaveSyllabus,
@@ -16,7 +16,7 @@ import {
   type UploadForm,
   type UploadRequest,
 } from '@hs-ssom/shared';
-import { isStorageAddress, pathOf, type CoursePlace } from '../courses/api.ts';
+import { courseSchemaOf, isStorageAddress, pathOf, type CoursePlace } from '../courses/api.ts';
 import { ApiError, request } from '../notes/api.ts';
 
 const send = (method: 'POST' | 'PUT', body: unknown, idempotencyKey: string) => ({
@@ -28,8 +28,9 @@ const send = (method: 'POST' | 'PUT', body: unknown, idempotencyKey: string) => 
 const inSection = (place: CoursePlace, sectionId: string, rest: string) =>
   pathOf(place, `/sections/${encodeURIComponent(sectionId)}/${rest}`);
 
-export function saveCourse(place: CoursePlace, change: SaveCourse, key: string): Promise<Course> {
-  return request(place.auth, pathOf(place), courseSchema, send('PUT', change, key));
+export function saveCourse(place: CoursePlace, change: SaveCourse, key: string) {
+  const options = send('PUT', change, key);
+  return request<Course | BuiltCourse>(place.auth, pathOf(place), courseSchemaOf(place), options);
 }
 
 export function addText(place: CoursePlace, sectionId: string, text: AddText, key: string) {

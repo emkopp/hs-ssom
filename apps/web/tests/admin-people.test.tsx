@@ -52,6 +52,12 @@ beforeEach(() => {
       if (url.pathname === '/api/admin/classes' || url.pathname === '/api/admin/years') {
         return json({ items: [] });
       }
+      if (url.pathname === '/api/admin/terms' || url.pathname === '/api/admin/groups') {
+        return json({ items: [] });
+      }
+      if (url.pathname === '/api/admin/offerings') return json({ move: 'none', offerings: [] });
+      if (url.pathname.endsWith('/classes') && url.pathname.includes('/people/'))
+        return json({ classes: [] });
       if (url.pathname === '/api/admin/people') {
         listed.push(url.search);
         const { userId, name, email, status, roles, version } = ada;

@@ -5,6 +5,7 @@ import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import type { CoursePlace } from './api.ts';
 import { ClassLayout } from './class-layout.tsx';
+import { courseLink, syllabusLink, weekLink } from './place.ts';
 import { WeekList } from './week-list.tsx';
 
 export interface ReadingProps extends CoursePlace {
@@ -14,7 +15,7 @@ export interface ReadingProps extends CoursePlace {
 export function ReadingLayout(
   props: ReadingProps & { course: Course; current?: string | undefined; children: ReactNode },
 ) {
-  const { classId, yearId, preview, course, current, children } = props;
+  const { at, preview, course, current, children } = props;
   const isWeek = course.sections.some((one) => one.id === current);
   return (
     <>
@@ -23,40 +24,21 @@ export function ReadingLayout(
           <p>
             <strong>This is what students see.</strong> Nothing can be changed here.
           </p>
-          {current && isWeek ? (
-            <Link
-              to="/teach/$classId/$yearId/weeks/$sectionId"
-              params={{ classId, yearId, sectionId: current }}
-              className="button"
-            >
-              Back to teaching
-            </Link>
-          ) : (
-            <Link
-              to={
-                current === 'syllabus'
-                  ? '/teach/$classId/$yearId/syllabus'
-                  : '/teach/$classId/$yearId'
-              }
-              params={{ classId, yearId }}
-              className="button"
-            >
-              Back to teaching
-            </Link>
-          )}
+          <Link
+            {...(current && isWeek
+              ? weekLink(at, current, true)
+              : current === 'syllabus'
+                ? syllabusLink(at, true)
+                : courseLink(at, true))}
+            className="button"
+          >
+            Back to teaching
+          </Link>
         </div>
       )}
       <ClassLayout
         course={course}
-        weeks={
-          <WeekList
-            classId={classId}
-            yearId={yearId}
-            course={course}
-            current={current}
-            preview={preview}
-          />
-        }
+        weeks={<WeekList at={at} course={course} current={current} preview={preview} />}
       >
         {children}
       </ClassLayout>

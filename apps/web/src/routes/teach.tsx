@@ -1,6 +1,7 @@
 // /teach and the classes under it. For those who may teach; the API decides which classes.
 import type { ReactNode } from 'react';
 import type { Auth } from '../auth/auth.ts';
+import { keyOf, type CourseAt } from '../features/courses/place.ts';
 import { TeachDocumentPage } from '../features/teach/document-page.tsx';
 import { TeachSyllabusPage } from '../features/teach/syllabus-page.tsx';
 import { TeachPage } from '../features/teach/teach-page.tsx';
@@ -13,8 +14,7 @@ interface RouteProps {
 }
 
 interface ClassProps extends RouteProps {
-  classId: string;
-  yearId: string;
+  at: CourseAt;
 }
 
 function TeachSection(props: RouteProps & { children: (auth: Auth) => ReactNode }) {
@@ -51,7 +51,7 @@ export function TeachWeekRoute({
     <TeachSection navigate={navigate}>
       {(auth) => (
         // A new page for each class, so nothing typed for one carries to another.
-        <TeachWeekPage key={`${place.classId} ${place.yearId}`} auth={auth} {...place} />
+        <TeachWeekPage key={keyOf(place.at).join(' ')} auth={auth} {...place} />
       )}
     </TeachSection>
   );
@@ -60,9 +60,7 @@ export function TeachWeekRoute({
 export function TeachSyllabusRoute({ navigate, ...place }: ClassProps) {
   return (
     <TeachSection navigate={navigate}>
-      {(auth) => (
-        <TeachSyllabusPage key={`${place.classId} ${place.yearId}`} auth={auth} {...place} />
-      )}
+      {(auth) => <TeachSyllabusPage key={keyOf(place.at).join(' ')} auth={auth} {...place} />}
     </TeachSection>
   );
 }

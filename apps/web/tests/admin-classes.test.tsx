@@ -84,6 +84,9 @@ beforeEach(() => {
       if (url.pathname === '/api/admin/classes') {
         return json({ items: classes });
       }
+      if (url.pathname === '/api/admin/offerings') return json({ move: 'none', offerings: [] });
+      if (url.pathname.endsWith('/classes') && url.pathname.includes('/people/'))
+        return json({ classes: [] });
       if (url.pathname === '/api/admin/years') {
         return json({ items: years });
       }

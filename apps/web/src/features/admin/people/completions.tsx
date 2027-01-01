@@ -1,7 +1,7 @@
 // "Completed" on one person's page: what was noted, and for those who may change things, the
 // form that records another and a way to remove one
 // (docs/specs/023-account-and-navigation/contracts/screens.md "One Person, in Admin").
-import type { Completion, ListEntry, PersonDetail } from '@hs-ssom/shared';
+import type { Completion, ListEntry, PersonDetail, Placement } from '@hs-ssom/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRef, useState, type FormEvent } from 'react';
 import { CompletionCard, completionName } from '../../../ui/completion-card.tsx';
@@ -11,6 +11,8 @@ import { ME_KEY } from '../../account/use-me.ts';
 import { ApiError, SignInRequiredError, type NotesAuth } from '../../notes/api.ts';
 import { referenceOf } from '../../notes/reference.ts';
 import { useEntries } from '../use-entries.ts';
+import { useOfferings } from '../use-offerings.ts';
+import { usePersonClasses } from './person-classes.tsx';
 import '../../../styles/account-part.css';
 
 type Change = { add: NewCompletion } | { remove: string; version: number };
@@ -38,18 +40,33 @@ function Choice(props: {
   );
 }
 
+/**
+ * The program and year of the person's one place: their one placement, or once the old courses
+ * have moved, their one class. "loading" until that is known.
+ */
+function useOwnPlace(auth: NotesAuth, person: PersonDetail) {
+  const offerings = useOfferings(auth);
+  const classes = usePersonClasses(auth, person.userId);
+  if (offerings.isPending || classes.isPending) return 'loading';
+  if (offerings.data?.move !== 'moved') {
+    return person.placements.length === 1 ? person.placements[0] : undefined;
+  }
+  const only = classes.data?.length === 1 ? classes.data[0] : undefined;
+  const found = only && offerings.data.offerings.find((one) => one.id === only.id);
+  return found && { classId: found.programId, yearId: found.yearId };
+}
+
 function RecordForm(props: {
   auth: NotesAuth;
-  person: PersonDetail;
   busy: boolean;
+  /** Their own program and year, if they have exactly one, so that most need one press. */
+  own: Placement | undefined;
   onRecord: (completion: Omit<NewCompletion, 'version'>) => void;
   onProblem: () => void;
 }) {
-  const { auth, person, busy } = props;
+  const { auth, own, busy } = props;
   const classes = useEntries(auth, 'class');
   const years = useEntries(auth, 'year');
-  // Their own program and year, if they have exactly one, so that most need one press.
-  const own = person.placements.length === 1 ? person.placements[0] : undefined;
   const [classId, setClassId] = useState(own?.classId ?? '');
   const [yearId, setYearId] = useState(own?.yearId ?? '');
   const [date, setDate] = useState(today);
@@ -143,6 +160,7 @@ export function Completions(props: { auth: NotesAuth; person: PersonDetail; mayC
   });
 
   const { version } = person;
+  const own = useOwnPlace(auth, person);
   const list: Completion[] = person.completions ?? [];
   const code = send.error instanceof ApiError ? send.error.code : undefined;
   const done = send.isSuccess
@@ -176,10 +194,10 @@ export function Completions(props: { auth: NotesAuth; person: PersonDetail; mayC
           ))}
         </ul>
       )}
-      {mayChange && person.status === 'approved' && (
+      {mayChange && person.status === 'approved' && own !== 'loading' && (
         <RecordForm
           auth={auth}
-          person={person}
+          own={own}
           busy={send.isPending}
           onRecord={(completion) => send.mutate({ add: { version, ...completion } })}
           onProblem={() => send.reset()}
