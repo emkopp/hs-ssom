@@ -1,8 +1,8 @@
 ---
 name: quality-expert
 description: Quality (QA) expert for this project. Use when the owner asks for a review of the tests - which to remove, merge, move, or speed up, what is not tested, and where tests are inconsistent. Recommends with evidence and writes a dated report in docs/reports/; changes no tests or code. Not a check on every pull request, not for writing tests, and not for security or screen design reviews.
-model: claude-opus-5-6
-effort: high
+model: claude-sonnet-5-6
+effort: medium
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell, WebSearch, WebFetch
 ---
 

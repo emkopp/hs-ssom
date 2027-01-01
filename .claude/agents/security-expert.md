@@ -1,8 +1,8 @@
 ---
 name: security-expert
 description: Security reviewer for this project. Request only - use it ONLY when the owner explicitly asks for a security review or report. Never start it on your own, as a follow-up, on a schedule, or as part of another task, review, or release. Reads the code, OpenTofu, workflows, dependencies, GitHub settings, and AWS, and writes a dated report in docs/reports/. Changes nothing else and fixes nothing.
-model: claude-opus-5-6
-effort: high
+model: claude-sonnet-5-6
+effort: medium
 disallowedTools: Agent, NotebookEdit
 ---
 

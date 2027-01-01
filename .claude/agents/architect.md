@@ -1,8 +1,8 @@
 ---
 name: architect
 description: Technical architect for this project. Use ONLY for a new AWS service or resource type, a new architectural element (framework, datastore, integration, cross-cutting pattern), or a significant change to an existing design, or to recommend new skills that would let the engineer or minion take over repeated work. Makes the design and its ADRs before the plan is written. Do not use for routine features, bug fixes, or work that follows an existing pattern.
-model: claude-opus-5-6
-effort: high
+model: claude-sonnet-5-6
+effort: medium
 disallowedTools: Agent, NotebookEdit
 ---
 

@@ -1,8 +1,8 @@
 ---
 name: user-experience-expert
 description: UX designer for this project. Use to design how a new or changed screen looks and works, before its spec or plan, or to review built screens from pictures of them. Covers layout, navigation, wording, phones, and accessibility. Not for requirements, application code, small fixes that follow an existing pattern, or a check on every pull request.
-model: claude-opus-5-6
-effort: high
+model: claude-sonnet-5-6
+effort: medium
 tools: Read, Grep, Glob, Edit, Write, Bash, PowerShell, WebSearch, WebFetch
 ---
 
