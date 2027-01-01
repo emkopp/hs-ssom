@@ -45,7 +45,7 @@ moved.
   today's tests with their page, not loosened.
   **Check**: web tests including no group field while no group exists; browser test: build a class, delete a value in
   use refused, 320 px, 200% text, accessibility
-- [ ] T007 `engineer` **Guides and observability** (plan 6). The `offering.save` and `entry.delete` log lines; `docs/operations.md`: the new lists and classes.
+- [x] T007 `engineer` **Guides and observability** (plan 6). The `offering.save` and `entry.delete` log lines; `docs/operations.md`: the new lists and classes.
   Open the pull request with the marker's reason and any moved test named.
   **Check**: a contract test shows no name, title, or note in a log line; `gate` passes
 - [ ] T008 `senior-engineer` **One review, merge, release to dev.** Look for: notes reaching support, guards, moved tests.
